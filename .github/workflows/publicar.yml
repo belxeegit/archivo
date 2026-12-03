@@ -17,7 +17,21 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx electron-builder --win nsis portable --x64 --config.win.signAndEditExecutable=true --publish always
+      # Compilar sin publicar: si electron-builder sube el instalador y la portable a la vez, las dos intentan
+      # crear la misma Release y una falla (y se queda sin latest.yml, que es lo que lee el actualizador).
+      - run: npx electron-builder --win nsis portable --x64 --config.win.signAndEditExecutable=true --publish never
+        shell: bash
+      - name: Subir a la Release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          cd dist
+          F="Archivo-$V-instalador.exe Archivo-$V-instalador.exe.blockmap Archivo-$V-portable.exe latest.yml"
+          ls -la $F
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" $F --clobber
+          else
+            gh release create "v$V" $F --title "Archivo $V" --notes "Instalador (se actualiza solo) y versión portable de Archivo $V."
+          fi
