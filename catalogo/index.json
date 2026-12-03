@@ -1,0 +1,123 @@
+{
+ "version": 1,
+ "updated": "2026-12-03T23:40:31+00:00",
+ "catalogs": [
+  {
+   "id": "snes",
+   "name": "Super Nintendo",
+   "maker": "Nintendo",
+   "year": 1990,
+   "games": 2297,
+   "covers": 2113,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 485886,
+   "rawBytes": 10989280,
+   "sha256": "e8092e6d43700d275d2879e029f9c9608254a29605d08645a812accc45571671",
+   "file": "snes.json.gz"
+  },
+  {
+   "id": "n64",
+   "name": "Nintendo 64",
+   "maker": "Nintendo",
+   "year": 1996,
+   "games": 475,
+   "covers": 414,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 138244,
+   "rawBytes": 2909021,
+   "sha256": "fa5ee8771e7127ae51af970fc4c48793744068a84812f8671cc31107e35822ee",
+   "file": "n64.json.gz"
+  },
+  {
+   "id": "nes",
+   "name": "NES",
+   "maker": "Nintendo",
+   "year": 1983,
+   "games": 2995,
+   "covers": 1798,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 507544,
+   "rawBytes": 10579355,
+   "sha256": "c170b4ad96b0afcf28e2e5dbde55971b0e2f39b7f26a51352785b28381b7df63",
+   "file": "nes.json.gz"
+  },
+  {
+   "id": "ps1",
+   "name": "PlayStation",
+   "maker": "Sony",
+   "year": 1994,
+   "games": 6264,
+   "covers": 5160,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 1035798,
+   "rawBytes": 23211202,
+   "sha256": "ecde9bee14cc14699ebb141c4f7c45aba4471227ca37caaa2d37f25b7f566a3d",
+   "file": "ps1.json.gz"
+  },
+  {
+   "id": "gb",
+   "name": "Game Boy",
+   "maker": "Nintendo",
+   "year": 1989,
+   "games": 1613,
+   "covers": 1292,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 273854,
+   "rawBytes": 5536681,
+   "sha256": "ee70e57fd00013553084941db2877c53b5cf965104c83e23b5702493ee279812",
+   "file": "gb.json.gz"
+  },
+  {
+   "id": "gba",
+   "name": "Game Boy Advance",
+   "maker": "Nintendo",
+   "year": 2001,
+   "games": 1837,
+   "covers": 1635,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 483281,
+   "rawBytes": 10329983,
+   "sha256": "b7b38d7c6323c78a951b9cb2174193228b781a8833a7877f687b1d6ebb94ccbe",
+   "file": "gba.json.gz"
+  },
+  {
+   "id": "ps2",
+   "name": "PlayStation 2",
+   "maker": "Sony",
+   "year": 2000,
+   "games": 6528,
+   "covers": 4541,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 1091797,
+   "rawBytes": 24428039,
+   "sha256": "476725894813ece246f1f5c622d82bd25c5fc9c4d626473c0f31420fbd2e178b",
+   "file": "ps2.json.gz"
+  },
+  {
+   "id": "gc",
+   "name": "GameCube",
+   "maker": "Nintendo",
+   "year": 2001,
+   "games": 808,
+   "covers": 644,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 200823,
+   "rawBytes": 4661917,
+   "sha256": "09c4cd6039156a49c3535085d30bdfa6625e375f45aef25cad4f9a60b34134c3",
+   "file": "gc.json.gz"
+  },
+  {
+   "id": "dc",
+   "name": "Dreamcast",
+   "maker": "Sega",
+   "year": 1998,
+   "games": 948,
+   "covers": 724,
+   "updated": "2026-12-03T23:40:31+00:00",
+   "bytes": 155821,
+   "rawBytes": 3393705,
+   "sha256": "226928bb0441c04e7fcf7789129095deddee68934d5073a4826476581e20bc9a",
+   "file": "dc.json.gz"
+  }
+ ]
+}
