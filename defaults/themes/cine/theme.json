@@ -1,0 +1,70 @@
+{
+  "name": "Cine",
+  "colors": {
+    "background": "#05060a",
+    "surface": "rgba(14, 17, 28, 0.62)",
+    "text": "#ffffff",
+    "textDim": "#aab2c8",
+    "accent": "#7cc4ff",
+    "focus": "#7cc4ff",
+    "onAccent": "#0a0c14"
+  },
+  "fonts": {
+    "body": "\"Manrope\", \"Segoe UI\", sans-serif",
+    "title": "\"Unbounded\", \"Segoe UI\", sans-serif",
+    "files": []
+  },
+  "layout": {
+    "platforms": "rail",
+    "games": "rail",
+    "railBefore": 3,
+    "railAfter": 10,
+    "coverWidth": "15vw",
+    "platformWidth": "20vw",
+    "gap": "1.4vw",
+    "columns": 8,
+    "coverAspect": "3 / 4",
+    "cardRadius": "10px",
+    "padding": "6vw",
+    "fontSize": "clamp(16px, 1.05vw, 28px)",
+    "focusRing": "4px",
+    "heroWidth": "52vw",
+    "detailCoverWidth": "30vw",
+    "dimOpacity": 0.55,
+    "artThumb": "17em",
+    "useLogos": true
+  },
+  "animation": {
+    "focusScale": 1.16,
+    "focusDuration": "320ms",
+    "easing": "cubic-bezier(.2,.8,.2,1)",
+    "screenTransition": "fade",
+    "screenDuration": "450ms",
+    "artFade": "900ms",
+    "artDrift": "26s",
+    "railDuration": "500ms",
+    "heroDuration": "550ms"
+  },
+  "background": {
+    "image": "",
+    "useGameArt": true,
+    "dim": 0.15,
+    "rotate": 9,
+    "trailer": true,
+    "trailerDelay": 2500
+  },
+  "dynamicColor": true,
+  "uiSound": "suave",
+  "sounds": {},
+  "soundVolume": 0.6,
+  "splash": {
+    "enabled": true,
+    "title": "Archivo",
+    "text": "",
+    "subtitle": "",
+    "logo": "",
+    "background": "",
+    "fadeIn": "1400ms",
+    "fadeOut": "800ms"
+  }
+}

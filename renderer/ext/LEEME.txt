@@ -1,0 +1,3 @@
+Extensiones de la interfaz. Cada .js y .css de esta carpeta se carga solo al arrancar,
+después de input.js, music.js, ambient.js y theme.js, y antes de construir la interfaz.
+Usa window.Boxshelf (ver comentarios al principio de renderer/app.js y TEMAS.md).

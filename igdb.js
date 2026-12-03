@@ -1,0 +1,162 @@
+// Archivo — completar la biblioteca con IGDB (proceso principal).
+// Con el Client ID y el secreto de Twitch (Ajustes → Cuentas) baja el catálogo entero de cada consola de IGDB
+// (unas 5-10 peticiones por consola, 500 juegos cada una), lo empareja en local por nombre con los juegos de la
+// biblioteca y guarda lo encontrado en Archivo-datos/igdb.json. La biblioteca no se toca: al cargarla, la app
+// añade de ahí lo que falte (descripción en inglés si no hay otra, tráilers, carátula grande, artworks y capturas).
+// Las imágenes no se descargan: se enlazan a images.igdb.com y Chromium las guarda en su caché.
+const fs = require('fs');
+const path = require('path');
+
+const PLATFORMS = { nes: 18, famicom: 18, snes: 19, sfc: 19, n64: 4, gb: 33, gbc: 22, gba: 24, md: 29, megadrive: 29, genesis: 29,
+  ps1: 7, psx: 7, ps2: 8, sms: 64, mastersystem: 64, gg: 35, pce: 86, saturn: 32, dc: 23, dreamcast: 23, gc: 21, gamecube: 21, wii: 5, nds: 20 };
+const IMG = (size, id) => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
+const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+// Sin artículo final/inicial ni subtítulo tras " - " o ": ", para una segunda pasada.
+const loose = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/^(the|a)\s+/i, '').replace(/,\s*the\b/i, ''));
+const FIELDS = 'name, alternative_names.name, summary, first_release_date, total_rating, cover.image_id, screenshots.image_id, '
+  + 'artworks.image_id, videos.video_id, videos.name, genres.name, involved_companies.company.name, involved_companies.developer, '
+  + 'involved_companies.publisher';
+
+// Similitud de Dice por bigramas (0..1).
+function similar(a, b) {
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  const bg = (s) => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+  const A = bg(a), B = bg(b); let inter = 0;
+  for (const [k, n] of A) inter += Math.min(n, B.get(k) || 0);
+  return (2 * inter) / (a.length - 1 + b.length - 1);
+}
+
+function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
+  const cacheFile = () => path.join(dataDir(), 'igdb.json');
+  let token = null;
+  let last = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function getToken(force) {
+    const { id, secret } = creds();
+    if (!id || !secret) throw new Error('Faltan el Client ID y el Client Secret de IGDB (Ajustes → Cuentas).');
+    const tf = path.join(dataDir(), 'igdb-token.json');
+    if (!token && !force) { const t = readJSON(tf, null); if (t && t.id === id && t.expires > Date.now() + 864e5) token = t; }
+    if (token && !force && token.id === id) return token.access;
+    const res = await net.fetch(`https://id.twitch.tv/oauth2/token?client_id=${encodeURIComponent(id)}&client_secret=${encodeURIComponent(secret)}&grant_type=client_credentials`, { method: 'POST' });
+    if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? 'Twitch no acepta el Client ID o el Client Secret.' : 'Twitch respondió ' + res.status);
+    const j = await res.json();
+    token = { id, access: j.access_token, expires: Date.now() + (j.expires_in || 0) * 1000 };
+    try { fs.writeFileSync(tf, JSON.stringify(token)); } catch (e) { /* nada */ }
+    return token.access;
+  }
+
+  async function query(endpoint, body, retry = true) {
+    const gap = 280 - (Date.now() - last); if (gap > 0) await wait(gap); // < 4 peticiones por segundo
+    last = Date.now();
+    const res = await net.fetch('https://api.igdb.com/v4/' + endpoint, {
+      method: 'POST', body, headers: { 'Client-ID': creds().id, Authorization: 'Bearer ' + await getToken(), Accept: 'application/json' },
+    });
+    if (res.status === 401 && retry) { await getToken(true); return query(endpoint, body, false); }
+    if (res.status === 429 && retry) { await wait(1500); return query(endpoint, body, false); }
+    if (!res.ok) throw new Error(`IGDB respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return res.json();
+  }
+
+  async function catalog(pid, progress) {
+    const out = [];
+    for (let off = 0; off < 20000; off += 500) {
+      const page = await query('games', `fields ${FIELDS}; where platforms = (${pid}); sort id asc; limit 500; offset ${off};`);
+      out.push(...page);
+      progress(out.length);
+      if (page.length < 500) break;
+    }
+    return out;
+  }
+
+  const slim = (x) => {
+    const ic = x.involved_companies || [];
+    return {
+      igdbId: x.id, name: x.name,
+      summary: x.summary || '',
+      year: x.first_release_date ? new Date(x.first_release_date * 1000).getUTCFullYear() : 0,
+      rating: x.total_rating ? Math.round(x.total_rating) : 0,
+      genres: (x.genres || []).map((g) => g.name),
+      developer: ic.filter((c) => c.developer && c.company).map((c) => c.company.name).join(', '),
+      publisher: ic.filter((c) => c.publisher && c.company).map((c) => c.company.name).join(', '),
+      cover: x.cover && x.cover.image_id ? x.cover.image_id : '',
+      artworks: (x.artworks || []).map((a) => a.image_id).filter(Boolean).slice(0, 12),
+      screenshots: (x.screenshots || []).map((a) => a.image_id).filter(Boolean).slice(0, 12),
+      videos: (x.videos || []).filter((v) => v.video_id).map((v) => ({ id: v.video_id, name: v.name || '' })).slice(0, 6),
+    };
+  };
+
+  // lib: games.json en bruto. Devuelve { ok, matched, total, platforms }.
+  async function sync(lib, progress = () => {}) {
+    const cache = readJSON(cacheFile(), { version: 1, games: {} });
+    cache.games = cache.games || {};
+    const plats = [...new Set(lib.games.map((g) => g.platform))];
+    let matched = 0, total = 0;
+    const done = [];
+    for (const plat of plats) {
+      const pid = PLATFORMS[plat];
+      const games = lib.games.filter((g) => g.platform === plat);
+      if (!pid) { log('IGDB: consola sin id conocido', plat); continue; }
+      const name = (lib.platforms.find((p) => p.id === plat) || {}).name || plat;
+      progress(`IGDB: bajando el catálogo de ${name}…`);
+      const cat = await catalog(pid, (n) => progress(`IGDB: ${name}, ${n} juegos leídos…`));
+      // Índices: nombre exacto normalizado y versión "suelta".
+      const exact = new Map(), lz = new Map();
+      for (const x of cat) for (const n of [x.name, ...(x.alternative_names || []).map((a) => a.name)]) {
+        if (!n) continue;
+        if (!exact.has(norm(n))) exact.set(norm(n), x);
+        if (!lz.has(loose(n))) lz.set(loose(n), x);
+      }
+      const keys = [...lz.keys()];
+      for (const g of games) {
+        total++;
+        const titles = [g.title, ...(g.versions || []).map((v) => v.title || String(v.name || '').replace(/\s*\(.*$/, ''))].filter(Boolean);
+        let hit = null;
+        for (const t of titles) { hit = exact.get(norm(t)) || lz.get(loose(t)); if (hit) break; }
+        if (!hit) {
+          let best = 0, bk = '';
+          const t = loose(g.title);
+          if (t.length >= 4) for (const k of keys) { if (Math.abs(k.length - t.length) > t.length * 0.4) continue; const s = similar(t, k); if (s > best) { best = s; bk = k; } }
+          if (best >= 0.85) hit = lz.get(bk);
+        }
+        if (hit) { cache.games[g.id] = slim(hit); matched++; }
+      }
+      done.push({ id: plat, name, matched: games.filter((g) => cache.games[g.id]).length, total: games.length });
+      cache.updated = new Date().toISOString();
+      const tmp = cacheFile() + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify(cache)); fs.renameSync(tmp, cacheFile());
+    }
+    if (!total) return { ok: false, error: 'Ninguna consola de la biblioteca tiene equivalente en IGDB.' };
+    return { ok: true, matched, total, platforms: done };
+  }
+
+  // Añade a un juego ya cargado (rutas resueltas) lo que falte, desde la caché. No pisa nada propio.
+  let cacheMem = null;
+  function merge(g) {
+    if (!cacheMem) cacheMem = readJSON(cacheFile(), { games: {} }).games || {};
+    const x = cacheMem[g.id];
+    if (!x) return;
+    g.igdb = { id: x.igdbId, name: x.name, rating: x.rating };
+    if (!g.description && x.summary) { g.description = x.summary; g.descriptionSource = 'IGDB (en inglés)'; }
+    if (!g.year && x.year) g.year = x.year;
+    if (!g.genre && x.genres && x.genres.length) g.genre = x.genres.join(', ');
+    if (!g.developer && x.developer) g.developer = x.developer;
+    if (!g.publisher && x.publisher) g.publisher = x.publisher;
+    if (!g.trailers.length && x.videos) g.trailers = x.videos.map((v) => ({ url: 'https://www.youtube.com/watch?v=' + v.id, title: v.name || 'Tráiler', source: 'IGDB' }));
+    g.art = g.art || [];
+    const add = (type, src, label) => { if (!g.art.some((a) => a.src === src)) g.art.push({ type, src, label }); };
+    if (x.cover) {
+      const big = IMG('t_cover_big_2x', x.cover);
+      add('box_front', big, 'IGDB');
+      if (!g.cover) g.cover = big;
+    }
+    for (const id of x.artworks || []) add('fanart', IMG('t_1080p', id), 'IGDB');
+    for (const id of x.screenshots || []) add('screenshot', IMG('t_1080p', id), 'IGDB');
+  }
+  const reset = () => { cacheMem = null; };
+
+  return { sync, merge, reset, getToken, PLATFORMS };
+}
+
+module.exports = { createIgdb, _test: { norm, loose, similar } };

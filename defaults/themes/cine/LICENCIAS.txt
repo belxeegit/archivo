@@ -1,0 +1,3 @@
+Fuentes incluidas en este tema:
+- Unbounded (NamedType) y Manrope (Mikhail Sharanda), ambas con licencia SIL Open Font License 1.1.
+  Se pueden usar, modificar y redistribuir libremente: https://openfontlicense.org

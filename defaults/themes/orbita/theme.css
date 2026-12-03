@@ -1,0 +1,43 @@
+/* Tema "Órbita" (ejemplo): carrusel 3D tipo coverflow, hecho solo con CSS usando las variables
+   que la app pone en cada elemento de la fila: --d (distancia al enfocado), --ad (sin signo),
+   --dir (-1 izquierda, 0 enfocado, 1 derecha) y --off (0 enfocado, 1 el resto). */
+
+body { background: radial-gradient(90% 60% at 50% 0%, #2a1240 0%, #07060d 70%); }
+#shade { background: linear-gradient(0deg, rgba(7,6,13,.9), transparent 60%); }
+#topbar { text-transform: uppercase; letter-spacing: .2em; font-weight: 700; }
+
+/* Título centrado bajo el carrusel */
+.screen[data-screen="platforms"], .screen[data-screen="games"] { align-items: center; }
+.hero { order: 3; text-align: center; max-width: 70vw; margin: 2vw 0 0; }
+.hero-title { font-size: 3vw; text-transform: uppercase; letter-spacing: .05em; }
+.hero-kicker { order: 2; }
+.hero-text { display: none; }
+.hero.swap > * { animation-name: bs-tab; }
+.rail-pos { order: 4; margin: .6em 0 0; }
+
+/* El carrusel */
+.rail { order: 1; width: 100%; margin-top: 2vw; perspective: 70vw; transform-style: preserve-3d; height: 24vw; }
+#platform-rail { height: 20vw; }
+.rail .rail-item {
+  left: calc(50% - var(--w) / 2);
+  bottom: auto; top: 0;
+  transform-origin: center;
+  transform: translateX(calc(var(--dir) * (11vw + (var(--ad) - 1) * 4.5vw)))
+             translateZ(calc(5vw - var(--off) * 10vw - var(--ad) * 1.5vw))
+             rotateY(calc(var(--dir) * -55deg));
+  opacity: calc(1 - var(--ad) * .14);
+  z-index: calc(50 - var(--ad));
+  transition: transform var(--bs-anim-rail-duration) var(--ease), opacity var(--bs-anim-rail-duration);
+  -webkit-box-reflect: below .6vw linear-gradient(transparent 62%, rgba(255,255,255,.2));
+}
+.rail .rail-item.focused { transform: translateZ(5vw); }
+.rail-item.focused .cover, .rail-item.focused.platform-card { box-shadow: 0 0 0 .25vw var(--bs-color-accent), 0 0 4vw color-mix(in srgb, var(--bs-color-accent) 50%, transparent); }
+.platform-card { aspect-ratio: 1; }
+.platform-name { font-size: 2vw; text-transform: uppercase; }
+
+/* Ficha: la tarjeta gira al entrar */
+.screen[data-screen="detail"] { perspective: 90vw; }
+.detail { animation: orbita-flip 1s var(--ease) both; }
+@keyframes orbita-flip { from { transform: rotateY(-90deg); opacity: 0; } }
+.detail-panel { border: 1px solid rgba(255,107,154,.3); }
+.detail-title { text-transform: uppercase; }

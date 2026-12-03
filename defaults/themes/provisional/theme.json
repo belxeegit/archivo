@@ -1,0 +1,43 @@
+{
+  "name": "Provisional",
+  "colors": {
+    "background": "#14161a",
+    "surface": "#23262d",
+    "text": "#f2f2f2",
+    "textDim": "#9aa0aa",
+    "accent": "#3d6fd8",
+    "focus": "#ffffff",
+    "onAccent": "#ffffff"
+  },
+  "fonts": {
+    "body": "\"Segoe UI\", system-ui, sans-serif",
+    "title": "\"Segoe UI\", system-ui, sans-serif",
+    "files": []
+  },
+  "layout": {
+    "platforms": "grid",
+    "games": "grid",
+    "columns": 6,
+    "coverAspect": "3 / 4",
+    "gap": "24px",
+    "cardRadius": "8px",
+    "padding": "48px",
+    "fontSize": "18px",
+    "focusRing": "3px",
+    "heroWidth": "70vw"
+  },
+  "animation": {
+    "focusScale": 1.06,
+    "focusDuration": "160ms",
+    "easing": "cubic-bezier(.2,.8,.2,1)",
+    "screenTransition": "fade",
+    "screenDuration": "250ms"
+  },
+  "background": {
+    "image": "",
+    "useGameArt": false,
+    "dim": 0.75
+  },
+  "sounds": {},
+  "soundVolume": 0.6
+}

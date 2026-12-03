@@ -1,0 +1,140 @@
+{
+  "_nota": "Datos de ejemplo. Las portadas son marcadores generados, no arte real.",
+  "platforms": [
+    {
+      "id": "snes",
+      "name": "Super Nintendo",
+      "maker": "Nintendo",
+      "year": 1990,
+      "color": "#7b5ea7"
+    },
+    {
+      "id": "n64",
+      "name": "Nintendo 64",
+      "maker": "Nintendo",
+      "year": 1996,
+      "color": "#2e7d32"
+    },
+    {
+      "id": "ps1",
+      "name": "PlayStation",
+      "maker": "Sony",
+      "year": 1994,
+      "color": "#9e9e9e"
+    },
+    {
+      "id": "xbox",
+      "name": "Xbox",
+      "maker": "Microsoft",
+      "year": 2001,
+      "color": "#43a047"
+    }
+  ],
+  "games": [
+    {
+      "id": "super-metroid",
+      "platform": "snes",
+      "title": "Super Metroid",
+      "year": 1994,
+      "developer": "Nintendo R&D1 / Intelligent Systems",
+      "publisher": "Nintendo",
+      "genre": "Acción y aventura",
+      "players": "1",
+      "description": "Samus Aran explora el planeta Zebes para recuperar la última larva metroide.",
+      "cover": "covers/super-metroid.svg",
+      "background": "",
+      "manual": "",
+      "screenshots": []
+    },
+    {
+      "id": "chrono-trigger",
+      "platform": "snes",
+      "title": "Chrono Trigger",
+      "year": 1995,
+      "developer": "Square",
+      "publisher": "Square",
+      "genre": "Rol",
+      "players": "1",
+      "description": "Un grupo de héroes viaja por distintas épocas para evitar el fin del mundo.",
+      "cover": "covers/chrono-trigger.svg",
+      "background": "",
+      "manual": "",
+      "screenshots": []
+    },
+    {
+      "id": "zelda-oot",
+      "platform": "n64",
+      "title": "The Legend of Zelda: Ocarina of Time",
+      "year": 1998,
+      "developer": "Nintendo EAD",
+      "publisher": "Nintendo",
+      "genre": "Acción y aventura",
+      "players": "1",
+      "description": "Link viaja entre la infancia y la edad adulta para detener a Ganondorf.",
+      "cover": "covers/zelda-oot.svg",
+      "background": "",
+      "manual": "",
+      "screenshots": []
+    },
+    {
+      "id": "super-mario-64",
+      "platform": "n64",
+      "title": "Super Mario 64",
+      "year": 1996,
+      "developer": "Nintendo EAD",
+      "publisher": "Nintendo",
+      "genre": "Plataformas",
+      "players": "1",
+      "description": "Mario recorre los cuadros del castillo de Peach en busca de estrellas.",
+      "cover": "covers/super-mario-64.svg",
+      "background": "",
+      "manual": "",
+      "screenshots": []
+    },
+    {
+      "id": "ff7",
+      "platform": "ps1",
+      "title": "Final Fantasy VII",
+      "year": 1997,
+      "developer": "Square",
+      "publisher": "Square",
+      "genre": "Rol",
+      "players": "1",
+      "description": "Cloud Strife se une a un grupo rebelde contra la corporación Shinra.",
+      "cover": "covers/ff7.svg",
+      "background": "",
+      "manual": "",
+      "screenshots": []
+    },
+    {
+      "id": "mgs",
+      "platform": "ps1",
+      "title": "Metal Gear Solid",
+      "year": 1998,
+      "developer": "Konami Computer Entertainment Japan",
+      "publisher": "Konami",
+      "genre": "Sigilo",
+      "players": "1",
+      "description": "Solid Snake se infiltra en una base de Alaska tomada por terroristas.",
+      "cover": "covers/mgs.svg",
+      "background": "",
+      "manual": "",
+      "screenshots": []
+    },
+    {
+      "id": "halo",
+      "platform": "xbox",
+      "title": "Halo: Combat Evolved",
+      "year": 2001,
+      "developer": "Bungie",
+      "publisher": "Microsoft Game Studios",
+      "genre": "Disparos en primera persona",
+      "players": "1-4",
+      "description": "El Jefe Maestro lucha contra el Covenant en un misterioso mundo anillo.",
+      "cover": "covers/halo.svg",
+      "background": "",
+      "manual": "",
+      "screenshots": []
+    }
+  ]
+}

@@ -1,0 +1,738 @@
+// Archivo — proceso principal de Electron.
+// Se encarga de: ventana a pantalla completa, carpeta de datos del usuario,
+// lectura de biblioteca, temas y música, y de vigilar los temas para recargar en vivo.
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, safeStorage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+
+const AUDIO_EXT = ['.mp3', '.ogg', '.wav', '.flac', '.m4a', '.opus', '.aac'];
+
+// Carpeta de datos: junto al .exe si es la versión portable, si no en AppData.
+// Se llama "Archivo-datos". Hasta la 0.10 era "boxshelf-data": si encuentra la antigua y aún no hay
+// nueva, la renombra (o la copia si no puede renombrarla), así no se pierde ni el diario ni el perfil.
+const DATA_NAME = 'Archivo-datos';
+const OLD_DATA_NAME = 'boxshelf-data';
+let dataDirCache = null;
+function dataDir() {
+  if (process.env.BOXSHELF_DATA) return process.env.BOXSHELF_DATA;
+  if (dataDirCache) return dataDirCache;
+  let dir, old;
+  if (process.env.PORTABLE_EXECUTABLE_DIR) {
+    dir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, DATA_NAME);
+    old = [path.join(process.env.PORTABLE_EXECUTABLE_DIR, OLD_DATA_NAME)];
+  } else {
+    dir = path.join(app.getPath('userData'), DATA_NAME);
+    // Al cambiar de nombre el programa, AppData también cambió de carpeta (antes AppData/boxshelf).
+    old = [path.join(app.getPath('userData'), OLD_DATA_NAME), path.join(app.getPath('appData'), 'boxshelf', OLD_DATA_NAME)];
+  }
+  migrateData(dir, old);
+  return (dataDirCache = dir);
+}
+function migrateData(dir, oldDirs) {
+  if (fs.existsSync(dir)) return;
+  const old = oldDirs.find((d) => { try { return fs.statSync(d).isDirectory(); } catch (e) { return false; } });
+  if (!old) return;
+  try {
+    fs.mkdirSync(path.dirname(dir), { recursive: true });
+    fs.renameSync(old, dir);
+    console.log(`Datos traídos de ${old} a ${dir}`);
+  } catch (e) {
+    // Otra unidad o carpeta en uso: se copia y la antigua se queda como estaba.
+    try { fs.cpSync(old, dir, { recursive: true }); console.log(`Datos copiados de ${old} a ${dir}`); }
+    catch (e2) { console.warn('No se pudo traer la carpeta de datos antigua:', e2.message); }
+  }
+}
+
+const DEFAULT_CONFIG = {
+  theme: 'cine',
+  music: { folder: '', volume: 0.5, shuffle: true, enabled: true },
+  ambient: { sound: 'bosque', volume: 0.35 },
+  fullscreen: true,
+};
+
+// Copia recursiva solo de lo que falte (no pisa cambios del usuario).
+function copyMissing(src, dst) {
+  if (!fs.existsSync(src)) return;
+  const st = fs.statSync(src);
+  if (st.isDirectory()) {
+    fs.mkdirSync(dst, { recursive: true });
+    for (const f of fs.readdirSync(src)) copyMissing(path.join(src, f), path.join(dst, f));
+  } else if (!fs.existsSync(dst)) {
+    fs.copyFileSync(src, dst);
+  }
+}
+
+// Temas de serie: se actualizan con cada versión de la app, salvo los archivos que hayas cambiado tú.
+// themes/.versiones-de-serie.json guarda la huella de cada archivo tal y como lo puso la app.
+// Si un archivo no tiene huella (instalaciones anteriores a la 0.7) y es distinto, se guarda una copia
+// en themes/<tema>/copia-anterior/ antes de actualizarlo, para no perder nada.
+function updateThemes(src, dst) {
+  if (!fs.existsSync(src)) return;
+  const crypto = require('crypto');
+  const hash = (f) => crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex');
+  const recFile = path.join(dst, '.versiones-de-serie.json');
+  let rec = {};
+  try { rec = JSON.parse(fs.readFileSync(recFile, 'utf8')); } catch (e) { /* primera vez */ }
+  const walk = (rel) => {
+    const s = path.join(src, rel), d = path.join(dst, rel);
+    if (fs.statSync(s).isDirectory()) { fs.mkdirSync(d, { recursive: true }); for (const f of fs.readdirSync(s)) walk(path.join(rel, f)); return; }
+    const key = rel.split(path.sep).join('/'), hs = hash(s);
+    if (!fs.existsSync(d)) { fs.copyFileSync(s, d); rec[key] = hs; return; }
+    const hd = hash(d);
+    if (hd === hs) { rec[key] = hs; return; }
+    if (rec[key] && rec[key] !== hd) return; // lo has cambiado tú: se respeta
+    if (!rec[key]) {
+      const parts = key.split('/'), backup = path.join(dst, parts[0], 'copia-anterior', ...parts.slice(1));
+      fs.mkdirSync(path.dirname(backup), { recursive: true });
+      fs.copyFileSync(d, backup);
+    }
+    fs.copyFileSync(s, d); rec[key] = hs;
+  };
+  fs.mkdirSync(dst, { recursive: true });
+  for (const f of fs.readdirSync(src)) walk(f);
+  try { fs.writeFileSync(recFile, JSON.stringify(rec, null, 1)); } catch (e) { /* solo lectura */ }
+}
+
+function ensureDataDir() {
+  const d = dataDir();
+  const defaults = path.join(__dirname, 'defaults');
+  updateThemes(path.join(defaults, 'themes'), path.join(d, 'themes'));
+  if (!fs.existsSync(path.join(d, 'library'))) copyMissing(path.join(defaults, 'library'), path.join(d, 'library'));
+  fs.mkdirSync(path.join(d, 'music'), { recursive: true });
+  fs.mkdirSync(path.join(d, 'ambient'), { recursive: true });
+  fs.mkdirSync(path.join(d, 'logos'), { recursive: true });
+  fs.mkdirSync(path.join(d, 'usuario', 'avatares'), { recursive: true });
+  const cfg = path.join(d, 'config.json');
+  if (!fs.existsSync(cfg)) fs.writeFileSync(cfg, JSON.stringify(DEFAULT_CONFIG, null, 2));
+  return d;
+}
+
+function readJSON(file, fallback) {
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return fallback; }
+}
+
+function loadConfig() {
+  const c = readJSON(path.join(dataDir(), 'config.json'), {});
+  return { ...DEFAULT_CONFIG, ...c, music: { ...DEFAULT_CONFIG.music, ...(c.music || {}) }, ambient: { ...DEFAULT_CONFIG.ambient, ...(c.ambient || {}) } };
+}
+
+// Convierte rutas relativas de la biblioteca en URLs que la ventana puede cargar.
+function fileUrl(base, p) {
+  if (!p) return '';
+  if (/^(https?|data|file|boxshelf):/i.test(p)) return p;
+  const abs = path.isAbsolute(p) ? p : path.join(base, p);
+  return 'boxshelf://local/' + encodeURIComponent(abs);
+}
+
+// Biblioteca: la carpeta elegida en Ajustes, o una carpeta Archivo-biblioteca… junto al .exe (tal cual sale
+// del zip del catálogo, también si queda una carpeta dentro de otra), o la de ejemplo en Archivo-datos/library.
+const hasGames = (d) => { try { return fs.statSync(path.join(d, 'games.json')).isFile(); } catch (e) { return false; } };
+// Bibliotecas: la carpeta elegida en Ajustes (si la hay) y todas las Archivo-biblioteca* junto al .exe (o una carpeta
+// dentro de ellas) que tengan games.json. Se cargan juntas, así cada tanda de consolas puede venir en su propia
+// carpeta (Archivo-biblioteca-SNES-N64, Archivo-biblioteca-NES-MD-PS1-GB…). Si no hay ninguna, Archivo-datos/library.
+function libraryDirs() {
+  const out = [];
+  const add = (d) => { if (d && !out.some((o) => path.resolve(o) === path.resolve(d))) out.push(d); };
+  const dirs = (d) => { try { return fs.readdirSync(d).map((n) => path.join(d, n)).filter((f) => { try { return fs.statSync(f).isDirectory(); } catch (e) { return false; } }); } catch (e) { return []; } };
+  // En una carpeta: ella misma si tiene games.json; si no, sus Archivo-biblioteca* (o una carpeta dentro de cada una).
+  const scan = (base) => {
+    if (!base) return;
+    if (hasGames(base)) return add(base);
+    for (const d of dirs(base).filter((d) => /^archivo-biblioteca/i.test(path.basename(d))).sort()) add(hasGames(d) ? d : dirs(d).find(hasGames));
+  };
+  const cfg = loadConfig();
+  // La carpeta de Ajustes puede ser una biblioteca o la carpeta que las contiene (p. ej. la de la versión portable).
+  if (cfg.library && cfg.library.folder) scan(cfg.library.folder);
+  scan(process.env.PORTABLE_EXECUTABLE_DIR);
+  scan(path.dirname(dataDir())); // instalada: junto a Archivo-datos (AppData/Archivo)
+  return out.length ? out : [path.join(dataDir(), 'library')];
+}
+const libraryDir = () => libraryDirs()[0];
+
+// Logo de cada consola cuando la biblioteca no trae uno: primero el tuyo en Archivo-datos/logos/<id>.svg|png|webp,
+// si no, el de serie (defaults/platform-logos, del tema Carbon de RetroPie). Los de serie van como data: para que
+// funcionen igual dentro del .exe.
+const PLATFORM_LOGO_ALIAS = { psx: 'ps1', playstation: 'ps1', megadrive: 'md', famicom: 'nes', gameboy: 'gb', mastersystem: 'sms', dreamcast: 'dc', gamecube: 'gc', ngc: 'gc' };
+function platformLogo(id) {
+  if (!id) return '';
+  for (const ext of ['.svg', '.png', '.webp']) {
+    const f = path.join(dataDir(), 'logos', id + ext);
+    if (fs.existsSync(f)) return fileUrl('', f);
+  }
+  const f = path.join(__dirname, 'defaults', 'platform-logos', (PLATFORM_LOGO_ALIAS[id] || id) + '.svg');
+  try { return 'data:image/svg+xml;base64,' + fs.readFileSync(f).toString('base64'); } catch (e) { return ''; }
+}
+
+// Fotos de consola. Orden: la de la biblioteca (platforms[].photo) → una que el usuario deje en
+// Archivo-datos/fotos-consolas/<id>.png|jpg|webp → descargarla una vez de photoUrl (de la biblioteca o de
+// defaults/platforms.json, que la app trae de serie con los anuncios), probando varias direcciones.
+// Los fallos quedan en Archivo-datos/registro.txt y se avisan en pantalla.
+const pendingPhotos = new Map();
+const photoDir = () => path.join(dataDir(), 'fotos-consolas');
+const photoCache = (id) => path.join(photoDir(), String(id).replace(/[^\w-]/g, '_') + '.png');
+const userPhoto = (id) => ['.png', '.jpg', '.jpeg', '.webp'].map((e) => path.join(photoDir(), String(id).replace(/[^\w-]/g, '_') + e)).find((f) => fs.existsSync(f));
+function logLine(...a) {
+  try { fs.appendFileSync(path.join(dataDir(), 'registro.txt'), `[${new Date().toISOString()}] ${a.join(' ')}\n`); } catch (e) { /* nada */ }
+}
+let platformDefaults = null;
+const platformDefault = (id) => {
+  if (!platformDefaults) platformDefaults = readJSON(path.join(__dirname, 'defaults', 'platforms.json'), {});
+  return platformDefaults[PLATFORM_LOGO_ALIAS[id] || id] || platformDefaults[id] || null;
+};
+async function downloadPhotos() {
+  for (const [id, urls] of [...pendingPhotos]) {
+    pendingPhotos.delete(id);
+    const errors = [];
+    let ok = false;
+    for (const url of urls) {
+      for (const headers of [{}, { 'User-Agent': 'Archivo/' + app.getVersion() + ' (archivo personal de videojuegos; Electron)' }]) {
+        try {
+          const res = await net.fetch(url, { headers });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!/^image\//.test(res.headers.get('content-type') || 'image/')) throw new Error('no es una imagen: ' + res.headers.get('content-type'));
+          const buf = Buffer.from(await res.arrayBuffer());
+          if (buf.length < 2000) throw new Error('archivo demasiado pequeño');
+          const f = photoCache(id);
+          fs.mkdirSync(path.dirname(f), { recursive: true });
+          fs.writeFileSync(f, buf);
+          logLine('Foto de', id, 'descargada de', url);
+          if (win && !win.isDestroyed()) win.webContents.send('platform-photo', { id, url: fileUrl('', f) });
+          ok = true;
+          break;
+        } catch (e) { errors.push(url + ' → ' + e.message); }
+      }
+      if (ok) break;
+    }
+    if (!ok) {
+      logLine('No se pudo descargar la foto de', id + ':', errors.join(' | '));
+      if (win && !win.isDestroyed()) win.webContents.send('platform-photo', { id, url: '', error: errors[errors.length - 1] || '', file: photoCache(id) });
+    }
+  }
+}
+
+// ---------- Arte bajo demanda ----------
+const remoteArt = new Map(); // ruta absoluta que falta en disco → URL de origen
+const artInflight = new Map(), artFailed = new Set();
+let artActive = 0;
+const artQueue = [];
+function artSlot() { return new Promise((r) => { if (artActive < 8) { artActive++; r(); } else artQueue.push(r); }); }
+function artFree() { const n = artQueue.shift(); if (n) n(); else artActive--; }
+function fetchArt(file) {
+  if (artInflight.has(file)) return artInflight.get(file);
+  const url = remoteArt.get(file);
+  const p = (async () => {
+    await artSlot();
+    try {
+      const res = await net.fetch(url, { headers: { 'User-Agent': 'Archivo/' + app.getVersion() } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const buf = Buffer.from(await res.arrayBuffer());
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = file + '.part';
+      fs.writeFileSync(tmp, buf); fs.renameSync(tmp, file);
+      return true;
+    } catch (e) {
+      artFailed.add(file);
+      logLine('No se pudo bajar', url, e.message);
+      return false;
+    } finally { artFree(); artInflight.delete(file); }
+  })();
+  artInflight.set(file, p);
+  return p;
+}
+
+function loadOne(libDir) {
+  const lib = readJSON(path.join(libDir, 'games.json'), { platforms: [], games: [] });
+  const abs = (p) => (!p ? '' : path.isAbsolute(p) ? p : path.join(libDir, p));
+  for (const p of lib.platforms || []) {
+    for (const k of ['logo', 'background', 'icon', 'iconMono', 'photo', 'video']) p[k] = fileUrl(libDir, p[k]);
+    const def = platformDefault(p.id) || {};
+    p.trailers = (p.trailers && p.trailers.length ? p.trailers : def.trailers || []).filter((t) => t && t.url);
+    if (!p.photoCredit && def.photoCredit) p.photoCredit = def.photoCredit;
+    if (!p.logo) p.logo = platformLogo(p.id);
+    if (!p.photo) {
+      const f = userPhoto(p.id);
+      const urls = [...new Set([p.photoUrl, ...(def.photoUrls || [])].filter(Boolean))];
+      if (f) p.photo = fileUrl('', f); else if (urls.length) pendingPhotos.set(p.id, urls);
+    }
+  }
+  // Arte con URL de origen (coverUrl, logoUrl, art[].url): si el archivo no está en disco, se baja la primera vez
+  // que se pide (ver remoteArt) y se guarda en su sitio. Sin ruta local, se usa la URL tal cual.
+  const ru = (src, url) => {
+    if (!src) return url && /^https:/i.test(url) ? url : '';
+    if (url && /^https:/i.test(url) && !/^(https?|data|file|boxshelf):/i.test(src)) remoteArt.set(path.resolve(libDir, src), url);
+    return fileUrl(libDir, src);
+  };
+  for (const g of lib.games || []) {
+    g.cover = ru(g.cover, g.coverUrl);
+    g.logo = ru(g.logo, g.logoUrl);
+    g.versions = (g.versions || []).map((v) => ({
+      ...v, cover: ru(v.cover, v.coverUrl), logo: ru(v.logo, v.logoUrl),
+      art: (v.art || []).filter((a) => a && (a.src || a.url)).map((a) => ({ ...a, src: ru(a.src, a.url) })).filter((a) => a.src),
+    }));
+    g.trailers = (g.trailers || []).filter((t) => t && t.url);
+    g.background = fileUrl(libDir, g.background);
+    g.manualPath = g.manual && /\.pdf$/i.test(g.manual) ? abs(g.manual) : '';
+    g.manualUrl = g.manualPath ? fileUrl(libDir, g.manualPath) : '';
+    g.manualPages = (g.manualPages || []).map((s) => fileUrl(libDir, s));
+    g.screenshots = (g.screenshots || []).map((s) => fileUrl(libDir, s));
+    g.art = (g.art || []).filter((a) => a && (a.src || a.url)).map((a) => ({ ...a, src: ru(a.src, a.url) })).filter((a) => a.src);
+    g.soundtrack = (g.soundtrack || []).filter((t) => t && t.src).map((t) => ({ ...t, url: fileUrl(libDir, t.src) }));
+    g.soundtrackDir = g.soundtrackDir ? abs(g.soundtrackDir) : '';
+    g.soundtracks = (g.soundtracks || []).map((al) => ({
+      ...al, cover: fileUrl(libDir, al.cover),
+      tracks: (al.tracks || []).map((t) => ({ ...t, url: t.src ? fileUrl(libDir, t.src) : '' })),
+    }));
+    g.video = fileUrl(libDir, g.video);
+    igdb.merge(g);
+  }
+  return lib;
+}
+function loadLibrary() {
+  const all = { platforms: [], games: [] }, ids = new Set(), ents = new Map();
+  for (const dir of libraryDirs()) {
+    const lib = loadOne(dir);
+    for (const p of lib.platforms || []) {
+      const have = all.platforms.find((x) => x.id === p.id);
+      if (!have) all.platforms.push(p);
+      else for (const [k, v] of Object.entries(p)) if (v && (!have[k] || (Array.isArray(have[k]) && !have[k].length))) have[k] = v;
+    }
+    for (const g of lib.games || []) if (!ids.has(g.id)) { ids.add(g.id); all.games.push(g); }
+    // Estudios y personas: los mismos ids en todas las bibliotecas; se juntan sumando juegos y uniendo papeles.
+    for (const e of lib.entities || []) {
+      all.entities = all.entities || [];
+      const have = ents.get(e.id);
+      if (!have) { const n = { ...e, roles: [...(e.roles || [])] }; ents.set(e.id, n); all.entities.push(n); continue; }
+      have.games = (+have.games || 0) + (+e.games || 0);
+      for (const r of e.roles || []) if (!have.roles.includes(r)) have.roles.push(r);
+      for (const [k, v] of Object.entries(e)) if (v && !have[k]) have[k] = v;
+    }
+    for (const [k, v] of Object.entries(lib)) if (!(k in all)) all[k] = v;
+  }
+  try { attachLocalSoundtracks(all); } catch (e) { logLine('Bandas sonoras locales:', e.message); }
+  // Consolas en orden cronológico (las que no tienen año, al final), como en una estantería de museo.
+  all.platforms.sort((a, b) => (+a.year || 9999) - (+b.year || 9999) || String(a.name).localeCompare(String(b.name)));
+  return all;
+}
+
+function listThemes() {
+  const dir = path.join(dataDir(), 'themes');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => fs.existsSync(path.join(dir, f, 'theme.json')));
+}
+
+function loadTheme(name) {
+  const dir = path.join(dataDir(), 'themes', name);
+  const json = readJSON(path.join(dir, 'theme.json'), null);
+  if (!json) return null;
+  const cssFile = path.join(dir, 'theme.css');
+  const css = fs.existsSync(cssFile) ? fs.readFileSync(cssFile, 'utf8') : '';
+  return { name, json, css, base: 'boxshelf://local/' + encodeURIComponent(dir + path.sep) };
+}
+
+// ---------- Bandas sonoras locales ----------
+// Carpetas Archivo-datos/bandas-sonoras y <biblioteca>/bandas-sonoras: cada carpeta con audio es un álbum y se
+// empareja por su nombre con un juego ("Chrono Trigger", "Chrono Trigger - Original Soundtrack", "Super Mario World
+// (SPC)"…). Una carpeta de consola por encima (snes/, nes/, gb/…) ayuda a acertar. Un archivo suelto con varias
+// pistas (NSF, GBS…) también vale: "Super Mario Bros.nsf".
+const OST_EXT = [...AUDIO_EXT, '.spc', '.nsf', '.nsfe', '.gbs', '.vgm', '.vgz', '.gym', '.hes', '.kss', '.ay', '.sap'];
+const MULTI_EXT = ['.nsf', '.nsfe', '.gbs', '.hes', '.kss', '.ay', '.sap'];
+const OST_PLAT = { snes: 'snes', sfc: 'snes', superfamicom: 'snes', supernintendo: 'snes', nes: 'nes', famicom: 'nes', fc: 'nes',
+  gb: 'gb', gameboy: 'gb', gbc: 'gbc', gba: 'gba', n64: 'n64', nintendo64: 'n64', ps1: 'ps1', psx: 'ps1', playstation: 'ps1',
+  md: 'md', megadrive: 'md', genesis: 'md', ps2: 'ps2', gc: 'gc', gamecube: 'gc', dc: 'dc', dreamcast: 'dc' };
+const ostNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+const ostClean = (t) => String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ')
+  .replace(/\b(original\s+)?(game\s+)?(sound\s*track|soundtrack|ost|music|bgm|spc|nsf|gbs|vgm|usf|psf|set|rip)\b/gi, ' ')
+  .replace(/^(the|a)\s+/i, '').replace(/,\s*the\b/i, '').replace(/\s+-\s*$/, '');
+function attachLocalSoundtracks(lib) {
+  const roots = [path.join(dataDir(), 'bandas-sonoras'), ...libraryDirs().map((d) => path.join(d, 'bandas-sonoras'))].filter((d) => fs.existsSync(d));
+  if (!roots.length) return 0;
+  const byPlat = new Map(), all = new Map();
+  const put = (m, k, g) => { if (k && k.length > 1 && !m.has(k)) m.set(k, g); };
+  for (const g of lib.games) {
+    if (!byPlat.has(g.platform)) byPlat.set(g.platform, new Map());
+    for (const t of [g.title, ...(g.versions || []).map((v) => v.title || v.name)]) {
+      put(byPlat.get(g.platform), ostNorm(ostClean(t)), g); put(all, ostNorm(ostClean(t)), g);
+    }
+  }
+  const find = (name, plat, exact) => {
+    const k = ostNorm(ostClean(name));
+    if (!k) return null;
+    const idx = (plat && byPlat.get(plat)) || all;
+    if (idx.has(k)) return idx.get(k);
+    if (exact) return null;
+    // "Chrono Trigger Arranged Version" → el título de juego más largo que sea prefijo
+    let best = null, bl = 0;
+    if (k.length >= 5) for (const [kk, g] of idx) if (kk.length >= 5 && kk.length > bl && k.startsWith(kk)) { best = g; bl = kk.length; }
+    return best;
+  };
+  const trackTitle = (f) => path.basename(f, path.extname(f)).replace(/^\s*(\d+[-.\s]+)?\d{1,3}\s*[-._)]\s*/, '').trim() || path.basename(f);
+  let n = 0;
+  const addAlbum = (g, title, files, dir) => {
+    const tracks = files.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((f, i) => ({
+      track: i + 1, title: trackTitle(f), src: f, url: 'boxshelf://local/' + encodeURIComponent(f),
+      multi: MULTI_EXT.includes(path.extname(f).toLowerCase()) || undefined,
+    }));
+    const cover = ['cover', 'folder', 'front', 'portada'].flatMap((b) => ['.jpg', '.png', '.jpeg', '.webp'].map((e) => path.join(dir, b + e))).find((f) => fs.existsSync(f));
+    g.soundtracks.unshift({ title, kind: 'local', source: 'Tus archivos', cover: cover ? 'boxshelf://local/' + encodeURIComponent(cover) : '', tracks });
+    n++;
+  };
+  const walk = (d, depth, plat) => {
+    let ents = [];
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    const audio = ents.filter((e) => e.isFile() && OST_EXT.includes(path.extname(e.name).toLowerCase())).map((e) => path.join(d, e.name));
+    const name = path.basename(d);
+    const g = depth > 0 && audio.length ? find(name, plat) : null;
+    if (g) addAlbum(g, name, audio, d);
+    else for (const f of audio) {
+      // Archivo suelto con nombre de juego (sobre todo NSF/GBS, que traen todas las pistas dentro)
+      const gg = find(path.basename(f, path.extname(f)), plat, true);
+      if (gg) addAlbum(gg, path.basename(f, path.extname(f)), [f], d);
+    }
+    if (depth >= 4) return;
+    for (const e of ents) if (e.isDirectory()) walk(path.join(d, e.name), depth + 1, OST_PLAT[ostNorm(e.name)] || plat);
+  };
+  for (const r of roots) walk(r, 0, null);
+  return n;
+}
+
+function scanMusic(folder) {
+  const out = [];
+  const walk = (d, depth) => {
+    if (depth > 4) return;
+    let entries = [];
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of entries) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) walk(full, depth + 1);
+      else if (AUDIO_EXT.includes(path.extname(e.name).toLowerCase()))
+        out.push({ title: path.basename(e.name, path.extname(e.name)), url: 'boxshelf://local/' + encodeURIComponent(full) });
+    }
+  };
+  if (folder) walk(folder, 0);
+  return out.sort((a, b) => a.url.localeCompare(b.url, undefined, { numeric: true }));
+}
+
+let win;
+let themeWatcher;
+
+function watchTheme(name) {
+  if (themeWatcher) themeWatcher.close();
+  const dir = path.join(dataDir(), 'themes', name);
+  let t;
+  try {
+    themeWatcher = fs.watch(dir, { recursive: true }, () => {
+      clearTimeout(t);
+      t = setTimeout(() => win && win.webContents.send('theme-changed', loadTheme(name)), 150);
+    });
+  } catch (e) { themeWatcher = null; }
+}
+
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'boxshelf', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
+]);
+
+app.whenReady().then(() => {
+  ensureDataDir();
+  // boxshelf://local/<ruta> sirve archivos locales (portadas, música, fuentes del tema).
+  protocol.handle('boxshelf', async (req) => {
+    const u = new URL(req.url);
+    const file = decodeURIComponent(u.pathname.replace(/^\//, ''));
+    if (remoteArt.has(path.resolve(file)) && !artFailed.has(path.resolve(file)) && !fs.existsSync(file)) await fetchArt(path.resolve(file));
+    const res = await net.fetch(pathToFileURL(file).toString(), { headers: req.headers });
+    const headers = new Headers(res.headers);
+    headers.set('Access-Control-Allow-Origin', '*'); // la ventana (file://) puede leer fuentes y PDFs
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  });
+
+  const cfg = loadConfig();
+  const icon = [path.join(process.resourcesPath || '', 'icon.png'), path.join(__dirname, 'build', 'icon.png')].find((f) => { try { return fs.existsSync(f); } catch (e) { return false; } });
+  win = new BrowserWindow({
+    title: 'Archivo', icon,
+    width: 1280, height: 720, backgroundColor: '#000000',
+    fullscreen: cfg.fullscreen && !process.env.BOXSHELF_WINDOWED && !process.argv.includes('--ventana'),
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  watchTheme(cfg.theme);
+  // Buscar actualizaciones unos segundos después de abrir (sin molestar si no hay red).
+  setTimeout(() => { if (loadConfig().autoUpdate !== false) upd.check().catch(() => {}); }, 8000);
+});
+
+const upd = require('./updater').setup({ send: (c, d) => { if (win && !win.isDestroyed()) win.webContents.send(c, d); }, log: logLine });
+ipcMain.handle('update-check', () => upd.check());
+ipcMain.handle('update-state', () => upd.state());
+ipcMain.handle('update-install', () => upd.install());
+ipcMain.handle('open-release', () => { const st = upd.state(); shell.openExternal(st.url || `https://github.com/${require('./updater').REPO}/releases/latest`); });
+
+ipcMain.handle('get-state', () => {
+  const st = { config: loadConfig(), library: loadLibrary(), themes: listThemes(), dataDir: dataDir(), libraryDir: libraryDir(), libraryDirs: libraryDirs(), portable: !!process.env.PORTABLE_EXECUTABLE_DIR, version: app.getVersion() };
+  if (pendingPhotos.size) setTimeout(downloadPhotos, 3000);
+  return st;
+});
+// Importar una carpeta de Skraper (ver skraper.js): copia su arte a la biblioteca y actualiza games.json
+// (antes guarda una copia en games.json.antes-de-skraper).
+// Todas las bibliotecas en bruto (rutas relativas) y una vista unida; cada juego sabe de qué carpeta es (__dir).
+function rawLibraries() {
+  const libs = [], merged = { platforms: [], games: [] };
+  for (const dir of libraryDirs()) {
+    const file = path.join(dir, 'games.json'), lib = readJSON(file, null);
+    if (!lib) continue;
+    lib.games = lib.games || []; lib.platforms = lib.platforms || [];
+    libs.push({ dir, file, lib });
+    for (const g of lib.games) { Object.defineProperty(g, '__dir', { value: dir, enumerable: false }); merged.games.push(g); }
+    for (const p of lib.platforms) if (!merged.platforms.some((x) => x.id === p.id)) merged.platforms.push(p);
+  }
+  return { libs, merged };
+}
+ipcMain.handle('import-skraper', async (_e, folder) => {
+  if (!folder) return { ok: false, error: 'No has elegido carpeta.' };
+  const { libs, merged } = rawLibraries();
+  if (!libs.length) return { ok: false, error: 'No encuentro games.json en la biblioteca.' };
+  const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
+  try {
+    const res = await require('./skraper').importSkraper(folder, merged, libs[0].dir, send);
+    if (res.ok && res.matched) for (const { dir, file, lib } of libs) {
+      const bak = path.join(dir, 'games.json.antes-de-skraper');
+      if (!fs.existsSync(bak)) fs.copyFileSync(file, bak);
+      fs.writeFileSync(file + '.tmp', JSON.stringify(lib, null, 1)); fs.renameSync(file + '.tmp', file);
+    }
+    return res;
+  } catch (e) { console.error(e); return { ok: false, error: e.message }; }
+});
+// Elegir la carpeta de la biblioteca: solo vale si tiene games.json. '' vuelve a la búsqueda automática.
+ipcMain.handle('set-library-folder', (_e, folder) => {
+  if (folder && !hasGames(folder)) {
+    let ok = false;
+    try { ok = fs.readdirSync(folder).some((n) => /^archivo-biblioteca/i.test(n)); } catch (e) { /* nada */ }
+    if (!ok) return false;
+  }
+  const file = path.join(dataDir(), 'config.json');
+  const c = readJSON(file, {});
+  c.library = { ...(c.library || {}), folder: folder || '' };
+  fs.writeFileSync(file, JSON.stringify(c, null, 2));
+  return true;
+});
+
+// ---------- Cuentas (ScreenScraper, IGDB) ----------
+// Se guardan en Archivo-datos/cuentas.json. Contraseñas y secretos van cifrados con safeStorage
+// (en Windows, DPAPI: solo tu usuario de Windows en este PC puede descifrarlos). La ventana nunca los recibe:
+// solo sabe si están puestos. accountsEnv() los da al importador como variables de entorno.
+const ACCOUNT_FIELDS = {
+  'screenscraper.user': { env: 'SCREENSCRAPER_USER' },
+  'screenscraper.password': { env: 'SCREENSCRAPER_PASSWORD', secret: true },
+  'screenscraper.devid': { env: 'SCREENSCRAPER_DEVID' },
+  'screenscraper.devpassword': { env: 'SCREENSCRAPER_DEVPASSWORD', secret: true },
+  'igdb.clientId': { env: 'IGDB_CLIENT_ID' },
+  'igdb.clientSecret': { env: 'IGDB_CLIENT_SECRET', secret: true },
+};
+const accountsFile = () => path.join(dataDir(), 'cuentas.json');
+function readSecret(v) {
+  if (!v || typeof v !== 'object') return typeof v === 'string' ? v : '';
+  try { return v.enc ? safeStorage.decryptString(Buffer.from(v.enc, 'base64')) : v.plain || ''; } catch (e) { return ''; }
+}
+function accountsEnv() {
+  const a = readJSON(accountsFile(), {}), env = {};
+  for (const [k, f] of Object.entries(ACCOUNT_FIELDS)) {
+    const v = f.secret ? readSecret(a[k]) : a[k];
+    if (v) env[f.env] = String(v);
+  }
+  return env;
+}
+// ---------- IGDB: completar descripciones, tráilers y carátulas grandes ----------
+const igdb = require('./igdb').createIgdb({
+  net, readJSON, dataDir, log: logLine,
+  creds: () => { const e = accountsEnv(); return { id: e.IGDB_CLIENT_ID || '', secret: e.IGDB_CLIENT_SECRET || '' }; },
+});
+let igdbBusy = false;
+ipcMain.handle('igdb-sync', async (e) => {
+  if (igdbBusy) return { ok: false, error: 'Ya se está completando con IGDB.' };
+  igdbBusy = true;
+  try {
+    const lib = rawLibraries().merged;
+    if (!lib.games.length) return { ok: false, error: 'La biblioteca está vacía.' };
+    const r = await igdb.sync(lib, (t) => { if (!e.sender.isDestroyed()) e.sender.send('igdb-progress', t); });
+    igdb.reset();
+    logLine('IGDB:', JSON.stringify(r));
+    return r;
+  } catch (err) {
+    logLine('IGDB falló:', err.message);
+    return { ok: false, error: err.message };
+  } finally { igdbBusy = false; }
+});
+ipcMain.handle('accounts-get', () => {
+  const a = readJSON(accountsFile(), {}), out = {};
+  for (const [k, f] of Object.entries(ACCOUNT_FIELDS)) out[k] = f.secret ? !!readSecret(a[k]) : a[k] || '';
+  out.encrypted = safeStorage.isEncryptionAvailable();
+  return out;
+});
+ipcMain.handle('accounts-set', (_e, key, value) => {
+  const f = ACCOUNT_FIELDS[key]; if (!f) return false;
+  const a = readJSON(accountsFile(), {});
+  value = String(value || '').trim();
+  if (!value) delete a[key];
+  else if (!f.secret) a[key] = value;
+  else a[key] = safeStorage.isEncryptionAvailable() ? { enc: safeStorage.encryptString(value).toString('base64') } : { plain: value };
+  const tmp = accountsFile() + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(a, null, 2)); fs.renameSync(tmp, accountsFile());
+  return true;
+});
+// Editor de temas: guarda theme.json. Un tema de serie se copia antes a "mi-<tema>" (los de serie se actualizan con la app).
+const DEFAULT_THEMES = ['cine', 'orbita', 'provisional'];
+ipcMain.handle('save-theme', (_e, name, json) => {
+  try {
+    const root = path.join(dataDir(), 'themes');
+    let target = String(name || '').replace(/[^\w.-]/g, '');
+    if (!target || !fs.existsSync(path.join(root, target))) return { ok: false, error: 'No encuentro el tema' };
+    if (DEFAULT_THEMES.includes(target)) {
+      const dst = 'mi-' + target;
+      if (!fs.existsSync(path.join(root, dst))) fs.cpSync(path.join(root, target), path.join(root, dst), { recursive: true, filter: (f) => !/copia-anterior/.test(f) });
+      json = { ...json, name: /^Mi /.test(json.name || '') ? json.name : 'Mi ' + (json.name || target) };
+      target = dst;
+    }
+    const f = path.join(root, target, 'theme.json');
+    fs.writeFileSync(f + '.tmp', JSON.stringify(json, null, 2)); fs.renameSync(f + '.tmp', f);
+    return { ok: true, name: target, title: json.name || target, themes: listThemes() };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+// Añadir una fuente: se copia a themes/<tema>/fuentes/ (en el tema de serie todavía; al guardar se copia con él).
+ipcMain.handle('add-theme-font', async (_e, name) => {
+  const r = await dialog.showOpenDialog(win, { title: 'Fuente para el tema', properties: ['openFile'], filters: [{ name: 'Fuentes', extensions: ['ttf', 'otf', 'woff', 'woff2'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  const src = r.filePaths[0], dir = path.join(dataDir(), 'themes', String(name).replace(/[^\w.-]/g, ''), 'fuentes');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.copyFileSync(src, path.join(dir, path.basename(src)));
+  const family = path.basename(src, path.extname(src)).replace(/[-_](regular|bold|black|medium|light|italic|semibold|extrabold)$/i, '').replace(/[-_]+/g, ' ').trim();
+  return { family, src: 'fuentes/' + path.basename(src) };
+});
+// Traer los datos de la versión portable (diario, ajustes, temas, música, fotos…) a la instalada.
+// Se elige la carpeta donde estaba el .exe portable (o su Archivo-datos). Lo que ya hubiera aquí se guarda aparte.
+ipcMain.handle('import-portable', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Carpeta de la versión portable (donde está Archivo-datos)', properties: ['openDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false, cancel: true };
+  let src = r.filePaths[0];
+  if (path.basename(src).toLowerCase() !== DATA_NAME.toLowerCase()) src = path.join(src, DATA_NAME);
+  if (!fs.existsSync(src)) return { ok: false, error: 'En esa carpeta no hay ' + DATA_NAME };
+  const dst = dataDir();
+  if (path.resolve(src) === path.resolve(dst)) return { ok: false, error: 'Es la misma carpeta de datos que ya usas' };
+  try {
+    if (fs.existsSync(dst)) fs.cpSync(dst, dst + '-antes-de-traer-' + Date.now(), { recursive: true });
+    fs.cpSync(src, dst, { recursive: true, force: true });
+    // Las bibliotecas junto al .exe portable: se apuntan en Ajustes en lugar de copiarlas (pesan varios GB).
+    const c = readJSON(path.join(dst, 'config.json'), {});
+    c.library = { ...(c.library || {}), folder: path.dirname(src) };
+    fs.writeFileSync(path.join(dst, 'config.json'), JSON.stringify(c, null, 2));
+    dataDirCache = null;
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
+ipcMain.handle('open-themes-dir', () => shell.openPath(path.join(dataDir(), 'themes')));
+ipcMain.handle('load-theme', (_e, name) => { watchTheme(name); return loadTheme(name); });
+ipcMain.handle('save-config', (_e, cfg) => {
+  fs.writeFileSync(path.join(dataDir(), 'config.json'), JSON.stringify(cfg, null, 2));
+  return true;
+});
+ipcMain.handle('scan-music', (_e, folder) => scanMusic(folder || path.join(dataDir(), 'music')));
+// Elegir canciones sueltas: se copian a la carpeta de música (la elegida o Archivo-datos/music). Devuelve cuántas.
+ipcMain.handle('add-music-files', async (_e, folder) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], title: 'Canciones para el menú',
+    filters: [{ name: 'Música', extensions: AUDIO_EXT.map((x) => x.slice(1)) }] });
+  if (r.canceled || !r.filePaths.length) return 0;
+  const dest = folder || path.join(dataDir(), 'music');
+  fs.mkdirSync(dest, { recursive: true });
+  let n = 0;
+  for (const f of r.filePaths) {
+    try { const d = path.join(dest, path.basename(f)); if (path.resolve(d) !== path.resolve(f)) fs.copyFileSync(f, d); n++; } catch (e) { logLine('No se pudo copiar', f, e.message); }
+  }
+  return n;
+});
+ipcMain.handle('pick-folder', async () => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] });
+  return r.canceled ? '' : r.filePaths[0];
+});
+ipcMain.handle('open-manual', (_e, file) => {
+  if (!file || !fs.existsSync(file)) return false;
+  // Electron muestra PDFs de forma nativa; se cierra con Esc o el botón B (ver renderer).
+  const w = new BrowserWindow({ parent: win, fullscreen: true, autoHideMenuBar: true, backgroundColor: '#222' });
+  w.loadURL(pathToFileURL(file).toString());
+  w.webContents.on('before-input-event', (ev, input) => { if (input.key === 'Escape') w.close(); });
+  return true;
+});
+// Datos propios del usuario (diario, notas…): Archivo-datos/usuario/<nombre>.json
+const storeFile = (name) => path.join(dataDir(), 'usuario', String(name).replace(/[^\w-]/g, '_') + '.json');
+// Archivos del usuario (p. ej. usuario/avatares/): lista de {name, url}. Solo dentro de Archivo-datos/usuario.
+// Detector de juegos (Steam, emuladores): vive en detector.js, que mantiene el hilo del diario.
+// Si falta o falla, la app sigue funcionando sin él.
+let detector = {};
+try { detector = require('./detector'); } catch (e) { console.warn('detector.js no disponible:', e.message); }
+ipcMain.handle('detector', async (_e, method, ...args) => {
+  if (!Object.prototype.hasOwnProperty.call(detector, method) || typeof detector[method] !== 'function') return null;
+  try { return await detector[method]({ dataDir: dataDir() }, ...args); } catch (e) { console.error('detector', method, e); return null; }
+});
+ipcMain.handle('list-user-files', (_e, dir) => {
+  const base = path.join(dataDir(), 'usuario');
+  const d = path.resolve(base, String(dir || ''));
+  if (d !== base && !d.startsWith(base + path.sep)) return [];
+  try {
+    return fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.isFile() && !f.name.startsWith('.'))
+      .map((f) => ({ name: f.name, url: fileUrl(d, f.name) }));
+  } catch (e) { return []; }
+});
+ipcMain.handle('store-get', (_e, name) => readJSON(storeFile(name), null));
+ipcMain.handle('store-set', (_e, name, data) => {
+  const f = storeFile(name), tmp = f + '.tmp';
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  fs.renameSync(tmp, f);
+  return true;
+});
+// Extensiones de la interfaz: renderer/ext/*.js y *.css
+ipcMain.handle('list-ext', () => {
+  const dir = path.join(__dirname, 'renderer', 'ext');
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => /\.(js|css)$/.test(f)).sort().map((f) => 'ext/' + f);
+});
+// Sonidos ambiente propios: Archivo-datos/ambient/*.mp3|ogg|wav…
+ipcMain.handle('scan-ambient', () => scanMusic(path.join(dataDir(), 'ambient')));
+ipcMain.handle('save-screenshot', async (_e, name) => {
+  const img = await win.webContents.capturePage();
+  const f = path.join(dataDir(), 'usuario', String(name).replace(/[^\w-]/g, '_') + '.png');
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, img.toPNG());
+  return f;
+});
+// Tráiler de YouTube a pantalla completa. Se cierra con Esc o con B del mando.
+ipcMain.handle('open-trailer', (_e, url) => new Promise((resolve) => {
+  const id = (String(url).match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+  if (!id) { shell.openExternal(url); return resolve(false); }
+  const w = new BrowserWindow({ parent: win, fullscreen: true, autoHideMenuBar: true, backgroundColor: '#000' });
+  // YouTube rechaza los vídeos insertados sin página de origen (error 152/153): se manda un Referer.
+  // B / Esc vuelve; Y / N abre el vídeo en el navegador por si el dueño no deja verlo insertado.
+  const watch = `https://www.youtube.com/watch?v=${id}`;
+  const external = () => { shell.openExternal(watch); if (!w.isDestroyed()) w.close(); };
+  w.loadURL(`https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`, { httpReferrer: 'https://www.youtube-nocookie.com/' });
+  w.webContents.setWindowOpenHandler(({ url: u }) => { shell.openExternal(u); return { action: 'deny' }; });
+  w.webContents.on('before-input-event', (ev, input) => {
+    if (input.type !== 'keyDown') return;
+    if (input.key === 'Escape' || input.key === 'Backspace') w.close();
+    else if (input.key.toLowerCase() === 'n' || input.key.toLowerCase() === 'y') external();
+  });
+  w.webContents.on('console-message', (e) => { if (e && e.message === 'archivo:abrir-fuera') external(); });
+  w.webContents.on('did-fail-load', (_e, code, desc, _u, main) => { if (!main || code === -3) return; logLine('Anuncio', id, 'no cargó:', code, desc); external(); });
+  w.webContents.on('did-finish-load', () => w.webContents.executeJavaScript(`(function(){
+    const h=document.createElement('div');h.textContent='B / Esc: volver · Y / N: abrir en el navegador';
+    h.style.cssText='position:fixed;right:16px;top:12px;z-index:99999;font:600 14px sans-serif;color:#fff;background:rgba(0,0,0,.6);padding:6px 12px;border-radius:6px;pointer-events:none;transition:opacity 1s';
+    document.documentElement.appendChild(h);setTimeout(()=>h.style.opacity='0',6000);
+    let tries=0;const chk=setInterval(()=>{if(document.querySelector('.ytp-error,.ytp-error-content,.ytp-embed-error')){clearInterval(chk);console.log('archivo:abrir-fuera');}if(++tries>20)clearInterval(chk);},500);
+    let was={};(function poll(){for(const g of navigator.getGamepads()){if(!g)continue;
+      if(g.buttons[1]&&g.buttons[1].pressed){window.close();return;}
+      if(g.buttons[3]&&g.buttons[3].pressed&&!was[g.index]){console.log('archivo:abrir-fuera');return;}
+      was[g.index]=g.buttons[3]&&g.buttons[3].pressed;}requestAnimationFrame(poll)})();})()`).catch(() => {}));
+  w.on('closed', () => resolve(true));
+}));
+ipcMain.handle('open-data-dir', () => shell.openPath(dataDir()));
+ipcMain.handle('toggle-fullscreen', () => { win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
+ipcMain.handle('quit', () => app.quit());
+
+app.on('window-all-closed', () => app.quit());

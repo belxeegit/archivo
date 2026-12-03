@@ -1,0 +1,7 @@
+/* Tema provisional: rejillas sencillas, sin fondo de arte.
+   Aquí puedes escribir CSS que sobreescriba lo que quieras. Las rutas url(...) se buscan en esta carpeta. */
+.hero { margin-top: 0; }
+.hero-title { font-size: 1.8em; }
+.hero-text { -webkit-line-clamp: 1; }
+.rail-pos { margin: 1em 0 0; }
+.game-title { display: block; font-size: .8em; margin-top: .5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--bs-color-text-dim); }

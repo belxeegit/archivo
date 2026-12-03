@@ -1,0 +1,45 @@
+{
+  "name": "Órbita (ejemplo)",
+  "colors": {
+    "background": "#07060d",
+    "surface": "rgba(26, 18, 40, 0.75)",
+    "text": "#ffffff",
+    "textDim": "#b6a9cf",
+    "accent": "#ff6b9a",
+    "onAccent": "#16081a",
+    "focus": "#ff6b9a"
+  },
+  "fonts": {
+    "body": "\"Chakra Petch\", \"Segoe UI\", sans-serif",
+    "title": "\"Chakra Petch\", \"Segoe UI\", sans-serif",
+    "files": [
+      { "family": "Chakra Petch", "src": "fuentes/ChakraPetch-400.woff2", "weight": 400 },
+      { "family": "Chakra Petch", "src": "fuentes/ChakraPetch-600.woff2", "weight": 600 },
+      { "family": "Chakra Petch", "src": "fuentes/ChakraPetch-700.woff2", "weight": 700 }
+    ]
+  },
+  "layout": {
+    "platforms": "rail",
+    "games": "rail",
+    "railBefore": 6,
+    "railAfter": 6,
+    "coverWidth": "15vw",
+    "platformWidth": "17vw",
+    "cardRadius": "1vw",
+    "padding": "5vw",
+    "fontSize": "clamp(16px, 1.05vw, 28px)",
+    "focusRing": "3px",
+    "detailCoverWidth": "18vw"
+  },
+  "animation": {
+    "focusScale": 1,
+    "focusDuration": "500ms",
+    "railDuration": "600ms",
+    "easing": "cubic-bezier(.2,.8,.2,1)",
+    "screenTransition": "zoom",
+    "screenDuration": "500ms"
+  },
+  "background": { "image": "", "useGameArt": true, "dim": 0.85 },
+  "sounds": {},
+  "soundVolume": 0.6
+}

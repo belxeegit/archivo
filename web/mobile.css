@@ -1,0 +1,188 @@
+/* Archivo web: ajustes para móvil y pantalla táctil (se aplican encima de cualquier tema) */
+html, body { height: 100%; }
+#web-back, #web-menu { all: unset; cursor: pointer; flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 22px; line-height: 1; color: var(--bs-color-text); background: rgba(255,255,255,.1); letter-spacing: 0; }
+#web-back:focus-visible, #web-menu:focus-visible { outline: 2px solid var(--bs-color-accent); }
+body[data-screen="platforms"] #web-back { visibility: hidden; }
+#topbar { padding-top: env(safe-area-inset-top, 0px); }
+#crumb { flex: 1; min-width: 0; }
+/* Táctil: la barra de ayudas se convierte en botones */
+body.touch #hints { height: auto; min-height: 56px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 14px;
+  justify-content: safe center; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; background: linear-gradient(transparent, rgba(0,0,0,.75) 35%); font-size: 12px; }
+body.touch #hints .hint-key { min-width: 34px; height: 34px; padding: 0 10px; display: inline-grid; place-items: center; font-size: 16px; border-radius: 999px; }
+body.touch #hints .hint-touch-hidden { display: none; }
+body.touch .manual-info span { display: none; }
+body.touch .osk-row:not(.osk-row-actions) { display: none; } /* en el móvil se escribe con su propio teclado */
+body.touch .screen { padding-bottom: 80px; }
+
+@media (max-width: 760px), (orientation: portrait) {
+  body { font-size: 15px; }
+  #topbar { height: calc(60px + env(safe-area-inset-top, 0px)); padding-left: 12px; padding-right: 12px; gap: 10px; font-size: 11px; letter-spacing: .12em; }
+  #music-indicator { max-width: 32vw; }
+  .screen[data-screen] { padding: calc(72px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .hero { max-width: 100%; margin-top: 2vh; }
+  .hero-title { font-size: clamp(28px, 9vw, 44px); }
+  .hero-text { max-width: 100%; font-size: 15px; -webkit-line-clamp: 5; }
+  .rail { --w: 40vw; --gap: 3vw; }
+  #platform-rail { --w: 68vw; }
+  .platform-name { font-size: 6vw; }
+  .rail[data-mode="grid"] { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 0; }
+  #platform-rail[data-mode="grid"] { grid-template-columns: 1fr; }
+  .screen[data-screen="detail"] { overflow-y: auto; }
+  .detail { display: flex; flex-direction: column; gap: 16px; height: auto; flex: none; }
+  .detail-cover { width: 44vw; align-self: center; }
+  .detail-panel { height: auto; min-height: 60vh; padding: 18px; border-radius: 14px; }
+  .detail-title { font-size: clamp(24px, 7vw, 34px); }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .tabs button { font-size: 13px; padding: .5em 1em; }
+  .tab-body { overflow: visible; }
+  .art-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manual { flex-direction: column; }
+  .manual-page { width: 100%; height: auto; }
+  .settings-title { font-size: 28px !important; }
+  .setting { padding: 14px 16px; }
+  .rail-pos { opacity: 1 !important; }
+  .screen[data-screen="platforms"], .screen[data-screen="games"] { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
+  .tabs { flex-wrap: wrap; overflow: visible; }
+  .diary { grid-template-columns: 1fr; gap: 1.2em; }
+  /* Mi año en vertical: los tamaños del resumen se agrandan para leerse en el móvil */
+  .wr-slide { padding: 18vw 6vw 26vw; }
+  .wr-progress { top: calc(64px + env(safe-area-inset-top, 0px)); }
+  .wr-kicker { font-size: 3vw; }
+  .wr-year { font-size: 23vw; }
+  .wr-big { font-size: 26vw; }
+  .wr-title { font-size: 7vw; }
+  .wr-xl { font-size: 11vw; }
+  .wr-sub, .wr-help { font-size: 4vw; max-width: 88vw; }
+  .wr-pills { gap: 2vw; } .wr-pills span { font-size: 3.6vw; padding: 1.6vw 3vw; }
+  .wr-split { grid-template-columns: 1fr; gap: 6vw; max-width: 92vw; }
+  .wr-center { max-width: 92vw; }
+  .wr-bars { gap: 2.4vw; } .wr-bars li { grid-template-columns: 26vw 1fr 8vw; gap: 2.4vw; font-size: 3.6vw; }
+  .wr-bar { height: 4.4vw; }
+  .wr-mosaic { gap: 3vw; grid-template-columns: repeat(4, 1fr); }
+  .track { grid-template-columns: 2em minmax(0, 1fr); row-gap: 0; }
+  .track-extra { grid-column: 2; }
+}
+
+/* Móvil en horizontal: poca altura, todo más compacto */
+@media (max-height: 500px) and (orientation: landscape) {
+  body { font-size: 13px; }
+  #topbar { height: calc(48px + env(safe-area-inset-top, 0px)); font-size: 10px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+  #web-back, #web-menu { width: 34px; height: 34px; font-size: 18px; }
+  .screen[data-screen] { padding: 54px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+  .hero { margin-top: 0; max-width: 60vw; }
+  .hero-title { font-size: 6vh; margin: .1em 0; }
+  .hero-logo { max-height: 14vh; }
+  .hero-text { -webkit-line-clamp: 2; font-size: 13px; }
+  .rail { --w: 17vh; }
+  #platform-rail { --w: 34vh; }
+  .platform-name { font-size: 4vh; }
+  .rail-pos { margin-bottom: 4px; opacity: 1 !important; }
+  .screen[data-screen="detail"] { overflow-y: auto; }
+  .detail { grid-template-columns: 22vh minmax(0, 1fr); gap: 16px; height: auto; flex: none; }
+  .detail-panel { height: auto; padding: 14px 16px; gap: .6em; }
+  .detail-title { font-size: 6vh; }
+  .tab-body { overflow: visible; }
+  .tabs { flex-wrap: wrap; }
+  .settings { overflow: visible; }
+  .screen[data-screen="settings"] { overflow-y: auto; }
+  .settings-title { font-size: 22px !important; margin-bottom: 10px; }
+  .setting { padding: 10px 14px; }
+  body.touch #hints { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
+  body.touch #hints .hint-key { height: 30px; min-width: 30px; }
+  .manual { flex-direction: row; } .manual-page { height: 60vh; }
+  .diary { grid-template-columns: 1fr 1fr; gap: 1em; }
+}
+
+/* Explorar en móvil: buscar, línea del tiempo, estudios y compositores */
+@media (max-width: 760px), (orientation: portrait) {
+  .search { display: flex; flex-direction: column; gap: 16px; flex: none; min-height: auto; }
+  .screen[data-screen="search"], .screen[data-screen="people"] { overflow-y: auto; }
+  .search-main { overflow: visible; }
+  .search-title { font-size: 26px !important; }
+  .search-preview { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+  .filter { padding: 12px 14px; }
+  #timeline-rail { --w: 40vw; }
+  .year-num { font-size: 9vw !important; }
+  .people-grid { grid-template-columns: 1fr; overflow: visible; }
+  .person { padding: 10px 12px; }
+  .explore-icon { font-size: 9vw !important; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen[data-screen="search"], .screen[data-screen="people"] { overflow-y: auto; }
+  .search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; flex: none; min-height: auto; }
+  .people-grid { flex: none; overflow: visible; }
+  .search-main { overflow: visible; gap: .5em; }
+  .search-title { font-size: 22px !important; }
+  .filter { padding: 6px 12px; }
+  .search-preview { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+  #timeline-rail { --w: 26vh; }
+  .year-num { font-size: 6vh !important; }
+  .people-head .search-title { font-size: 20px !important; }
+  .explore-icon { font-size: 6vh !important; }
+}
+
+/* En el móvil la hora y la batería ya salen en la barra del teléfono */
+body.touch .st-clock, body.touch .st-batt { display: none !important; }
+
+/* Revisión 0.7.1: avisos arriba, ayudas en dos filas si no caben y Mi año adaptado al móvil */
+body.touch #toast { top: calc(68px + env(safe-area-inset-top, 0px)); max-width: 90vw; white-space: normal; text-align: center; }
+@media (max-width: 760px), (orientation: portrait) {
+  body.touch #hints { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; justify-content: center; }
+  body.touch .screen { padding-bottom: 120px; }
+  .wr-timeline { width: 84vw; height: 12vw; margin-top: 5vw; }
+  .wr-axis, .wr-dot { top: 3vw; }
+  .wr-dot { width: 3.2vw; height: 3.2vw; margin: -1.6vw; }
+  .wr-tick { top: 6vw; font-size: 2.8vw; }
+  .wr-extremes { flex-direction: column; gap: 4vw; margin-top: 4vw; }
+  .wr-extremes > div { gap: 3vw; }
+  .wr-extremes span { font-size: 3.4vw; } .wr-extremes b { font-size: 4vw; }
+  .wr-cover { width: 26vw; border-radius: 2vw; } .wr-cover span { font-size: 3vw; }
+  .wr-cover.wr-sm { width: 13vw; border-radius: 1.2vw; }
+  .wr-months { grid-template-columns: repeat(12, 5.4vw); gap: 1.6vw; height: 46vw; margin-top: 6vw; }
+  .wr-months div { font-size: 2.8vw; gap: 1.4vw; } .wr-months i { border-radius: 1.4vw 1.4vw .4vw .4vw; }
+  .wr-podium { gap: 3vw; margin-top: 5vw; flex-wrap: wrap; justify-content: center; } .wr-podium figure:nth-child(n+4) { display: none; }
+  .wr-podium figure { width: 25vw; gap: 2vw; }
+  .wr-podium figure.first, .wr-podium figure.first .wr-cover { width: 32vw; }
+  .wr-podium figure .wr-cover { width: 25vw; }
+  .wr-podium figcaption { font-size: 3vw; gap: 1vw; } .wr-podium .diary-stars { font-size: 3.2vw; }
+  .wr-quote { font-size: 6.4vw; max-width: 88vw; }
+  .wr-card { height: auto; width: 84vw; aspect-ratio: auto; margin-top: 0; border-radius: 4vw; padding: 5vw; gap: 4vw; }
+  .wr-card-year { font-size: 8vw; }
+  .wr-card-covers { gap: 2vw; grid-template-columns: repeat(3, minmax(0, 1fr)); } .wr-card-covers > :nth-child(n+7) { display: none; } .wr-card-covers .wr-cover { width: 100%; border-radius: 1.6vw; }
+  .wr-card-stats { gap: 2.4vw 4vw; } .wr-card-stats dt { font-size: 2.4vw; } .wr-card-stats dd { font-size: 3.8vw; margin-top: .4vw; }
+  .wr-card footer { font-size: 3.8vw; padding-top: 3vw; }
+  .wr-card header .wr-kicker { font-size: 2.6vw; }
+}
+body.touch #diary-toast { top: calc(68px + env(safe-area-inset-top, 0px)); max-width: 90vw; text-align: center; white-space: normal; width: max-content; line-height: 1.3; border-radius: 22px; }
+
+/* Perfil, logros y Mi mes en el móvil */
+@media (max-width: 760px), (orientation: portrait) {
+  .screen[data-screen="perfil"], .screen[data-screen="logros"] { overflow-y: auto; }
+  .pf { display: flex; flex-direction: column; gap: 16px; flex: none; min-height: auto; }
+  .pf-card { padding: 20px 16px; border-radius: 14px; }
+  .pf-main { overflow: visible; }
+  .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+  .ach-grid { grid-template-columns: 1fr; overflow: visible; flex: none; }
+  .wr-month-best { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .wr-month-best .wr-sub .diary-stars { font-size: 4.4vw; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .screen[data-screen="perfil"], .screen[data-screen="logros"] { overflow-y: auto; }
+  .pf { flex: none; min-height: auto; grid-template-columns: 30vw minmax(0, 1fr); }
+  .pf-main, .ach-grid { overflow: visible; flex: none; }
+}
+@media (max-width: 760px), (orientation: portrait) {
+  .wr-monthly .wr-year { font-size: 11vw; }
+}
+@media (max-width: 760px), (orientation: portrait) {
+  .pf-avatar-md { width: 52px; font-size: 15px; }
+}
+
+/* Las pantallas que se desplazan pasan por debajo de la barra de arriba: le damos fondo */
+body.touch #topbar { background: linear-gradient(rgba(5, 6, 10, .88) 65%, transparent); }
+body.touch #bg-caption { top: calc(64px + env(safe-area-inset-top, 0px)); right: 16px; max-width: 60vw; font-size: 11px; }
+body.touch:not([data-screen="platforms"]) #bg-caption { display: none; }
+/* 0.12: las ayudas táctiles llevan fondo para no quedar encima del texto de la ficha */
+body.touch #hints { background: linear-gradient(transparent, rgba(5, 6, 10, .92) 45%); }

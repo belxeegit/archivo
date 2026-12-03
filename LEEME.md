@@ -1,0 +1,175 @@
+# Archivo 0.16.1
+
+Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Cómo usarla
+
+Descomprime `Archivo-0.16.1.zip` y abre `Archivo-0.16.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+junto al .exe, una carpeta `Archivo-datos` con todo lo tuyo:
+
+```
+Archivo-datos/
+  config.json        ajustes (tema, música, volumen…)
+  library/games.json consolas y juegos (lo genera el importador; trae 7 de ejemplo)
+  library/...        portadas, arte, manuales (PDF) y bandas sonoras
+  music/             mete aquí tu música, o elige otra carpeta en Ajustes
+  themes/            los temas: aquí diseñas tú la interfaz
+```
+
+## El catálogo completo
+
+El catálogo descargado (por ejemplo `Archivo-biblioteca-SNES-N64.zip`) va aparte porque pesa varios GB. Descomprímelo junto al .exe
+y la app lo encuentra sola: busca las carpetas que empiecen por `Archivo-biblioteca` con un `games.json` dentro. Puede haber
+varias (por ejemplo una para SNES y N64 y otra para NES, Mega Drive, PlayStation y Game Boy) y se ven todas juntas.
+También puedes poner una en otro sitio y elegirla en Ajustes → Carpeta de la biblioteca. Si no hay ninguna, se ven los 7 juegos de ejemplo.
+
+## Completar con IGDB
+
+Con tus claves de Twitch puestas en Ajustes → Cuentas, Ajustes → Completar con IGDB baja el catálogo de IGDB de cada consola
+(un par de minutos), lo empareja por nombre con tus juegos y añade lo que falte: descripción (en inglés, solo si no había otra),
+tráilers de YouTube (pestaña Tráiler de la ficha), carátula grande, fondos y capturas (pestaña Arte, marcados como IGDB).
+No cambia tu `games.json`: lo guarda en `Archivo-datos/igdb.json`.
+Si un catálogo trae la dirección de origen de cada imagen, la app la baja la primera vez que se ve y la guarda en su carpeta. Las imágenes se ven con internet y se quedan en la caché.
+Las claves se sacan gratis en dev.twitch.tv → Your Console → Applications → Register (OAuth Redirect: http://localhost).
+
+## Ver el arte en grande
+
+En la ficha, pulsa sobre la carátula (o elígela con el mando y A) para verla a pantalla completa con todo el arte del juego.
+En el visor, A amplía (hasta x4) y con el zoom puesto las flechas mueven la imagen; B quita el zoom y luego cierra.
+Con ratón: rueda para ampliar y arrastrar para mover. Las capturas se amplían sin emborronar los píxeles.
+
+## Logos de consolas
+
+Cada consola muestra su logo. Si quieres otro, pon el tuyo en `Archivo-datos/logos/` con el id de la consola
+(`snes.svg`, `n64.png`…). En el tema, `"platformLogoFilter": "none"` dentro de `layout` los deja a color en vez de en blanco.
+
+## Fotos y anuncios de consolas
+
+La app ya trae de serie las direcciones de la foto real y los anuncios de cada consola (`defaults/platforms.json`), así que
+no depende de que la biblioteca los tenga. La foto se descarga la primera vez que abres la app con internet y se guarda en
+`Archivo-datos/fotos-consolas/`. Si no se puede descargar, sale un aviso y el motivo queda en `Archivo-datos/registro.txt`.
+También puedes poner ahí tu propia foto como `<id>.png`, `.jpg` o `.webp` (por ejemplo `snes.png`), mejor con fondo transparente.
+
+En la pantalla de consolas, X abre el anuncio. B o Esc vuelve; Y o N lo abre en tu navegador si YouTube no deja verlo dentro de la app.
+
+## Importar lo que descargue Skraper
+
+Ajustes → Importar carpeta de Skraper: elige la carpeta donde Skraper dejó su trabajo (por ejemplo `Archivo-skraper`; vale
+también la que tiene `roms/`, o directamente `snes/` o `n64/`). La app busca las carpetas de consola hasta tres niveles por
+debajo. No hace falta `gamelist.xml`: si no lo hay, o está vacío, reconoce cada imagen, logo o vídeo por su nombre de archivo,
+que es el de la ROM (también con sufijos como `-image`, `-thumb` o `-marquee`). Si el `gamelist.xml` trae datos, añade además
+la descripción y lo que falte. Copia todo a la biblioteca (`Archivo-biblioteca/media/`) y antes guarda una copia de
+`games.json` como `games.json.antes-de-skraper`. Al acabar dice cuántos juegos ha reconocido y la app se recarga.
+Las carátulas y logos de Skraper pasan a ser los principales de cada versión, porque suelen tener más resolución.
+
+## Cuentas
+
+En Ajustes → Cuentas pones tu usuario y contraseña de ScreenScraper (y las claves de desarrollador que te den en su foro) y el
+Client ID y Client Secret de IGDB. Se guardan en `Archivo-datos/cuentas.json`, solo en tu PC. Las contraseñas y los secretos
+van cifrados con tu usuario de Windows. Las usará el importador para descargar datos y arte.
+
+Si vienes de una versión anterior (cuando se llamaba boxshelf), deja el .exe nuevo en la misma carpeta que el antiguo:
+la primera vez renombra `boxshelf-data` a `Archivo-datos` y conserva tu diario, perfil, logros y ajustes.
+
+## Controles
+
+| Acción              | Mando (Xbox / PlayStation) | Teclado            |
+|---------------------|----------------------------|--------------------|
+| Moverse             | Cruceta o stick izquierdo  | Flechas            |
+| Entrar / elegir     | A / ✕                      | Enter o Espacio    |
+| Volver              | B / ○                      | Esc o Retroceso    |
+| Cambiar de consola / pestaña | LB / RB (L1 / R1) | Q / E              |
+| Saltar de letra / cambiar de versión (en la ficha) | LT / RT (L2 / R2) | Re Pág / Av Pág |
+| Ajustes             | Start / Options o Select   | M o F1             |
+| Siguiente canción   | Y / △                      | N                  |
+| Marcar (diario)     | X / □                      | J                  |
+
+En la ficha de cada juego hay cuatro pestañas: Info, Arte (A amplía cualquier imagen),
+Manual (se lee dentro de la app; arriba y abajo pasan página) y Música (A escucha una pista;
+al terminar la banda sonora vuelve tu música). Si el juego tiene varias versiones (regiones, revisiones,
+relanzamientos), con LT/RT o tocando "Versión" cambias la caja, el título y el arte a los de esa versión.
+
+El ratón también funciona.
+
+## Explorar
+
+Al final de la fila de consolas hay cuatro tarjetas más:
+
+- **Buscar**: escribe un título, estudio o compositor (con mando sale un teclado en pantalla) y ajusta los filtros
+  de consola, década, año, género, región, compositor y estudio con ◀ ▶. A la derecha ves los primeros resultados;
+  "Ver N juegos" los abre como una fila más.
+- **Línea del tiempo**: un año por tarjeta. LB / RB saltan de década y A abre los juegos de ese año
+  (dentro, LB / RB pasan al año anterior o siguiente).
+- **Estudios** y **Compositores**: todos con su número de juegos. LB / RB cambian de lista, LT / RT saltan de letra
+  y A abre sus juegos por orden de salida.
+
+En la pestaña Info de cada juego, los estudios y compositores son botones que llevan a su página.
+
+## Bandas sonoras
+
+La pestaña Música de cada juego reproduce sus bandas sonoras si tienes los archivos. Ponlos en
+`Archivo-datos/bandas-sonoras/<consola>/<nombre del juego>/`, por ejemplo `bandas-sonoras/snes/Chrono Trigger/`
+(vale también «Chrono Trigger - Original Soundtrack» o «Chrono Trigger (SPC)»). Formatos: mp3, flac, ogg, wav, m4a… y los
+de consola SPC (Super Nintendo), NSF (NES), GBS (Game Boy), VGM/VGZ (Mega Drive y otras), HES, KSS, AY y SAP. Un NSF o
+GBS trae todas las pistas en un solo archivo y se despliegan solas. Si la carpeta tiene `cover.jpg`, sale como portada.
+También hay un botón para buscar la banda sonora en YouTube. Los formatos de N64 (USF) y PlayStation (PSF) aún no.
+
+## Editor de tema
+
+Ajustes → Editor de tema: colores, fuentes (también tus .ttf/.otf), tamaños, animaciones y fondo, con ◀ ▶ y viéndolo al
+momento en toda la app. Al guardar, si el tema es de serie se crea una copia «Mi …» que ya no se pisa al actualizar.
+
+## Diario y Mi año
+
+Con X / □ (o J) marcas un juego como jugado desde la fila. En la ficha, la pestaña Diario guarda cuándo lo jugaste, tu nota
+y tus comentarios (con teclado en pantalla si usas mando). En Ajustes → Mi año en el Archivo tienes tu resumen anual,
+que puedes guardar como imagen. Todo queda en `Archivo-datos/usuario/`.
+
+## Perfil, logros y Mi mes
+
+En Ajustes → Mi perfil tienes tu nombre, tus números y una vitrina de favoritos. Logros y avatares lista 28 logros, y cada uno
+desbloquea un avatar de un personaje. Las imágenes de los personajes no vienen con la app: pon la tuya en
+`Archivo-datos/usuario/avatares/` con el nombre del personaje (por ejemplo `link.png` o `pacman.png`). Si no hay imagen, sale
+un marcador con sus iniciales. Ajustes → Mi mes es un resumen del mes con el mismo estilo que Mi año.
+
+## Sonido ambiente
+
+En Ajustes → Sonido ambiente eliges Bosque, Lluvia, Mar, Hoguera o Noche de verano (los genera la app) o cualquier
+audio que metas en `Archivo-datos/ambient/`. Tiene su propio volumen y suena a la vez que tu música.
+Mientras ves un tráiler, la música y el ambiente se apagan solos.
+
+## Música
+
+Formatos: mp3, ogg, wav, flac, m4a, opus y aac. Lee también subcarpetas.
+Las bandas sonoras en formatos de consola (.spc, .nsf, .vgm…) aún no se pueden escuchar.
+En Ajustes eliges la carpeta, el volumen, si suena en aleatorio o no, o pasas a la siguiente. Con «Añadir canciones» eliges
+archivos sueltos y se copian a la carpeta de música (si no has elegido ninguna, a `Archivo-datos/music`).
+Al cambiar de pantalla la música baja un momento y vuelve; se quita en Ajustes → Fundido al cambiar de pantalla.
+
+## Salvapantallas
+
+Tras 4 minutos sin tocar nada pasa arte de juegos al azar a pantalla completa, con su logo y la hora, y la música sigue.
+Cualquier botón vuelve donde estabas. Ajustes → Salvapantallas cambia el tiempo (1 a 30 minutos) o lo quita.
+Entre canciones hace un fundido suave y arriba a la derecha aparece el título un momento.
+
+## Diseñar tu propia interfaz
+
+Mira `TEMAS.md`.
+
+## Para programadores
+
+```
+npm install
+npm start               # pantalla completa
+npm run start:ventana   # en ventana
+npm run dist            # genera dist/Archivo-<versión>-portable.exe
+```
+
+Estructura: `main.js` (proceso principal: archivos, ventana), `preload.js` (puente),
+`renderer/` (interfaz: `app.js` pantallas, fila virtual, ficha y navegación; `vendor/` pdf.js para los manuales, `input.js` mando y teclado,
+`music.js` música, `theme.js` aplicar temas, `base.css` estructura) y `defaults/`
+(lo que se copia a `Archivo-datos` la primera vez).
+
+## Versión web (móvil)
+
+`npm run web` genera `web/dist/Archivo.html`: la misma interfaz en un solo archivo con datos de ejemplo, táctil y con mando Bluetooth. Está publicada en https://claude.ai/artifact/SG4g9v7aS6nM9RWGdUeoLd

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' boxshelf: data: blob:; style-src 'self' 'unsafe-inline' boxshelf:; font-src boxshelf: data:; img-src boxshelf: data: https:; media-src boxshelf:">
+  <title>Archivo</title>
+  <link rel="stylesheet" href="base.css">
+  <style id="theme-vars"></style>
+  <style id="theme-css"></style>
+</head>
+<body>
+  <!-- Fondo: dos capas que se funden entre sí con el arte del elemento enfocado -->
+  <div id="bg"><div class="bg-layer"></div><div class="bg-layer"></div></div>
+  <div id="shade"></div>
+  <div id="bg-caption"></div>
+
+  <header id="topbar">
+    <span id="crumb"></span>
+    <span id="music-indicator"><span class="eq"><i></i><i></i><i></i><i></i></span><span class="mi-title"></span></span>
+    <span id="status"><span class="st-pad" hidden></span><span class="st-batt" hidden><i><b></b></i><span></span></span><time class="st-clock"></time></span>
+  </header>
+
+  <!-- Pantalla 1: consolas -->
+  <section class="screen" data-screen="platforms">
+    <div class="hero"><div class="hero-kicker"></div><h1 class="hero-title"></h1><p class="hero-text"></p></div>
+    <div class="rail" id="platform-rail"></div>
+  </section>
+
+  <!-- Pantalla 2: juegos de una consola -->
+  <section class="screen" data-screen="games">
+    <div class="hero"><div class="hero-kicker"></div><h1 class="hero-title"></h1><p class="hero-text"></p></div>
+    <div class="rail-pos" id="rail-pos"></div>
+    <div class="rail" id="game-rail"></div>
+  </section>
+
+  <!-- Pantalla 3: ficha del juego -->
+  <section class="screen" data-screen="detail">
+    <div class="detail">
+      <div class="detail-cover" id="detail-cover"></div>
+      <div class="detail-panel">
+        <div class="detail-kicker" id="detail-kicker"></div>
+        <h1 class="detail-title" id="detail-title"></h1>
+        <button type="button" class="detail-version" id="detail-version" hidden></button>
+        <nav class="tabs" id="tabs"></nav>
+        <div class="tab-body" id="tab-body"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pantalla 4: visor de imágenes (arte y páginas del manual) -->
+  <section class="screen" data-screen="viewer">
+    <div class="viewer"><img id="viewer-img" alt=""><div class="viewer-cap" id="viewer-cap"></div></div>
+  </section>
+
+  <!-- Pantalla 5: ajustes -->
+  <section class="screen" data-screen="settings">
+    <h1 class="settings-title">Ajustes</h1>
+    <div class="settings" id="settings"></div>
+  </section>
+
+  <!-- Explorar: búsqueda, línea del tiempo, estudios y compositores (se rellenan al abrirlas) -->
+  <section class="screen" data-screen="search"></section>
+  <section class="screen" data-screen="timeline"></section>
+  <section class="screen" data-screen="people"></section>
+
+  <!-- Pantalla de inicio -->
+  <div id="splash" hidden>
+    <div class="splash-bg"></div>
+    <div class="splash-content">
+      <img class="splash-logo" alt="" hidden>
+      <h1 class="splash-title">Archivo</h1>
+      <p class="splash-sub"></p>
+      <p class="splash-text"></p>
+    </div>
+    <button type="button" class="splash-daily" hidden></button>
+  </div>
+
+  <div id="now-playing"></div>
+  <div id="toast" role="status"></div>
+  <footer id="hints"></footer>
+
+  <script src="input.js"></script>
+  <script src="chip.js"></script>
+  <script src="music.js"></script>
+  <script src="ambient.js"></script>
+  <script src="theme.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1867 @@
+// Archivo — pantallas, navegación y ficha.
+//
+// Consolas y juegos se muestran en una "fila" (rail) que solo pinta los elementos cercanos al
+// seleccionado, así aguanta miles de juegos por consola. Cada elemento lleva variables CSS:
+//   --d   distancia al seleccionado (…, -2, -1, 0, 1, 2, …)
+//   --ad  esa distancia sin signo, --dir  -1 / 0 / 1, --off 0 si es el seleccionado y 1 si no
+// con ellas cada tema coloca las portadas como quiera (fila, coverflow 3D, lista vertical…).
+// El resto de pantallas usan navegación "espacial": el mando va al [data-nav] más cercano.
+(async function () {
+  const api = window.boxshelf;
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // ---------- Extensiones ----------
+  // Otros módulos (renderer/ext/*.js) añaden pestañas, ajustes, pantallas y marcas sin tocar este archivo.
+  const ext = { tabs: [], settings: [], screens: {}, badges: [], events: {} };
+  // Devuelve true si algún oyente dice que ha usado el evento.
+  const emitAny = (ev, ...a) => (ext.events[ev] || []).some((fn) => { try { return fn(...a) === true; } catch (e) { console.error(e); return false; } });
+  const emit = (ev, ...a) => (ext.events[ev] || []).forEach((fn) => { try { fn(...a); } catch (e) { console.error(e); } });
+  window.Boxshelf = {
+    registerTab: (t) => ext.tabs.push(t),            // {id, label, show(g)?, render(g) -> html, wire(body, g)?, onAction(a, g)? -> true si la usa}
+    registerSetting: (s) => ext.settings.push(s),    // {label, value(), change(d)?, accept()?}
+    registerBadge: (fn) => ext.badges.push(fn),      // fn(g) -> html que se pinta sobre la carátula
+    registerScreen: (name, def) => { ext.screens[name] = def; }, // {render(el), onAction(a)?, hints?, crumb?}
+    openScreen: (name) => openExtScreen(name),
+    back: () => pop(),
+    on: (ev, fn) => (ext.events[ev] = ext.events[ev] || []).push(fn), // 'action' (devuelve true para quedársela), 'platform-select', 'game-select', 'game-open', 'tab'
+    refresh: () => refreshAll(),
+    store: { get: (name) => api.storeGet(name), set: (name, data) => api.storeSet(name, data) },
+    // Archivos de Archivo-datos/usuario/ (avatares, etc.). En la web no hay: '' y [].
+    userFileUrl: (rel) => {
+      const dd = state.dataDir, r = String(rel || '');
+      if (!dd || !r || r.split(/[\\/]/).includes('..')) return '';
+      const sep = dd.includes('\\') ? '\\' : '/';
+      return 'boxshelf://local/' + encodeURIComponent([dd, 'usuario', ...r.split(/[\\/]/)].join(sep));
+    },
+    listUserFiles: (dir) => (api.listUserFiles ? api.listUserFiles(dir) : Promise.resolve([])),
+    // Detector de juegos (detector.js en el proceso principal). En la web devuelve null.
+    detector: (m, ...a) => (api.detector ? api.detector(m, ...a) : Promise.resolve(null)),
+    esc: (s) => esc(s),
+    focus: (el) => focus(el, true),
+    get focused() { return focused; },
+    get screen() { return current(); },
+    toast: (text) => toast(text),
+    saveScreenshot: (name) => api.saveScreenshot(name),
+    openGame: (g) => openGame(g),
+    get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
+  };
+
+  const state = await api.getState();
+  let config = state.config;
+  config.ui = { sounds: true, volume: 0.5, ...(config.ui || {}) };
+  Theme.setPrefs(config.ui);
+  const lib = state.library;
+
+  // ---------- Datos ----------
+  // Valores por defecto de las consolas (el importador no decide colores: son cosa del tema/diseño).
+  const PLATFORM_DEFAULTS = {
+    nes: ['#c62828', 'cart'], snes: ['#6a4c9c', 'cart'], n64: ['#2e7d32', 'cart'], gc: ['#4527a0', 'disc'],
+    wii: ['#90a4ae', 'disc'], wiiu: ['#0288d1', 'disc'], switch: ['#e53935', 'cart'], gb: ['#827717', 'cart'],
+    gbc: ['#8e24aa', 'cart'], gba: ['#3949ab', 'cart'], nds: ['#546e7a', 'cart'], '3ds': ['#c62828', 'cart'],
+    sms: ['#1565c0', 'cart'], md: ['#263238', 'cart'], saturn: ['#37474f', 'disc'], dc: ['#ef6c00', 'disc'],
+    ps1: ['#78909c', 'disc'], ps2: ['#1a237e', 'disc'], ps3: ['#212121', 'disc'], ps4: ['#0d47a1', 'disc'],
+    ps5: ['#eceff1', 'disc'], psp: ['#424242', 'disc'], xbox: ['#2e7d32', 'disc'], x360: ['#7cb342', 'disc'],
+    xone: ['#1b5e20', 'disc'], xsx: ['#33691e', 'disc'],
+  };
+  for (const p of lib.platforms) {
+    const d = PLATFORM_DEFAULTS[p.id] || ['#455a64', 'disc'];
+    p.color = p.color || d[0]; p.media = p.media || d[1];
+  }
+  const collator = new Intl.Collator('es', { sensitivity: 'base', numeric: true });
+  const gamesBy = new Map(lib.platforms.map((p) => [p.id, []]));
+  for (const g of lib.games) (gamesBy.get(g.platform) || gamesBy.set(g.platform, []).get(g.platform)).push(g);
+  for (const list of gamesBy.values()) list.sort((a, b) => collator.compare(a.title, b.title));
+  const gamesOf = (pid) => gamesBy.get(pid) || [];
+  const platformById = new Map(lib.platforms.map((p) => [p.id, p]));
+  const platformOf = (g) => platformById.get(g.platform) || { name: g.platform || '', color: '#455a64' };
+  const letterOf = (g) => {
+    const c = (g.title || '').normalize('NFD').replace(/[̀-ͯ]/g, '').charAt(0).toUpperCase();
+    return /[A-Z]/.test(c) ? c : '#';
+  };
+
+  const ART_LABELS = {
+    box_front: 'Portada', box_back: 'Contraportada', box_spine: 'Lomo', box_3d: 'Caja 3D', box_full: 'Caja desplegada',
+    media: 'Cartucho / disco', media_scan: 'Escaneo del soporte', logo: 'Logo', screenshot: 'Captura',
+    title_screen: 'Pantalla de título', fanart: 'Fondo', artwork: 'Ilustración', marquee: 'Marquesina',
+    flyer: 'Folleto', map: 'Mapa', ost_cover: 'Portada de la banda sonora', ost_scan: 'Libreto de la banda sonora',
+  };
+  // Todo el arte de un juego en una lista: arte declarado + portada + capturas, sin repetir.
+  function artOf(g) {
+    const out = [], seen = new Set();
+    const add = (type, src, label) => { if (src && !seen.has(src)) { seen.add(src); out.push({ type, src, label }); } };
+    // Con una versión elegida (p. ej. la japonesa), primero su arte y luego lo común del juego.
+    const v = g === game ? artVersion(g, version()) : null;
+    if (v && (v.cover || v.art.length)) {
+      add('box_front', v.cover, versionLabel(v));
+      for (const a of v.art) add(a.type, a.src, a.label);
+      for (const a of g.art) if (['screenshot', 'title_screen', 'fanart', 'artwork', 'map'].includes(a.type)) add(a.type, a.src, a.label);
+      for (const s of g.screenshots) add('screenshot', s);
+      return out;
+    }
+    add('box_front', g.cover);
+    for (const a of g.art) add(a.type, a.src, a.label);
+    for (const s of g.screenshots) add('screenshot', s);
+    return out;
+  }
+  const PLAYABLE = /\.(mp3|ogg|oga|wav|flac|m4a|aac|opus|webm|spc|nsf|nsfe|gbs|vgm|vgz|gym|hes|kss|ay|sap)$/i;
+  // Pistas dentro de archivos de consola con muchas canciones (NSF, GBS…): se leen la primera vez y se guardan aquí.
+  const chipLists = new Map();
+  function albumsOf(g) {
+    let albums = g.soundtracks.map((al) => ({ ...al, tracks: al.tracks.flatMap((t) => {
+      if (!t.multi || !chipLists.has(t.url)) return [{ ...t }];
+      return chipLists.get(t.url).map((c, i) => ({ ...t, multi: false, sub: c.sub, track: i + 1, title: c.title || `${t.title} · pista ${i + 1}`, duration: c.duration }));
+    }) }));
+    if (!albums.length && g.soundtrack.length)
+      albums = [{ title: 'Banda sonora', tracks: g.soundtrack.map((t) => ({ ...t })) }];
+    return albums;
+  }
+  const fmtDur = (s) => (s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '');
+
+  // ---------- Tema ----------
+  async function useTheme(name) {
+    let t = await api.loadTheme(name);
+    if (!t && state.themes.length) t = await api.loadTheme(state.themes[0]);
+    applyTheme(t);
+  }
+  let curTheme = null;
+  function applyTheme(t) {
+    if (t) curTheme = t;
+    Theme.apply(t);
+    if (railP) { buildPlatformRail(railP.sel); if (currentPlatform) buildGameRail(railG ? railG.sel : 0); }
+  }
+  api.onThemeChanged((t) => applyTheme(t)); // recarga en vivo al guardar archivos del tema
+  const L = () => Theme.json.layout || {};
+
+  // ---------- Música ----------
+  async function reloadMusic() {
+    Music.setList(await api.scanMusic(config.music.folder));
+    Music.configure(config.music);
+    Music.start();
+  }
+  Music.onChange((cur) => {
+    const mi = $('#music-indicator');
+    mi.classList.toggle('playing', !!(cur && cur.playing));
+    mi.classList.toggle('ost', !!(cur && cur.source === 'ost'));
+    mi.querySelector('.mi-title').textContent = cur ? cur.title : '';
+    if (cur && cur.playing && cur.title !== lastToast) {
+      lastToast = cur.title;
+      const el = $('#now-playing');
+      el.innerHTML = `<span class="np-icon">♪</span><span class="np-title">${esc(cur.title)}</span>`;
+      el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    }
+    if (current() === 'detail' && tab === 'musica') markPlaying();
+  });
+  let lastToast = '';
+
+  // ---------- Pantallas ----------
+  const stack = [];
+  const lastFocus = {};
+  const screenEl = (name) => $(`.screen[data-screen="${name}"]`);
+  const current = () => stack[stack.length - 1];
+
+  function show(name, dir) {
+    if (config.music && config.music.screenDip !== false) Music.dip();
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active', 'enter-forward', 'enter-back'));
+    const el = screenEl(name);
+    void el.offsetWidth;
+    el.classList.add('active', dir === 'back' ? 'enter-back' : 'enter-forward');
+    document.body.dataset.screen = name;
+    if (name === 'platforms' && railP) { railP.refresh(); }
+    if (name === 'games' && railG) { railG.refresh(); }
+    if (name === 'timeline' && railT) { railT.refresh(); }
+    if (name !== 'games' && name !== 'detail') stopBgTrailer();
+    // Pantallas sin arte propio (buscar, estudios, ajustes, perfil…): el fondo rota con arte de todo el archivo.
+    if (!['platforms', 'games', 'detail', 'viewer', 'timeline', 'linea', 'wrapped'].includes(name)) rotateArt('menu', lib.games, null);
+    else if (name === 'linea' || name === 'wrapped') stopRotation();
+    if (!isRailScreen(name)) {
+      const items = navItems();
+      focus(items[Math.min(lastFocus[name] || 0, items.length - 1)], true);
+    }
+    renderCrumb(); renderHints();
+  }
+  function push(name) { if (current()) lastFocus[current()] = focusIndex(); stack.push(name); show(name, 'forward'); }
+  function pop() {
+    if (stack.length <= 1) return false;
+    lastFocus[stack.pop()] = 0;
+    show(current(), 'back');
+    return true;
+  }
+  const isRailScreen = (name) => (name === 'platforms' && railP && railP.mode === 'rail') || (name === 'games' && railG && railG.mode === 'rail') || name === 'timeline';
+
+  // ---------- Foco y navegación espacial ----------
+  let focused = null;
+  const navItems = () => [...screenEl(current()).querySelectorAll('[data-nav]')];
+  const focusIndex = () => Math.max(0, navItems().indexOf(focused));
+  function focus(el, instant) {
+    if (focused && focused !== el) focused.classList.remove('focused');
+    focused = el || null;
+    if (!el) return;
+    el.classList.add('focused');
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: instant ? 'auto' : 'smooth' });
+    el.dispatchEvent(new CustomEvent('bs-focus'));
+  }
+  function move(dir) {
+    const items = navItems();
+    if (!items.length) return false;
+    if (!focused || !items.includes(focused)) { focus(items[0]); return true; }
+    const a = focused.getBoundingClientRect();
+    const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bestScore = Infinity;
+    for (const el of items) {
+      if (el === focused) continue;
+      const b = el.getBoundingClientRect();
+      const dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+      const main = { left: -dx, right: dx, up: -dy, down: dy }[dir];
+      const cross = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
+      if (main <= 1) continue;
+      const score = main + cross * 2.5;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (!best) return false;
+    focus(best); Theme.play('move');
+    return true;
+  }
+
+  // ---------- Fila virtual (rail) ----------
+  class Rail {
+    constructor(el, count, render, { onSelect, onAccept, mode, before, after }) {
+      Object.assign(this, { el, count, render, onSelect, onAccept, mode, before, after, sel: -1, nodes: new Map() });
+      el.innerHTML = '';
+      el.dataset.mode = mode;
+    }
+    node(k) {
+      let n = this.nodes.get(k);
+      if (n) return n;
+      n = this.render(k);
+      n.classList.add('rail-item');
+      n.dataset.index = k;
+      if (this.mode === 'grid') n.setAttribute('data-nav', '');
+      n.addEventListener('click', () => (this.sel === k ? this.onAccept(k) : this.set(k)));
+      n.addEventListener('bs-focus', () => { if (this.sel !== k) this.set(k, true); });
+      this.nodes.set(k, n);
+      return n;
+    }
+    set(i, fromFocus) {
+      if (!this.count) { this.onSelect(-1); return; }
+      i = Math.max(0, Math.min(this.count - 1, i));
+      const changed = i !== this.sel;
+      this.sel = i;
+      if (this.mode === 'grid') {
+        if (!this.nodes.size) for (let k = 0; k < this.count; k++) this.el.appendChild(this.node(k));
+        if (!fromFocus) focus(this.nodes.get(i), true);
+      } else {
+        const lo = i - this.before, hi = i + this.after;
+        for (const [k, n] of this.nodes) if (k < lo || k > hi) { n.remove(); this.nodes.delete(k); }
+        for (let k = Math.max(0, lo); k <= Math.min(this.count - 1, hi); k++) {
+          const n = this.node(k), d = k - i;
+          n.style.setProperty('--d', d);
+          n.style.setProperty('--ad', Math.abs(d));
+          n.style.setProperty('--dir', Math.sign(d));
+          n.style.setProperty('--off', d === 0 ? 0 : 1);
+          n.classList.toggle('focused', d === 0);
+          if (!n.isConnected) this.el.appendChild(n);
+        }
+        this.el.style.setProperty('--sel', i);
+        focused = this.nodes.get(i);
+      }
+      if (changed) this.onSelect(i);
+    }
+    step(delta) { const before = this.sel; this.set(this.sel + delta); if (this.sel !== before) Theme.play('move'); }
+    refresh() { const s = this.sel; this.sel = -1; this.set(Math.max(0, s)); }
+  }
+  const railMode = (screen) => (screen === 'platforms' ? L().platforms || 'rail' : L().games || L().library || 'rail');
+  const railOpts = (screen) => ({ mode: railMode(screen), before: +(L().railBefore ?? 4), after: +(L().railAfter ?? 12) });
+  // En una fila vertical (tema tipo lista) se mueve con arriba/abajo en vez de izquierda/derecha.
+  const railAxis = () => (L().railAxis === 'y' ? ['up', 'down'] : ['left', 'right']);
+
+  // ---------- Fondo con arte (dos capas que se funden) ----------
+  let bgKey = null, bgK = 0, bgTimer = null, trailerTimer = null;
+  // Imagen de fondo de un juego: fondo propio, fanart o ilustración si los hay; si no, la portada.
+  function backdropOf(g) {
+    if (g.background) return { src: g.background, kind: 'art' };
+    for (const t of ['fanart', 'artwork', 'screenshot', 'title_screen']) {
+      const a = g.art.find((x) => x.type === t) || (t === 'screenshot' && g.screenshots[0] ? { src: g.screenshots[0] } : null);
+      if (a) return { src: a.src, kind: t === 'fanart' || t === 'artwork' ? 'art' : 'shot' };
+    }
+    return { src: g.cover, kind: 'cover' };
+  }
+  const isLocalVideo = (u) => u && !/youtu\.?be/.test(u);
+  function stopBgTrailer() {
+    clearTimeout(trailerTimer);
+    const v = $('#bg .bg-video');
+    if (v) { v.classList.remove('act'); setTimeout(() => v.remove(), 800); }
+  }
+  // Tras unos segundos con un juego seleccionado, su tráiler (sin sonido) aparece de fondo.
+  function scheduleBgTrailer(g) {
+    stopBgTrailer();
+    const bgj = Theme.json.background || {};
+    if (!g || !isLocalVideo(g.video) || bgj.trailer === false || !document.body.classList.contains('bg-game-art')) return;
+    trailerTimer = setTimeout(() => {
+      if (!['games', 'detail'].includes(current()) || game && current() === 'detail' && game !== g) return;
+      const v = document.createElement('video');
+      Object.assign(v, { src: g.video, muted: true, loop: true, autoplay: true, playsInline: true });
+      v.className = 'bg-video';
+      v.addEventListener('playing', () => v.classList.add('act'), { once: true });
+      $('#bg').appendChild(v);
+    }, +(bgj.trailerDelay ?? 2500));
+  }
+  // ---------- Fondo que rota con arte de juegos (consolas, explorar, menús) ----------
+  // theme.json -> background.rotate: segundos entre imágenes (0 o false para no rotar).
+  let rotTimer = null, rotKey = '';
+  const rotSecs = () => { const v = (Theme.json.background || {}).rotate; return v === 0 || v === false ? 0 : +(v || 9); };
+  function caption(g) {
+    const c = $('#bg-caption');
+    if (!g) { c.classList.remove('show'); return; }
+    c.innerHTML = `<b>${esc(g.title)}</b><span>${esc([platformOf(g).name, g.year].filter(Boolean).join(' · '))}</span>`;
+    c.classList.remove('show'); void c.offsetWidth; c.classList.add('show');
+  }
+  function stopRotation() { clearInterval(rotTimer); rotTimer = null; rotKey = ''; caption(null); }
+  function rotateArt(key, list, color) {
+    if (rotKey === key) return;
+    stopRotation();
+    let pool = list.map((g) => ({ g, bd: backdropOf(g) })).filter((x) => x.bd.src);
+    const nice = pool.filter((x) => x.bd.kind !== 'cover'); // mejor fanart y capturas que la carátula
+    if (nice.length >= Math.min(3, pool.length)) pool = nice;
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    if (!pool.length || !rotSecs()) { setBackground(key, '', color); return; }
+    rotKey = key;
+    let n = 0;
+    const step = () => { const x = pool[n++ % pool.length]; setBackground(`${key}#${n}`, x.bd.src, color || platformOf(x.g).color, x.bd.kind, true); caption(x.g); };
+    step();
+    if (pool.length > 1) rotTimer = setInterval(step, rotSecs() * 1000);
+  }
+
+  function setBackground(key, image, color, kind, fromRotation) {
+    if (!fromRotation) stopRotation();
+    clearTimeout(bgTimer);
+    bgTimer = setTimeout(async () => {
+      if (key === bgKey) return;
+      bgKey = key;
+      // Espera a que la imagen esté lista antes de fundirla (sin parpadeos ni capas a medio pintar).
+      if (image && kind !== 'video') {
+        const im = new Image(); im.src = image;
+        await Promise.race([im.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+        if (key !== bgKey) return;
+      }
+      const layers = document.querySelectorAll('#bg .bg-layer');
+      bgK ^= 1;
+      const l = layers[bgK];
+      l.style.setProperty('--art', image ? `url("${image}")` : 'none');
+      l.style.setProperty('--art-color', color || 'transparent');
+      l.classList.toggle('is-color', !image);
+      l.dataset.kind = image ? kind || 'art' : 'color';
+      l.classList.remove('act'); void l.offsetWidth; l.classList.add('act');
+      layers[bgK ^ 1].classList.remove('act');
+    }, 90);
+  }
+
+  const logoOf = (g) => g.logo || (g.art.find((a) => a.type === 'logo') || {}).src || '';
+  function setHero(screen, kicker, title, text, logo) {
+    const h = $('.hero', screenEl(screen));
+    const useLogo = !!logo && L().useLogos !== false;
+    let li = h.querySelector('.hero-logo');
+    if (!li) { li = document.createElement('img'); li.className = 'hero-logo'; li.alt = ''; h.querySelector('.hero-title').before(li); }
+    // El logo solo sustituye al título cuando ya está cargado: así el bloque no salta.
+    const tok = String((+h.dataset.tok || 0) + 1); h.dataset.tok = tok;
+    const showLogo = (on) => { li.hidden = !on; if (on) li.src = logo; else li.removeAttribute('src'); h.classList.toggle('has-logo', on); fitHero(h); };
+    if (!useLogo) showLogo(false);
+    else {
+      const pre = new Image(); pre.src = logo;
+      if (pre.complete && pre.naturalWidth) showLogo(true);
+      else { showLogo(false); pre.decode().then(() => { if (h.dataset.tok === tok) showLogo(true); }).catch(() => {}); }
+    }
+    h.querySelector('.hero-kicker').textContent = kicker;
+    h.querySelector('.hero-title').textContent = title;
+    h.querySelector('.hero-text').textContent = text;
+    h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
+    fitHero(h);
+  }
+  // Si en pantallas bajas el bloque del título no cabe encima de la fila, se compacta (logo más pequeño, sin la línea
+  // de texto) en vez de cortarse a media línea.
+  function fitHero(h) {
+    h.classList.remove('tight', 'tighter', 'one-line', 'no-kicker');
+    const li = h.querySelector('.hero-logo');
+    if (li) li.style.height = '';
+    const over = () => h.scrollHeight - h.clientHeight;
+    if (over() > 1) h.classList.add('tight');
+    if (over() > 1) h.classList.add('tighter');
+    // Aún no cabe (ventanas bajas, escalado de Windows): el logo encoge lo justo y el nombre se queda en una línea.
+    if (over() > 1 && li && !li.hidden && h.classList.contains('has-logo')) li.style.height = Math.max(36, li.offsetHeight - over() - 2) + 'px';
+    if (over() > 1) h.classList.add('one-line');
+    if (over() > 1) h.classList.add('no-kicker');
+    if (over() > 1 && li && !li.hidden && h.classList.contains('has-logo')) li.style.height = Math.max(22, li.offsetHeight - over() - 2) + 'px';
+  }
+  addEventListener('resize', () => document.querySelectorAll('.screen.active .hero').forEach(fitHero));
+
+  // ---------- Consolas ----------
+  let railP = null, currentPlatform = null;
+  function buildPlatformRail(sel = 0) {
+    railP = new Rail($('#platform-rail'), lib.platforms.length + EXPLORE.length, (k) => {
+      if (k >= lib.platforms.length) {
+        const x = EXPLORE[k - lib.platforms.length], n = document.createElement('div');
+        n.className = 'platform-card explore-card';
+        n.dataset.explore = x.id;
+        n.style.setProperty('--platform-color', x.color);
+        n.innerHTML = `<span class="explore-icon">${x.icon}</span><b class="platform-name">${esc(x.name)}</b><span class="platform-meta">${esc(x.meta())}</span>`;
+        return n;
+      }
+      const p = lib.platforms[k], n = document.createElement('div');
+      n.className = 'platform-card';
+      n.style.setProperty('--platform-color', p.color);
+      n.innerHTML = `${p.logo ? `<img class="platform-logo" src="${esc(p.logo)}" alt="">` : ''}${p.photo ? `<img class="platform-photo" src="${esc(p.photo)}" alt="">` : ''}${p.icon ? `<img class="platform-icon" src="${esc(p.icon)}" alt="">` : ''}
+        <b class="platform-name">${esc(p.name)}</b><span class="platform-meta">${esc([p.maker, p.year].filter(Boolean).join(' · '))}</span>`;
+      return n;
+    }, {
+      ...railOpts('platforms'),
+      onSelect: (i) => {
+        if (i >= lib.platforms.length) {
+          const x = EXPLORE[i - lib.platforms.length];
+          setHero('platforms', 'Explorar', x.name, x.text());
+          rotateArt('x-' + x.id, lib.games, x.color);
+          Theme.tint(null, x.color);
+          stopBgTrailer();
+          return;
+        }
+        const p = lib.platforms[i]; if (!p) return;
+        const n = gamesOf(p.id).length;
+        setHero('platforms', [p.maker, p.year].filter(Boolean).join(' · '), p.name,
+          `${n.toLocaleString('es')} ${n === 1 ? 'juego' : 'juegos'} en el archivo · formato ${p.media === 'disc' ? 'disco' : 'cartucho'}`, p.logo);
+        if (p.background) setBackground('p-' + p.id, p.background, p.color);
+        else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
+        Theme.tint(null, p.color);
+        stopBgTrailer();
+        emit('platform-select', p);
+      },
+      onAccept: (i) => (i >= lib.platforms.length ? EXPLORE[i - lib.platforms.length].open() : openPlatform(lib.platforms[i].id)),
+    });
+    railP.set(sel);
+  }
+
+  if (api.onSkraperProgress) api.onSkraperProgress((t) => toast(t));
+  if (api.onIgdbProgress) api.onIgdbProgress((t) => toast(t));
+  // Actualizaciones: la instalada se baja sola y se instala al cerrar; la portable solo avisa.
+  let updState = { status: 'idle' }, updAsked = false;
+  if (api.onUpdateState) api.onUpdateState((st) => {
+    const prev = updState.status; updState = st;
+    if (st.status === 'ready' && prev !== 'ready') toast(`Archivo ${st.version} listo: se instalará al cerrar (o en Ajustes → Instalar ahora)`);
+    else if (st.status === 'available' && prev !== 'available') toast(`Hay una versión nueva: Archivo ${st.version}. Ajustes → Actualizaciones para descargarla`);
+    else if (updAsked && st.status === 'latest') { toast('Ya tienes la última versión'); updAsked = false; }
+    else if (updAsked && st.status === 'error') { toast('No se pudo buscar actualizaciones: ' + (st.error || '')); updAsked = false; }
+    const i = allSettings().findIndex((x) => x.label === 'Actualizaciones');
+    const el = i >= 0 && document.querySelector(`#settings .setting[data-i="${i}"] .setting-value`);
+    if (el) el.textContent = settingText(allSettings()[i]);
+  });
+  let photoFails = [], photoFailT = null;
+  if (api.onPlatformPhoto) api.onPlatformPhoto(({ id, url, error, file }) => {
+    const p = lib.platforms.find((x) => x.id === id); if (!p) return;
+    if (!url) {
+      // Un solo aviso aunque fallen varias consolas.
+      photoFails.push(p.name || id); clearTimeout(photoFailT);
+      photoFailT = setTimeout(() => { toast(`No se pudieron bajar las fotos de ${photoFails.join(', ')}. Detalles en Archivo-datos/registro.txt; también puedes dejar tus imágenes en Archivo-datos/fotos-consolas/`); photoFails = []; }, 1500);
+      return;
+    }
+    p.photo = url;
+    if (railP) buildPlatformRail(railP.sel);
+  });
+  // Carátula de la fila. Sin carátula: el logo del juego (si hay) sobre un fondo, con el título debajo.
+  // La forma de cada carátula se respeta entera (apaisadas de N64/SNES europeas y verticales japonesas):
+  // se apoya abajo, como una caja en una estantería. "coverFit": "cover" en layout de theme.json vuelve a recortarlas.
+  function coverHtml(src, title, logo, plat) {
+    if (src) return `<div class="cover"><img src="${esc(src)}" alt="" decoding="async"><span class="cover-title">${esc(title)}</span></div>`;
+    // Sin carátula: una caja genérica con la franja y el logo de la consola, el logo del juego si hay y el título.
+    const pl = plat && plat.logo ? `<img class="cover-plat" src="${esc(plat.logo)}" alt="" decoding="async">` : '';
+    const col = plat && plat.color ? ` style="--plat-color:${esc(plat.color)}"` : '';
+    return `<div class="cover no-cover${logo ? ' with-logo' : ''}"${col}><span class="cover-band">${pl}</span>${logo ? `<img class="cover-logo" src="${esc(logo)}" alt="" decoding="async">` : ''}<span class="cover-title">${esc(title)}</span><span class="cover-missing">Sin carátula</span></div>`;
+  }
+  // Al cargar, cada carátula sabe si es más ancha o más alta que su hueco (para encajarla entera).
+  document.addEventListener('load', (e) => {
+    const im = e.target;
+    if (im.tagName !== 'IMG' || im.classList.contains('cover-logo') || !im.parentElement || !im.parentElement.classList.contains('cover')) return;
+    const box = im.parentElement.getBoundingClientRect();
+    const slot = box.width && box.height ? box.width / box.height : 0.75;
+    im.classList.toggle('wide', im.naturalWidth / im.naturalHeight > slot);
+    im.classList.toggle('tall', im.naturalWidth / im.naturalHeight <= slot);
+  }, true);
+
+  // ---------- Juegos ----------
+  let railG = null, games = [];
+  function buildGameRail(sel = 0) {
+    games = currentPlatform.games || gamesOf(currentPlatform.id);
+    railG = new Rail($('#game-rail'), games.length, (k) => {
+      const g = games[k], n = document.createElement('div');
+      n.className = 'game-card';
+      n.innerHTML = `${coverHtml(g.cover, g.title, logoOf(g), platformOf(g))}<span class="game-title">${esc(g.title)}</span>`;
+      if (g.cover) n.classList.add('has-cover');
+      const badges = ext.badges.map((fn) => { try { return fn(g) || ''; } catch (e) { return ''; } }).join('');
+      if (badges) n.querySelector('.cover').insertAdjacentHTML('beforeend', `<span class="badges">${badges}</span>`);
+      return n;
+    }, {
+      ...railOpts('games'),
+      onSelect: (i) => {
+        const g = games[i];
+        if (!g) { setHero('games', currentPlatform.name, 'Sin juegos todavía', ''); $('#rail-pos').textContent = ''; return; }
+        setHero('games', [platformOf(g).name, g.year, g.genre].filter(Boolean).join(' · '), g.title, g.description || [g.developer, g.publisher].filter(Boolean).join(' · '), logoOf(g));
+        $('#rail-pos').innerHTML = `<b>${letterOf(g)}</b><span>${(i + 1).toLocaleString('es')} / ${games.length.toLocaleString('es')}</span>`;
+        const bd = backdropOf(g);
+        setBackground('g-' + g.id, bd.src, platformOf(g).color, bd.kind);
+        scheduleBgTrailer(g);
+        Theme.tint(g.cover, platformOf(g).color);
+        preloadNear(i);
+        emit('game-select', g);
+      },
+      onAccept: (i) => openGame(games[i]),
+    });
+    railG.set(sel);
+  }
+  function openPlatform(pid, replace) {
+    currentPlatform = lib.platforms.find((p) => p.id === pid);
+    buildGameRail(0);
+    if (replace) show('games', 'forward'); else push('games');
+  }
+  // Una colección es cualquier lista de juegos (resultados de búsqueda, un año, un estudio…)
+  // que se recorre igual que una consola: {id, name, games, color?, siblings?}
+  function openCollection(col, replace, sel = 0) {
+    currentPlatform = col;
+    buildGameRail(sel);
+    if (replace) show('games', 'forward'); else push('games');
+  }
+  // Precarga carátula, logo y fondo de los juegos de al lado para que al moverse no haya huecos.
+  const preloaded = new Set();
+  function preloadNear(i) {
+    for (let k = i - 3; k <= i + 9; k++) {
+      const g = games[k]; if (!g) continue;
+      for (const src of [g.cover, logoOf(g), backdropOf(g).kind === 'video' ? '' : backdropOf(g).src]) {
+        if (!src || preloaded.has(src)) continue;
+        preloaded.add(src); const im = new Image(); im.decoding = 'async'; im.src = src;
+      }
+    }
+  }
+  // Saltar a la letra anterior/siguiente (LT/RT) para moverse rápido entre miles de juegos.
+  function jumpLetter(dir) {
+    if (!games.length) return;
+    let i = railG.sel;
+    const cur = letterOf(games[i]);
+    if (dir > 0) { while (i < games.length && letterOf(games[i]) === cur) i++; if (i >= games.length) return; }
+    else {
+      if (i > 0 && letterOf(games[i - 1]) === cur) { while (i > 0 && letterOf(games[i - 1]) === cur) i--; }
+      else { if (i === 0) return; i--; const prev = letterOf(games[i]); while (i > 0 && letterOf(games[i - 1]) === prev) i--; }
+    }
+    railG.set(i); Theme.play('move');
+  }
+
+  // ---------- Ficha ----------
+  const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['musica', 'Música']];
+  let TABS = BASE_TABS;
+  const tabsFor = (g) => [...BASE_TABS, ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
+    ...ext.tabs.filter((t) => !t.show || t.show(g)).map((t) => [t.id, t.label])];
+  let game = null, tab = 'info', manualPage = 0, manualCount = 0, viewerList = [], viewerIndex = 0;
+
+  // Manuales en PDF: se pintan dentro de la app con pdf.js, página a página.
+  let pdfjs = null;
+  const pdfDocs = new Map();
+  async function drawPdfPage(url, n, canvas, maxW, maxH) {
+    if (!pdfjs) {
+      pdfjs = await import('./vendor/pdf.min.mjs');
+      pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
+    }
+    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url }).promise);
+    const doc = await pdfDocs.get(url);
+    const page = await doc.getPage(Math.min(n, doc.numPages));
+    const base = page.getViewport({ scale: 1 });
+    const scale = Math.min(maxW / base.width, maxH / base.height) * (window.devicePixelRatio || 1);
+    const vp = page.getViewport({ scale });
+    canvas.width = vp.width; canvas.height = vp.height;
+    canvas.style.aspectRatio = `${vp.width} / ${vp.height}`;
+    await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    return doc.numPages;
+  }
+
+  // ---------- Versiones (regiones, revisiones, relanzamientos) ----------
+  let verIdx = 0;
+  const version = () => (game && game.versions.length ? game.versions[verIdx] : null);
+  const versionLabel = (v) => [v.region, v.flags].filter(Boolean).join(' ');
+  // Versión de la que sacar el arte: la elegida si tiene; si no (p. ej. "USA (LodgeNet)"), otra de la misma región que sí
+  // tenga carátula; si tampoco, ninguna (se usa la del juego). Así una versión americana no enseña la caja europea.
+  function artVersion(g, v) {
+    if (!v) return null;
+    if (v.cover || v.art.length) return v;
+    const same = g.versions.filter((o) => o !== v && o.cover && o.region && o.region === v.region);
+    return same.find((o) => o.title === v.title) || same[0] || null;
+  }
+  const ytIdOf = (u) => (String(u).match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+  // Debajo de la carátula, solo el logo del juego (el de la versión si tiene), centrado bajo la caja.
+  const logoStrip = (logo) => (logo ? `<div class="dc-logo"><img class="dc-logo-img" src="${esc(logo)}" alt=""></div>` : '');
+  // La carátula de la ficha ocupa todo su hueco aunque la imagen sea pequeña (se amplía manteniendo su forma);
+  // el logo va debajo con el mismo ancho que la carátula.
+  function fitDetailCover(tries = 0) {
+    const ci = $('#detail-cover .dc-cover'), box = $('#detail-cover .dc-main');
+    if (!ci || !box || !ci.naturalWidth) return;
+    const r = ci.naturalWidth / ci.naturalHeight, det = box.closest('.detail');
+    if (det && det.classList.contains('wide-cover') !== r > 1.1) { det.classList.toggle('wide-cover', r > 1.1); requestAnimationFrame(() => fitDetailCover(tries + 1)); return; }
+    const bw = box.clientWidth, bh = box.clientHeight;
+    if ((!bw || !bh) && tries < 30) { requestAnimationFrame(() => fitDetailCover(tries + 1)); return; }
+    const w = Math.min(bw, bh * r);
+    ci.style.width = Math.round(w) + 'px'; ci.style.height = Math.round(w / r) + 'px';
+    const lg = $('#detail-cover .dc-logo');
+    if (lg) lg.style.width = Math.round(Math.max(w, bw * 0.6)) + 'px';
+  }
+  addEventListener('resize', () => fitDetailCover());
+  function paintVersion() {
+    const g = game, v = version(), av = artVersion(g, v);
+    const cover = (av && av.cover) || g.cover;
+    const borrowed = v && !v.cover && cover;
+    const from = av && av !== v ? versionLabel(av) || av.name : 'la versión principal';
+    Theme.tint(cover, platformOf(g).color);
+    $('#detail-cover').innerHTML = `<div class="dc-main">${cover ? `<img class="dc-cover" src="${esc(cover)}" alt="">` : coverHtml('', (v && v.title) || g.title, (v && v.logo) || logoOf(g), platformOf(g))}</div>`
+      + (borrowed && g.versions.length > 1 ? `<p class="cover-note">Sin carátula propia: se muestra la de ${esc(from)}</p>` : '')
+      ;
+    const ci = $('#detail-cover .dc-cover');
+    if (ci) {
+      ci.dataset.nav = ''; ci.onclick = () => openArtViewer(cover);
+      if (ci.complete && ci.naturalWidth) fitDetailCover(); else ci.addEventListener('load', () => fitDetailCover(), { once: true });
+    }
+    $('#detail-title').textContent = (v && v.title) || g.title;
+    const vb = $('#detail-version');
+    vb.hidden = g.versions.length < 2;
+    if (!vb.hidden) vb.innerHTML = `<span class="ver-label">Versión</span><b>${esc(versionLabel(v) || v.name)}</b><span class="ver-count">${verIdx + 1} / ${g.versions.length}</span>`;
+  }
+  function stepVersion(d) {
+    if (!game || game.versions.length < 2) return false;
+    verIdx = (verIdx + d + game.versions.length) % game.versions.length;
+    paintVersion(); Theme.play('move');
+    if (['info', 'arte'].includes(tab)) setTab(tab, true);
+    emit('version', version(), game);
+    return true;
+  }
+
+  function openGame(g) {
+    game = g; tab = 'info'; manualPage = 0; manualCount = g.manualPages.length;
+    verIdx = Math.max(0, g.versions.findIndex((v) => v.preferred));
+    $('#detail-kicker').textContent = [platformOf(g).name, g.year, g.developer].filter(Boolean).join(' · ');
+    paintVersion();
+    $('#detail-version').onclick = () => stepVersion(1);
+    TABS = tabsFor(g);
+    $('#tabs').innerHTML = TABS.map(([id, label]) => `<button type="button" data-tab="${id}">${label}</button>`).join('');
+    $('#tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+    const bd = backdropOf(g);
+    setBackground('g-' + g.id, bd.src, platformOf(g).color, bd.kind);
+    push('detail');
+    setTab('info', true);
+    emit('game-open', g);
+  }
+
+  function setTab(id, instant) {
+    stopTrailer();
+    if (id === 'trailer') stopBgTrailer();
+    tab = id;
+    $('#tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
+    const body = $('#tab-body');
+    body.innerHTML = renderTab(id);
+    body.dataset.tab = id;
+    body.classList.remove('swap'); void body.offsetWidth; body.classList.add('swap');
+    wireTab(id);
+    // Los créditos de Info no se enfocan solos: ◀ ▶ siguen cambiando de pestaña y ▼ baja a ellos.
+    const first = body.querySelector('[data-nav]:not(.credit)');
+    focus(first, true);
+    if (!instant) Theme.play('move');
+    renderHints();
+    emit('tab', id, game);
+  }
+
+  function renderTab(id) {
+    const g = game;
+    if (id === 'info') {
+      const f = (label, v) => (v ? `<div><dt>${label}</dt><dd>${esc(v)}</dd></div>` : '');
+      const v = version();
+      return `${g.description ? `<p class="info-text">${esc(g.description)}</p>` : '<p class="info-text empty">Todavía no hay descripción de este juego.</p>'}
+        ${creditsHtml(g)}
+        <dl class="info-meta">${f('Año', g.year)}${f('Desarrolla', g.developer)}${f('Distribuye', g.publisher)}${f('Género', g.genre)}${f('Jugadores', g.players)}${f('Región', v ? v.region : g.region)}${v ? f('Idiomas', v.languages) + f('Código', v.serial) : ''}${f('Consola', platformOf(g).name)}</dl>
+        ${v && g.versions.length > 1 ? `<p class="ver-name">${esc(v.name)}</p>` : ''}`;
+    }
+    if (id === 'arte') {
+      const art = artOf(g);
+      if (!art.length) return '<p class="empty">Todavía no hay arte de este juego.</p>';
+      return `<div class="art-grid">${art.map((a, i) => `
+        <figure class="art-item" data-nav data-i="${i}" data-type="${esc(a.type)}">
+          ${a.type === 'video' ? '<div class="art-video">▶</div>' : `<img src="${esc(a.src)}" alt="" loading="lazy">`}
+          <figcaption><b>${esc(a.type === 'video' ? 'Vídeo' : ART_LABELS[a.type] || a.type)}</b>${a.label ? `<span>${esc(a.label)}</span>` : ''}</figcaption>
+        </figure>`).join('')}</div>`;
+    }
+    if (id === 'manual') {
+      if (!g.manualPages.length && !g.manualUrl) return '<p class="empty">Todavía no hay manual de este juego.</p>';
+      return `<div class="manual">
+        <div class="manual-page" data-nav>${g.manualPages.length ? `<img src="${esc(g.manualPages[manualPage])}" alt="">` : '<canvas></canvas>'}</div>
+        <div class="manual-info"><b class="manual-count">Página ${manualPage + 1}${manualCount ? ` de ${manualCount}` : ''}</b><span>▲ ▼ para pasar página · A para ampliar</span></div></div>`;
+    }
+    if (id === 'musica') {
+      const albums = albumsOf(g);
+      const ytBtn = `<button class="btn ost-yt" data-nav>▶ Buscar la banda sonora en YouTube</button>`;
+      if (!albums.length) return `<p class="empty">Todavía no hay banda sonora de este juego. Si tienes los archivos (mp3, flac, ogg… o de consola: SPC, NSF, GBS, VGM),
+        ponlos en <b>Archivo-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/</b> y aparecerán aquí.</p>${ytBtn}`;
+      const cur = Music.current();
+      return `${cur && cur.source === 'ost' ? '<button class="btn back-mine" data-nav data-act="mine">Volver a mi música</button>' : ''}
+        ${albums.map((al, ai) => `
+        <section class="album">
+          <header class="album-head">${al.cover ? `<img src="${esc(al.cover)}" alt="">` : ''}<div><b>${esc(al.title)}</b>
+            <span>${esc([al.composers, al.date, al.catalog, al.source].filter(Boolean).join(' · '))}</span></div></header>
+          <ol class="tracks">${al.tracks.map((t, ti) => {
+            const ok = t.url && PLAYABLE.test(t.src || t.url);
+            const why = !t.url ? 'sin audio' : !ok ? 'formato de consola, aún no compatible' : '';
+            return `<li class="track${ok ? '' : ' unavailable'}" ${ok ? 'data-nav' : ''} data-a="${ai}" data-t="${ti}">
+              <span class="track-n">${t.disc > 1 ? t.disc + '-' : ''}${t.track || ti + 1}</span><span class="track-title">${esc(t.title)}</span>
+              <span class="track-extra">${why || fmtDur(t.duration)}</span></li>`;
+          }).join('')}</ol>
+        </section>`).join('')}${ytBtn}`;
+    }
+    if (id === 'trailer') {
+      return `<div class="trailer">
+        ${g.video ? `<video src="${esc(g.video)}" controls preload="metadata" data-nav></video>` : ''}
+        ${g.trailers.length ? `<div class="trailer-list">${g.trailers.map((t, i) => `<button class="btn trailer-btn" data-nav data-i="${i}">▶ ${esc(t.title || 'Tráiler')}</button>`).join('')}</div>
+          <span class="trailer-hint">Los tráilers de YouTube se abren a pantalla completa; B o Esc para volver.</span>` : ''}</div>`;
+    }
+    const et = ext.tabs.find((t) => t.id === id);
+    if (et) { try { return et.render(g) || ''; } catch (e) { console.error(e); return ''; } }
+    return '';
+  }
+
+  // Al ver un tráiler con sonido, tu música y el ambiente se apagan; al pararlo, vuelven.
+  function stopTrailer() {
+    const v = $('#tab-body video');
+    if (v && !v.paused) v.pause();
+    Music.duck(false); Ambient.duck(false);
+  }
+
+  function wireTab(id) {
+    const body = $('#tab-body');
+    body.querySelectorAll('[data-entity]').forEach((el) => (el.onclick = () => { Theme.play('accept'); openEntity(ents.get(el.dataset.entity)); }));
+    if (id === 'arte') {
+      const art = artOf(game);
+      body.querySelectorAll('.art-item').forEach((el) => (el.onclick = () => openViewer(art.map((a) => ({
+        src: a.src, video: a.type === 'video', pixel: ['screenshot', 'title_screen'].includes(a.type), caption: [a.type === 'video' ? 'Vídeo' : ART_LABELS[a.type] || a.type, a.label].filter(Boolean).join(' · '),
+      })), +el.dataset.i)));
+    }
+    if (id === 'manual') {
+      const pg = body.querySelector('.manual-page');
+      if (pg) pg.onclick = () => openViewer(Array.from({ length: manualCount || 1 }, (_, i) => (
+        game.manualPages.length ? { src: game.manualPages[i], caption: `Manual · página ${i + 1}` }
+          : { pdf: game.manualUrl, page: i + 1, caption: `Manual · página ${i + 1}` })), manualPage);
+      const cv = body.querySelector('.manual-page canvas');
+      if (cv) {
+        const g = game, p = manualPage;
+        drawPdfPage(g.manualUrl, p + 1, cv, pg.clientWidth || 600, pg.clientHeight || 800).then((n) => {
+          if (game !== g) return;
+          if (manualCount !== n) { manualCount = n; const c = body.querySelector('.manual-count'); if (c) c.textContent = `Página ${p + 1} de ${n}`; }
+        }).catch(() => { pg.innerHTML = '<p class="empty">No se ha podido abrir el PDF del manual.</p>'; });
+      }
+    }
+    if (id === 'trailer') {
+      const v = body.querySelector('video');
+      if (v) {
+        v.onplay = () => { stopBgTrailer(); Music.duck(true); Ambient.duck(true); };
+        v.onpause = v.onended = () => { Music.duck(false); Ambient.duck(false); };
+        v.onclick = (e) => { e.preventDefault(); v.paused ? v.play() : v.pause(); };
+      }
+      body.querySelectorAll('.trailer-btn').forEach((b) => (b.onclick = async () => {
+        const t = game.trailers[+b.dataset.i];
+        Music.duck(true); Ambient.duck(true); stopBgTrailer();
+        await api.openTrailer(t.url);
+        Music.duck(false); Ambient.duck(false);
+      }));
+    }
+    const et = ext.tabs.find((t) => t.id === id);
+    if (et && et.wire) { try { et.wire(body, game); } catch (e) { console.error(e); } }
+    if (id === 'musica') {
+      const albums = albumsOf(game);
+      body.querySelectorAll('.ost-yt').forEach((b) => (b.onclick = () => {
+        Theme.play('accept');
+        api.openTrailer('https://www.youtube.com/results?search_query=' + encodeURIComponent(`${game.title} ${platformOf(game).name || ''} OST`));
+      }));
+      body.querySelectorAll('.track[data-nav]').forEach((el) => (el.onclick = () => {
+        const al = albums[+el.dataset.a];
+        const playable = al.tracks.filter((t) => t.url && PLAYABLE.test(t.src || t.url)).map((t) => ({ title: t.title, url: t.url, sub: t.sub || 0 }));
+        const t = al.tracks[+el.dataset.t];
+        Music.playSoundtrack(playable, playable.findIndex((p) => p.url === t.url && p.sub === (t.sub || 0)), game.id);
+        setTimeout(() => { if (tab === 'musica' && !body.querySelector('.back-mine')) { const i = focusIndex(); setTab('musica', true); focus(navItems()[i + 1], true); } }, 50);
+      }));
+      body.querySelectorAll('[data-act="mine"]').forEach((b) => (b.onclick = () => { Music.backToMine(); setTimeout(() => setTab('musica', true), 50); }));
+      markPlaying();
+      // Archivos con muchas pistas sin leer todavía: se leen y se repinta la pestaña.
+      const pend = [...new Set(albums.flatMap((al) => al.tracks.filter((t) => t.multi && !chipLists.has(t.url)).map((t) => t.url)))];
+      if (pend.length && window.Chip) {
+        const g = game;
+        Promise.all(pend.map((u) => Chip.tracks(u).then((l) => chipLists.set(u, l)).catch(() => chipLists.set(u, []))))
+          .then(() => { if (game === g && tab === 'musica') { const i = focusIndex(); setTab('musica', true); const it = navItems()[i]; if (it) focus(it, true); } });
+      }
+    }
+  }
+  function markPlaying() {
+    const cur = Music.current();
+    document.querySelectorAll('#tab-body .track').forEach((el) => el.classList.remove('playing'));
+    if (!cur || cur.source !== 'ost' || cur.game !== game.id) return;
+    const albums = albumsOf(game);
+    document.querySelectorAll('#tab-body .track').forEach((el) => {
+      const t = albums[+el.dataset.a].tracks[+el.dataset.t];
+      if (t.title === cur.title && t.url) el.classList.toggle('playing', true);
+    });
+  }
+  function turnManualPage(d) {
+    const n = game.manualPages.length || manualCount;
+    if (!n) return false;
+    const p = Math.max(0, Math.min(n - 1, manualPage + d));
+    if (p === manualPage) return true;
+    manualPage = p; setTab('manual', true); Theme.play('move');
+    return true;
+  }
+  function stepTab(d) {
+    const i = TABS.findIndex(([id]) => id === tab);
+    setTab(TABS[(i + d + TABS.length) % TABS.length][0]);
+  }
+
+  // Abre el visor con todo el arte del juego, empezando por la imagen indicada.
+  function openArtViewer(src) {
+    const art = artOf(game);
+    const list = art.map((a) => ({ src: a.src, video: a.type === 'video', pixel: ['screenshot', 'title_screen'].includes(a.type),
+      caption: [a.type === 'video' ? 'Vídeo' : ART_LABELS[a.type] || a.type, a.label].filter(Boolean).join(' · ') }));
+    const i = Math.max(0, art.findIndex((a) => a.src === src));
+    if (list.length) { Theme.play('accept'); openViewer(list, i); }
+  }
+  // ---------- Visor ----------
+  function openViewer(list, i) { viewerList = list; viewerIndex = i; push('viewer'); renderViewer(); }
+  // Zoom del visor: A amplía (x2, x3, x4) y con el zoom puesto las flechas mueven la imagen; B quita el zoom.
+  // Con ratón: rueda para ampliar, arrastrar para mover, clic para ampliar en ese punto.
+  let vz = { s: 1, x: 0, y: 0 };
+  function paintZoom() {
+    const img = $('#viewer-img');
+    const w = img.clientWidth, h = img.clientHeight;
+    const mx = Math.max(0, (w * vz.s - w) / 2), my = Math.max(0, (h * vz.s - h) / 2);
+    vz.x = Math.max(-mx, Math.min(mx, vz.x)); vz.y = Math.max(-my, Math.min(my, vz.y));
+    img.style.transform = vz.s > 1 ? `translate(${vz.x}px, ${vz.y}px) scale(${vz.s})` : '';
+    $('.viewer').classList.toggle('zoomed', vz.s > 1);
+    renderHints();
+  }
+  function setZoom(s, cx = 0, cy = 0) {
+    const k = s / vz.s; vz = { s, x: (vz.x - cx) * k + cx, y: (vz.y - cy) * k + cy };
+    if (s === 1) vz = { s: 1, x: 0, y: 0 };
+    paintZoom();
+  }
+  const viewerZoomed = () => vz.s > 1;
+  {
+    const img = document.getElementById('viewer-img');
+    let drag = null, moved = false;
+    img.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(Math.max(1, Math.min(4, vz.s * (e.deltaY < 0 ? 1.25 : 0.8)))); }, { passive: false });
+    img.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, vz.x, vz.y]; moved = false; img.setPointerCapture(e.pointerId); });
+    img.addEventListener('pointermove', (e) => {
+      if (!drag || vz.s <= 1) return;
+      if (Math.abs(e.clientX - drag[0]) + Math.abs(e.clientY - drag[1]) > 4) moved = true;
+      vz.x = drag[2] + e.clientX - drag[0]; vz.y = drag[3] + e.clientY - drag[1]; paintZoom();
+    });
+    img.addEventListener('pointerup', () => { drag = null; });
+    img.addEventListener('click', () => { if (!moved) setZoom(vz.s >= 4 ? 1 : vz.s + 1); });
+  }
+  function renderViewer() {
+    vz = { s: 1, x: 0, y: 0 }; $('#viewer-img').style.transform = ''; $('.viewer').classList.remove('zoomed');
+    const it = viewerList[viewerIndex], v = $('.viewer');
+    v.querySelector('video')?.remove();
+    const img = $('#viewer-img');
+    v.querySelector('canvas')?.remove();
+    if (it.pdf) {
+      img.style.display = 'none';
+      const cv = document.createElement('canvas'); v.prepend(cv);
+      drawPdfPage(it.pdf, it.page, cv, window.innerWidth * 0.9, window.innerHeight * 0.86).catch(() => {});
+    } else if (it.video) {
+      img.style.display = 'none';
+      const vid = document.createElement('video'); vid.src = it.src; vid.controls = true; vid.autoplay = true; v.prepend(vid);
+    } else { img.style.display = ''; img.src = it.src; img.classList.toggle('pixel', !!it.pixel); }
+    $('#viewer-cap').textContent = `${it.caption}   ·   ${viewerIndex + 1} / ${viewerList.length}`;
+    img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
+  }
+
+  // ---------- Ajustes ----------
+  const settingsItems = [
+    { label: 'Tema', value: () => config.theme, change: async (d) => {
+        const i = state.themes.indexOf(config.theme);
+        config.theme = state.themes[(i + d + state.themes.length) % state.themes.length];
+        await useTheme(config.theme);
+      } },
+    { label: 'Música de fondo', value: () => (config.music.enabled ? 'Sí' : 'No'), change: () => {
+        config.music.enabled = !config.music.enabled; Music.configure(config.music);
+        if (config.music.enabled) Music.start();
+      } },
+    ...(api.setLibraryFolder ? [{ label: 'Carpeta de la biblioteca', value: () => libraryLabel(), accept: async () => {
+        const f = await api.pickFolder();
+        if (!f) return;
+        if (!(await api.setLibraryFolder(f))) { toast('En esa carpeta no hay games.json ni carpetas Archivo-biblioteca'); return; }
+        config.library = { ...(config.library || {}), folder: f };
+        await api.saveConfig(config);
+        toast('Cargando la biblioteca…');
+        setTimeout(() => location.reload(), 400);
+      } }] : []),
+    ...(api.importPortable && !state.portable ? [{ label: 'Traer mis datos de la versión portable', value: () => 'diario, ajustes, temas y bibliotecas', accept: async () => {
+        const r = await api.importPortable();
+        if (!r || r.cancel) return;
+        if (!r.ok) { toast(r.error || 'No se pudo'); return; }
+        toast('Datos traídos. Recargando…'); setTimeout(() => location.reload(), 1500);
+      } }] : []),
+    ...(api.importSkraper ? [{ label: 'Importar carpeta de Skraper', value: () => 'imágenes, logos y vídeos (con o sin gamelist.xml)', accept: async () => {
+        const f = await api.pickFolder();
+        if (!f) return;
+        toast('Importando de Skraper… puede tardar unos minutos');
+        const r = await api.importSkraper(f);
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudo importar'); return; }
+        toast(`Skraper: ${r.matched.toLocaleString('es')} juegos reconocidos, ${r.unmatched.toLocaleString('es')} sin reconocer, ${r.files.toLocaleString('es')} archivos`);
+        if (r.matched) setTimeout(() => location.reload(), 4500);
+      } }] : []),
+    { label: 'Carpeta de música', value: () => config.music.folder || '(carpeta "music" de Archivo-datos)', accept: async () => {
+        const f = await api.pickFolder();
+        if (f) { config.music.folder = f; await reloadMusic(); }
+      } },
+    ...(api.addMusicFiles ? [{ label: 'Añadir canciones', value: () => `${Music.count()} en la lista · elegir archivos`, accept: async () => {
+        const n = await api.addMusicFiles(config.music.folder);
+        if (n) { toast(`${n} canciones añadidas`); await reloadMusic(); }
+      } }] : []),
+    { label: 'Salvapantallas', value: () => { const m = config.saver && config.saver.minutes !== undefined ? +config.saver.minutes : 4; return m ? `tras ${m} min sin tocar nada` : 'Nunca'; }, change: (d) => {
+        const opts = [0, 1, 2, 4, 8, 15, 30];
+        const cur = config.saver && config.saver.minutes !== undefined ? +config.saver.minutes : 4;
+        config.saver = { ...(config.saver || {}), minutes: opts[(opts.indexOf(cur) + d + opts.length) % opts.length] };
+        Saver.arm();
+      } },
+    { label: 'Fundido al cambiar de pantalla', value: () => (config.music.screenDip !== false ? 'Sí' : 'No'), change: () => {
+        config.music.screenDip = config.music.screenDip === false;
+      } },
+    { label: 'Volumen', value: () => `${Math.round(config.music.volume * 100)}%`, change: (d) => {
+        config.music.volume = Math.max(0, Math.min(1, Math.round((config.music.volume + d * 0.05) * 100) / 100));
+        Music.configure(config.music);
+      } },
+    { label: 'Aleatorio', value: () => (config.music.shuffle ? 'Sí' : 'No'), change: () => {
+        config.music.shuffle = !config.music.shuffle; Music.configure(config.music);
+      } },
+    { label: 'Siguiente canción', value: () => (Music.current() ? Music.current().title : `${Music.count()} canciones`), accept: () => Music.next() },
+    { label: 'Sonido ambiente', value: () => Ambient.label(config.ambient.sound), change: (d) => {
+        const opts = Ambient.options();
+        const i = opts.indexOf(config.ambient.sound);
+        config.ambient.sound = opts[(i + d + opts.length) % opts.length];
+        Ambient.play(config.ambient.sound, config.ambient.volume);
+      } },
+    { label: 'Volumen del ambiente', value: () => `${Math.round(config.ambient.volume * 100)}%`, change: (d) => {
+        config.ambient.volume = Math.max(0, Math.min(1, Math.round((config.ambient.volume + d * 0.05) * 100) / 100));
+        Ambient.setVolume(config.ambient.volume);
+      } },
+    { label: 'Sonidos de la interfaz', value: () => (config.ui.sounds ? 'Sí' : 'No'), change: () => {
+        config.ui.sounds = !config.ui.sounds; Theme.setPrefs(config.ui);
+      } },
+    { label: 'Volumen de los sonidos', value: () => `${Math.round(config.ui.volume * 100)}%`, change: (d) => {
+        config.ui.volume = Math.max(0.05, Math.min(1, Math.round((config.ui.volume + d * 0.05) * 100) / 100));
+        Theme.setPrefs(config.ui);
+      } },
+    { label: 'Pantalla completa', value: () => (config.fullscreen ? 'Sí' : 'No'), change: async () => {
+        config.fullscreen = await api.toggleFullscreen();
+      } },
+    ...(api.saveTheme ? [{ label: 'Editor de tema', value: () => 'colores, fuentes, tamaños y animaciones', accept: () => openExtScreen('editor-tema') }] : []),
+    ...(api.accountsGet ? [{ label: 'Cuentas', value: () => 'ScreenScraper, IGDB', accept: () => openExtScreen('cuentas') }] : []),
+    ...(api.igdbSync ? [{ label: 'Completar con IGDB', value: () => 'descripciones, tráilers y carátulas grandes', accept: async () => {
+        toast('IGDB: conectando…');
+        const r = await api.igdbSync();
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudo completar con IGDB'); return; }
+        toast(`IGDB: ${r.matched.toLocaleString('es')} de ${r.total.toLocaleString('es')} juegos encontrados. Recargando…`);
+        setTimeout(() => location.reload(), 3500);
+      } }] : []),
+    ...(api.updateCheck ? [{ label: 'Actualizaciones', value: () => {
+        const u = updState, cur = 'versión ' + (state.version || '');
+        if (u.status === 'checking') return 'buscando…';
+        if (u.status === 'downloading') return `bajando ${u.version || ''}${u.percent != null ? ' (' + u.percent + ' %)' : ''}…`;
+        if (u.status === 'ready') return `Instalar ahora la ${u.version}`;
+        if (u.status === 'available') return `Descargar la ${u.version} (portable)`;
+        if (u.status === 'latest') return cur + ', la última';
+        return cur + ' · Buscar';
+      }, accept: async () => {
+        if (updState.status === 'ready') { api.updateInstall(); return; }
+        if (updState.status === 'available') { api.openRelease(); return; }
+        updAsked = true; toast('Buscando actualizaciones…'); await api.updateCheck();
+      } }] : []),
+    { label: 'Créditos', value: () => '', accept: () => openExtScreen('creditos') },
+    { label: 'Abrir carpeta de datos', value: () => '', accept: () => api.openDataDir() },
+    { label: 'Salir del Archivo', value: () => '', accept: () => api.quit() },
+  ];
+  function libraryLabel() {
+    const d = state.libraryDir || '';
+    const n = lib.games.length.toLocaleString('es') + ' juegos';
+    if (!d || /[\\/]library$/.test(d)) return `De ejemplo · ${n}`;
+    const k = (state.libraryDirs || [d]).length;
+    return k > 1 ? `${k} bibliotecas · ${n}` : `${d.split(/[\\/]/).filter(Boolean).slice(-1)[0]} · ${n}`;
+  }
+  const allSettings = () => [...settingsItems.slice(0, -3), ...ext.settings, ...settingsItems.slice(-3)];
+  // ‹ valor › = se cambia con izquierda/derecha; valor › = se abre o se elige con A.
+  const settingText = (s) => (s.change ? `‹ ${s.value()} ›` : s.accept ? `${s.value()}${s.value() ? '  ' : ''}›` : s.value());
+  function renderSettings() {
+    $('#settings').innerHTML = allSettings().map((s, i) => `
+      <div class="setting" data-nav data-i="${i}"><span class="setting-label">${s.label}</span><span class="setting-value">${esc(settingText(s))}</span></div>`).join('');
+    $('#settings').querySelectorAll('.setting').forEach((el) => (el.onclick = () => settingAction(el, 'accept')));
+  }
+  async function settingAction(el, action) {
+    const s = allSettings()[+el.dataset.i];
+    if (action === 'accept' && s.accept) await s.accept();
+    else if (action === 'accept' && s.change) await s.change(1);
+    else if ((action === 'left' || action === 'right') && s.change) await s.change(action === 'left' ? -1 : 1);
+    else return false;
+    await api.saveConfig(config);
+    el.querySelector('.setting-value').textContent = settingText(s);
+    Theme.play('accept');
+    return true;
+  }
+
+  // ---------- Barra superior y ayudas ----------
+  function renderCrumb() {
+    const s = current();
+    const parts = s === 'platforms' ? ['Archivo']
+      : s === 'games' ? (currentPlatform && currentPlatform.games ? ['Explorar', currentPlatform.kicker, currentPlatform.name] : ['Archivo', currentPlatform && currentPlatform.name])
+      : s === 'search' ? ['Explorar', 'Buscar']
+      : s === 'timeline' ? ['Explorar', 'Línea del tiempo']
+      : s === 'people' ? ['Explorar', peopleKind === 'person' ? 'Compositores' : 'Estudios']
+      : s === 'detail' || s === 'viewer' ? [game && platformOf(game).name, game && game.title]
+      : ext.screens[s] ? ext.screens[s].crumb || [s]
+      : ['Ajustes'];
+    $('#crumb').innerHTML = parts.filter(Boolean).map((p) => `<span>${esc(p)}</span>`).join('<i>›</i>');
+  }
+  function extTabHints() {
+    const et = ext.tabs.find((t) => t.id === tab);
+    if (!et || !et.hints) return null;
+    try { return typeof et.hints === 'function' ? et.hints(game) : et.hints; } catch (e) { return null; }
+  }
+  function extScreenHints() {
+    const d = ext.screens[current()];
+    if (!d || !d.hints) return null;
+    try { return typeof d.hints === 'function' ? d.hints() : d.hints; } catch (e) { return null; }
+  }
+  function renderHints() {
+    const h = {
+      platforms: [['A', 'Entrar'], ...(railP && lib.platforms[railP.sel] && (lib.platforms[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Y', 'Otra canción']],
+      games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
+      detail: (game && game.versions.length > 1 ? [['LT RT', 'Versión']] : []).concat(tab === 'manual' && game && (game.manualPages.length || game.manualUrl) ? [['LB RB', 'Pestaña'], ['▲ ▼', 'Página'], ['A', 'Ampliar'], ['B', 'Volver']]
+        : tab === 'musica' ? [['LB RB', 'Pestaña'], ['A', 'Escuchar'], ['Y', 'Siguiente pista'], ['B', 'Volver']]
+        : extTabHints() || [['LB RB', 'Pestaña'], ['A', 'Elegir'], ['B', 'Volver']]),
+      viewer: viewerZoomed() ? [['✥', 'Mover'], ['A', 'Más zoom'], ['B', 'Quitar zoom']] : [['◀ ▶', 'Anterior / siguiente'], ['A', 'Ampliar'], ['B', 'Cerrar']],
+      settings: [['◀ ▶', 'Cambiar'], ['A', 'Elegir'], ['B', 'Volver']],
+      search: focused && focused.dataset.filter ? [['◀ ▶', 'Cambiar filtro'], ['A', 'Siguiente'], ['B', 'Volver']]
+        : focused && focused.dataset.k != null ? [['A', 'Escribir'], ['B', 'Cerrar teclado']]
+        : [['A', focused && focused.dataset.act === 'type' ? 'Escribir' : 'Elegir'], ['B', 'Volver']],
+      timeline: [['A', 'Ver juegos'], ['LB RB', 'Década'], ['B', 'Volver']],
+      people: [['A', 'Ver juegos'], ['LB RB', peopleKind === 'person' ? 'Estudios' : 'Compositores'], ['LT RT', 'Letra'], ['B', 'Volver']],
+    }[current()] || extScreenHints() || [['B', 'Volver']];
+    // Cada ayuda es también un botón que hace esa acción (para pantallas táctiles y ratón).
+    const touch = document.body.classList.contains('touch');
+    $('#hints').innerHTML = h.map(([b, t]) => {
+      const keys = b.split(' ').filter(Boolean);
+      const btns = keys.map((k) => {
+        const a = HINT_ACTIONS[k];
+        const label = touch && TOUCH_LABELS[k] ? TOUCH_LABELS[k] : k;
+        return a ? `<button type="button" class="hint-key" data-a="${a}" aria-label="${esc(t)}">${label}</button>` : `<kbd>${esc(k)}</kbd>`;
+      }).join('');
+      return `<span class="hint${touch && (b === 'A' || b === 'B') ? ' hint-touch-hidden' : ''}">${btns}<span class="hint-text">${esc(t)}</span></span>`;
+    }).join('');
+  }
+  const HINT_ACTIONS = { A: 'accept', B: 'back', X: 'mark', Y: 'music', Start: 'menu', LB: 'prev', RB: 'next', LT: 'pagePrev', RT: 'pageNext',
+    '◀': 'left', '▶': 'right', '▲': 'up', '▼': 'down' };
+  const TOUCH_LABELS = { LB: '‹', RB: '›', LT: '«', RT: '»', Y: '♪', X: '✓', B: '‹', Start: '⚙' };
+  document.body.classList.toggle('touch', matchMedia('(pointer: coarse)').matches);
+  $('#hints').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-a]');
+    if (b) Input.emit(b.dataset.a, 'hint');
+  });
+
+  // ---------- Acciones del mando / teclado ----------
+  Input.on(async (action) => {
+    if (Saver.open) { Saver.close(); return; }
+    Saver.arm();
+    if (splashOpen) { closeSplash(action === 'music' || action === 'mark' ? dailyGame : null); return; }
+    await handleAction(action);
+    renderHints(); // las ayudas pueden cambiar según lo enfocado
+  });
+  async function handleAction(action) {
+    const scr = current();
+    if (emitAny('action', action, scr)) return;
+    if (ext.screens[scr] && ext.screens[scr].onAction) {
+      try { if (ext.screens[scr].onAction(action)) return; } catch (e) { console.error(e); }
+    }
+    if (scr === 'detail') {
+      const et = ext.tabs.find((t) => t.id === tab);
+      if (et && et.onAction) { try { if (et.onAction(action, game)) return; } catch (e) { console.error(e); } }
+    }
+    if (scr === 'settings' && focused && ['left', 'right', 'accept'].includes(action)) {
+      if (await settingAction(focused, action)) return;
+    }
+    if (scr === 'search' && action === 'back') {
+      const osk = $('#osk-mini'), inp = $('#search-input');
+      if (osk && !osk.hidden) { osk.hidden = true; focus(screenEl('search').querySelector('.search-field'), true); Theme.play('back'); return; }
+      if (inp && document.activeElement === inp) { inp.blur(); return; }
+    }
+    if (action === 'back' && scr === 'viewer' && viewerZoomed()) { setZoom(1); Theme.play('back'); return; }
+    if (action === 'back') { if (pop()) Theme.play('back'); return; }
+    if (action === 'menu') { if (scr !== 'settings') { renderSettings(); push('settings'); } else pop(); return; }
+    if (action === 'music') { Music.next(); return; }
+
+    // Consolas: X abre el anuncio o vídeo de la consola (platforms[].trailers, de YouTube).
+    if (scr === 'platforms' && action === 'mark') {
+      const p = railP && lib.platforms[railP.sel];
+      if (p && p.trailers && p.trailers.length) { Theme.play('accept'); stopBgTrailer(); Music.duck(true); api.openTrailer(p.trailers[0].url).finally(() => Music.duck(false)); }
+      return;
+    }
+    if (scr === 'platforms' || scr === 'games') {
+      const rail = scr === 'platforms' ? railP : railG;
+      const [back, fwd] = railAxis();
+      if (rail.mode === 'rail' && action === back) return rail.step(-1);
+      if (rail.mode === 'rail' && action === fwd) return rail.step(1);
+      if (action === 'accept' && rail.count) { Theme.play('accept'); return rail.onAccept(rail.sel); }
+      if (scr === 'games' && (action === 'prev' || action === 'next')) {
+        const sib = currentPlatform.siblings;
+        if (sib) { // p. ej. el año anterior o siguiente en la línea del tiempo
+          const i = sib.findIndex((c) => c.id === currentPlatform.id);
+          Theme.play('move'); return openCollection(sib[(i + (action === 'next' ? 1 : -1) + sib.length) % sib.length], true);
+        }
+        if (!currentPlatform.games) {
+          const i = lib.platforms.indexOf(currentPlatform);
+          const n = lib.platforms[(i + (action === 'next' ? 1 : -1) + lib.platforms.length) % lib.platforms.length];
+          railP.set(lib.platforms.indexOf(n));
+          Theme.play('move'); return openPlatform(n.id, true);
+        }
+        return;
+      }
+      if (scr === 'games' && (action === 'pagePrev' || action === 'pageNext')) return jumpLetter(action === 'pageNext' ? 1 : -1);
+      if (rail.mode === 'grid' && ['up', 'down', 'left', 'right'].includes(action)) return move(action);
+      return;
+    }
+    if (scr === 'detail') {
+      if ((action === 'pagePrev' || action === 'pageNext') && stepVersion(action === 'pageNext' ? 1 : -1)) return;
+      if (tab === 'trailer' && action === 'accept') {
+        const v = $('#tab-body video');
+        if (v) { v.paused ? v.play() : v.pause(); return; }
+      }
+      if (action === 'prev' || action === 'next') return stepTab(action === 'next' ? 1 : -1);
+      if (tab === 'manual' && (action === 'up' || action === 'down') && turnManualPage(action === 'down' ? 1 : -1)) return;
+      if ((action === 'left' || action === 'right') && !(focused && navItems().includes(focused))) return stepTab(action === 'right' ? 1 : -1);
+      if (['up', 'down', 'left', 'right'].includes(action)) {
+        if (!move(action) && (action === 'left' || action === 'right')) stepTab(action === 'right' ? 1 : -1);
+        return;
+      }
+    }
+    if (scr === 'search' && focused && focused.dataset.filter && (action === 'left' || action === 'right')) return cycleFilter(focused.dataset.filter, action === 'right' ? 1 : -1);
+    if (scr === 'timeline' && railT) {
+      const [back, fwd] = railAxis();
+      if (action === back) return railT.step(-1);
+      if (action === fwd) return railT.step(1);
+      if (action === 'accept' && railT.count) { Theme.play('accept'); return railT.onAccept(railT.sel); }
+      if (['prev', 'next', 'pagePrev', 'pageNext'].includes(action)) return jumpDecade(action === 'next' || action === 'pageNext' ? 1 : -1);
+      return;
+    }
+    if (scr === 'people') {
+      if (action === 'prev' || action === 'next') return switchPeople(peopleKind === 'person' ? 'company' : 'person');
+      if (action === 'pagePrev' || action === 'pageNext') return jumpPeopleLetter(action === 'pageNext' ? 1 : -1);
+    }
+    if (scr === 'viewer') {
+      const it = viewerList[viewerIndex] || {};
+      if (!it.pdf && !it.video) {
+        if (action === 'accept') { setZoom(vz.s >= 4 ? 1 : vz.s + 1); Theme.play(vz.s > 1 ? 'accept' : 'back'); return; }
+        if (viewerZoomed() && ['up', 'down', 'left', 'right'].includes(action)) {
+          const step = Math.min(innerWidth, innerHeight) * 0.2;
+          if (action === 'left') vz.x += step; if (action === 'right') vz.x -= step;
+          if (action === 'up') vz.y += step; if (action === 'down') vz.y -= step;
+          paintZoom(); return;
+        }
+      }
+      if (action === 'left' || action === 'right' || action === 'prev' || action === 'next') {
+        const d = action === 'left' || action === 'prev' ? -1 : 1;
+        viewerIndex = (viewerIndex + d + viewerList.length) % viewerList.length;
+        Theme.play('move'); renderViewer();
+      }
+      return;
+    }
+    if (['up', 'down', 'left', 'right'].includes(action)) return move(action);
+    if (action === 'accept' && focused) { Theme.play('accept'); focused.click(); }
+  }
+
+  // El ratón también vale, por comodidad (rueda = moverse por la fila).
+  document.addEventListener('mousemove', (e) => {
+    const t = e.target.closest('[data-nav]');
+    if (t && t !== focused && screenEl(current()).contains(t)) focus(t, true);
+  });
+  document.addEventListener('wheel', (e) => {
+    const scr = current();
+    const rail = scr === 'platforms' ? railP : scr === 'games' ? railG : scr === 'timeline' ? railT : null;
+    if (rail && rail.mode === 'rail') rail.step(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1);
+  }, { passive: true });
+
+  function toast(text) {
+    const el = $('#toast');
+    el.textContent = text;
+    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  }
+
+  // ---------- Barra de estado: hora, mando conectado y batería ----------
+  // Los navegadores no dan la batería del mando; la batería que se ve es la del equipo (portátil o móvil).
+  const PAD_SVG = '<svg viewBox="0 0 24 16" aria-hidden="true"><path fill="currentColor" d="M6.5 1h11A5.5 5.5 0 0 1 23 6.5v3.2a4.3 4.3 0 0 1-7.6 2.8L14.2 11H9.8l-1.2 1.5A4.3 4.3 0 0 1 1 9.7V6.5A5.5 5.5 0 0 1 6.5 1Zm.5 3.2v1.7H5.3v1.6H7v1.7h1.6V7.5h1.7V5.9H8.6V4.2H7Zm9.6.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Zm-2.2 2.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2Z"/></svg>';
+  function padName(id) {
+    const t = id.toLowerCase();
+    return /xbox|xinput|045e/.test(t) ? 'Xbox' : /playstation|dualsense|dualshock|054c|wireless controller/.test(t) ? 'PlayStation'
+      : /nintendo|switch|pro controller|057e/.test(t) ? 'Switch' : 'Mando';
+  }
+  function paintStatus() {
+    const d = new Date();
+    $('#status .st-clock').textContent = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+    const pads = [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean);
+    const sp = $('#status .st-pad');
+    sp.hidden = !pads.length;
+    if (pads.length) {
+      const label = pads.length > 1 ? `${pads.length} mandos` : padName(pads[0].id);
+      if (sp.dataset.label !== label) { sp.dataset.label = label; sp.innerHTML = `${PAD_SVG}<span>${esc(label)}</span>`; }
+    }
+    document.body.classList.toggle('has-gamepad', pads.length > 0);
+  }
+  paintStatus();
+  setInterval(paintStatus, 5000);
+  window.addEventListener('gamepadconnected', (e) => { paintStatus(); toast(`${padName(e.gamepad.id)} conectado`); });
+  window.addEventListener('gamepaddisconnected', () => { paintStatus(); toast('Mando desconectado'); });
+  if (navigator.getBattery) navigator.getBattery().then((bat) => {
+    const paint = () => {
+      const el = $('#status .st-batt'), pct = Math.round(bat.level * 100);
+      // En un PC de sobremesa siempre dice "enchufado al 100%": entonces no se enseña.
+      el.hidden = pct === 100 && (bat.charging || bat.dischargingTime === Infinity);
+      el.classList.toggle('charging', bat.charging);
+      el.classList.toggle('low', !bat.charging && pct <= 20);
+      el.style.setProperty('--lvl', bat.level);
+      el.querySelector('span').textContent = `${pct}%`;
+    };
+    paint();
+    ['levelchange', 'chargingchange'].forEach((ev) => bat.addEventListener(ev, paint));
+  }).catch(() => {});
+
+  // Imágenes: aparecen con un fundido al terminar de cargar (sin saltos ni pintado a trozos).
+  document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('ld'); }, true);
+  document.addEventListener('error', (e) => { if (e.target.tagName === 'IMG') e.target.classList.add('ld-err'); }, true);
+
+  // ---------- Créditos ----------
+  window.Boxshelf.registerScreen('creditos', {
+    crumb: ['Ajustes', 'Créditos'],
+    render(el) {
+      el.innerHTML = `<h1 class="settings-title">Créditos</h1><div class="credits" data-nav>
+        <p><b>Iconos de consolas</b>: tema de iconos de RetroArch, de libretro, con licencia CC BY 4.0 (creativecommons.org/licenses/by/4.0).</p>
+        <p><b>Logos de consolas</b>: del tema Carbon de EmulationStation (RetroPie). Son marcas de sus dueños. Puedes poner los tuyos en Archivo-datos/logos/ (por ejemplo snes.svg o n64.png).</p>
+        ${lib.platforms.filter((p) => p.photoCredit).map((p) => `<p><b>Foto de ${esc(p.name)}</b>: ${esc(p.photoCredit)}.</p>`).join('')}
+        <p><b>Datos y arte de juegos</b>: según las fuentes que use el importador (libretro-thumbnails, ScreenScraper, IGDB, VGMdb…). Cada imagen indica su fuente en la pestaña Arte.</p>
+        <p><b>Fuentes</b>: Unbounded, Manrope y Chakra Petch, con licencia SIL Open Font License 1.1.</p>
+        <p><b>Manuales en PDF</b>: pdf.js de Mozilla, con licencia Apache 2.0.</p>
+        <p><b>Sonido ambiente</b>: generado por la propia app, sin grabaciones de terceros.</p>
+        <p><b>Archivo</b>. Hecho con Electron.</p></div>`;
+    },
+  });
+
+  // ---------- Editor de temas ----------
+  // Cambia colores, fuentes, tamaños y animaciones del tema actual y lo ves al momento en toda la app.
+  // Al guardar, si el tema es de serie se crea una copia "Mi <tema>" (los de serie se actualizan con la app).
+  const PALETTE = ['#ffffff', '#e8e8e8', '#aab2c8', '#7a8194', '#3a3f4d', '#14161d', '#05060a', '#000000',
+    '#7cc4ff', '#3d8bff', '#5b5bff', '#9b6bff', '#d06bff', '#ff6bd5', '#ff5c8a', '#ff4d4d', '#ff7a3d', '#ffb02e',
+    '#ffd84d', '#c8ff4d', '#6bff8e', '#2ee6a8', '#2ed1e6', '#b5e8ff', '#f5e6c8', '#c9a46b', '#8a5a3c'];
+  const FONTS = [['Unbounded', '"Unbounded", "Segoe UI", sans-serif'], ['Manrope', '"Manrope", "Segoe UI", sans-serif'],
+    ['Segoe UI', '"Segoe UI", sans-serif'], ['Arial Black', '"Arial Black", "Segoe UI", sans-serif'], ['Impact', 'Impact, "Arial Black", sans-serif'],
+    ['Georgia', 'Georgia, serif'], ['Trebuchet MS', '"Trebuchet MS", sans-serif'], ['Verdana', 'Verdana, sans-serif'],
+    ['Courier New', '"Courier New", monospace'], ['Consolas', 'Consolas, monospace']];
+  const num = (v, unit) => parseFloat(String(v).replace(unit || '', '')) || 0;
+  const step = (j, sec, key, d, { min, max, by, unit = '', dec = 0, def = 0 }) => {
+    j[sec] = j[sec] || {};
+    const cur = j[sec][key] !== undefined ? num(j[sec][key], unit) : def;
+    const v = Math.min(max, Math.max(min, +(cur + d * by).toFixed(dec)));
+    j[sec][key] = unit ? v + unit : v;
+  };
+  const cycle = (list, cur, d) => list[(Math.max(0, list.indexOf(cur)) + d + list.length) % list.length];
+  const colorRow = (key, label) => ({ group: 'Colores', label, get: (j) => (j.colors || {})[key] || '—', swatch: (j) => (j.colors || {})[key],
+    set: (j, d) => { j.colors = j.colors || {}; const c = String(j.colors[key] || '').toLowerCase(); const i = PALETTE.indexOf(c); j.colors[key] = PALETTE[((i < 0 ? 0 : i) + d + PALETTE.length) % PALETTE.length]; } });
+  const fontRow = (key, label) => ({ group: 'Fuentes', label, get: (j) => { const f = (j.fonts || {})[key] || ''; return (f.match(/^"?([^",]+)"?/) || [])[1] || '—'; },
+    set: (j, d) => { j.fonts = j.fonts || {}; const own = ((j.fonts.files || []).map((f) => [f.family, `"${f.family}", "Segoe UI", sans-serif`])); const list = [...own, ...FONTS.filter((f) => !own.some((o) => o[0] === f[0]))];
+      const cur = list.findIndex((f) => (j.fonts[key] || '').includes(f[0])); j.fonts[key] = list[((cur < 0 ? 0 : cur) + d + list.length) % list.length][1]; } });
+  const EDITOR = [
+    colorRow('accent', 'Color de acento'), colorRow('focus', 'Borde del elemento elegido'), colorRow('background', 'Fondo'),
+    colorRow('text', 'Texto'), colorRow('textDim', 'Texto secundario'),
+    { group: 'Colores', label: 'Color según la carátula', get: (j) => (j.dynamicColor !== false ? 'Sí' : 'No'), set: (j) => { j.dynamicColor = j.dynamicColor === false; } },
+    fontRow('title', 'Fuente de títulos'), fontRow('body', 'Fuente del texto'),
+    { group: 'Fuentes', label: 'Tamaño del texto', get: (j) => { const m = String((j.layout || {}).fontSize || '').match(/([\d.]+)vw/); return m ? Math.round(+m[1] / 1.05 * 100) + '%' : '100%'; },
+      set: (j, d) => { const m = String((j.layout || {}).fontSize || '').match(/([\d.]+)vw/); const v = Math.min(1.6, Math.max(0.75, +((m ? +m[1] : 1.05) + d * 0.05).toFixed(2))); j.layout = j.layout || {}; j.layout.fontSize = `clamp(14px, ${v}vw, 34px)`; } },
+    { group: 'Tamaños', label: 'Ancho de las carátulas', get: (j) => (j.layout || {}).coverWidth || '11vw', set: (j, d) => step(j, 'layout', 'coverWidth', d, { min: 8, max: 26, by: 1, unit: 'vw', def: 11 }) },
+    { group: 'Tamaños', label: 'Ancho de las consolas', get: (j) => (j.layout || {}).platformWidth || '19vw', set: (j, d) => step(j, 'layout', 'platformWidth', d, { min: 12, max: 30, by: 1, unit: 'vw', def: 19 }) },
+    { group: 'Tamaños', label: 'Esquinas redondeadas', get: (j) => (j.layout || {}).cardRadius || '10px', set: (j, d) => step(j, 'layout', 'cardRadius', d, { min: 0, max: 40, by: 2, unit: 'px', def: 10 }) },
+    { group: 'Tamaños', label: 'Margen de la pantalla', get: (j) => (j.layout || {}).padding || '6vw', set: (j, d) => step(j, 'layout', 'padding', d, { min: 2, max: 12, by: 0.5, unit: 'vw', dec: 1, def: 6 }) },
+    { group: 'Tamaños', label: 'Grosor del borde', get: (j) => (j.layout || {}).focusRing || '3px', set: (j, d) => step(j, 'layout', 'focusRing', d, { min: 0, max: 12, by: 1, unit: 'px', def: 3 }) },
+    { group: 'Tamaños', label: 'Brillo de lo no elegido', get: (j) => Math.round(((j.layout || {}).dimOpacity ?? 0.55) * 100) + '%', set: (j, d) => step(j, 'layout', 'dimOpacity', d, { min: 0.1, max: 1, by: 0.05, dec: 2, def: 0.55 }) },
+    { group: 'Tamaños', label: 'Logos en lugar de títulos', get: (j) => ((j.layout || {}).useLogos !== false ? 'Sí' : 'No'), set: (j) => { j.layout = j.layout || {}; j.layout.useLogos = j.layout.useLogos === false; } },
+    { group: 'Animaciones', label: 'Cuánto crece lo elegido', get: (j) => Math.round((num((j.animation || {}).focusScale) || 1.12) * 100 - 100) + '%', set: (j, d) => step(j, 'animation', 'focusScale', d, { min: 1, max: 1.4, by: 0.02, dec: 2, def: 1.12 }) },
+    { group: 'Animaciones', label: 'Velocidad al moverse', get: (j) => (j.animation || {}).focusDuration || '250ms', set: (j, d) => step(j, 'animation', 'focusDuration', d, { min: 0, max: 1200, by: 50, unit: 'ms', def: 250 }) },
+    { group: 'Animaciones', label: 'Velocidad de la fila', get: (j) => (j.animation || {}).railDuration || '450ms', set: (j, d) => step(j, 'animation', 'railDuration', d, { min: 0, max: 1500, by: 50, unit: 'ms', def: 450 }) },
+    { group: 'Animaciones', label: 'Cambio de pantalla', get: (j) => ({ fade: 'Fundido', slide: 'Deslizar', zoom: 'Zoom' })[(j.animation || {}).screenTransition || 'fade'],
+      set: (j, d) => { j.animation = j.animation || {}; j.animation.screenTransition = cycle(['fade', 'slide', 'zoom'], j.animation.screenTransition || 'fade', d); } },
+    { group: 'Animaciones', label: 'Duración del cambio', get: (j) => (j.animation || {}).screenDuration || '400ms', set: (j, d) => step(j, 'animation', 'screenDuration', d, { min: 0, max: 1500, by: 50, unit: 'ms', def: 400 }) },
+    { group: 'Animaciones', label: 'Movimiento del fondo', get: (j) => (j.animation || {}).artDrift || '26s', set: (j, d) => step(j, 'animation', 'artDrift', d, { min: 6, max: 90, by: 2, unit: 's', def: 26 }) },
+    { group: 'Fondo', label: 'Arte del juego de fondo', get: (j) => ((j.background || {}).useGameArt ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.useGameArt = !j.background.useGameArt; } },
+    { group: 'Fondo', label: 'Oscurecer el fondo', get: (j) => Math.round(((j.background || {}).dim ?? 0.3) * 100) + '%', set: (j, d) => step(j, 'background', 'dim', d, { min: 0, max: 0.9, by: 0.05, dec: 2, def: 0.3 }) },
+    { group: 'Fondo', label: 'Cambiar de imagen cada', get: (j) => ((j.background || {}).rotate || 0) ? (j.background.rotate + ' s') : 'Nunca', set: (j, d) => step(j, 'background', 'rotate', d, { min: 0, max: 60, by: 3, def: 9 }) },
+    { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
+  ];
+  let edDraft = null, edDirty = false;
+  function renderEditor(el, keep) {
+    if (!keep) { edDraft = JSON.parse(JSON.stringify(curTheme.json)); edDirty = false; }
+    let g = '';
+    el.innerHTML = `<h1 class="settings-title">Editor de tema <small>${esc(curTheme.json.name || curTheme.name)}</small></h1>
+      <p class="acc-help">◀ ▶ cambia cada valor y lo ves al momento en toda la app. Para lo que no está aquí, theme.css en la carpeta del tema (TEMAS.md).</p>
+      <div class="acc-list ed-list">${EDITOR.map((r, i) => `${r.group !== g ? `<h2 class="acc-group">${esc((g = r.group))}</h2>` : ''}
+        <button type="button" class="setting" data-nav data-ed="${i}"><span class="setting-label">${esc(r.label)}</span>
+        <span class="setting-value">${r.swatch ? `<i class="ed-swatch" style="background:${esc(r.swatch(edDraft) || 'transparent')}"></i>` : ''}‹ ${esc(r.get(edDraft))} ›</span></button>`).join('')}
+        <h2 class="acc-group">Guardar</h2>
+        <button type="button" class="setting" data-nav data-edact="save"><span class="setting-label">Guardar el tema</span><span class="setting-value">${esc(isDefaultTheme(curTheme.name) ? 'como «Mi ' + (curTheme.json.name || curTheme.name) + '»' : 'en ' + curTheme.name)} ›</span></button>
+        <button type="button" class="setting" data-nav data-edact="font"><span class="setting-label">Añadir una fuente</span><span class="setting-value">.ttf, .otf, .woff ›</span></button>
+        <button type="button" class="setting" data-nav data-edact="undo"><span class="setting-label">Deshacer los cambios sin guardar</span><span class="setting-value">›</span></button>
+        <button type="button" class="setting" data-nav data-edact="folder"><span class="setting-label">Abrir la carpeta de temas</span><span class="setting-value">›</span></button></div>`;
+    el.querySelectorAll('[data-ed]').forEach((b) => (b.onclick = () => editorChange(b, 1)));
+    el.querySelectorAll('[data-edact]').forEach((b) => (b.onclick = () => editorAct(el, b.dataset.edact)));
+  }
+  const isDefaultTheme = (n) => ['cine', 'orbita', 'provisional'].includes(n);
+  function editorChange(b, d) {
+    const r = EDITOR[+b.dataset.ed];
+    r.set(edDraft, d);
+    edDirty = true;
+    Theme.apply({ ...curTheme, json: edDraft });
+    if (railP) buildPlatformRail(railP.sel);
+    b.querySelector('.setting-value').innerHTML = `${r.swatch ? `<i class="ed-swatch" style="background:${esc(r.swatch(edDraft) || 'transparent')}"></i>` : ''}‹ ${esc(r.get(edDraft))} ›`;
+    Theme.play('move');
+  }
+  async function editorAct(el, act) {
+    if (act === 'undo') { Theme.apply(curTheme); renderEditor(el); focus(el.querySelector('[data-edact="undo"]'), true); toast('Cambios deshechos'); return; }
+    if (act === 'folder') { api.openThemesDir && api.openThemesDir(); return; }
+    if (act === 'font') {
+      const r = await api.addThemeFont(curTheme.name);
+      if (!r) return;
+      edDraft.fonts = edDraft.fonts || {}; edDraft.fonts.files = [...(edDraft.fonts.files || []).filter((f) => f.family !== r.family), { family: r.family, src: r.src }];
+      edDraft.fonts.title = `"${r.family}", "Segoe UI", sans-serif`;
+      edDirty = true; Theme.apply({ ...curTheme, json: edDraft });
+      toast(`Fuente «${r.family}» añadida y puesta en los títulos. Guarda el tema para conservarla.`);
+      renderEditor(el, true); focus(el.querySelector('[data-edact="font"]'), true); return;
+    }
+    if (act === 'save') {
+      const r = await api.saveTheme(curTheme.name, edDraft);
+      if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar'); return; }
+      state.themes = r.themes || state.themes;
+      config.theme = r.name; await api.saveConfig(config);
+      curTheme = await api.loadTheme(r.name); applyTheme(curTheme);
+      edDirty = false;
+      toast(`Tema guardado: ${r.title}`);
+      renderEditor(el); focus(el.querySelector('[data-edact="save"]'), true);
+    }
+  }
+  if (api.saveTheme) window.Boxshelf.registerScreen('editor-tema', {
+    crumb: ['Ajustes', 'Editor de tema'],
+    render(el) { renderEditor(el); setTimeout(() => focus(el.querySelector('[data-ed]'), true), 0); },
+    hints: () => [['◀ ▶', 'Cambiar'], ['A', 'Elegir'], ['B', edDirty ? 'Volver (sin guardar)' : 'Volver']],
+    onAction(a) {
+      const f = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-ed]');
+      const el = screenEl('editor-tema');
+      const cur = el && el.querySelector('.focused[data-ed]');
+      const b = cur || f;
+      if (b && (a === 'left' || a === 'right')) { editorChange(b, a === 'left' ? -1 : 1); return true; }
+      if (a === 'back' && edDirty) { Theme.apply(curTheme); if (railP) buildPlatformRail(railP.sel); edDirty = false; toast('Cambios sin guardar descartados'); }
+      return false;
+    },
+  });
+
+  // ---------- Cuentas (ScreenScraper, IGDB) ----------
+  // Las claves se guardan en Archivo-datos/cuentas.json; contraseñas y secretos van cifrados y aquí solo se ve si están puestos.
+  const ACCOUNTS = [
+    ['ScreenScraper', 'Tu cuenta de screenscraper.fr', [
+      ['screenscraper.user', 'Usuario'], ['screenscraper.password', 'Contraseña', true],
+      ['screenscraper.devid', 'ID de desarrollador'], ['screenscraper.devpassword', 'Contraseña de desarrollador', true]]],
+    ['IGDB', 'Credenciales de Twitch para IGDB (dev.twitch.tv)', [
+      ['igdb.clientId', 'Client ID'], ['igdb.clientSecret', 'Client Secret', true]]],
+  ];
+  const OSK_FULL = 'abcdefghijklmnopqrstuvwxyz0123456789-_.@!#$%&*+=?/'.split('');
+  let acc = {}, accEdit = null;
+  async function renderAccounts(el) {
+    acc = (await api.accountsGet()) || {};
+    accEdit = null;
+    el.innerHTML = `<h1 class="settings-title">Cuentas</h1>
+      <p class="acc-help">Las usa el importador para descargar datos y arte. Se guardan solo en este PC${acc.encrypted ? '; contraseñas y secretos van cifrados' : ''}.</p>
+      <div class="acc-list">${ACCOUNTS.map(([name, sub, fields]) => `<h2 class="acc-group">${esc(name)} <small>${esc(sub)}</small></h2>
+        ${fields.map(([k, label, secret]) => `<button type="button" class="setting" data-nav data-acc="${k}">
+          <span class="setting-label">${esc(label)}</span>
+          <span class="setting-value">${secret ? (acc[k] ? '••••••••' : 'Sin poner') : esc(acc[k] || 'Sin poner')}</span></button>`).join('')}`).join('')}</div>
+      <div class="acc-edit" hidden><label class="acc-edit-label"></label><input class="acc-input" autocomplete="off" spellcheck="false">
+        <p class="acc-edit-help">Intro para guardar, Esc para cancelar. Déjalo vacío y guarda para borrarlo.</p><div class="osk-full"></div></div>`;
+    el.querySelectorAll('[data-acc]').forEach((b) => (b.onclick = () => editAccount(el, b.dataset.acc)));
+    focus(el.querySelector('[data-acc]'), true);
+  }
+  function editAccount(el, key) {
+    const f = ACCOUNTS.flatMap((a) => a[2]).find((x) => x[0] === key);
+    const box = el.querySelector('.acc-edit'), inp = box.querySelector('.acc-input'), osk = box.querySelector('.osk-full');
+    accEdit = key;
+    box.hidden = false;
+    box.querySelector('.acc-edit-label').textContent = f[1];
+    inp.type = f[2] ? 'password' : 'text';
+    inp.value = f[2] ? '' : acc[key] || '';
+    let upper = false;
+    const paint = () => {
+      osk.innerHTML = OSK_FULL.map((k) => `<button type="button" data-nav data-k="${esc(k)}">${esc(upper ? k.toUpperCase() : k)}</button>`).join('')
+        + `<button type="button" data-nav data-k="shift" class="wide${upper ? ' on' : ''}">Mayús</button>`
+        + (f[2] ? '<button type="button" data-nav data-k="show" class="wide">Ver</button>' : '')
+        + '<button type="button" data-nav data-k="del" class="wide">⌫</button><button type="button" data-nav data-k="ok" class="wide ok">Guardar</button>';
+      osk.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+        const k = b.dataset.k;
+        if (k === 'ok') return saveAccount(el);
+        if (k === 'shift') { upper = !upper; paint(); focus(osk.querySelector('[data-k="shift"]'), true); return; }
+        if (k === 'show') { inp.type = inp.type === 'password' ? 'text' : 'password'; return; }
+        inp.value = k === 'del' ? inp.value.slice(0, -1) : inp.value + (upper ? k.toUpperCase() : k);
+      }));
+    };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); saveAccount(el); } };
+    const pad = !document.body.classList.contains('touch') && navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
+    osk.hidden = !pad;
+    if (pad) { paint(); focus(osk.querySelector('button'), true); } else { inp.focus(); }
+    renderHints();
+  }
+  async function saveAccount(el) {
+    const key = accEdit, v = el.querySelector('.acc-input').value;
+    await api.accountsSet(key, v);
+    Theme.play('accept');
+    toast(v.trim() ? 'Guardado' : 'Borrado');
+    await renderAccounts(el);
+    focus(el.querySelector(`[data-acc="${key}"]`), true);
+    renderHints();
+  }
+  function closeAccountEdit(el) {
+    const key = accEdit; accEdit = null;
+    el.querySelector('.acc-edit').hidden = true;
+    el.querySelector('.acc-input').blur();
+    focus(el.querySelector(`[data-acc="${key}"]`), true);
+    renderHints();
+  }
+  if (api.accountsGet) window.Boxshelf.registerScreen('cuentas', {
+    crumb: ['Ajustes', 'Cuentas'],
+    render(el) { renderAccounts(el); },
+    hints: () => (accEdit ? [['A', 'Escribir'], ['B', 'Cancelar']] : [['A', 'Cambiar'], ['B', 'Volver']]),
+    onAction(a) {
+      if (accEdit && a === 'back') { closeAccountEdit(screenEl('cuentas')); Theme.play('back'); return true; }
+      return false;
+    },
+  });
+
+  // ---------- Pantallas de extensiones ----------
+  function openExtScreen(name) {
+    const def = ext.screens[name]; if (!def) return;
+    let el = screenEl(name);
+    if (!el) {
+      el = document.createElement('section');
+      el.className = 'screen'; el.dataset.screen = name;
+      document.querySelector('#now-playing').before(el);
+    }
+    el.innerHTML = '';
+    try { def.render(el); } catch (e) { console.error(e); }
+    push(name);
+  }
+  function refreshAll() {
+    if (railP) buildPlatformRail(railP.sel);
+    if (currentPlatform && railG) buildGameRail(railG.sel);
+    if (current() === 'detail' && game) {
+      const i = focusIndex();
+      TABS = tabsFor(game);
+      $('#tabs').innerHTML = TABS.map(([id, label]) => `<button type="button" data-tab="${id}">${label}</button>`).join('');
+      $('#tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+      setTab(TABS.some(([id]) => id === tab) ? tab : 'info', true);
+      focus(navItems()[i], true);
+    }
+    if (current() && ext.screens[current()]) { const el = screenEl(current()); el.innerHTML = ''; ext.screens[current()].render(el); focus(navItems()[0], true); }
+  }
+
+  // ---------- Explorar: búsqueda, línea del tiempo, estudios y compositores ----------
+  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+  // Estudios y personas: los que trae el importador ("entities" + "credits") y, para los juegos sin
+  // créditos, los que salen de desarrolla/distribuye y de los compositores de sus bandas sonoras.
+  const ROLE_ES = { developer: 'Desarrolla', publisher: 'Distribuye', porting: 'Adaptación', supporting: 'Colabora',
+    composer: 'Música', arranger: 'Arreglos', performer: 'Interpretación', lyricist: 'Letras' };
+  const ents = new Map(), entByName = new Map();
+  function entity(name, kind, extra) {
+    const key = norm(name).trim();
+    if (!key) return null;
+    let e = entByName.get(key);
+    if (!e) {
+      e = { id: extra && extra.id || 'n:' + key, name: String(name).trim(), kind, roles: new Set(), games: new Set(), albums: new Set(), ...(extra || {}) };
+      e.roles = new Set(); e.games = new Set(); e.albums = new Set();
+      entByName.set(key, e); ents.set(e.id, e);
+    }
+    return e;
+  }
+  for (const e of lib.entities || []) entity(e.name, e.kind === 'person' ? 'person' : 'company', { id: e.id, description: e.description, country: e.country, image: e.image });
+  const splitNames = (t) => String(t || '').split(/\s*(?:\/|,|;| & | y | and )\s*/).map((x) => x.trim()).filter(Boolean);
+  for (const g of lib.games) {
+    const credits = g.credits || [];
+    for (const c of credits) {
+      const e = ents.get(c.entity); if (!e) continue;
+      e.roles.add(c.role); e.games.add(g);
+    }
+    if (!credits.some((c) => c.role === 'developer')) for (const n of splitNames(g.developer)) { const e = entity(n, 'company'); e.roles.add('developer'); e.games.add(g); }
+    if (!credits.some((c) => c.role === 'publisher')) for (const n of splitNames(g.publisher)) { const e = entity(n, 'company'); e.roles.add('publisher'); e.games.add(g); }
+    for (const al of g.soundtracks) for (const n of splitNames(al.composers)) {
+      if (/^melod/i.test(n)) continue;
+      const e = entity(n, 'person'); e.roles.add('composer'); e.games.add(g); e.albums.add(al.title);
+    }
+  }
+  const entityList = (kind) => [...ents.values()].filter((e) => e.games.size && (kind === 'person'
+    ? e.kind === 'person' || [...e.roles].some((r) => ['composer', 'arranger', 'performer', 'lyricist'].includes(r))
+    : e.kind === 'company' && [...e.roles].some((r) => ['developer', 'publisher', 'porting', 'supporting'].includes(r))))
+    .sort((a, b) => collator.compare(a.name, b.name));
+  const creditsOf = (g) => [...ents.values()].filter((e) => e.games.has(g));
+  // Pestaña Info: estudios y músicos del juego, pulsables para ver todo lo que hicieron.
+  function creditsHtml(g) {
+    const cs = creditsOf(g);
+    if (!cs.length) return '';
+    const rolesFor = (e) => {
+      const own = (g.credits || []).filter((c) => c.entity === e.id).map((c) => c.role);
+      return (own.length ? own : [...e.roles]).map((r) => ROLE_ES[r] || r).join(' · ');
+    };
+    return `<div class="info-credits">${cs.map((e) => `<button type="button" class="credit" data-nav data-entity="${esc(e.id)}"><b>${esc(e.name)}</b><small>${esc(rolesFor(e))}</small><span class="credit-n">${e.games.size}</span></button>`).join('')}</div>`;
+  }
+  function openEntity(e) {
+    const gs = [...e.games].sort((a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title));
+    const roles = [...e.roles].map((r) => ROLE_ES[r] || r).join(' · ');
+    openCollection({ id: 'e-' + e.id, name: e.name, games: gs, kicker: roles });
+    toast(`${e.name}: ${gs.length} ${gs.length === 1 ? 'juego' : 'juegos'}${e.albums.size ? ` · ${e.albums.size} bandas sonoras` : ''}`);
+  }
+
+  // Texto en el que se busca, por juego (título, versiones, estudios, música, género, año…).
+  const hay = new Map();
+  const haystack = (g) => {
+    if (!hay.has(g)) hay.set(g, norm([g.title, ...g.versions.map((v) => v.title), g.developer, g.publisher, g.genre, g.year,
+      platformOf(g).name, ...creditsOf(g).map((e) => e.name), ...g.soundtracks.map((a) => a.composers + ' ' + a.title)].join(' | ')));
+    return hay.get(g);
+  };
+  const regionsOf = (g) => [...new Set([g.region, ...g.versions.map((v) => v.region)].flatMap((r) => String(r || '').split(/\s*[,/]\s*/)).filter(Boolean))];
+
+  // ----- Búsqueda y filtros -----
+  const uniq = (arr) => [...new Set(arr.filter((x) => x !== '' && x != null))];
+  const FILTERS = [
+    { id: 'platform', label: 'Consola', values: () => lib.platforms.map((p) => p.id), show: (v) => platformById.get(v).name, test: (g, v) => g.platform === v },
+    { id: 'decade', label: 'Década', values: () => uniq(lib.games.map((g) => g.year && Math.floor(g.year / 10) * 10)).sort(), show: (v) => `Años ${String(v).slice(2)}`, test: (g, v) => g.year && Math.floor(g.year / 10) * 10 === v },
+    { id: 'year', label: 'Año', values: () => uniq(lib.games.filter((g) => !search.f.decade || Math.floor(g.year / 10) * 10 === search.f.decade).map((g) => g.year)).sort(), show: (v) => String(v), test: (g, v) => g.year === v },
+    { id: 'genre', label: 'Género', values: () => uniq(lib.games.map((g) => g.genre)).sort(collator.compare), show: (v) => v, test: (g, v) => g.genre === v },
+    { id: 'region', label: 'Región', values: () => uniq(lib.games.flatMap(regionsOf)).sort(collator.compare), show: (v) => v, test: (g, v) => regionsOf(g).includes(v) },
+    { id: 'composer', label: 'Compositor', values: () => entityList('person').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
+    { id: 'studio', label: 'Estudio', values: () => entityList('company').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
+  ];
+  const search = { q: '', f: {} };
+  function searchResults() {
+    const words = norm(search.q).split(/\s+/).filter(Boolean);
+    return lib.games.filter((g) => FILTERS.every((f) => search.f[f.id] == null || f.test(g, search.f[f.id]))
+      && words.every((w) => haystack(g).includes(w)))
+      .sort((a, b) => collator.compare(a.title, b.title));
+  }
+  function openSearch() {
+    const el = screenEl('search');
+    el.innerHTML = `<div class="search">
+      <div class="search-main">
+        <h1 class="search-title">Buscar</h1>
+        <div class="search-field" data-nav data-act="type"><span class="search-icon">⌕</span>
+          <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Título, estudio, compositor…" value="${esc(search.q)}"></div>
+        <div class="filters">${FILTERS.filter((f) => f.values().length > 1).map((f) => `<div class="filter" data-nav data-filter="${f.id}"><span class="filter-label">${f.label}</span><span class="filter-value"></span></div>`).join('')}</div>
+        <div class="search-actions"><button type="button" class="btn search-go" data-nav data-act="go"></button><button type="button" class="btn" data-nav data-act="clear">Borrar filtros</button></div>
+      </div>
+      <div class="search-preview" id="search-preview"></div>
+      <div class="osk-mini" id="osk-mini" hidden></div>
+    </div>`;
+    const inp = $('#search-input');
+    inp.addEventListener('input', () => { search.q = inp.value; paintSearch(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); inp.blur(); move('down'); } });
+    el.querySelector('[data-act="type"]').onclick = (e) => { if (e.target !== inp) startTyping(); };
+    el.querySelector('[data-act="go"]').onclick = () => showResults();
+    el.querySelector('[data-act="clear"]').onclick = () => { search.q = ''; search.f = {}; inp.value = ''; paintSearch(); toast('Filtros borrados'); };
+    el.querySelectorAll('.filter').forEach((r) => (r.onclick = () => cycleFilter(r.dataset.filter, 1)));
+    push('search');
+    paintSearch();
+  }
+  function cycleFilter(id, d) {
+    const f = FILTERS.find((x) => x.id === id), vals = [null, ...f.values()];
+    const i = vals.indexOf(search.f[id] ?? null);
+    search.f[id] = vals[(i + d + vals.length) % vals.length];
+    if (id === 'decade') search.f.year = null;
+    Theme.play('move'); paintSearch();
+  }
+  let searchTimer = null;
+  function paintSearch() {
+    const el = screenEl('search');
+    for (const f of FILTERS) {
+      const v = search.f[f.id];
+      const row = el.querySelector(`[data-filter="${f.id}"]`);
+      if (!row) continue;
+      row.classList.toggle('active', v != null);
+      row.querySelector('.filter-value').textContent = `‹ ${v == null ? 'Todos' : f.show(v)} ›`;
+    }
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const res = searchResults();
+      el.querySelector('.search-go').textContent = res.length ? `Ver ${res.length.toLocaleString('es')} ${res.length === 1 ? 'juego' : 'juegos'}` : 'Sin resultados';
+      $('#search-preview').innerHTML = res.slice(0, 24).map((g) => `<div class="cover-mini" title="${esc(g.title)}">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span>${esc(g.title)}</span>`}</div>`).join('')
+        + (res.length > 24 ? `<div class="cover-more">+${(res.length - 24).toLocaleString('es')}</div>` : '');
+    }, 120);
+  }
+  function showResults() {
+    const res = searchResults();
+    if (!res.length) { toast('No hay juegos con esos filtros'); return; }
+    const parts = [search.q && `“${search.q}”`, ...FILTERS.filter((f) => search.f[f.id] != null).map((f) => f.show(search.f[f.id]))].filter(Boolean);
+    openCollection({ id: 'search', name: parts.length ? parts.join(' · ') : 'Todos los juegos', games: res });
+  }
+  // Teclado en pantalla mínimo para escribir con el mando. Con teclado físico o táctil se escribe directamente.
+  const OSK_KEYS = 'abcdefghijklmnopqrstuvwxyzñ0123456789'.split('');
+  function startTyping() {
+    const inp = $('#search-input');
+    if (document.body.classList.contains('touch') || !navigator.getGamepads || ![...navigator.getGamepads()].some(Boolean)) { inp.focus(); return; }
+    const o = $('#osk-mini');
+    o.innerHTML = OSK_KEYS.map((k) => `<button type="button" data-nav data-k="${k}">${k}</button>`).join('')
+      + '<button type="button" data-nav data-k=" " class="wide">Espacio</button><button type="button" data-nav data-k="del" class="wide">⌫</button><button type="button" data-nav data-k="ok" class="wide ok">Listo</button>';
+    o.hidden = false;
+    o.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+      const k = b.dataset.k;
+      if (k === 'ok') { o.hidden = true; focus(screenEl('search').querySelector('.search-go'), true); return; }
+      search.q = k === 'del' ? search.q.slice(0, -1) : search.q + k;
+      inp.value = search.q; paintSearch();
+    }));
+    focus(o.querySelector('button'), true);
+  }
+
+  // ----- Línea del tiempo -----
+  let railT = null, years = [];
+  function openTimeline() {
+    const byYear = new Map();
+    for (const g of lib.games) if (g.year) (byYear.get(g.year) || byYear.set(g.year, []).get(g.year)).push(g);
+    years = [...byYear.keys()].sort((a, b) => a - b).map((y) => ({ id: 'y' + y, year: y, name: String(y),
+      games: byYear.get(y).sort((a, b) => collator.compare(a.title, b.title)) }));
+    for (const y of years) y.siblings = years;
+    const el = screenEl('timeline');
+    el.innerHTML = `<div class="hero"><div class="hero-kicker"></div><h1 class="hero-title"></h1><p class="hero-text"></p></div>
+      <div class="timeline-axis" id="timeline-axis"></div><div class="rail" id="timeline-rail"></div>`;
+    railT = null;
+    push('timeline');
+    railT = new Rail($('#timeline-rail'), years.length, (k) => {
+      const y = years[k], n = document.createElement('div');
+      n.className = 'year-card';
+      n.innerHTML = `<b class="year-num">${y.year}</b><span class="year-count">${y.games.length.toLocaleString('es')} ${y.games.length === 1 ? 'juego' : 'juegos'}</span>
+        <span class="year-covers">${y.games.filter((g) => g.cover).slice(0, 4).map((g) => `<img src="${esc(g.cover)}" alt="" loading="lazy">`).join('')}</span>`;
+      return n;
+    }, {
+      mode: 'rail', before: 4, after: 12,
+      onSelect: (i) => {
+        const y = years[i]; if (!y) return;
+        const plats = uniq(y.games.map((g) => platformOf(g).name));
+        const pick = y.games.find((g) => g.cover || g.background) || y.games[0];
+        setHero('timeline', `${Math.floor(y.year / 10) * 10}s`, String(y.year), `${y.games.length.toLocaleString('es')} ${y.games.length === 1 ? 'juego' : 'juegos'} · ${plats.slice(0, 5).join(', ')}${plats.length > 5 ? '…' : ''}`);
+        if (pick) { const bd = backdropOf(pick); setBackground('y-' + y.year, bd.src, platformOf(pick).color, bd.kind); Theme.tint(pick.cover, platformOf(pick).color); }
+        const ax = $('#timeline-axis');
+        const first = years[0].year, last = years[years.length - 1].year;
+        ax.innerHTML = `<span>${first}</span><i style="--p:${last > first ? (y.year - first) / (last - first) : 0}"></i><span>${last}</span>`;
+      },
+      onAccept: (i) => openCollection(years[i]),
+    });
+    railT.set(0);
+    railT.refresh();
+  }
+  // LB/RB: al primer año de la década anterior o siguiente.
+  function jumpDecade(d) {
+    if (!railT || !years.length) return;
+    const dec = (y) => Math.floor(y.year / 10);
+    const cur = dec(years[railT.sel]);
+    const target = d > 0 ? years.find((y) => dec(y) > cur) : [...years].reverse().find((y) => dec(y) < cur);
+    if (!target) return;
+    railT.set(years.findIndex((y) => dec(y) === dec(target))); Theme.play('move');
+  }
+
+  // ----- Estudios y compositores -----
+  let peopleKind = 'company';
+  function openPeople(kind) {
+    if (kind) peopleKind = kind;
+    const list = entityList(peopleKind);
+    const el = screenEl('people');
+    el.innerHTML = `<div class="people-head"><h1 class="search-title">${peopleKind === 'person' ? 'Compositores y música' : 'Estudios'}</h1>
+      <nav class="tabs people-tabs"><button type="button" data-kind="company" class="${peopleKind === 'company' ? 'on' : ''}">Estudios</button><button type="button" data-kind="person" class="${peopleKind === 'person' ? 'on' : ''}">Compositores</button></nav>
+      <span class="people-count">${list.length.toLocaleString('es')}</span></div>
+      <div class="people-grid">${list.map((e, i) => `<div class="person" data-nav data-i="${i}">${e.image ? `<img src="${esc(e.image)}" alt="">` : `<span class="person-initial">${esc(letterOf({ title: e.name }))}</span>`}
+        <span class="person-text"><b>${esc(e.name)}</b><small>${esc([...e.roles].map((r) => ROLE_ES[r] || r).join(' · '))}</small></span>
+        <span class="person-n">${e.games.size}</span></div>`).join('') || '<p class="empty">Todavía no hay datos.</p>'}</div>`;
+    el.querySelectorAll('.people-tabs button').forEach((b) => (b.onclick = () => switchPeople(b.dataset.kind)));
+    el.querySelectorAll('.person').forEach((p) => (p.onclick = () => openEntity(list[+p.dataset.i])));
+    if (current() !== 'people') push('people'); else { focus(navItems()[0], true); renderCrumb(); renderHints(); }
+  }
+  function switchPeople(kind) { if (kind !== peopleKind) { Theme.play('move'); openPeople(kind); } }
+  function jumpPeopleLetter(d) {
+    const items = navItems(); if (!items.length) return;
+    const i = Math.max(0, items.indexOf(focused));
+    const letter = (el) => letterOf({ title: el.querySelector('b').textContent });
+    const cur = letter(items[i]);
+    let j = i;
+    if (d > 0) { while (j < items.length && letter(items[j]) === cur) j++; } else { while (j > 0 && letter(items[j - 1]) === cur) j--; if (j === i && j > 0) { j--; const p = letter(items[j]); while (j > 0 && letter(items[j - 1]) === p) j--; } }
+    if (items[j]) { focus(items[j]); Theme.play('move'); }
+  }
+
+  // hidden: true oculta una tarjeta sin borrar su código (Juanjo quitó la Línea del tiempo de momento, 0.12).
+  // show(): solo aparece si hay datos (p. ej. Compositores cuando el catálogo no trae ninguno).
+  const EXPLORE_ALL = [
+    { id: 'buscar', icon: '⌕', name: 'Buscar', color: '#2b4c7e', open: () => openSearch(),
+      meta: () => 'Título, año, género, región…', text: () => 'Busca por título, estudio o compositor y filtra por consola, década, año, género o región.' },
+    { id: 'tiempo', hidden: true, icon: '◷', name: 'Línea del tiempo', color: '#7a4b1f', open: () => openTimeline(),
+      meta: () => { const ys = lib.games.map((g) => g.year).filter(Boolean); return ys.length ? `${Math.min(...ys)} – ${Math.max(...ys)}` : ''; },
+      text: () => 'Recorre el archivo año a año, desde el primer juego hasta el último.' },
+    { id: 'estudios', icon: '', name: 'Estudios', color: '#3a5f3a', open: () => openPeople('company'),
+      meta: () => `${entityList('company').length.toLocaleString('es')} estudios`, text: () => 'Quién hizo cada juego: desarrolladoras y distribuidoras con todos sus juegos.' },
+    { id: 'musica', icon: '♪', name: 'Compositores', color: '#6a2c5e', open: () => openPeople('person'), show: () => entityList('person').length > 0,
+      meta: () => `${entityList('person').length.toLocaleString('es')} personas`, text: () => 'Compositores y músicos, con sus juegos y bandas sonoras.' },
+  ];
+  const EXPLORE = EXPLORE_ALL.filter((x) => !x.hidden && (!x.show || x.show()));
+
+  // ---------- Pantalla de inicio ----------
+  // ---------- Salvapantallas ----------
+  // Tras config.saver.minutes sin tocar nada (0 = nunca), pasa arte de juegos al azar a pantalla completa,
+  // con un zoom lento y el nombre del juego; la música sigue sonando. Cualquier botón vuelve donde estabas.
+  const Saver = (() => {
+    let timer = null, slide = null, el = null, k = 0, open = false, lastPick = null;
+    const minutes = () => { const m = config.saver && config.saver.minutes; return m === undefined ? 4 : +m || 0; };
+    function pick() {
+      const pool = lib.games;
+      for (let tries = 0; tries < 40; tries++) {
+        const g = pool[Math.floor(Math.random() * pool.length)];
+        if (!g || g === lastPick) continue;
+        const arts = [...g.art.filter((a) => ['fanart', 'artwork', 'screenshot', 'title_screen'].includes(a.type)), ...g.screenshots.map((src) => ({ type: 'screenshot', src }))];
+        const a = arts.find((x) => x.type === 'fanart' || x.type === 'artwork') || arts[Math.floor(Math.random() * arts.length)];
+        if (a && a.src) { lastPick = g; return { g, src: a.src, pixel: a.type === 'screenshot' || a.type === 'title_screen' }; }
+      }
+      return lastPick = null;
+    }
+    function next() {
+      if (!open) return;
+      const it = pick();
+      if (!it) return;
+      const im = new Image();
+      im.onload = () => {
+        if (!open) return;
+        const layer = document.createElement('div');
+        layer.className = 'saver-slide' + (it.pixel ? ' pixel' : '') + ((k++ % 2) ? ' alt' : '');
+        const u = `url("${it.src.replace(/"/g, '%22')}")`;
+        layer.innerHTML = `<div class="saver-blur"></div><div class="saver-img"></div>`;
+        layer.querySelector('.saver-blur').style.backgroundImage = u;
+        layer.querySelector('.saver-img').style.backgroundImage = u;
+        const logo = logoOf(it.g), p = platformOf(it.g);
+        const cap = document.createElement('div');
+        cap.className = 'saver-cap';
+        cap.innerHTML = (logo ? `<img src="${esc(logo)}" alt="">` : `<b>${esc(it.g.title)}</b>`) + `<span>${esc([p.name, it.g.year].filter(Boolean).join(' · '))}</span>`;
+        layer.appendChild(cap);
+        el.appendChild(layer);
+        requestAnimationFrame(() => layer.classList.add('in'));
+        const old = [...el.querySelectorAll('.saver-slide')].slice(0, -1);
+        setTimeout(() => old.forEach((o) => o.remove()), 2200);
+      };
+      im.onerror = () => setTimeout(next, 200);
+      im.src = it.src;
+      slide = setTimeout(next, 9000);
+    }
+    function show() {
+      if (open) return;
+      if (splashOpen || !lib || !lib.games.length || [...document.querySelectorAll('video')].some((v) => !v.paused)) { arm(); return; }
+      open = true;
+      el = document.createElement('div'); el.id = 'saver';
+      const clock = document.createElement('div'); clock.className = 'saver-clock'; el.appendChild(clock);
+      const tick = () => { if (!open) return; clock.textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); setTimeout(tick, 15000); };
+      tick();
+      document.body.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('on'));
+      next();
+    }
+    function close() {
+      if (!open) return false;
+      open = false; clearTimeout(slide);
+      const e = el; e.classList.remove('on'); setTimeout(() => e.remove(), 600);
+      arm();
+      return true;
+    }
+    function arm() {
+      clearTimeout(timer);
+      if (minutes() > 0) timer = setTimeout(show, minutes() * 60000);
+    }
+    ['mousemove', 'mousedown', 'wheel', 'touchstart', 'keydown'].forEach((t) => addEventListener(t, () => { if (!open) arm(); }, { passive: true, capture: true }));
+    addEventListener('mousedown', (e) => { if (open) { e.stopPropagation(); e.preventDefault(); close(); } }, true);
+    return { arm, close, show, get open() { return open; } };
+  })();
+  Saver.arm();
+
+  // "Pulsa cualquier botón": se configura en theme.json -> "splash" (ver TEMAS.md).
+  let splashOpen = false, splashDone = null, dailyGame = null;
+  function openSplash(onClose) {
+    const sp = Theme.json.splash || {};
+    if (sp.enabled === false) return false;
+    const el = $('#splash');
+    // Juego del día: el mismo durante todo el día, distinto cada día.
+    const withArt = lib.games.filter((g) => g.background || g.cover || g.art.length);
+    if (withArt.length && sp.daily !== false) {
+      const d = new Date(), key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      let h = 2166136261; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+      dailyGame = withArt[(h >>> 0) % withArt.length];
+    }
+    const bg = sp.background ? (sp.background === 'none' ? '' : themeAsset(sp.background)) : dailyGame ? backdropOf(dailyGame).src : '';
+    const dg = el.querySelector('.splash-daily');
+    dg.hidden = !dailyGame;
+    if (dailyGame) {
+      const p = lib.platforms.find((x) => x.id === dailyGame.platform);
+      dg.innerHTML = `${dailyGame.cover ? `<img src="${esc(dailyGame.cover)}" alt="">` : ''}<span><small>Juego del día</small><b>${esc(dailyGame.title)}</b>
+        <em>${esc([p && p.name, dailyGame.year].filter(Boolean).join(' · '))}</em><i>${document.body.classList.contains('touch') ? 'Toca para verlo' : 'Y para verlo'}</i></span>`;
+      dg.onclick = (e) => { e.stopPropagation(); closeSplash(dailyGame); };
+    }
+    el.style.setProperty('--splash-bg', bg ? `url("${bg}")` : 'none');
+    el.querySelector('.splash-logo').hidden = !sp.logo;
+    if (sp.logo) el.querySelector('.splash-logo').src = themeAsset(sp.logo);
+    el.querySelector('.splash-title').hidden = !!sp.logo;
+    el.querySelector('.splash-title').textContent = sp.title ?? 'Archivo';
+    el.querySelector('.splash-text').textContent = sp.text ?? (document.body.classList.contains('touch') ? 'Toca para empezar' : 'Pulsa cualquier botón');
+    el.querySelector('.splash-sub').textContent = sp.subtitle ?? `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas`;
+    el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
+    el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
+    el.hidden = false;
+    document.body.classList.add('splash-on');
+    splashOpen = true; splashDone = onClose;
+    el.onclick = () => closeSplash();
+    return true;
+  }
+  function closeSplash(openThis) {
+    if (!splashOpen) return;
+    splashOpen = false;
+    const el = $('#splash');
+    Theme.play('accept');
+    el.classList.add('closing');
+    document.body.classList.remove('splash-on');
+    document.body.classList.add('app-enter');
+    const ms = parseFloat(getComputedStyle(el).getPropertyValue('--splash-out')) || 700;
+    setTimeout(() => { el.hidden = true; el.classList.remove('closing'); document.body.classList.remove('app-enter'); }, ms + 50);
+    if (splashDone) splashDone();
+    if (openThis) {
+      const pi = lib.platforms.findIndex((p) => p.id === openThis.platform);
+      railP.set(pi);
+      openPlatform(openThis.platform);
+      railG.set(games.indexOf(openThis));
+      openGame(openThis);
+    }
+  }
+  const themeAsset = (p) => (/^(https?|data|boxshelf|blob):/.test(p) ? p : (Theme.base || '') + encodeURIComponent(p).replace(/%2F/g, '/'));
+
+  // ---------- Arranque ----------
+  // Carga las extensiones (renderer/ext/*.js y *.css) antes de construir la interfaz.
+  for (const f of await api.listExt()) {
+    await new Promise((res) => {
+      if (f.endsWith('.css')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f; l.onload = l.onerror = res; document.head.appendChild(l); return; }
+      const sc = document.createElement('script'); sc.src = f; sc.onload = sc.onerror = res; document.body.appendChild(sc);
+    });
+  }
+  Ambient.load(await api.scanAmbient());
+  await useTheme(config.theme);
+  buildPlatformRail(0);
+  push('platforms');
+  const startSound = async () => { Ambient.play(config.ambient.sound, config.ambient.volume); await reloadMusic(); };
+  if (!openSplash(startSound)) await startSound();
+  window.__boxshelf = { state, stack, get focused() { return focused; }, get tab() { return tab; } }; // para pruebas
+})();

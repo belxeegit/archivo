@@ -1,0 +1,83 @@
+{
+  "name": "boxshelf",
+  "version": "0.16.1",
+  "description": "Biblioteca de juegos de consola con menú para mando",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:ventana": "electron . --ventana",
+    "dist": "electron-builder --win portable --x64",
+    "web": "node web/build.js",
+    "dist:instalador": "electron-builder --win nsis portable --x64 -c.win.signAndEditExecutable=true"
+  },
+  "author": "Juanjo",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "build": {
+    "appId": "com.boxshelf.app",
+    "productName": "Archivo",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**",
+      "defaults/**",
+      "detector.js",
+      "skraper.js",
+      "igdb.js",
+      "updater.js"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Archivo-${version}-portable.exe"
+    },
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Archivo",
+      "runAfterFinish": true,
+      "artifactName": "Archivo-${version}-instalador.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "include": "build/installer.nsh"
+    },
+    "extraResources": [
+      {
+        "from": "build/icon.ico",
+        "to": "icon.ico"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "belxeegit",
+        "repo": "archivo",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  }
+}

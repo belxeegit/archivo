@@ -1,0 +1,57 @@
+// Entrada: mando (Gamepad API, funciona con Xbox, PlayStation, Switch Pro y la mayoría de mandos USB/Bluetooth)
+// y teclado. Todo se traduce a "acciones" con nombre, así la interfaz no sabe de botones.
+//
+// Acciones: up, down, left, right, accept, back, prev, next (LB/RB), pagePrev, pageNext (LT/RT), mark (X / □), menu, music
+(function () {
+  const listeners = [];
+  const emit = (action, source) => listeners.forEach((fn) => fn(action, source));
+
+  // Botones del mapeo "standard" de la Gamepad API.
+  const PAD = { 0: 'accept', 1: 'back', 2: 'mark', 3: 'music', 4: 'prev', 5: 'next', 6: 'pagePrev', 7: 'pageNext', 9: 'menu', 8: 'menu',
+                12: 'up', 13: 'down', 14: 'left', 15: 'right' };
+  const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+                 Enter: 'accept', ' ': 'accept', Escape: 'back', Backspace: 'back',
+                 q: 'prev', e: 'next', PageUp: 'pagePrev', PageDown: 'pageNext', z: 'pagePrev', c: 'pageNext',
+                 m: 'menu', F1: 'menu', n: 'music', j: 'mark' };
+  const REPEATABLE = new Set(['up', 'down', 'left', 'right', 'prev', 'next', 'pagePrev', 'pageNext']);
+  const FIRST_DELAY = 380, REPEAT_EVERY = 95, DEADZONE = 0.5;
+
+  window.addEventListener('keydown', (ev) => {
+    const a = KEYS[ev.key] || KEYS[ev.key.toLowerCase?.()];
+    if (!a) return;
+    // Escribiendo en un cuadro de texto, las teclas son para el texto (salvo Esc, que sale).
+    const t = ev.target;
+    if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.isContentEditable) && ev.key !== 'Escape') return;
+    if (ev.repeat && !REPEATABLE.has(a)) return;
+    ev.preventDefault();
+    emit(a, 'keyboard');
+  });
+
+  const held = {}; // acción -> { since, last }
+  function poll(now) {
+    const pressed = new Set();
+    for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
+      if (!gp) continue;
+      gp.buttons.forEach((b, i) => { if (b.pressed && PAD[i]) pressed.add(PAD[i]); });
+      const [x = 0, y = 0] = gp.axes;
+      if (x < -DEADZONE) pressed.add('left');
+      if (x > DEADZONE) pressed.add('right');
+      if (y < -DEADZONE) pressed.add('up');
+      if (y > DEADZONE) pressed.add('down');
+    }
+    for (const a of pressed) {
+      const h = held[a];
+      if (!h) { held[a] = { since: now, last: now }; emit(a, 'gamepad'); }
+      else if (REPEATABLE.has(a) && now - h.since > FIRST_DELAY && now - h.last > REPEAT_EVERY) {
+        h.last = now; emit(a, 'gamepad');
+      }
+    }
+    for (const a of Object.keys(held)) if (!pressed.has(a)) delete held[a];
+    requestAnimationFrame(poll);
+  }
+  requestAnimationFrame(poll);
+
+  window.addEventListener('gamepadconnected', (e) => document.body.classList.add('has-gamepad'));
+
+  window.Input = { on: (fn) => listeners.push(fn), emit };
+})();

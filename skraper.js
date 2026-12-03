@@ -1,0 +1,168 @@
+// Archivo — importar una carpeta de Skraper (proceso principal).
+// Skraper deja en cada carpeta de consola un gamelist.xml (formato EmulationStation/Recalbox) y subcarpetas de media.
+// Cada <game> se empareja por el nombre de su archivo (el nombre No-Intro de la versión) con versions[].name de la
+// biblioteca, se copian sus imágenes, manual y vídeo a la biblioteca y se rellenan los datos que falten en games.json.
+// Referencia: import_skraper() del importador (boxshelf_import.py).
+const fs = require('fs');
+const fsp = fs.promises;
+const path = require('path');
+
+const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf', '.mp4', '.mkv', '.webm'];
+// Subcarpeta → tipo de arte (se busca de dentro hacia fuera; gana la primera clave que aparezca en el nombre).
+const DIRS = [['box3d', 'box_3d'], ['box-3d', 'box_3d'], ['backcover', 'box_back'], ['back', 'box_back'],
+  ['texture', 'box_full'], ['box2d', 'box_front'], ['box-2d', 'box_front'], ['cover', 'box_front'],
+  ['box', 'box_front'], ['wheel', 'logo'], ['logo', 'logo'], ['marquee', 'logo'],
+  ['titlescreen', 'title_screen'], ['title', 'title_screen'], ['screenshot', 'screenshot'],
+  ['snap', 'screenshot'], ['fanart', 'fanart'], ['manual', 'manual'], ['video', 'video'],
+  ['map', 'map'], ['support', 'media'], ['cart', 'media'], ['disc', 'media'], ['image', 'screenshot'],
+  ['thumbnail', 'box_front']];
+const TAGS = { image: 'screenshot', thumbnail: 'box_front', marquee: 'logo', video: 'video', manual: 'manual', map: 'map',
+  fanart: 'fanart', boxart: 'box_front', wheel: 'logo', titleshot: 'title_screen' };
+// Nombre de carpeta de Skraper/Recalbox → id de consola de la biblioteca.
+const ALIAS = { sfc: 'snes', superfamicom: 'snes', supernintendo: 'snes', snes: 'snes', n64: 'n64', nintendo64: 'n64',
+  nes: 'nes', famicom: 'nes', fc: 'nes', megadrive: 'md', genesis: 'md', md: 'md', psx: 'ps1', ps1: 'ps1', playstation: 'ps1',
+  gb: 'gb', gameboy: 'gb' };
+
+const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const decode = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+  .replace(/&#(\d+);/g, (_m, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_m, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&amp;/g, '&').trim();
+const tagAll = (xml, tag) => [...xml.matchAll(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'g'))].map((m) => decode(m[1]));
+const tag1 = (xml, tag) => tagAll(xml, tag)[0] || '';
+const kindOf = (rel) => {
+  const parts = rel.split(/[\\/]/).slice(0, -1).map((p) => p.toLowerCase()).reverse();
+  for (const part of parts) for (const [k, kind] of DIRS) if (part.includes(k)) return kind;
+  return null;
+};
+
+const SUFFIX = { image: 'screenshot', thumb: 'box_front', thumbnail: 'box_front', marquee: 'logo', wheel: 'logo', video: 'video',
+  manual: 'manual', map: 'map', fanart: 'fanart', box: 'box_front', box2d: 'box_front', box3d: 'box_3d', screenshot: 'screenshot',
+  snap: 'screenshot', title: 'title_screen', titlescreen: 'title_screen' };
+const kindOfName = (f) => { const m = path.basename(f, path.extname(f)).match(/[-_ ]([a-z0-9]+)$/i); return (m && SUFFIX[m[1].toLowerCase()]) || null; };
+
+async function walk(dir, out = []) {
+  let ents = [];
+  try { ents = await fsp.readdir(dir, { withFileTypes: true }); } catch (e) { return out; }
+  for (const e of ents) {
+    const f = path.join(dir, e.name);
+    if (e.isDirectory()) await walk(f, out);
+    else if (MEDIA_EXT.includes(path.extname(e.name).toLowerCase())) out.push(f);
+  }
+  return out;
+}
+
+// Carpetas de consola: las que tienen gamelist.xml o se llaman como una consola (snes, n64…), buscando hasta tres
+// niveles por debajo de la elegida (vale Archivo-skraper/, Archivo-skraper/roms/ o share/roms/). Si no hay ninguna,
+// la propia carpeta elegida.
+function findBases(root, known) {
+  const out = [];
+  const visit = (d, depth) => {
+    const name = norm(path.basename(d));
+    if (fs.existsSync(path.join(d, 'gamelist.xml')) || ALIAS[name] || known.has(name)) { out.push(d); return; }
+    if (depth >= 3) return;
+    let ents = [];
+    try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of ents) if (e.isDirectory() && !/^(media|images|videos|manuals)$/i.test(e.name)) visit(path.join(d, e.name), depth + 1);
+  };
+  visit(root, 0);
+  return out.length ? out : [root];
+}
+
+// Importa. lib = games.json ya leído (rutas relativas), libDir = carpeta de la biblioteca. progress(texto) informa.
+// Con gamelist.xml se usan sus datos y rutas; sin él (Skraper puede bajar solo imágenes) se empareja cada archivo
+// de media por su nombre, que es el de la ROM.
+async function importSkraper(root, lib, libDir, progress = () => {}) {
+  // Índice de versiones por consola: nombre normalizado → [juego, versión].
+  const byPlat = new Map();
+  for (const g of lib.games) for (const v of g.versions || []) {
+    if (!byPlat.has(g.platform)) byPlat.set(g.platform, new Map());
+    byPlat.get(g.platform).set(norm(v.name), [g, v]);
+  }
+  const all = new Map(); for (const m of byPlat.values()) for (const [k, x] of m) if (!all.has(k)) all.set(k, x);
+  const bases = findBases(root, new Set(byPlat.keys()));
+  let matched = 0, files = 0, seenGames = 0;
+  const unmatched = [];
+  const seen = new Set();
+  for (const base of bases) {
+    const plat = ALIAS[norm(path.basename(base))] || (byPlat.has(norm(path.basename(base))) ? norm(path.basename(base)) : null);
+    const index = (plat && byPlat.get(plat)) || all;
+    progress(`Leyendo ${path.basename(base)}…`);
+    let xml = '';
+    try { xml = await fsp.readFile(path.join(base, 'gamelist.xml'), 'utf8'); } catch (e) { /* sin gamelist */ }
+    const byStem = new Map();
+    for (const f of await walk(base)) {
+      const k = norm(path.basename(f, path.extname(f)));
+      (byStem.get(k) || byStem.set(k, []).get(k)).push(f);
+    }
+    const entries = (xml.match(/<game[\s>][\s\S]*?<\/game>/g) || []).map((gx) => {
+      const p = tag1(gx, 'path').replace(/\\/g, '/');
+      return { gx, stem: path.basename(p, path.extname(p)) };
+    });
+    const inList = new Set(entries.map((e) => norm(e.stem)));
+    // Archivos de media sin entrada en el gamelist: un "juego" por nombre (quitando sufijos tipo "-image").
+    for (const [k, fl] of byStem) {
+      if (inList.has(k)) continue;
+      const stem = path.basename(fl[0], path.extname(fl[0]));
+      if (index.has(k)) { entries.push({ gx: '', stem }); inList.add(k); continue; }
+      const base2 = stem.replace(/[-_ ](image|thumb|thumbnail|marquee|video|manual|map|fanart|box\w*|wheel|screenshot|snap|title\w*)$/i, '');
+      const k2 = norm(base2);
+      if (k2 === k || !index.has(k2)) continue;
+      const e = entries.find((x) => (x.key || norm(x.stem)) === k2);
+      if (e) (e.extra = e.extra || []).push(...fl);
+      else { entries.push({ gx: '', stem: base2, key: k2, extra: [...fl] }); inList.add(k2); }
+    }
+    for (const { gx, stem, key, extra } of entries) {
+      seenGames++;
+      const hit = index.get(key || norm(stem));
+      if (!hit) { if (gx) unmatched.push(stem); continue; }
+      const [g, v] = hit;
+      if (!seen.has(v)) { seen.add(v); matched++; }
+      // Datos: la descripción de Skraper se usa si no había; el resto solo rellena huecos.
+      if (gx) {
+        const desc = tag1(gx, 'desc');
+        if (desc && !g.description) g.description = desc;
+        for (const k of ['developer', 'publisher', 'genre']) if (!g[k] && tag1(gx, k)) g[k] = tag1(gx, k);
+        const pl = (tag1(gx, 'players').match(/\d+/) || [])[0];
+        if (!g.players && pl) g.players = pl;
+        const yr = tag1(gx, 'releasedate').slice(0, 4);
+        if (!g.year && /^\d{4}$/.test(yr)) g.year = +yr;
+      }
+      // Media: lo que cita el gamelist + todo lo que se llame igual que la ROM en las subcarpetas.
+      const found = new Map();
+      for (const [t, kind] of Object.entries(TAGS)) for (const rel of gx ? tagAll(gx, t) : []) {
+        if (!rel) continue;
+        const f = path.resolve(base, rel.replace(/\\/g, '/'));
+        if (fs.existsSync(f)) found.set(f, kindOf(path.relative(base, f)) || kind);
+      }
+      for (const f of [...(byStem.get(key || norm(stem)) || []), ...(extra || [])]) if (!found.has(f)) found.set(f, kindOfName(f) || kindOf(path.relative(base, f)) || 'screenshot');
+      v.art = v.art || []; g.art = g.art || [];
+      for (const [f, kind] of found) {
+        const ext = path.extname(f).toLowerCase();
+        const safe = (stem.replace(/[^\w.-]+/g, '_').slice(-40)) + '_' + norm(path.basename(path.dirname(f))).slice(0, 12) + '_' + norm(path.basename(f, ext)).slice(-6);
+        const rel = ['media', g.platform, kind, `${g.id}_sk_${safe}${ext}`].join('/');
+        const dest = path.join(g.__dir || libDir, rel);
+        try {
+          const st = await fsp.stat(f);
+          let same = false;
+          try { same = (await fsp.stat(dest)).size === st.size; } catch (e) { /* no existe */ }
+          if (!same) { await fsp.mkdir(path.dirname(dest), { recursive: true }); await fsp.copyFile(f, dest); }
+        } catch (e) { continue; }
+        files++;
+        if (kind === 'manual' && ext === '.pdf') { if (!g.manual) g.manual = rel; continue; }
+        if (kind === 'video') { if (!g.video) g.video = rel; continue; }
+        const item = { type: kind, src: rel, label: [v.region, 'Skraper'].filter(Boolean).join(' · ') };
+        if (!v.art.some((a) => a.src === rel)) v.art.push(item);
+        if (!g.art.some((a) => a.src === rel)) g.art.push(item);
+        // Las carátulas y logos de Skraper suelen ser mejores: pasan a ser los de la versión.
+        if (kind === 'box_front') { const old = v.cover; v.cover = rel; if (!g.cover || g.cover === old) g.cover = rel; }
+        if (kind === 'logo') { const old = v.logo; v.logo = rel; if (!g.logo || g.logo === old) g.logo = rel; }
+      }
+      if (matched % 50 === 0) progress(`${matched} juegos reconocidos, ${files} archivos copiados…`);
+    }
+  }
+  if (!seenGames) return { ok: false, error: 'No encontré imágenes de Skraper con nombres de juegos en esa carpeta (ni gamelist.xml). Elige la carpeta donde Skraper guardó las imágenes.' };
+  return { ok: true, matched, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames };
+}
+
+module.exports = { importSkraper, _test: { norm, kindOf, decode } };
