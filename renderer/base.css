@@ -605,3 +605,11 @@ body[data-screen="viewer"] #topbar { opacity: 0; pointer-events: none; }
 .screen[data-screen="games"] .hero.one-line .hero-title { -webkit-line-clamp: 1; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .screen[data-screen="games"] .rail-pos { padding-top: .4em; }
 .screen[data-screen="games"] .hero.no-kicker .hero-kicker { display: none; }
+
+/* 0.17 — Lista de juegos: todos los logos en la misma caja (los pequeños crecen hasta llenarla, los grandes encogen). */
+.screen[data-screen="games"] .hero { margin-top: .6vw; }
+.screen[data-screen="games"] .hero.has-logo { max-width: 50vw; }
+.screen[data-screen="games"] .hero.has-logo .hero-logo { width: var(--bs-layout-game-logo-width, 30vw); height: var(--bs-layout-game-logo-height, 13vw);
+  max-width: 46vw; max-height: none; object-fit: contain; object-position: left center; }
+.screen[data-screen="games"] .hero.has-logo.tight .hero-logo { height: 12vw; max-height: none; }
+.screen[data-screen="games"] .hero.has-logo.tighter .hero-logo { height: 10.5vw; max-height: none; }

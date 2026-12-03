@@ -1,10 +1,12 @@
-# Archivo 0.16.1
+# Archivo 0.17
 
 Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
-Descomprime `Archivo-0.16.1.zip` y abre `Archivo-0.16.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Archivo-0.17.0.zip` y abre
+`Archivo-0.17.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Archivo-datos` con todo lo tuyo:
 
 ```
@@ -16,12 +18,19 @@ Archivo-datos/
   themes/            los temas: aquí diseñas tú la interfaz
 ```
 
+## Catálogos de consolas (desde GitHub)
+
+Ajustes → Catálogos de consolas enseña las consolas publicadas en GitHub. Con A se baja una (o todas), y con A dos veces se quita.
+Solo bajan las fichas de los juegos, unos pocos MB. Las carátulas, logos y fondos se bajan de su origen la primera vez que
+los ves y se quedan guardados en `Archivo-datos/catalogos/`. Cuando se publica una versión nueva de un catálogo, la app la
+baja sola al abrir.
+
 ## El catálogo completo
 
 El catálogo descargado (por ejemplo `Archivo-biblioteca-SNES-N64.zip`) va aparte porque pesa varios GB. Descomprímelo junto al .exe
 y la app lo encuentra sola: busca las carpetas que empiecen por `Archivo-biblioteca` con un `games.json` dentro. Puede haber
 varias (por ejemplo una para SNES y N64 y otra para NES, Mega Drive, PlayStation y Game Boy) y se ven todas juntas.
-También puedes poner una en otro sitio y elegirla en Ajustes → Carpeta de la biblioteca. Si no hay ninguna, se ven los 7 juegos de ejemplo.
+También puedes tenerlas en otro sitio y añadirlas en Ajustes → Añadir carpeta de biblioteca (se suman; elegir otra vez la misma la quita). Si eliges una carpeta Archivo-biblioteca suelta, también se cargan las que tenga al lado. Si no hay ninguna, se ven los 7 juegos de ejemplo.
 
 ## Completar con IGDB
 

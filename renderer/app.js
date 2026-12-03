@@ -440,6 +440,8 @@
 
   if (api.onSkraperProgress) api.onSkraperProgress((t) => toast(t));
   if (api.onIgdbProgress) api.onIgdbProgress((t) => toast(t));
+  // Sin biblioteca propia: indicar dónde bajar los catálogos.
+  if (api.catalogsList && /[\\/]library$/.test(state.libraryDir || '')) setTimeout(() => toast('Estás viendo la biblioteca de ejemplo. Baja las consolas en Ajustes → Catálogos de consolas'), 4000);
   // Actualizaciones: la instalada se baja sola y se instala al cerrar; la portable solo avisa.
   let updState = { status: 'idle' }, updAsked = false;
   if (api.onUpdateState) api.onUpdateState((st) => {
@@ -888,15 +890,18 @@
         config.music.enabled = !config.music.enabled; Music.configure(config.music);
         if (config.music.enabled) Music.start();
       } },
-    ...(api.setLibraryFolder ? [{ label: 'Carpeta de la biblioteca', value: () => libraryLabel(), accept: async () => {
+    ...(api.setLibraryFolder ? [{ label: 'Añadir carpeta de biblioteca', value: () => libraryLabel(), accept: async () => {
         const f = await api.pickFolder();
         if (!f) return;
-        if (!(await api.setLibraryFolder(f))) { toast('En esa carpeta no hay games.json ni carpetas Archivo-biblioteca'); return; }
-        config.library = { ...(config.library || {}), folder: f };
+        const r = await api.setLibraryFolder(f);
+        if (!r) { toast('En esa carpeta no hay games.json ni carpetas Archivo-biblioteca'); return; }
+        const st = await api.getConfig?.();
+        if (st) config.library = st.library; else { const lc = config.library || {}; config.library = { ...lc, folder: '', folders: r === 'removed' ? (lc.folders || []).filter((x) => x !== f) : [...(lc.folders || []), f] }; }
         await api.saveConfig(config);
-        toast('Cargando la biblioteca…');
+        toast(r === 'removed' ? 'Carpeta quitada. Recargando…' : 'Cargando la biblioteca…');
         setTimeout(() => location.reload(), 400);
       } }] : []),
+    ...(api.catalogsList ? [{ label: 'Catálogos de consolas', value: () => 'descargar desde GitHub', accept: () => openExtScreen('catalogos') }] : []),
     ...(api.importPortable && !state.portable ? [{ label: 'Traer mis datos de la versión portable', value: () => 'diario, ajustes, temas y bibliotecas', accept: async () => {
         const r = await api.importPortable();
         if (!r || r.cancel) return;
@@ -1367,6 +1372,71 @@
       return false;
     },
   });
+
+  // ---------- Catálogos de consolas (GitHub) ----------
+  // Solo bajan las fichas (texto); las imágenes se bajan de su origen la primera vez que se ven.
+  let catList = [], catBusy = false, catConfirm = '';
+  const mb = (b) => (b ? (b / 1048576).toLocaleString('es', { maximumFractionDigits: 1 }) + ' MB' : '');
+  function catState(c) {
+    if (catBusy === c.id) return 'bajando…';
+    if (catConfirm === c.id) return 'Pulsa otra vez para quitarlo';
+    if (c.outdated) return 'Actualizar ›';
+    return c.installed ? 'Instalado ✓' : `Descargar${c.bytes ? ' · ' + mb(c.bytes) : ''} ›`;
+  }
+  async function renderCatalogs(el, keepId) {
+    el.innerHTML = `<h1 class="settings-title">Catálogos de consolas</h1>
+      <p class="acc-help">Se bajan de GitHub solo las fichas de los juegos. Las carátulas, logos y fondos se descargan de su origen la primera vez que los ves y se quedan guardados.</p>
+      <div class="acc-list cat-list"><p class="acc-help">Buscando catálogos…</p></div>`;
+    const r = await api.catalogsList();
+    const box = el.querySelector('.cat-list');
+    if (!r || !r.ok) { box.innerHTML = `<p class="acc-help">${esc((r && r.error) || 'No se pudo conectar con GitHub')}</p>`; return; }
+    catList = r.list;
+    const missing = catList.filter((c) => !c.installed || c.outdated);
+    box.innerHTML = (missing.length > 1 ? `<button type="button" class="setting" data-nav data-cat="*"><span class="setting-label">Descargar todos</span><span class="setting-value">${missing.length} consolas ›</span></button>` : '')
+      + catList.map((c) => `<button type="button" class="setting" data-nav data-cat="${esc(c.id)}"><span class="setting-label">${esc(c.name)}${c.year ? ` <small>${c.year}</small>` : ''}</span>
+        <span class="setting-value">${c.games ? c.games.toLocaleString('es') + ' juegos · ' : ''}${esc(catState(c))}</span></button>`).join('');
+    box.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => catAct(el, b.dataset.cat)));
+    focus(box.querySelector(`[data-cat="${keepId || ''}"]`) || box.querySelector('[data-cat]'), true);
+  }
+  let catChanged = false;
+  async function catAct(el, id) {
+    if (catBusy) return;
+    const ids = id === '*' ? catList.filter((c) => !c.installed || c.outdated).map((c) => c.id) : [id];
+    const c = catList.find((x) => x.id === id);
+    if (c && c.installed && !c.outdated) {
+      if (catConfirm !== id) { catConfirm = id; renderCatRow(el, c); return; }
+      catConfirm = '';
+      await api.catalogRemove(id); catChanged = true;
+      toast(`${c.name} quitado`); return renderCatalogs(el, id);
+    }
+    catConfirm = '';
+    for (const x of ids) {
+      catBusy = x; const cx = catList.find((k) => k.id === x); renderCatRow(el, cx);
+      const r = await api.catalogInstall(x);
+      catBusy = false;
+      if (!r || !r.ok) { toast((r && r.error) || 'No se pudo bajar'); break; }
+      catChanged = true; toast(`${r.name}: ${r.games.toLocaleString('es')} juegos añadidos`);
+    }
+    renderCatalogs(el, id);
+  }
+  function renderCatRow(el, c) {
+    const v = c && el.querySelector(`[data-cat="${c.id}"] .setting-value`);
+    if (v) v.textContent = (c.games ? c.games.toLocaleString('es') + ' juegos · ' : '') + catState(c);
+  }
+  if (api.catalogsList) {
+    window.Boxshelf.registerScreen('catalogos', {
+      crumb: ['Ajustes', 'Catálogos'],
+      render(el) { catChanged = false; catConfirm = ''; renderCatalogs(el); },
+      hints: () => [['A', 'Descargar / quitar'], ['B', catChanged ? 'Volver y recargar' : 'Volver']],
+      onAction(a) {
+        if (a === 'back' && catChanged) { toast('Cargando los catálogos…'); setTimeout(() => location.reload(), 300); return true; }
+        if (a !== 'accept') catConfirm = '';
+        return false;
+      },
+    });
+    if (api.onCatalogProgress) api.onCatalogProgress((t) => toast(t));
+    if (api.onCatalogsUpdated) api.onCatalogsUpdated((n) => toast(`Catálogos actualizados: ${n.join(', ')}. Se verán la próxima vez que abras el Archivo.`));
+  }
 
   // ---------- Cuentas (ScreenScraper, IGDB) ----------
   // Las claves se guardan en Archivo-datos/cuentas.json; contraseñas y secretos van cifrados y aquí solo se ve si están puestos.

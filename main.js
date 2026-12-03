@@ -142,8 +142,15 @@ function libraryDirs() {
     for (const d of dirs(base).filter((d) => /^archivo-biblioteca/i.test(path.basename(d))).sort()) add(hasGames(d) ? d : dirs(d).find(hasGames));
   };
   const cfg = loadConfig();
-  // La carpeta de Ajustes puede ser una biblioteca o la carpeta que las contiene (p. ej. la de la versión portable).
-  if (cfg.library && cfg.library.folder) scan(cfg.library.folder);
+  // Las carpetas de Ajustes pueden ser una biblioteca o la carpeta que las contiene (p. ej. la de la versión portable).
+  // Si es una biblioteca suelta, también se miran sus hermanas Archivo-biblioteca* (así no se pierde la anterior al
+  // elegir la nueva).
+  const lc = cfg.library || {};
+  for (const f of [...(lc.folders || []), lc.folder].filter(Boolean)) {
+    scan(f);
+    if (hasGames(f) && /^archivo-biblioteca/i.test(path.basename(f))) scan(path.dirname(f));
+  }
+  scan(path.join(dataDir(), 'catalogos')); // los bajados desde la app (GitHub)
   scan(process.env.PORTABLE_EXECUTABLE_DIR);
   scan(path.dirname(dataDir())); // instalada: junto a Archivo-datos (AppData/Archivo)
   return out.length ? out : [path.join(dataDir(), 'library')];
@@ -244,8 +251,16 @@ function fetchArt(file) {
 function loadOne(libDir) {
   const lib = readJSON(path.join(libDir, 'games.json'), { platforms: [], games: [] });
   const abs = (p) => (!p ? '' : path.isAbsolute(p) ? p : path.join(libDir, p));
+  // Arte con URL de origen (coverUrl, logoUrl, art[].url): si el archivo no está en disco, se baja la primera vez
+  // que se pide (ver remoteArt) y se guarda en su sitio. Sin ruta local, se usa la URL tal cual.
+  const ru = (src, url) => {
+    if (!src) return url && /^https:/i.test(url) ? url : '';
+    if (url && /^https:/i.test(url) && !/^(https?|data|file|boxshelf):/i.test(src)) remoteArt.set(path.resolve(libDir, src), url);
+    return fileUrl(libDir, src);
+  };
   for (const p of lib.platforms || []) {
-    for (const k of ['logo', 'background', 'icon', 'iconMono', 'photo', 'video']) p[k] = fileUrl(libDir, p[k]);
+    for (const k of ['logo', 'background', 'icon', 'iconMono', 'video']) p[k] = ru(p[k], p[k + 'Url']);
+    p.photo = fileUrl(libDir, p.photo);
     const def = platformDefault(p.id) || {};
     p.trailers = (p.trailers && p.trailers.length ? p.trailers : def.trailers || []).filter((t) => t && t.url);
     if (!p.photoCredit && def.photoCredit) p.photoCredit = def.photoCredit;
@@ -256,13 +271,6 @@ function loadOne(libDir) {
       if (f) p.photo = fileUrl('', f); else if (urls.length) pendingPhotos.set(p.id, urls);
     }
   }
-  // Arte con URL de origen (coverUrl, logoUrl, art[].url): si el archivo no está en disco, se baja la primera vez
-  // que se pide (ver remoteArt) y se guarda en su sitio. Sin ruta local, se usa la URL tal cual.
-  const ru = (src, url) => {
-    if (!src) return url && /^https:/i.test(url) ? url : '';
-    if (url && /^https:/i.test(url) && !/^(https?|data|file|boxshelf):/i.test(src)) remoteArt.set(path.resolve(libDir, src), url);
-    return fileUrl(libDir, src);
-  };
   for (const g of lib.games || []) {
     g.cover = ru(g.cover, g.coverUrl);
     g.logo = ru(g.logo, g.logoUrl);
@@ -458,10 +466,21 @@ app.whenReady().then(() => {
   watchTheme(cfg.theme);
   // Buscar actualizaciones unos segundos después de abrir (sin molestar si no hay red).
   setTimeout(() => { if (loadConfig().autoUpdate !== false) upd.check().catch(() => {}); }, 8000);
+  setTimeout(() => catalogs.updateInstalled((t) => sendWin('catalog-progress', t))
+    .then((names) => { if (names.length) sendWin('catalogs-updated', names); })
+    .catch((e) => logLine('Catálogos:', e.message)), 12000);
 });
 
 const upd = require('./updater').setup({ send: (c, d) => { if (win && !win.isDestroyed()) win.webContents.send(c, d); }, log: logLine });
 ipcMain.handle('update-check', () => upd.check());
+
+// Catálogos de consolas desde GitHub (ver catalogos.js).
+const catalogs = require('./catalogos').createCatalogs({ net, dataDir, log: logLine });
+const sendWin = (c, d) => { if (win && !win.isDestroyed()) win.webContents.send(c, d); };
+const wrap = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { return { ok: false, error: e.message }; } };
+ipcMain.handle('catalogs-list', wrap(async () => ({ ok: true, list: await catalogs.list() })));
+ipcMain.handle('catalog-install', wrap((_e, id) => catalogs.install(id, (t) => sendWin('catalog-progress', t))));
+ipcMain.handle('catalog-remove', wrap((_e, id) => catalogs.remove(id)));
 ipcMain.handle('update-state', () => upd.state());
 ipcMain.handle('update-install', () => upd.install());
 ipcMain.handle('open-release', () => { const st = upd.state(); shell.openExternal(st.url || `https://github.com/${require('./updater').REPO}/releases/latest`); });
@@ -510,9 +529,17 @@ ipcMain.handle('set-library-folder', (_e, folder) => {
   }
   const file = path.join(dataDir(), 'config.json');
   const c = readJSON(file, {});
-  c.library = { ...(c.library || {}), folder: folder || '' };
+  const lc = c.library || {};
+  // Se van sumando: elegir una carpeta ya puesta la quita.
+  let folders = [...new Set([...(lc.folders || []), lc.folder].filter(Boolean))];
+  let removed = false;
+  if (folder) {
+    const i = folders.findIndex((f) => path.resolve(f) === path.resolve(folder));
+    if (i >= 0) { folders.splice(i, 1); removed = true; } else folders.push(folder);
+  } else folders = [];
+  c.library = { ...lc, folder: '', folders };
   fs.writeFileSync(file, JSON.stringify(c, null, 2));
-  return true;
+  return removed ? 'removed' : true;
 });
 
 // ---------- Cuentas (ScreenScraper, IGDB) ----------
