@@ -1,5 +1,5 @@
 // boxshelf — "Mi año": resumen animado del año (tipo Wrapped) a partir del Diario (diary.js).
-// Se abre desde Ajustes → "Mi año en alejandría". En diciembre y enero avisa al arrancar.
+// Se abre desde Ajustes → "Mi año en relicario". En diciembre y enero avisa al arrancar.
 //
 // Diapositivas que pasan solas (como historias): ◀ ▶ o A para moverse, LT/RT cambia de año,
 // X guarda la tarjeta final como imagen, B sale.
@@ -105,7 +105,7 @@
     out.push({ id: 'intro', html: `
       <div class="wr-mosaic">${covers.map((x, i) => `<img src="${esc(x.cover)}" alt="" style="--i:${i}">`).join('')}</div>
       <div class="wr-center">
-        <div class="wr-kicker">Tu año en alejandría</div>
+        <div class="wr-kicker">Tu año en relicario</div>
         <div class="wr-year">${s.year}</div>
         <p class="wr-sub">Repasamos lo que has jugado. Pulsa A para avanzar.</p>
       </div>` });
@@ -202,7 +202,7 @@
       </div>` });
     out.push({ id: 'resumen', final: true, html: `
       <div class="wr-card">
-        <header><span class="wr-kicker">alejandría</span><b class="wr-card-year">${s.year}</b></header>
+        <header><span class="wr-kicker">relicario</span><b class="wr-card-year">${s.year}</b></header>
         <div class="wr-card-covers">${s.list.slice().sort((a, b) => (b.e.rating || 0) - (a.e.rating || 0)).slice(0, 9).map((x, i) => `<div style="--i:${i}">${coverHtml(x)}</div>`).join('')}</div>
         <dl class="wr-card-stats">
           <div><dt>Juegos</dt><dd>${n}</dd></div>
@@ -223,7 +223,7 @@
     out.push({ id: 'intro', html: `
       <div class="wr-mosaic">${covers.map((x, i) => `<img src="${esc(x.cover)}" alt="" style="--i:${i}">`).join('')}</div>
       <div class="wr-center">
-        <div class="wr-kicker">Tu mes en alejandría</div>
+        <div class="wr-kicker">Tu mes en relicario</div>
         <div class="wr-year wr-month">${mn}</div>
         <p class="wr-sub">${s.year}</p>
       </div>` });
@@ -253,7 +253,7 @@
       </div>` });
     out.push({ id: 'resumen', final: true, html: `
       <div class="wr-card wr-card-month">
-        <header><span class="wr-kicker">alejandría</span><b class="wr-card-year">${mn.slice(0, 3)} ${String(s.year).slice(2)}</b></header>
+        <header><span class="wr-kicker">relicario</span><b class="wr-card-year">${mn.slice(0, 3)} ${String(s.year).slice(2)}</b></header>
         <div class="wr-card-covers">${s.list.slice().sort((a, b) => (b.e.rating || 0) - (a.e.rating || 0)).slice(0, 6).map((x, i) => `<div style="--i:${i}">${coverHtml(x)}</div>`).join('')}</div>
         <dl class="wr-card-stats">
           <div><dt>Juegos</dt><dd>${n}</dd></div>
@@ -297,7 +297,7 @@
     if (!s.list.length && month != null) {
       list = [];
       el.innerHTML = `<div class="wr-slides"><section class="wr-slide active" data-slide="vacio"><div class="wr-center">
-        <div class="wr-kicker">Tu mes en alejandría</div><div class="wr-year wr-month">${monthName(month)}</div>
+        <div class="wr-kicker">Tu mes en relicario</div><div class="wr-year wr-month">${monthName(month)}</div>
         <p class="wr-sub">No has marcado ningún juego en ${D.MONTHS[month]} de ${year}.</p>
         <p class="wr-help">Cambia de mes con <kbd>LT</kbd> <kbd>RT</kbd>, o marca juegos con <kbd>X</kbd> desde la fila de juegos.</p>
       </div></section></div>`;
@@ -306,7 +306,7 @@
     if (!s.list.length) {
       list = [];
       el.innerHTML = `<div class="wr-slides"><section class="wr-slide active" data-slide="vacio"><div class="wr-center">
-        <div class="wr-kicker">Tu año en alejandría</div><div class="wr-year">${year}</div>
+        <div class="wr-kicker">Tu año en relicario</div><div class="wr-year">${year}</div>
         <p class="wr-sub">Aún no has marcado ningún juego como jugado en ${year}.</p>
         <p class="wr-help">En la ficha de cualquier juego, pestaña <b>Diario</b>, marca el estado, ponle nota y escribe comentarios.
         Desde la fila de juegos también puedes pulsar <kbd>X</kbd> para marcarlo como jugado hoy.</p>
@@ -407,14 +407,14 @@
     D.save();
     B.openScreen('wrapped');
   }
-  B.registerSetting({ label: 'Mi año en alejandría', value: () => `Resumen de ${defaultYear()}`, accept: () => open() });
+  B.registerSetting({ label: 'Mi año en relicario', value: () => `Resumen de ${defaultYear()}`, accept: () => open() });
   B.registerSetting({ label: 'Mi mes', value: () => { const m = defaultMonth(); return `${monthName(m.month)} ${m.year}`; }, accept: () => openMonth() });
 
   // En diciembre y enero, un aviso al arrancar si el resumen del año está listo y no lo has visto.
   D.ready.then(() => {
     const y = defaultYear(), m = new Date().getMonth();
     if ((m === 11 || m === 0) && !(D.data.wrappedSeen || {})[y] && stats(y).list.length >= 3)
-      setTimeout(() => D.toast(`Tu ${y} en alejandría está listo · Ajustes → Mi año`), 2500);
+      setTimeout(() => D.toast(`Tu ${y} en relicario está listo · Ajustes → Mi año`), 2500);
   });
 
   window.Wrapped = { open, openMonth, stats, persona };
