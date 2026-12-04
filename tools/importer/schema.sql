@@ -28,6 +28,8 @@ CREATE TABLE IF NOT EXISTS work (
   title         TEXT NOT NULL,               -- título canónico sin etiquetas de región
   sort_title    TEXT NOT NULL,
   year          INTEGER,
+  month         INTEGER,                     -- mes y día de salida (libretro), si se saben
+  day           INTEGER,
   developer     TEXT,
   publisher     TEXT,
   genre         TEXT,

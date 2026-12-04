@@ -1,12 +1,12 @@
-# alejandría 0.19.2
+# alejandría 0.20.0
 
 *el archivo de videojuegos.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.19.2.zip` y abre
-`Alejandria-0.19.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.20.0.zip` y abre
+`Alejandria-0.20.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Alejandria-datos` con todo lo tuyo:
 
 ```
@@ -153,11 +153,19 @@ El ratón también funciona.
 
 ## Explorar
 
-Al final de la fila de consolas hay cuatro tarjetas más:
+Al final de la fila de consolas hay más tarjetas:
 
-- **Buscar**: escribe un título, estudio o compositor (con mando sale un teclado en pantalla) y ajusta los filtros
-  de consola, década, año, género, región, compositor y estudio con ◀ ▶. A la derecha ves los primeros resultados;
-  "Ver N juegos" los abre como una fila más.
+- **Buscar**: escribe un título, estudio o compositor y ajusta los filtros de consola, década, año, género, región,
+  compositor, estudio y «Con» (manual, banda sonora, tráiler o contraportada) con ◀ ▶. Con X sobre un filtro se abre la
+  lista entera con cuántos juegos quedan en cada opción (LT / RT saltan de letra, LB / RB de 10 en 10). «Ordenar por»
+  cambia el orden: título, más antiguos, más recientes o consola. Con mando sale un teclado en pantalla en filas, como
+  uno de verdad: X borra, Y pone un espacio, Start termina, y encima salen tres juegos que ya encajan para ir directo
+  a su ficha. A la derecha ves los primeros resultados; "Ver N juegos" los abre como una fila más.
+- **Sagas**: todas las entregas de cada saga juntas y por orden de salida. La saga sale del catálogo (franquicia de
+  libretro o de IGDB) y, si no la trae, del título. En la pestaña Info de cada juego hay un botón a su saga.
+- **Un día como hoy**: los juegos que salieron tal día como hoy, año a año. Si alguno tiene carátula, la pantalla de
+  inicio lo enseña en lugar del juego del día («Un día como hoy, en 1991»). La fecha de salida llega con los catálogos
+  (libretro y, con claves, IGDB): si aún no hay ninguna, la tarjeta no sale.
 - **Línea del tiempo**: un año por tarjeta. LB / RB saltan de década y A abre los juegos de ese año
   (dentro, LB / RB pasan al año anterior o siguiente).
 - **Estudios** y **Compositores**: todos con su número de juegos. LB / RB cambian de lista, LT / RT saltan de letra

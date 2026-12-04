@@ -715,3 +715,30 @@ html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px soli
 /* Los avisos salen abajo, encima de la barra de botones, para no tapar nunca el título de la pantalla. */
 #toast { top: auto; bottom: 84px; max-width: min(70vw, 900px); text-align: center; }
 @keyframes bs-toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* ---------- Búsqueda 0.20: lista de un filtro, teclado en filas y sugerencias ---------- */
+.filter-sort { margin-top: .4em; }
+.filter-pick { grid-column: 2; grid-row: 1; z-index: 3; display: flex; flex-direction: column; min-height: 0; padding: 1em; border-radius: 14px;
+  background: rgba(8, 10, 16, .94); border: 1px solid rgba(255, 255, 255, .14); animation: bs-fade .2s ease both; }
+.filter-pick[hidden] { display: none; }
+.search > .search-preview { grid-column: 2; grid-row: 1; }
+.pick-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 .4em .7em; }
+.pick-head small { color: var(--bs-color-text-dim, #999); }
+.pick-list { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: .25em; align-content: start; padding: 2px; }
+.pick-row { all: unset; display: flex; justify-content: space-between; gap: 1em; padding: .5em .9em; border-radius: 8px; cursor: pointer; }
+.pick-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick-n { color: var(--bs-color-text-dim, #999); font-variant-numeric: tabular-nums; }
+.pick-row.on { color: var(--bs-color-accent, #8af); font-weight: 700; }
+.pick-row.focused { background: var(--bs-color-accent, #8af); color: var(--bs-color-on-accent, #111); }
+.pick-row.focused .pick-n { color: inherit; }
+.osk-mini kbd { font: inherit; font-size: .7em; opacity: .6; margin-left: .3em; }
+.osk-sug { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3em; min-height: 3.1em; margin-bottom: .3em; }
+.osk-mini .osk-sug button { text-transform: none; text-align: left; padding: .45em .7em; display: grid; font-weight: 400; }
+.osk-sug b, .osk-sug small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.osk-sug small { font-size: .72em; opacity: .7; }
+.osk-sug-empty { grid-column: 1 / -1; align-self: center; padding: 0 .4em; font-size: .85em; color: var(--bs-color-text-dim, #999); }
+
+/* ---------- Sagas ---------- */
+.person.saga img { width: 2.6em; height: 3.4em; border-radius: 4px; }
+.info-saga { margin-top: -.3em; }
+.osk-mini, .filter-pick { background: rgba(8, 10, 16, .97); backdrop-filter: blur(10px); }

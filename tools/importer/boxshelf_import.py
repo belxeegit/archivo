@@ -80,7 +80,7 @@ PLATFORM_YEAR = {"nes": 1983, "snes": 1990, "n64": 1996, "gc": 2001, "wii": 2006
 LIBRETRO_DB = "https://raw.githubusercontent.com/libretro/libretro-database/master/metadat"
 # En el PC de Juanjo también vale https://thumbnails.libretro.com/<plataforma>/<carpeta>/<nombre>.png
 LIBRETRO_THUMBS = "https://raw.githubusercontent.com/libretro-thumbnails/{repo}/master/{folder}/{name}.png"
-LIBRETRO_META = ["developer", "publisher", "genre", "releaseyear", "franchise", "maxusers"]
+LIBRETRO_META = ["developer", "publisher", "genre", "releaseyear", "releasemonth", "releaseday", "franchise", "maxusers"]
 LIBRETRO_FOLDERS = {"box_front": "Named_Boxarts", "screenshot": "Named_Snaps", "title_screen": "Named_Titles",
                     "logo": "Named_Logos"}  # Named_Logos solo existe en algunas consolas
 # Iconos de consola de RetroArch (licencia CC BY 4.0: hay que citar a libretro en la app)
@@ -237,6 +237,10 @@ class Library:
             self.db.execute("ALTER TABLE release ADD COLUMN languages TEXT")
         if "title" not in cols:
             self.db.execute("ALTER TABLE release ADD COLUMN title TEXT")
+        wcols = {r[1] for r in self.db.execute("PRAGMA table_info(work)")}
+        for c in ("month", "day"):  # fecha de salida (para «un día como hoy»)
+            if c not in wcols:
+                self.db.execute(f"ALTER TABLE work ADD COLUMN {c} INTEGER")
         self.db.execute("INSERT OR REPLACE INTO meta VALUES ('schema_version', '2')")
         self.db.commit()
 
@@ -431,6 +435,8 @@ def import_libretro(lib: Library, slug: str):
             developer=ex.get("developer"), publisher=ex.get("publisher"), genre=ex.get("genre"),
             franchise=ex.get("franchise"),
             year=int(ex["releaseyear"]) if ex.get("releaseyear", "").isdigit() else None,
+            month=int(ex["releasemonth"]) if ex.get("releasemonth", "").isdigit() and 1 <= int(ex["releasemonth"]) <= 12 else None,
+            day=int(ex["releaseday"]) if ex.get("releaseday", "").isdigit() and 1 <= int(ex["releaseday"]) <= 31 else None,
             players=int(ex["maxusers"]) if ex.get("maxusers", "").isdigit() else None)
         disc_m = re.search(r" \(Disc (\d+)\)", name)
         rel_name = name.replace(disc_m.group(0), "") if disc_m else name
@@ -1302,6 +1308,9 @@ def export_json(lib: Library, out: Path, platforms: list[str] | None, owned_only
             "platform": w["slug"],
             "title": w["title"],
             "year": w["year"],
+            "month": w["month"] if "month" in w.keys() else None,
+            "day": w["day"] if "day" in w.keys() else None,
+            "franchise": w["franchise"] or "",
             "developer": w["developer"] or "",
             "publisher": w["publisher"] or "",
             "genre": w["genre"] or "",

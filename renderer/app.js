@@ -229,7 +229,10 @@
 
   // ---------- Foco y navegación espacial ----------
   let focused = null;
-  const navItems = () => [...screenEl(current()).querySelectorAll('[data-nav]')];
+  const navItems = () => {
+    const scr = screenEl(current()), trap = scr.querySelector('.nav-trap:not([hidden])');
+    return [...(trap || scr).querySelectorAll('[data-nav]')];
+  };
   const focusIndex = () => Math.max(0, navItems().indexOf(focused));
   function focus(el, instant) {
     if (focused && focused !== el) focused.classList.remove('focused');
@@ -966,7 +969,7 @@
       const f = (label, v) => (v ? `<div><dt>${label}</dt><dd>${esc(v)}</dd></div>` : '');
       const v = version();
       return `${g.description ? `<p class="info-text">${esc(g.description)}</p>` : '<p class="info-text empty">Todavía no hay descripción de este juego.</p>'}
-        ${creditsHtml(g)}
+        ${creditsHtml(g)}${sagaHtml(g)}
         <dl class="info-meta">${f('Año', g.year)}${f('Desarrolla', g.developer)}${f('Distribuye', g.publisher)}${f('Género', g.genre)}${f('Jugadores', g.players)}${f('Región', v ? v.region : g.region)}${v ? f('Idiomas', v.languages) + f('Código', v.serial) : ''}${f('Consola', platformOf(g).name)}</dl>
         ${v && g.versions.length > 1 ? `<p class="ver-name">${esc(v.name)}</p>` : ''}`;
     }
@@ -1030,6 +1033,7 @@
   function wireTab(id) {
     const body = $('#tab-body');
     body.querySelectorAll('[data-entity]').forEach((el) => (el.onclick = () => { Theme.play('accept'); openEntity(ents.get(el.dataset.entity)); }));
+    body.querySelectorAll('[data-saga]').forEach((el) => (el.onclick = () => { Theme.play('accept'); openSaga(sagas().byKey.get(el.dataset.saga)); }));
     if (id === 'arte') {
       const art = artOf(game);
       body.querySelectorAll('.art-item').forEach((el) => (el.onclick = () => openViewer(art.map((a) => ({
@@ -1384,6 +1388,7 @@
       : s === 'games' ? (currentPlatform && currentPlatform.games ? ['Explorar', currentPlatform.kicker, currentPlatform.name] : ['alejandría', currentPlatform && currentPlatform.name])
       : s === 'search' ? ['Explorar', 'Buscar']
       : s === 'timeline' ? ['Explorar', 'Línea del tiempo']
+      : s === 'sagas' ? ['Explorar', 'Sagas']
       : s === 'people' ? ['Explorar', peopleKind === 'person' ? 'Compositores' : 'Estudios']
       : s === 'detail' || s === 'viewer' ? [game && platformOf(game).name, game && game.title]
       : ext.screens[s] ? ext.screens[s].crumb || [s]
@@ -1409,10 +1414,14 @@
         : extTabHints() || [['LB RB', 'Pestaña'], ['A', 'Elegir'], ['B', 'Volver']]),
       viewer: viewerZoomed() ? [['✥', 'Mover'], ['A', 'Más zoom'], ['B', 'Quitar zoom']] : [['◀ ▶', 'Anterior / siguiente'], ['A', 'Ampliar'], ['B', 'Cerrar']],
       settings: [['◀ ▶', 'Cambiar'], ['A', 'Elegir'], ['B', 'Volver']],
-      search: focused && focused.dataset.filter ? [['◀ ▶', 'Cambiar filtro'], ['A', 'Siguiente'], ['B', 'Volver']]
-        : focused && focused.dataset.k != null ? [['A', 'Escribir'], ['B', 'Cerrar teclado']]
+      search: focused && focused.dataset.pick != null ? [['A', 'Elegir'], ['LT RT', pickCtx && pickCtx.byCount ? 'Saltar 50' : 'Letra'], ['LB RB', 'Saltar 10'], ['B', 'Cerrar']]
+        : focused && focused.dataset.filter === 'sort' ? [['◀ ▶', 'Cambiar orden'], ['A', 'Siguiente'], ['B', 'Volver']]
+        : focused && focused.dataset.filter ? [['◀ ▶', 'Cambiar filtro'], ['X', 'Ver lista'], ['A', 'Siguiente'], ['B', 'Volver']]
+        : focused && focused.dataset.sug != null ? [['A', 'Ver ficha'], ['B', 'Cerrar teclado']]
+        : focused && focused.dataset.k != null ? [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Listo'], ['B', 'Cerrar teclado']]
         : [['A', focused && focused.dataset.act === 'type' ? 'Escribir' : 'Elegir'], ['B', 'Volver']],
       timeline: [['A', 'Ver juegos'], ['LB RB', 'Década'], ['B', 'Volver']],
+      sagas: [['A', 'Ver juegos'], ['LT RT', 'Letra'], ['B', 'Volver']],
       people: [['A', 'Ver juegos'], ['LB RB', peopleKind === 'person' ? 'Estudios' : 'Compositores'], ['LT RT', 'Letra'], ['B', 'Volver']],
     }[current()] || extScreenHints() || [['B', 'Volver']];
     // Cada ayuda es también un botón que hace esa acción (para pantallas táctiles y ratón).
@@ -1456,6 +1465,18 @@
     }
     if (scr === 'settings' && focused && ['left', 'right', 'accept'].includes(action)) {
       if (await settingAction(focused, action)) return;
+    }
+    if (scr === 'search') {
+      const pk = $('#filter-pick'), osk = $('#osk-mini');
+      if (pk && !pk.hidden) {
+        if (action === 'back') { closePicker(); Theme.play('back'); return; }
+        if (['prev', 'next', 'pagePrev', 'pageNext'].includes(action)) return pickJump(action);
+        if (action === 'mark' || action === 'music' || action === 'left' || action === 'right') return;
+      } else if (osk && !osk.hidden) {
+        if (action === 'mark') return oskKey('del');
+        if (action === 'music') return oskKey(' ');
+        if (action === 'menu') return oskKey('ok');
+      } else if (action === 'mark' && focused && focused.dataset.filter && focused.dataset.filter !== 'sort') return openPicker(focused.dataset.filter);
     }
     if (scr === 'search' && action === 'back') {
       const osk = $('#osk-mini'), inp = $('#search-input');
@@ -1521,6 +1542,7 @@
       if (['prev', 'next', 'pagePrev', 'pageNext'].includes(action)) return jumpDecade(action === 'next' || action === 'pageNext' ? 1 : -1);
       return;
     }
+    if (scr === 'sagas' && (action === 'pagePrev' || action === 'pageNext')) return jumpPeopleLetter(action === 'pageNext' ? 1 : -1);
     if (scr === 'people') {
       if (action === 'prev' || action === 'next') return switchPeople(peopleKind === 'person' ? 'company' : 'person');
       if (action === 'pagePrev' || action === 'pageNext') return jumpPeopleLetter(action === 'pageNext' ? 1 : -1);
@@ -1985,13 +2007,21 @@
     { id: 'region', label: 'Región', values: () => uniq(lib.games.flatMap(regionsOf)).sort(collator.compare), show: (v) => v, test: (g, v) => regionsOf(g).includes(v) },
     { id: 'composer', label: 'Compositor', values: () => entityList('person').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
     { id: 'studio', label: 'Estudio', values: () => entityList('company').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
+    { id: 'has', label: 'Con', values: () => Object.keys(HAS), show: (v) => HAS[v][0], test: (g, v) => HAS[v][1](g) },
   ];
-  const search = { q: '', f: {} };
+  const HAS = { manual: ['Manual', (g) => !!(g.manualPages.length || g.manualUrl)], ost: ['Banda sonora', (g) => !!g.soundtracks.length],
+    video: ['Tráiler o vídeo', (g) => !!(g.video || g.trailers.length)], back: ['Contraportada', (g) => g.art.some((a) => a.type === 'box_back')] };
+  // Orden de los resultados (el primero es el de siempre).
+  const SORTS = [['Título', (a, b) => collator.compare(a.title, b.title)],
+    ['Más antiguos', (a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title)],
+    ['Más recientes', (a, b) => (b.year || 0) - (a.year || 0) || collator.compare(a.title, b.title)],
+    ['Consola', (a, b) => lib.platforms.indexOf(platformOf(a)) - lib.platforms.indexOf(platformOf(b)) || collator.compare(a.title, b.title)]];
+  const search = { q: '', f: {}, sort: 0 };
   function searchResults() {
     const words = norm(search.q).split(/\s+/).filter(Boolean);
     return lib.games.filter((g) => FILTERS.every((f) => search.f[f.id] == null || f.test(g, search.f[f.id]))
       && words.every((w) => haystack(g).includes(w)))
-      .sort((a, b) => collator.compare(a.title, b.title));
+      .sort(SORTS[search.sort || 0][1]);
   }
   function openSearch() {
     const el = screenEl('search');
@@ -2000,11 +2030,13 @@
         <h1 class="search-title">Buscar</h1>
         <div class="search-field" data-nav data-act="type"><span class="search-icon">⌕</span>
           <input id="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Título, estudio, compositor…" value="${esc(search.q)}"></div>
-        <div class="filters">${FILTERS.filter((f) => f.values().length > 1).map((f) => `<div class="filter" data-nav data-filter="${f.id}"><span class="filter-label">${f.label}</span><span class="filter-value"></span></div>`).join('')}</div>
+        <div class="filters">${FILTERS.filter((f) => f.values().length > 1).map((f) => `<div class="filter" data-nav data-filter="${f.id}"><span class="filter-label">${f.label}</span><span class="filter-value"></span></div>`).join('')}
+          <div class="filter filter-sort" data-nav data-filter="sort"><span class="filter-label">Ordenar por</span><span class="filter-value"></span></div></div>
         <div class="search-actions"><button type="button" class="btn search-go" data-nav data-act="go"></button><button type="button" class="btn" data-nav data-act="clear">Borrar filtros</button></div>
       </div>
       <div class="search-preview" id="search-preview"></div>
-      <div class="osk-mini" id="osk-mini" hidden></div>
+      <div class="filter-pick nav-trap" id="filter-pick" hidden></div>
+      <div class="osk-mini nav-trap" id="osk-mini" hidden></div>
     </div>`;
     const inp = $('#search-input');
     inp.addEventListener('input', () => { search.q = inp.value; paintSearch(); });
@@ -2017,6 +2049,7 @@
     paintSearch();
   }
   function cycleFilter(id, d) {
+    if (id === 'sort') { search.sort = ((search.sort || 0) + d + SORTS.length) % SORTS.length; Theme.play('move'); paintSearch(); return; }
     const f = FILTERS.find((x) => x.id === id), vals = [null, ...f.values()];
     const i = vals.indexOf(search.f[id] ?? null);
     search.f[id] = vals[(i + d + vals.length) % vals.length];
@@ -2033,6 +2066,9 @@
       row.classList.toggle('active', v != null);
       row.querySelector('.filter-value').textContent = `‹ ${v == null ? 'Todos' : f.show(v)} ›`;
     }
+    const sr = el.querySelector('[data-filter="sort"]');
+    if (sr) { sr.classList.toggle('active', !!search.sort); sr.querySelector('.filter-value').textContent = `‹ ${SORTS[search.sort || 0][0]} ›`; }
+    if (!$('#osk-mini').hidden) paintSuggest();
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
       const res = searchResults();
@@ -2047,22 +2083,99 @@
     const parts = [search.q && `“${search.q}”`, ...FILTERS.filter((f) => search.f[f.id] != null).map((f) => f.show(search.f[f.id]))].filter(Boolean);
     openCollection({ id: 'search', name: parts.length ? parts.join(' · ') : 'Todos los juegos', games: res });
   }
-  // Teclado en pantalla mínimo para escribir con el mando. Con teclado físico o táctil se escribe directamente.
-  const OSK_KEYS = 'abcdefghijklmnopqrstuvwxyzñ0123456789'.split('');
+  // Teclado en pantalla para escribir con el mando (filas como un teclado de verdad). X borra, Y pone un espacio,
+  // Start termina. Encima salen los juegos que ya encajan, para ir directo a uno. Con teclado físico o táctil se escribe directamente.
+  const OSK_ROWS = ['1234567890', 'qwertyuiop', 'asdfghjklñ', "zxcvbnm-.'"];
+  const OSK_KEYS = OSK_ROWS.join('').split('');
+  function oskKey(k) {
+    const inp = $('#search-input');
+    if (k === 'ok') { closeOsk(true); return; }
+    search.q = k === 'del' ? search.q.slice(0, -1) : (k === ' ' && (!search.q || search.q.endsWith(' '))) ? search.q : search.q + k;
+    inp.value = search.q; paintSearch(); Theme.play('move');
+  }
+  function closeOsk(go) {
+    const o = $('#osk-mini'); o.hidden = true;
+    focus(screenEl('search').querySelector(go ? '.search-go' : '.search-field'), true);
+  }
+  function paintSuggest() {
+    const box = $('#osk-sug'); if (!box) return;
+    const words = norm(search.q).split(/\s+/).filter(Boolean);
+    const res = words.length && search.q.trim().length >= 2 ? searchResults() : [];
+    // Primero los que empiezan por lo escrito.
+    const w0 = norm(search.q);
+    const top = res.filter((g) => norm(g.title).startsWith(w0)).concat(res.filter((g) => !norm(g.title).startsWith(w0))).slice(0, 3);
+    const had = focused && box.contains(focused);
+    box.innerHTML = top.map((g, i) => `<button type="button" data-nav data-sug="${i}"><b>${esc(g.title)}</b><small>${esc([platformOf(g).name, g.year].filter(Boolean).join(' · '))}</small></button>`).join('')
+      || `<span class="osk-sug-empty">${search.q.trim().length >= 2 ? 'Nada todavía' : 'Escribe y aquí salen juegos'}</span>`;
+    box.querySelectorAll('[data-sug]').forEach((b) => (b.onclick = () => { $('#osk-mini').hidden = true; Theme.play('accept'); openGame(top[+b.dataset.sug]); }));
+    if (had) focus(box.querySelector('[data-sug]') || $('#osk-mini [data-k]'), true);
+  }
   function startTyping() {
     const inp = $('#search-input');
     if (document.body.classList.contains('touch') || !navigator.getGamepads || ![...navigator.getGamepads()].some(Boolean)) { inp.focus(); return; }
     const o = $('#osk-mini');
-    o.innerHTML = OSK_KEYS.map((k) => `<button type="button" data-nav data-k="${k}">${k}</button>`).join('')
-      + '<button type="button" data-nav data-k=" " class="wide">Espacio</button><button type="button" data-nav data-k="del" class="wide">⌫</button><button type="button" data-nav data-k="ok" class="wide ok">Listo</button>';
+    o.innerHTML = '<div class="osk-sug" id="osk-sug"></div>' + OSK_KEYS.map((k) => `<button type="button" data-nav data-k="${esc(k)}">${esc(k)}</button>`).join('')
+      + '<button type="button" data-nav data-k=" " class="wide">Espacio <kbd>Y</kbd></button><button type="button" data-nav data-k="del" class="wide">⌫ <kbd>X</kbd></button><button type="button" data-nav data-k="ok" class="wide ok">Listo</button>';
     o.hidden = false;
-    o.querySelectorAll('button').forEach((b) => (b.onclick = () => {
-      const k = b.dataset.k;
-      if (k === 'ok') { o.hidden = true; focus(screenEl('search').querySelector('.search-go'), true); return; }
-      search.q = k === 'del' ? search.q.slice(0, -1) : search.q + k;
-      inp.value = search.q; paintSearch();
-    }));
-    focus(o.querySelector('button'), true);
+    o.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => oskKey(b.dataset.k)));
+    paintSuggest();
+    focus(o.querySelector('[data-k="q"]'), true);
+  }
+
+  // Lista para elegir el valor de un filtro (X sobre el filtro): todas las opciones con cuántos juegos quedan en cada una.
+  let pickCtx = null;
+  function filterCounts(f) {
+    const saved = search.f[f.id]; search.f[f.id] = null;
+    const savedYear = f.id === 'decade' ? search.f.year : undefined; if (f.id === 'decade') search.f.year = null;
+    const base = searchResults();
+    search.f[f.id] = saved; if (f.id === 'decade') search.f.year = savedYear;
+    const counts = new Map(), all = base.length === lib.games.length, set = all ? null : new Set(base);
+    if (f.id === 'composer' || f.id === 'studio') {
+      for (const id of f.values()) { const e = ents.get(id); let n = 0; if (all) n = e.games.size; else for (const g of e.games) if (set.has(g)) n++; counts.set(id, n); }
+    } else for (const v of f.values()) { let n = 0; for (const g of base) if (f.test(g, v)) n++; counts.set(v, n); }
+    return { counts, total: base.length };
+  }
+  function openPicker(id) {
+    const f = FILTERS.find((x) => x.id === id); if (!f) return;
+    const { counts, total } = filterCounts(f);
+    const cur = search.f[id] ?? null;
+    let vals = f.values().filter((v) => counts.get(v) || v === cur);
+    // Estudios y compositores: los que más juegos tienen, primero.
+    if (id === 'composer' || id === 'studio') vals = vals.sort((a, b) => counts.get(b) - counts.get(a) || collator.compare(f.show(a), f.show(b)));
+    const list = [null, ...vals];
+    pickCtx = { id, list, f, byCount: id === 'composer' || id === 'studio' };
+    const o = $('#filter-pick');
+    o.innerHTML = `<div class="pick-head"><span class="filter-label">${esc(f.label)}</span><small>${vals.length.toLocaleString('es')} opciones</small></div>
+      <div class="pick-list">${list.map((v, i) => `<button type="button" class="pick-row${v === cur ? ' on' : ''}" data-nav data-pick="${i}"><span>${esc(v == null ? 'Todos' : f.show(v))}</span><span class="pick-n">${(v == null ? total : counts.get(v) || 0).toLocaleString('es')}</span></button>`).join('')}</div>`;
+    o.hidden = false;
+    o.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => choosePick(+b.dataset.pick)));
+    Theme.play('accept');
+    focus(o.querySelector('.pick-row.on') || o.querySelector('.pick-row'), true);
+  }
+  function choosePick(i) {
+    const { id, list } = pickCtx;
+    search.f[id] = list[i];
+    if (id === 'decade') search.f.year = null;
+    closePicker(); paintSearch(); Theme.play('accept');
+  }
+  function closePicker() {
+    const o = $('#filter-pick'), id = pickCtx && pickCtx.id;
+    o.hidden = true; o.innerHTML = ''; pickCtx = null;
+    if (id) focus(screenEl('search').querySelector(`[data-filter="${id}"]`), true);
+  }
+  // En la lista: LB/RB saltan 10, LT/RT saltan a la letra siguiente.
+  function pickJump(action) {
+    const rows = [...$('#filter-pick').querySelectorAll('[data-pick]')];
+    let i = Math.max(0, rows.indexOf(focused));
+    if (action === 'prev' || action === 'next') i += action === 'next' ? 10 : -10;
+    else if (pickCtx && pickCtx.byCount) i += action === 'pageNext' ? 50 : -50;
+    else {
+      const d = action === 'pageNext' ? 1 : -1, first = (r) => norm(r.textContent).charAt(0), c = first(rows[i]);
+      let k = i + d; while (k > 0 && k < rows.length - 1 && first(rows[k]) === c) k += d;
+      if (d < 0) while (k > 1 && first(rows[k - 1]) === first(rows[k])) k--;
+      i = k;
+    }
+    focus(rows[Math.max(0, Math.min(rows.length - 1, i))]); Theme.play('move');
   }
 
   // ----- Línea del tiempo -----
@@ -2138,6 +2251,92 @@
     if (items[j]) { focus(items[j]); Theme.play('move'); }
   }
 
+  // ----- Sagas -----
+  // Todas las entregas de una saga juntas y por orden. La saga sale del catálogo (franquicia de libretro o de IGDB);
+  // si un juego no la trae, se deduce del título («Final Fantasy III» → Final Fantasy) y se une a la saga que ya
+  // tenga ese nombre. Una saga necesita al menos dos títulos distintos (el mismo juego en varias consolas no cuenta).
+  let sagaCache = null;
+  const sagaKeyOf = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ').split(/\s*:\s+|\s+[-–]\s+/)[0])
+    .replace(/^the\s+/, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+(\d{1,3}|[ivx]{1,5}|ii|zero|advance|ds|3d|64|gb|portable|remix|plus|deluxe|dx|hd)$/g, '')
+    .replace(/\s+(\d{1,3}|[ivx]{1,5})$/, '').replace(/\s+(part|no|vol|episode|chapter)$/, '').replace(/\s+/g, ' ').trim();
+  const SAGA_SKIP = /\b(\d+\s*-?\s*in\s*-?\s*\d+|\d+\s+games?\b|games? in one|game pack|double pack|combo pack|collection|compilation|anthology|vol\.?\s*\d*$)|^\d+\s+in\b|action replay|gameshark|code ?breaker|cheats?\b|codes\b|\bdemo\b|kiosk|sampler|\blive\b/i;
+  const SEQUEL = /\s(\d{1,2}|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)(\s|:|$)/i;
+  function sagas() {
+    if (sagaCache) return sagaCache;
+    const fromTitle = new Map();
+    for (const g of lib.games) if (g.franchise) {
+      const k = sagaKeyOf(g.title); if (!k) continue;
+      const m = fromTitle.get(k) || fromTitle.set(k, new Map()).get(k);
+      m.set(g.franchise, (m.get(g.franchise) || 0) + 1);
+    }
+    const best = (m) => [...m.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const byKey = new Map();
+    for (const g of lib.games) {
+      if (!g.franchise && SAGA_SKIP.test(g.title)) continue; // recopilatorios («2 Games in One», «3-in-1»…)
+      const tk = sagaKeyOf(g.title);
+      const name = g.franchise || (fromTitle.has(tk) ? best(fromTitle.get(tk)) : '');
+      const key = name ? 'f:' + norm(name) : tk.length >= 3 ? 't:' + tk : '';
+      if (!key) continue;
+      const s = byKey.get(key) || byKey.set(key, { key, name, games: [], titles: new Set() }).get(key);
+      s.games.push(g); s.titles.add(norm(g.title).replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9ñ]+/g, ''));
+      if (SEQUEL.test(String(g.title).replace(/\(.*?\)|\[.*?\]/g, ''))) s.sequel = true;
+    }
+    const list = [];
+    for (const s of byKey.values()) {
+      // Las deducidas por título piden tres títulos distintos, o dos si uno es una continuación («… 2», «… II»).
+      if (s.titles.size < 2 || (!s.name && s.titles.size < 3 && !s.sequel)) { byKey.delete(s.key); continue; }
+      if (!s.name) { // nombre de la saga deducida: el título más corto, sin el subtítulo
+        const t = s.games.map((g) => String(g.title).replace(/\(.*?\)|\[.*?\]/g, '').split(/\s*:\s+|\s+[-–]\s+/)[0].trim()).sort((a, b) => a.length - b.length)[0];
+        s.name = t.replace(/\s+(\d{1,3}|[IVX]{1,5})$/, '').replace(/\s+(Part|No\.?|Vol\.?|Episode|Chapter)$/i, '');
+      }
+      s.games.sort((a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title));
+      const ys = s.games.map((g) => g.year).filter(Boolean);
+      s.years = ys.length ? (Math.min(...ys) === Math.max(...ys) ? String(ys[0]) : `${Math.min(...ys)} – ${Math.max(...ys)}`) : '';
+      s.cover = (s.games.find((g) => g.cover) || {}).cover || '';
+      s.plats = new Set(s.games.map((g) => g.platform)).size;
+      list.push(s);
+    }
+    list.sort((a, b) => collator.compare(a.name, b.name));
+    const ofGame = new Map();
+    for (const s of list) for (const g of s.games) ofGame.set(g, s);
+    return (sagaCache = { list, byKey, ofGame });
+  }
+  function sagaHtml(g) {
+    const s = sagas().ofGame.get(g);
+    if (!s) return '';
+    const i = s.games.indexOf(g);
+    return `<div class="info-credits info-saga"><button type="button" class="credit" data-nav data-saga="${esc(s.key)}"><b>Saga ${esc(s.name)}</b><small>Entrega ${i + 1} de ${s.games.length} · ${esc(s.years)}</small><span class="credit-n">${s.games.length}</span></button></div>`;
+  }
+  function openSaga(s) {
+    if (!s) return;
+    openCollection({ id: 'saga-' + s.key, name: s.name, games: s.games, kicker: 'Saga' });
+    toast(`${s.name}: ${s.games.length} juegos${s.years ? ` · ${s.years}` : ''}`);
+  }
+  function openSagas() {
+    const { list } = sagas();
+    const el = screenEl('sagas');
+    el.innerHTML = `<div class="people-head"><h1 class="search-title">Sagas</h1><span class="people-count">${list.length.toLocaleString('es')}</span></div>
+      <div class="people-grid">${list.map((s, i) => `<div class="person saga" data-nav data-i="${i}">${s.cover ? `<img src="${esc(s.cover)}" alt="" loading="lazy">` : `<span class="person-initial">${esc(letterOf({ title: s.name }))}</span>`}
+        <span class="person-text"><b>${esc(s.name)}</b><small>${esc([s.years, s.plats > 1 ? `${s.plats} consolas` : ''].filter(Boolean).join(' · '))}</small></span>
+        <span class="person-n">${s.games.length}</span></div>`).join('') || '<p class="empty">Todavía no hay sagas en el archivo.</p>'}</div>`;
+    el.querySelectorAll('.saga').forEach((p) => (p.onclick = () => { Theme.play('accept'); openSaga(list[+p.dataset.i]); }));
+    push('sagas');
+  }
+
+  // ----- Un día como hoy -----
+  // Juegos que salieron tal día como hoy (mes y día del catálogo o de IGDB), del más antiguo al más nuevo.
+  function todayGames(d = new Date()) {
+    const m = d.getMonth() + 1, day = d.getDate();
+    return lib.games.filter((g) => g.month === m && g.day === day && g.year)
+      .sort((a, b) => a.year - b.year || collator.compare(a.title, b.title));
+  }
+  const MONTHS_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  function openToday() {
+    const gs = todayGames(), d = new Date();
+    if (!gs.length) { toast('Hoy no salió ningún juego del archivo (que se sepa)'); return; }
+    openCollection({ id: 'hoy', name: `${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`, games: gs, kicker: 'Un día como hoy' });
+  }
+
   // hidden: true oculta una tarjeta sin borrar su código (Juanjo quitó la Línea del tiempo de momento, 0.12).
   // show(): solo aparece si hay datos (p. ej. Compositores cuando el catálogo no trae ninguno).
   const EXPLORE_ALL = [
@@ -2150,6 +2349,11 @@
       meta: () => `${entityList('company').length.toLocaleString('es')} estudios`, text: () => 'Quién hizo cada juego: desarrolladoras y distribuidoras con todos sus juegos.' },
     { id: 'musica', icon: '♪', name: 'Compositores', color: '#6a2c5e', open: () => openPeople('person'), show: () => entityList('person').length > 0,
       meta: () => `${entityList('person').length.toLocaleString('es')} personas`, text: () => 'Compositores y músicos, con sus juegos y bandas sonoras.' },
+    { id: 'sagas', icon: '❖', name: 'Sagas', color: '#5a3d7a', open: () => openSagas(), show: () => sagas().list.length > 0,
+      meta: () => `${sagas().list.length.toLocaleString('es')} sagas`, text: () => 'Todas las entregas de cada saga, juntas y por orden de salida.' },
+    { id: 'hoy', icon: '☀', name: 'Un día como hoy', color: '#8a5a1e', open: () => openToday(), show: () => lib.games.some((g) => g.month && g.day),
+      meta: () => { const n = todayGames().length; return n ? `${n} ${n === 1 ? 'juego salió' : 'juegos salieron'} un ${new Date().getDate()} de ${MONTHS_ES[new Date().getMonth()]}` : 'Hoy no salió ninguno'; },
+      text: () => 'Lo que salió tal día como hoy, año a año.' },
   ];
   const EXPLORE = EXPLORE_ALL.filter((x) => !x.hidden && (!x.show || x.show()));
 
@@ -2228,7 +2432,7 @@
   Saver.arm();
 
   // "Pulsa cualquier botón": se configura en theme.json -> "splash" (ver TEMAS.md).
-  let splashOpen = false, splashDone = null, dailyGame = null;
+  let splashOpen = false, splashDone = null, dailyGame = null, dailyToday = null;
   function openSplash(onClose) {
     const sp = Theme.json.splash || {};
     if (sp.enabled === false) return false;
@@ -2239,13 +2443,16 @@
       const d = new Date(), key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
       let h = 2166136261; for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
       dailyGame = withArt[(h >>> 0) % withArt.length];
+      const today = todayGames().filter((g) => g.cover);
+      dailyToday = today.length ? today[(h >>> 0) % today.length] : null;
+      if (dailyToday) dailyGame = dailyToday;
     }
     const bg = sp.background ? (sp.background === 'none' ? '' : themeAsset(sp.background)) : dailyGame ? backdropOf(dailyGame).src : '';
     const dg = el.querySelector('.splash-daily');
     dg.hidden = !dailyGame;
     if (dailyGame) {
       const p = lib.platforms.find((x) => x.id === dailyGame.platform);
-      dg.innerHTML = `${dailyGame.cover ? `<img src="${esc(dailyGame.cover)}" alt="">` : ''}<span><small>Juego del día</small><b>${esc(dailyGame.title)}</b>
+      dg.innerHTML = `${dailyGame.cover ? `<img src="${esc(dailyGame.cover)}" alt="">` : ''}<span><small>${dailyToday === dailyGame ? `Un día como hoy, en ${dailyGame.year}` : 'Juego del día'}</small><b>${esc(dailyGame.title)}</b>
         <em>${esc([p && p.name, dailyGame.year].filter(Boolean).join(' · '))}</em><i>${document.body.classList.contains('touch') ? 'Toca para verlo' : '<kbd>Y</kbd> para verlo'}</i></span>`;
       dg.onclick = (e) => { e.stopPropagation(); closeSplash(dailyGame); };
     }

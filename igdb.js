@@ -16,7 +16,7 @@ const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-
 const loose = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/^(the|a)\s+/i, '').replace(/,\s*the\b/i, ''));
 const FIELDS = 'name, alternative_names.name, summary, first_release_date, total_rating, cover.image_id, screenshots.image_id, '
   + 'artworks.image_id, videos.video_id, videos.name, genres.name, category, game_type, involved_companies.company.name, involved_companies.developer, '
-  + 'involved_companies.publisher';
+  + 'involved_companies.publisher, franchises.name';
 
 // Similitud de Dice por bigramas (0..1).
 function similar(a, b) {
@@ -78,12 +78,20 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return out;
   }
 
+  // Mes y día de salida. IGDB pone el 31 de diciembre (o el 1 de enero) cuando solo sabe el año: esos no cuentan.
+  const dayOf = (t) => {
+    if (!t) return {};
+    const d = new Date(t * 1000), month = d.getUTCMonth() + 1, day = d.getUTCDate();
+    return (month === 12 && day === 31) || (month === 1 && day === 1) ? {} : { month, day };
+  };
   const slim = (x) => {
     const ic = x.involved_companies || [];
     return {
       igdbId: x.id, name: x.name,
       summary: x.summary || '',
       year: x.first_release_date ? new Date(x.first_release_date * 1000).getUTCFullYear() : 0,
+      ...dayOf(x.first_release_date),
+      franchise: ((x.franchises || [])[0] || {}).name || '',
       rating: x.total_rating ? Math.round(x.total_rating) : 0,
       genres: (x.genres || []).map((g) => g.name),
       developer: ic.filter((c) => c.developer && c.company).map((c) => c.company.name).join(', '),
@@ -149,6 +157,8 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     g.igdb = { id: x.igdbId, name: x.name, rating: x.rating };
     if (!g.description && x.summary) { g.description = x.summary; g.descriptionSource = 'IGDB (en inglés)'; }
     if (!g.year && x.year) g.year = x.year;
+    if (!g.month && x.month && (!g.year || g.year === x.year)) { g.month = x.month; g.day = x.day; }
+    if (!g.franchise && x.franchise) g.franchise = x.franchise;
     if (!g.genre && x.genres && x.genres.length) g.genre = x.genres.join(', ');
     if (!g.developer && x.developer) g.developer = x.developer;
     if (!g.publisher && x.publisher) g.publisher = x.publisher;
@@ -187,7 +197,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
         ...s.artworks.map((a) => ({ type: 'fanart', label: 'IGDB', ...media(x.id, 'fanart', 't_1080p', a) })),
         ...s.screenshots.map((a) => ({ type: 'screenshot', label: 'IGDB', ...media(x.id, 'screenshot', 't_1080p', a) })),
       ];
-      return { id: gid, platform: id, title: x.name, year: s.year || 0, genre: s.genres.join(', '), developer: s.developer, publisher: s.publisher,
+      return { id: gid, platform: id, title: x.name, year: s.year || 0, month: s.month, day: s.day, franchise: s.franchise, genre: s.genres.join(', '), developer: s.developer, publisher: s.publisher,
         description: s.summary, descriptionSource: s.summary ? 'IGDB (en inglés)' : '', rating: s.rating,
         cover: cov ? cov.src : '', coverUrl: cov ? cov.url : '', art,
         trailers: s.videos.map((v) => ({ url: 'https://www.youtube.com/watch?v=' + v.id, title: v.name || 'Tráiler', source: 'IGDB' })) };
