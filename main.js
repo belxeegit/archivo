@@ -495,6 +495,24 @@ app.whenReady().then(() => {
       try { const st = fs.statSync(rf); if (st.size < 400 && !isImageBuf(fs.readFileSync(rf))) fs.unlinkSync(rf); } catch (e) { /* no existe */ }
       if (!fs.existsSync(rf)) await fetchArt(rf);
     }
+    // ?mini=1: miniatura ligera (para el mosaico del inicio), guardada en Relicario-datos/cache/mini/ para que
+    // las siguientes veces salga al momento. Si algo falla, se sirve la imagen normal.
+    if (u.searchParams.get('mini')) {
+      try {
+        const st = fs.statSync(rf);
+        const key = require('crypto').createHash('sha1').update(rf + '|' + st.size + '|' + st.mtimeMs).digest('hex');
+        const dir = path.join(dataDir(), 'cache', 'mini'), out = path.join(dir, key + '.jpg');
+        if (!fs.existsSync(out)) {
+          const { nativeImage } = require('electron');
+          const img = nativeImage.createFromPath(rf);
+          if (!img.isEmpty()) {
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(out, img.resize({ width: 260, quality: 'good' }).toJPEG(82));
+          }
+        }
+        if (fs.existsSync(out)) return new Response(fs.readFileSync(out), { headers: { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*' } });
+      } catch (e) { /* se sirve la normal */ }
+    }
     const res = await net.fetch(pathToFileURL(file).toString(), { headers: req.headers });
     const headers = new Headers(res.headers);
     headers.set('Access-Control-Allow-Origin', '*'); // la ventana (file://) puede leer fuentes y PDFs

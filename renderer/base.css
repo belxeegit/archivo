@@ -784,8 +784,9 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 
 /* ---------- Inicio: mosaico de carátulas que bajan despacio y destello en el nombre ---------- */
 /* theme.json -> splash.mosaic / splash.shine (false los quita). */
-#splash .splash-mosaic { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 1; animation: sm-in 2.4s ease .3s both;
+#splash .splash-mosaic { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 1.6s ease;
   background: var(--bs-color-background, #000); }
+#splash .splash-mosaic.sm-ready { opacity: 1; }
 #splash .splash-content, #splash .splash-daily { z-index: 2; }
 /* Oscurecido uniforme y suave: un velo parejo y, detrás del nombre, un halo amplio que se funde sin bordes. */
 #splash .splash-mosaic::after { content: ""; position: absolute; inset: 0; z-index: 1;

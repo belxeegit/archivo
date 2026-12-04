@@ -2656,15 +2656,39 @@
     if (!m) { m = document.createElement('div'); m.className = 'splash-mosaic'; el.querySelector('.splash-bg').after(m); }
     // Columnas fijas: la pared (girada) siempre cubre toda la pantalla, también las esquinas, sea cual sea el tamaño.
     const cols = 12, per = 7;
-    const pick = () => pool[Math.floor(Math.random() * pool.length)].cover;
+    // Miniaturas ligeras (?mini=1, guardadas en Relicario-datos/cache/mini) y, sobre todo, las que ya cargaron la vez
+    // anterior: así salen al momento. El mosaico no aparece hasta que están casi todas, y las que falten se cambian
+    // por otras ya cargadas, para que nunca quede un hueco oscuro.
+    const mini = (src) => /^boxshelf:/.test(src) ? src + (src.includes('?') ? '&' : '?') + 'mini=1' : src;
+    let ok = [];
+    try { ok = JSON.parse(localStorage.getItem('bs-mosaic-ok') || '[]').filter((s) => typeof s === 'string'); } catch (e) { ok = []; }
+    const known = new Set(pool.map((g) => g.cover));
+    ok = ok.filter((s) => known.has(s));
+    const need = cols * per;
+    const pick = () => (ok.length >= 24 && Math.random() < 0.85 ? ok[Math.floor(Math.random() * ok.length)] : pool[Math.floor(Math.random() * pool.length)].cover);
     let html = '';
     for (let c = 0; c < cols; c++) {
       const covers = Array.from({ length: per }, pick);
-      const tiles = covers.map((src) => `<div class="sm-tile"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></div>`).join('');
+      const tiles = covers.map((src) => `<div class="sm-tile"><img src="${esc(mini(src))}" data-src="${esc(src)}" alt="" decoding="async"></div>`).join('');
       // La columna lleva sus carátulas dos veces para que el bucle no se note.
       html += `<div class="sm-col" style="--sm-dur:${Math.round(62 + Math.random() * 38)}s;--sm-delay:-${Math.round(Math.random() * 60)}s">${tiles}${tiles}</div>`;
     }
+    m.classList.remove('sm-ready');
     m.innerHTML = `<div class="sm-wall">${html}</div>`;
+    const imgs = [...m.querySelectorAll('.sm-tile img')];
+    const good = () => imgs.filter((i) => i.complete && i.naturalWidth > 0);
+    const fill = () => {
+      const g = good();
+      if (!g.length) return;
+      for (const i of imgs) if (!(i.complete && i.naturalWidth > 0)) { const d = g[Math.floor(Math.random() * g.length)]; i.src = d.src; i.dataset.src = d.dataset.src; }
+    };
+    const show = () => { if (m.classList.contains('sm-ready')) return; fill(); m.classList.add('sm-ready');
+      try { localStorage.setItem('bs-mosaic-ok', JSON.stringify([...new Set([...good().map((i) => i.dataset.src), ...ok])].slice(0, 160))); } catch (e) { /* nada */ } };
+    let left = imgs.length;
+    const one = () => { if (--left <= imgs.length * 0.1) show(); };
+    for (const i of imgs) { if (i.complete) one(); else { i.addEventListener('load', one, { once: true }); i.addEventListener('error', () => { one(); if (m.classList.contains('sm-ready')) fill(); }, { once: true }); } }
+    setTimeout(show, 2500); // como mucho 2,5 s: si no, sale con las que haya (y las demás cambiadas por esas)
+    setTimeout(fill, 6000);
   }
   function closeSplash(openThis) {
     if (!splashOpen) return;
