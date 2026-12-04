@@ -53,5 +53,16 @@
 
   window.addEventListener('gamepadconnected', (e) => document.body.classList.add('has-gamepad'));
 
-  window.Input = { on: (fn) => listeners.push(fn), emit };
+  // Stick derecho (ejes 2 y 3), para girar cosas: {x, y} entre -1 y 1, con zona muerta.
+  function rightStick() {
+    let x = 0, y = 0;
+    for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
+      if (!gp || gp.axes.length < 4) continue;
+      if (Math.abs(gp.axes[2]) > Math.abs(x)) x = gp.axes[2];
+      if (Math.abs(gp.axes[3]) > Math.abs(y)) y = gp.axes[3];
+    }
+    const dz = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
+    return { x: dz(x), y: dz(y) };
+  }
+  window.Input = { on: (fn) => listeners.push(fn), emit, rightStick };
 })();

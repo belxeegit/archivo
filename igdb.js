@@ -8,7 +8,8 @@ const fs = require('fs');
 const path = require('path');
 
 const PLATFORMS = { nes: 18, famicom: 18, snes: 19, sfc: 19, n64: 4, gb: 33, gbc: 22, gba: 24, md: 29, megadrive: 29, genesis: 29,
-  ps1: 7, psx: 7, ps2: 8, sms: 64, mastersystem: 64, gg: 35, pce: 86, saturn: 32, dc: 23, dreamcast: 23, gc: 21, gamecube: 21, wii: 5, nds: 20 };
+  ps1: 7, psx: 7, ps2: 8, sms: 64, mastersystem: 64, gg: 35, pce: 86, saturn: 32, dc: 23, dreamcast: 23, gc: 21, gamecube: 21, wii: 5, nds: 20,
+  ps3: 9, ps4: 48, x360: 12, xbox360: 12, '3ds': 37, n3ds: 37, switch: 130 };
 const IMG = (size, id) => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 // Sin artículo final/inicial ni subtítulo tras " - " o ": ", para una segunda pasada.

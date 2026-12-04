@@ -160,7 +160,8 @@ const libraryDir = () => libraryDirs()[0];
 // Logo de cada consola cuando la biblioteca no trae uno: primero el tuyo en Archivo-datos/logos/<id>.svg|png|webp,
 // si no, el de serie (defaults/platform-logos, del tema Carbon de RetroPie). Los de serie van como data: para que
 // funcionen igual dentro del .exe.
-const PLATFORM_LOGO_ALIAS = { psx: 'ps1', playstation: 'ps1', megadrive: 'md', famicom: 'nes', gameboy: 'gb', mastersystem: 'sms', dreamcast: 'dc', gamecube: 'gc', ngc: 'gc' };
+const PLATFORM_LOGO_ALIAS = { psx: 'ps1', playstation: 'ps1', megadrive: 'md', famicom: 'nes', gameboy: 'gb', mastersystem: 'sms', dreamcast: 'dc', gamecube: 'gc', ngc: 'gc',
+  xbox360: 'x360', n3ds: '3ds', nintendo3ds: '3ds', ds: 'nds', nintendods: 'nds', nswitch: 'switch', ns: 'switch', playstation3: 'ps3', playstation4: 'ps4' };
 function platformLogo(id) {
   if (!id) return '';
   for (const ext of ['.svg', '.png', '.webp']) {

@@ -613,3 +613,44 @@ body[data-screen="viewer"] #topbar { opacity: 0; pointer-events: none; }
   max-width: 46vw; max-height: none; object-fit: contain; object-position: left center; }
 .screen[data-screen="games"] .hero.has-logo.tight .hero-logo { height: 12vw; max-height: none; }
 .screen[data-screen="games"] .hero.has-logo.tighter .hero-logo { height: 10.5vw; max-height: none; }
+
+/* 0.18 — Caja 3D en la ficha: la carátula es la cara de una caja con grosor (--bd), girada para que asome el lomo. */
+.dc-main:has(.box3d) { perspective: 1800px; perspective-origin: 50% 40%; }
+.box3d { position: relative; width: var(--bw, 20vw); height: var(--bh, 28vw); flex: none; margin-left: calc(var(--bd, 2vw) * .6); }
+.box3d-rot { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(-3deg) rotateY(24deg); }
+.b3-face { position: absolute; left: 0; top: 0; backface-visibility: hidden; overflow: hidden; }
+.b3-front { width: var(--bw); height: var(--bh); transform: translateZ(calc(var(--bd) / 2)); }
+.box3d .b3-front img.dc-cover { width: 100% !important; height: 100% !important; border-radius: 2px; box-shadow: none; max-height: none; }
+.box3d .b3-front img.dc-cover.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); }
+.b3-back { width: var(--bw); height: var(--bh); transform: rotateY(180deg) translateZ(calc(var(--bd) / 2)); background: #111; }
+.b3-back img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; box-shadow: none; animation: none; cursor: default; max-height: none; }
+.b3-blank { width: 100%; height: 100%; background-size: cover; background-position: center; filter: blur(18px) brightness(.45) saturate(1.2); transform: scale(1.2); }
+.b3-spine, .b3-side { width: var(--bd); height: var(--bh); left: calc(50% - var(--bd) / 2); }
+.b3-spine { transform: rotateY(-90deg) translateZ(calc(var(--bw) / 2)); background: color-mix(in srgb, var(--box-color, #333) 55%, #0b0b0b); }
+.b3-spine img { width: 100%; height: 100%; object-fit: cover; box-shadow: none; animation: none; border-radius: 0; max-height: none; }
+.b3-spine-gen { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 4%; padding: 6% 0; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06), inset -6px 0 12px rgba(0, 0, 0, .35); }
+.b3-spine-gen .b3-spine-logo { width: 78%; height: auto; max-height: 14%; object-fit: contain; filter: brightness(0) invert(1); opacity: .85; box-shadow: none; animation: none; border-radius: 0; flex: none; }
+.b3-spine-gen span { writing-mode: vertical-rl; font-weight: 700; font-size: calc(var(--bd) * .42); letter-spacing: .04em; white-space: nowrap; color: #fff; opacity: .9;
+  overflow: hidden; text-overflow: ellipsis; max-height: 80%; }
+.b3-side { transform: rotateY(90deg) translateZ(calc(var(--bw) / 2)); background: linear-gradient(90deg, #d9d6cf, #f1eee8 40%, #cfcac0); }
+.b3-top, .b3-bottom { width: var(--bw); height: var(--bd); top: calc(50% - var(--bd) / 2); background: linear-gradient(#e6e2da, #c9c4ba); }
+.b3-top { transform: rotateX(90deg) translateZ(calc(var(--bh) / 2)); }
+.b3-bottom { transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2)); }
+/* Cajas de plástico (DVD, DS, Switch): cantos del color de la caja en vez de cartón. */
+.box3d:is([data-plat="ps2"], [data-plat="gc"], [data-plat="ps3"], [data-plat="ps4"], [data-plat="x360"], [data-plat="wii"], [data-plat="switch"], [data-plat="nds"], [data-plat="3ds"], [data-plat="dc"], [data-plat="ps1"]) :is(.b3-side, .b3-top, .b3-bottom) {
+  background: linear-gradient(90deg, #141414, #2a2a2a 50%, #111); }
+.box3d[data-plat="wii"] :is(.b3-side, .b3-top, .b3-bottom, .b3-spine), .box3d[data-plat="nds"] :is(.b3-side, .b3-top, .b3-bottom), .box3d[data-plat="3ds"] :is(.b3-side, .b3-top, .b3-bottom) { background: linear-gradient(90deg, #e8e8e8, #fff 50%, #dcdcdc); }
+.box3d[data-plat="x360"] :is(.b3-side, .b3-top, .b3-bottom) { background: linear-gradient(90deg, #1e5e1e, #2f8a2f 50%, #1a521a); }
+.box3d[data-plat="switch"] :is(.b3-side, .b3-top, .b3-bottom) { background: linear-gradient(90deg, #b3121b, #e60012 50%, #a5101a); }
+.box3d::after { content: ''; position: absolute; left: 6%; right: -4%; bottom: -3.5%; height: 7%; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(14px); transform: translateZ(-1px); z-index: -1; }
+.b3-back .b3-back-logo { position: absolute; left: 15%; top: 12%; width: 70%; height: 22%; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .6)); }
+.b3-back .b3-back-title { position: absolute; left: 10%; right: 10%; top: 14%; text-align: center; font-size: calc(var(--bw) * .07); color: #fff; text-wrap: balance; }
+
+/* 0.18 — Accesibilidad. */
+.detail-panel { font-size: calc(.9em * var(--bs-access-text, 1)); }
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px solid var(--bs-color-focus, #fff) !important; outline-offset: 4px; }
+/* Ajustes por apartados. */
+.setting-section .setting-label { font-weight: 700; }
+.settings-section-title { margin: 0 0 .4em; }

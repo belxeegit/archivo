@@ -1,12 +1,12 @@
-# Archivo 0.17.1
+# Archivo 0.18
 
 Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Archivo-0.17.1.zip` y abre
-`Archivo-0.17.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Archivo-0.18.0.zip` y abre
+`Archivo-0.18.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Archivo-datos` con todo lo tuyo:
 
 ```
@@ -32,6 +32,18 @@ y la app lo encuentra sola: busca las carpetas que empiecen por `Archivo-bibliot
 varias (por ejemplo una para SNES y N64 y otra para NES, Mega Drive, PlayStation y Game Boy) y se ven todas juntas.
 También puedes tenerlas en otro sitio y añadirlas en Ajustes → Añadir carpeta de biblioteca (se suman; elegir otra vez la misma la quita). Si eliges una carpeta Archivo-biblioteca suelta, también se cargan las que tenga al lado. Si no hay ninguna, se ven los 7 juegos de ejemplo.
 
+## Caja 3D
+
+En la ficha, la carátula es una caja con su grosor (según la consola: cartón de NES o N64, caja de DVD, de DS o de Switch),
+un poco girada para que se vea el lomo. Con el stick derecho, o arrastrando con el ratón, la giras y ves el lomo y la
+contraportada; al soltar vuelve sola. Si el juego no tiene lomo o contraportada (vienen de Skraper o ScreenScraper), se pintan
+con el color y el logo del juego.
+
+## Ajustes
+
+Van por apartados: Biblioteca, Música y sonido, Pantalla y tema, Accesibilidad (reducir animaciones, foco más visible y texto
+de las fichas más grande), Diario y perfil, y Cuentas y datos. B vuelve a la lista de apartados.
+
 ## Completar con IGDB
 
 Con tus claves de Twitch puestas en Ajustes → Cuentas, Ajustes → Completar con IGDB baja el catálogo de IGDB de cada consola
@@ -50,7 +62,7 @@ Con ratón: rueda para ampliar y arrastrar para mover. Las capturas se amplían 
 ## Logos de consolas
 
 Cada consola muestra su logo. Si quieres otro, pon el tuyo en `Archivo-datos/logos/` con el id de la consola
-(`snes.svg`, `n64.png`…). En el tema, `"platformLogoFilter": "none"` dentro de `layout` los deja a color en vez de en blanco.
+(`snes.svg`, `n64.png`…). Los de PS3, PS4, Xbox 360, 3DS y Switch son de ES-DE system-logos (marcas de sus dueños). En el tema, `"platformLogoFilter": "none"` dentro de `layout` los deja a color en vez de en blanco.
 
 ## Fotos y anuncios de consolas
 
@@ -148,6 +160,9 @@ audio que metas en `Archivo-datos/ambient/`. Tiene su propio volumen y suena a l
 Mientras ves un tráiler, la música y el ambiente se apagan solos.
 
 ## Música
+
+Con «Bandas sonoras de fondo: según dónde estés» (Ajustes → Música y sonido), en los menús suena tu música, al pararte en
+una consola suenan las bandas sonoras que tengas de sus juegos y en la ficha la del juego; si no hay, sigue la tuya.
 
 Formatos: mp3, ogg, wav, flac, m4a, opus y aac. Lee también subcarpetas.
 Las bandas sonoras en formatos de consola (.spc, .nsf, .vgm…) aún no se pueden escuchar.

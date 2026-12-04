@@ -51,6 +51,15 @@
   let config = state.config;
   config.ui = { sounds: true, volume: 0.5, ...(config.ui || {}) };
   Theme.setPrefs(config.ui);
+  // Accesibilidad: menos movimiento, foco más grueso y texto de las fichas más grande.
+  const TEXT_SIZES = [['Normal', 1], ['Grande', 1.18], ['Muy grande', 1.36]];
+  function applyAccess() {
+    const r = document.documentElement;
+    r.classList.toggle('reduce-motion', !!config.ui.reduceMotion);
+    r.classList.toggle('strong-focus', !!config.ui.strongFocus);
+    r.style.setProperty('--bs-access-text', (TEXT_SIZES[config.ui.textSize || 0] || TEXT_SIZES[0])[1]);
+  }
+  applyAccess();
   const lib = state.library;
 
   // ---------- Datos ----------
@@ -160,8 +169,37 @@
   const screenEl = (name) => $(`.screen[data-screen="${name}"]`);
   const current = () => stack[stack.length - 1];
 
+  // Música según dónde estés (Ajustes → Música y sonido → Bandas sonoras de fondo).
+  const ostTracks = (games) => {
+    const out = [];
+    for (const g of games) for (const al of g.soundtracks || []) for (const t of al.tracks || [])
+      if (t.url && PLAYABLE.test(t.src || t.url)) out.push({ title: `${t.title || al.title} · ${g.title}`, url: t.url, sub: t.sub || 0 });
+    return out;
+  };
+  const platOst = new Map();
+  let ctxTimer = null;
+  function musicContext(delay = 0) {
+    clearTimeout(ctxTimer);
+    ctxTimer = setTimeout(() => {
+      if (!config.music || config.music.contextual === false) return Music.setContext(null, []);
+      const scr = current();
+      let key = null, tracks = [];
+      const forPlat = (p) => {
+        if (!p || !p.id) return;
+        if (!platOst.has(p.id)) platOst.set(p.id, ostTracks(lib.games.filter((g) => g.platform === p.id && g.soundtracks && g.soundtracks.length)));
+        key = 'p-' + p.id; tracks = platOst.get(p.id);
+      };
+      if (scr === 'detail' || scr === 'viewer') {
+        const own = game ? ostTracks([game]) : [];
+        if (own.length) { key = 'g-' + game.id; tracks = own; } else if (game) forPlat(platformOf(game));
+      } else if (scr === 'games') forPlat(currentPlatform);
+      else if (scr === 'platforms' && railP) forPlat(lib.platforms[railP.sel]);
+      Music.setContext(tracks.length ? key : null, tracks);
+    }, delay);
+  }
   function show(name, dir) {
     if (config.music && config.music.screenDip !== false) Music.dip();
+    musicContext(name === 'platforms' ? 900 : 300);
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active', 'enter-forward', 'enter-back'));
     const el = screenEl(name);
     void el.offsetWidth;
@@ -478,6 +516,7 @@
         else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
         Theme.tint(null, p.color);
         stopBgTrailer();
+        musicContext(1200);
         emit('platform-select', p);
       },
       onAccept: (i) => (i >= lib.platforms.length ? EXPLORE[i - lib.platforms.length].open() : openPlatform(lib.platforms[i].id)),
@@ -650,19 +689,76 @@
     if (det && det.classList.contains('wide-cover') !== r > 1.1) { det.classList.toggle('wide-cover', r > 1.1); requestAnimationFrame(() => fitDetailCover(tries + 1)); return; }
     const bw = box.clientWidth, bh = box.clientHeight;
     if ((!bw || !bh) && tries < 30) { requestAnimationFrame(() => fitDetailCover(tries + 1)); return; }
-    const w = Math.min(bw, bh * r);
+    // Con la caja girada asoma el lomo: se deja un poco de margen para que no se salga del hueco.
+    const w = Math.min(bw * 0.9, bh * r * 0.96);
     ci.style.width = Math.round(w) + 'px'; ci.style.height = Math.round(w / r) + 'px';
+    const b3 = $('#detail-cover .box3d');
+    if (b3) {
+      const h = w / r, d = Math.max(6, h * boxDepth(b3.dataset.plat));
+      b3.style.setProperty('--bw', w + 'px'); b3.style.setProperty('--bh', h + 'px'); b3.style.setProperty('--bd', d + 'px');
+    }
     const lg = $('#detail-cover .dc-logo');
     if (lg) lg.style.width = Math.round(Math.max(w, bw * 0.6)) + 'px';
   }
   addEventListener('resize', () => fitDetailCover());
+
+  // ---------- Caja 3D en la ficha ----------
+  // La carátula es la cara de una caja con grosor, un poco girada para que se vea el lomo. Con el stick derecho
+  // (o arrastrando con el ratón) se gira; al soltar vuelve sola a su sitio. Lomo y contraportada salen del arte del
+  // juego (box_spine, box_back) y, si no hay, se pintan con el color del juego.
+  // Grosor de la caja respecto a su alto, según el tipo de caja de cada consola.
+  const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
+    ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075,
+    nds: 0.11, '3ds': 0.11, switch: 0.065 };
+  const boxDepth = (plat) => BOX_DEPTH[plat] || 0.09;
+  function box3dHtml(g, v, av, cover) {
+    const art = [...((av && av.art) || []), ...(g.art || [])];
+    const back = (art.find((a) => a.type === 'box_back') || {}).src || '';
+    const spine = (art.find((a) => a.type === 'box_spine') || {}).src || '';
+    const p = platformOf(g), title = (v && v.title) || g.title;
+    return `<div class="box3d" data-plat="${esc(g.platform)}" style="--box-color:${esc(p.color || '#333')}"><div class="box3d-rot">
+      <div class="b3-face b3-front"><img class="dc-cover" src="${esc(cover)}" alt=""></div>
+      <div class="b3-face b3-back">${back ? `<img src="${esc(back)}" alt="">` : `<div class="b3-blank" style="background-image:url('${esc(cover)}')"></div>${logoOf(g) ? `<img class="b3-back-logo" src="${esc(logoOf(g))}" alt="">` : `<b class="b3-back-title">${esc(title)}</b>`}`}</div>
+      <div class="b3-face b3-spine">${spine ? `<img src="${esc(spine)}" alt="">` : `<div class="b3-spine-gen">${p.logo ? `<img class="b3-spine-logo" src="${esc(p.logo)}" alt="">` : ''}<span>${esc(title)}</span></div>`}</div>
+      <div class="b3-face b3-side"></div><div class="b3-face b3-top"></div><div class="b3-face b3-bottom"></div>
+    </div></div>`;
+  }
+  const REST = { y: 24, x: -3 };
+  let boxRot = { ...REST }, boxIdle = 0, boxDrag = null;
+  function boxLoop(t) {
+    const rot = current() === 'detail' && $('#detail-cover .box3d-rot');
+    if (rot) {
+      const s = Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
+      if (s.x || s.y) { boxRot.y += s.x * 3.2; boxRot.x = Math.max(-35, Math.min(35, boxRot.x - s.y * 2.2)); boxIdle = t; if (Saver && Saver.arm) Saver.arm(); }
+      else if (!boxDrag && t - boxIdle > 1600) {
+        // Vuelve a la postura de reposo por el camino corto.
+        let dy = ((REST.y - boxRot.y) % 360 + 540) % 360 - 180;
+        boxRot.y += dy * 0.08; boxRot.x += (REST.x - boxRot.x) * 0.08;
+      }
+      rot.style.transform = `rotateX(${boxRot.x.toFixed(2)}deg) rotateY(${boxRot.y.toFixed(2)}deg)`;
+    }
+    requestAnimationFrame(boxLoop);
+  }
+  requestAnimationFrame(boxLoop);
+  addEventListener('pointerdown', (e) => {
+    const b = e.target.closest && e.target.closest('.box3d');
+    if (b) boxDrag = { x: e.clientX, y: e.clientY, ry: boxRot.y, rx: boxRot.x, moved: false };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!boxDrag) return;
+    const dx = e.clientX - boxDrag.x, dy = e.clientY - boxDrag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) boxDrag.moved = true;
+    boxRot.y = boxDrag.ry + dx * 0.5; boxRot.x = Math.max(-35, Math.min(35, boxDrag.rx - dy * 0.3)); boxIdle = performance.now();
+  });
+  addEventListener('pointerup', () => { if (boxDrag && boxDrag.moved) addEventListener('click', (e) => e.stopPropagation(), { capture: true, once: true }); boxDrag = null; });
+
   function paintVersion() {
     const g = game, v = version(), av = artVersion(g, v);
     const cover = (av && av.cover) || g.cover;
     const borrowed = v && !v.cover && cover;
     const from = av && av !== v ? versionLabel(av) || av.name : 'la versión principal';
     Theme.tint(cover, platformOf(g).color);
-    $('#detail-cover').innerHTML = `<div class="dc-main">${cover ? `<img class="dc-cover" src="${esc(cover)}" alt="">` : coverHtml('', (v && v.title) || g.title, (v && v.logo) || logoOf(g), platformOf(g))}</div>`
+    $('#detail-cover').innerHTML = `<div class="dc-main">${cover ? box3dHtml(g, v, av, cover) : coverHtml('', (v && v.title) || g.title, (v && v.logo) || logoOf(g), platformOf(g))}</div>`
       + (borrowed && g.versions.length > 1 ? `<p class="cover-note">Sin carátula propia: se muestra la de ${esc(from)}</p>` : '')
       ;
     const ci = $('#detail-cover .dc-cover');
@@ -686,6 +782,7 @@
 
   function openGame(g) {
     game = g; tab = 'info'; manualPage = 0; manualCount = g.manualPages.length;
+    boxRot = config.ui.reduceMotion ? { ...REST } : { y: REST.y + 50, x: REST.x }; boxIdle = 0; // entra girando hasta su postura
     verIdx = Math.max(0, g.versions.findIndex((v) => v.preferred));
     $('#detail-kicker').textContent = [platformOf(g).name, g.year, g.developer].filter(Boolean).join(' · ');
     paintVersion();
@@ -964,6 +1061,9 @@
         toast(`Skraper: ${r.matched.toLocaleString('es')} juegos reconocidos, ${r.unmatched.toLocaleString('es')} sin reconocer, ${r.files.toLocaleString('es')} archivos`);
         if (r.matched) setTimeout(() => location.reload(), 4500);
       } }] : []),
+    { label: 'Bandas sonoras de fondo', value: () => (config.music.contextual !== false ? 'Según dónde estés' : 'Solo mi música'), change: () => {
+        config.music.contextual = config.music.contextual === false; musicContext();
+      } },
     { label: 'Carpeta de música', value: () => config.music.folder || '(carpeta "music" de Archivo-datos)', accept: async () => {
         const f = await api.pickFolder();
         if (f) { config.music.folder = f; await reloadMusic(); }
@@ -1006,6 +1106,11 @@
         config.ui.volume = Math.max(0.05, Math.min(1, Math.round((config.ui.volume + d * 0.05) * 100) / 100));
         Theme.setPrefs(config.ui);
       } },
+    { label: 'Reducir animaciones', value: () => (config.ui.reduceMotion ? 'Sí' : 'No'), change: () => { config.ui.reduceMotion = !config.ui.reduceMotion; applyAccess(); } },
+    { label: 'Foco más visible', value: () => (config.ui.strongFocus ? 'Sí' : 'No'), change: () => { config.ui.strongFocus = !config.ui.strongFocus; applyAccess(); } },
+    { label: 'Texto de las fichas', value: () => TEXT_SIZES[config.ui.textSize || 0][0], change: (d) => {
+        config.ui.textSize = ((config.ui.textSize || 0) + d + TEXT_SIZES.length) % TEXT_SIZES.length; applyAccess();
+      } },
     { label: 'Pantalla completa', value: () => (config.fullscreen ? 'Sí' : 'No'), change: async () => {
         config.fullscreen = await api.toggleFullscreen();
       } },
@@ -1045,12 +1150,53 @@
   const allSettings = () => [...settingsItems.slice(0, -3), ...ext.settings, ...settingsItems.slice(-3)];
   // ‹ valor › = se cambia con izquierda/derecha; valor › = se abre o se elige con A.
   const settingText = (s) => (s.change ? `‹ ${s.value()} ›` : s.accept ? `${s.value()}${s.value() ? '  ' : ''}›` : s.value());
+  // Ajustes por apartados: primero la lista de apartados y, al entrar en uno, sus opciones (B vuelve a la lista).
+  const SECTIONS = [
+    ['biblioteca', 'Biblioteca', 'catálogos, carpetas, IGDB y Skraper'],
+    ['musica', 'Música y sonido', 'música de fondo, volumen, ambiente y sonidos'],
+    ['pantalla', 'Pantalla y tema', 'tema, editor, pantalla completa y salvapantallas'],
+    ['accesibilidad', 'Accesibilidad', 'animaciones, foco y tamaño del texto'],
+    ['diario', 'Diario y perfil', 'perfil, tarjeta, juegos jugados, Mi año'],
+    ['cuentas', 'Cuentas y datos', 'IGDB, ScreenScraper, actualizaciones y tus datos'],
+  ];
+  const SECTION_OF = {
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca',
+    'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
+    'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica',
+    'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
+    'Tema': 'pantalla', 'Editor de tema': 'pantalla', 'Pantalla completa': 'pantalla', 'Salvapantallas': 'pantalla',
+    'Reducir animaciones': 'accesibilidad', 'Foco más visible': 'accesibilidad', 'Texto de las fichas': 'accesibilidad', 'Girar la caja con el stick': 'accesibilidad',
+    'Cuentas': 'cuentas', 'Actualizaciones': 'cuentas', 'Traer mis datos de la versión portable': 'cuentas', 'Abrir carpeta de datos': 'cuentas',
+    'Carpeta de Steam': 'diario', 'Carpeta de RetroArch': 'diario',
+  };
+  const sectionOf = (s) => s.section || SECTION_OF[s.label] || (['Créditos', 'Salir del Archivo'].includes(s.label) ? '' : 'diario');
+  let settingsSection = null;
   function renderSettings() {
-    $('#settings').innerHTML = allSettings().map((s, i) => `
-      <div class="setting" data-nav data-i="${i}"><span class="setting-label">${s.label}</span><span class="setting-value">${esc(settingText(s))}</span></div>`).join('');
+    const all = allSettings();
+    if (!settingsSection) {
+      const rows = SECTIONS.filter(([id]) => all.some((s) => sectionOf(s) === id)).map(([id, name, sub]) => `
+        <div class="setting setting-section" data-nav data-sec="${id}"><span class="setting-label">${esc(name)}</span><span class="setting-value">${esc(sub)}  ›</span></div>`);
+      const loose = all.map((s, i) => [s, i]).filter(([s]) => !sectionOf(s)).map(([s, i]) => `
+        <div class="setting" data-nav data-i="${i}"><span class="setting-label">${s.label}</span><span class="setting-value">${esc(settingText(s))}</span></div>`);
+      $('#settings').innerHTML = rows.join('') + loose.join('');
+    } else {
+      $('#settings').innerHTML = `<h2 class="acc-group settings-section-title">${esc((SECTIONS.find(([id]) => id === settingsSection) || [])[1] || '')}</h2>`
+        + all.map((s, i) => [s, i]).filter(([s]) => sectionOf(s) === settingsSection).map(([s, i]) => `
+        <div class="setting" data-nav data-i="${i}"><span class="setting-label">${s.label}</span><span class="setting-value">${esc(settingText(s))}</span></div>`).join('');
+    }
     $('#settings').querySelectorAll('.setting').forEach((el) => (el.onclick = () => settingAction(el, 'accept')));
+    renderCrumb();
+  }
+  function openSection(id) {
+    const from = settingsSection;
+    settingsSection = id;
+    renderSettings();
+    const el = $('#settings').querySelector(id ? '[data-i]' : `[data-sec="${from}"]`) || $('#settings').querySelector('[data-nav]');
+    if (el) focus(el, true);
+    Theme.play(id ? 'accept' : 'back');
   }
   async function settingAction(el, action) {
+    if (el.dataset.sec) { if (action === 'accept') { openSection(el.dataset.sec); return true; } return false; }
     const s = allSettings()[+el.dataset.i];
     if (action === 'accept' && s.accept) await s.accept();
     else if (action === 'accept' && s.change) await s.change(1);
@@ -1072,7 +1218,7 @@
       : s === 'people' ? ['Explorar', peopleKind === 'person' ? 'Compositores' : 'Estudios']
       : s === 'detail' || s === 'viewer' ? [game && platformOf(game).name, game && game.title]
       : ext.screens[s] ? ext.screens[s].crumb || [s]
-      : ['Ajustes'];
+      : ['Ajustes', settingsSection && (SECTIONS.find(([id]) => id === settingsSection) || [])[1]];
     $('#crumb').innerHTML = parts.filter(Boolean).map((p) => `<span>${esc(p)}</span>`).join('<i>›</i>');
   }
   function extTabHints() {
@@ -1148,8 +1294,9 @@
       if (inp && document.activeElement === inp) { inp.blur(); return; }
     }
     if (action === 'back' && scr === 'viewer' && viewerZoomed()) { setZoom(1); Theme.play('back'); return; }
+    if (action === 'back' && scr === 'settings' && settingsSection) { openSection(null); return; }
     if (action === 'back') { if (pop()) Theme.play('back'); return; }
-    if (action === 'menu') { if (scr !== 'settings') { renderSettings(); push('settings'); } else pop(); return; }
+    if (action === 'menu') { if (scr !== 'settings') { settingsSection = null; renderSettings(); push('settings'); } else pop(); return; }
     if (action === 'music') { Music.next(); return; }
 
     // Consolas: X abre el anuncio o vídeo de la consola (platforms[].trailers, de YouTube).

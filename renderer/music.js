@@ -60,7 +60,16 @@
     fadeTo(volume, 700);
     notify();
   }
-  function onEnded() { mode === 'ost' ? playOst(ostPos + 1) : playBg(pos + 1); }
+  function onEnded() { mode === 'ost' ? playOst(ostPos + 1) : mode === 'ctx' ? playCtx(ctxPos + 1) : playBg(pos + 1); }
+
+  // Música según dónde estés: bandas sonoras de la consola enfocada o del juego abierto, en orden aleatorio.
+  // Sin pistas para ese sitio, vuelve tu música. Lo que pongas tú a mano (mode 'ost') manda.
+  let ctx = [], ctxPos = -1, ctxKey = null;
+  function playCtx(i) {
+    if (!ctx.length || !enabled) return playBg(pos + 1);
+    mode = 'ctx'; ctxPos = (i + ctx.length) % ctx.length;
+    playUrl(ctx[ctxPos]);
+  }
 
   function playBg(p) {
     mode = 'bg';
@@ -85,16 +94,26 @@
       volume = cfg.volume; enabled = cfg.enabled;
       if (shuffle !== cfg.shuffle) { shuffle = cfg.shuffle; makeOrder(); }
       if (!isPaused()) setVol(volume);
-      if (!enabled && mode === 'bg') { audio.pause(); if (chipOn && window.Chip) window.Chip.stop(); }
+      if (!enabled && mode !== 'ost') { audio.pause(); if (chipOn && window.Chip) window.Chip.stop(); }
     },
     start() { if (mode === 'bg' && isPaused() && list.length && enabled) playBg(pos + 1); },
-    next() { mode === 'ost' ? playOst(ostPos + 1) : playBg(pos + 1); },
+    next() { mode === 'ost' ? playOst(ostPos + 1) : mode === 'ctx' ? playCtx(ctxPos + 1) : playBg(pos + 1); },
     // Banda sonora de un juego: tracks = [{title, url}], game = id del juego.
     playSoundtrack(tracks, i, game) { ost = tracks; ostGame = game; playOst(i); },
-    backToMine() { ostGame = null; playBg(pos + 1); },
+    backToMine() { ostGame = null; ctxKey = null; playBg(pos + 1); },
+    setContext(key, tracks) {
+      if (key === ctxKey || mode === 'ost' || !enabled) return;
+      ctxKey = key;
+      if (tracks && tracks.length) {
+        ctx = tracks.slice();
+        for (let i = ctx.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ctx[i], ctx[j]] = [ctx[j], ctx[i]]; }
+        playCtx(0);
+      } else if (mode === 'ctx') playBg(pos + 1);
+    },
     current() {
       const playing = !isPaused();
       if (mode === 'ost' && ost[ostPos]) return { source: 'ost', game: ostGame, index: ostPos, title: ost[ostPos].title, playing };
+      if (mode === 'ctx' && ctx[ctxPos]) return { source: 'ctx', title: ctx[ctxPos].title, playing };
       if (pos >= 0 && list.length) return { source: 'bg', title: list[order[pos]].title, playing };
       return null;
     },
