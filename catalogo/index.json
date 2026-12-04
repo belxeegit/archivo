@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-03T23:40:31+00:00",
+ "updated": "2026-12-04T08:09:47+00:00",
  "catalogs": [
   {
    "id": "snes",
@@ -9,10 +9,10 @@
    "year": 1990,
    "games": 2297,
    "covers": 2113,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 485886,
-   "rawBytes": 10989280,
-   "sha256": "e8092e6d43700d275d2879e029f9c9608254a29605d08645a812accc45571671",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 460586,
+   "rawBytes": 10156717,
+   "sha256": "8b7ba4aadad7f9a56a6152014d1db8ddbca277023d67e6a6a1c5cf6b28979afb",
    "file": "snes.json.gz"
   },
   {
@@ -22,10 +22,10 @@
    "year": 1996,
    "games": 475,
    "covers": 414,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 138244,
-   "rawBytes": 2909021,
-   "sha256": "fa5ee8771e7127ae51af970fc4c48793744068a84812f8671cc31107e35822ee",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 123101,
+   "rawBytes": 2467346,
+   "sha256": "3be1b9eca0d593e14ab84acf491c8cd2286c533e89570b2facf97879b12e5019",
    "file": "n64.json.gz"
   },
   {
@@ -35,10 +35,10 @@
    "year": 1983,
    "games": 2995,
    "covers": 1798,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 507544,
-   "rawBytes": 10579355,
-   "sha256": "c170b4ad96b0afcf28e2e5dbde55971b0e2f39b7f26a51352785b28381b7df63",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 491519,
+   "rawBytes": 10016372,
+   "sha256": "8006b0a86a715fda81ad4847622e8dc17470e7ac584ff8f212038a8fbbdf688f",
    "file": "nes.json.gz"
   },
   {
@@ -48,10 +48,10 @@
    "year": 1994,
    "games": 6264,
    "covers": 5160,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 1035798,
-   "rawBytes": 23211202,
-   "sha256": "ecde9bee14cc14699ebb141c4f7c45aba4471227ca37caaa2d37f25b7f566a3d",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 994604,
+   "rawBytes": 21738003,
+   "sha256": "df4fdc162e0a04ab4cec6dad7fba8d019a14eceedf478919d39d65a912738286",
    "file": "ps1.json.gz"
   },
   {
@@ -61,10 +61,10 @@
    "year": 1989,
    "games": 1613,
    "covers": 1292,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 273854,
-   "rawBytes": 5536681,
-   "sha256": "ee70e57fd00013553084941db2877c53b5cf965104c83e23b5702493ee279812",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 268428,
+   "rawBytes": 5357291,
+   "sha256": "4ca31ee0c1b632881a2cbdb64288b124e76cd9a0d5be73fce749bfaa0d96848d",
    "file": "gb.json.gz"
   },
   {
@@ -74,10 +74,10 @@
    "year": 2001,
    "games": 1837,
    "covers": 1635,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 483281,
-   "rawBytes": 10329983,
-   "sha256": "b7b38d7c6323c78a951b9cb2174193228b781a8833a7877f687b1d6ebb94ccbe",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 454228,
+   "rawBytes": 9440580,
+   "sha256": "0b50cc27e344c6506dcc6e43554d874c6935a513c3d01345bd2ddc4322495462",
    "file": "gba.json.gz"
   },
   {
@@ -87,10 +87,10 @@
    "year": 2000,
    "games": 6528,
    "covers": 4541,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 1091797,
-   "rawBytes": 24428039,
-   "sha256": "476725894813ece246f1f5c622d82bd25c5fc9c4d626473c0f31420fbd2e178b",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 1028331,
+   "rawBytes": 22354633,
+   "sha256": "1fc77764abdb71ec117d5a0abd80e95eba5b3bd605e5d3a950b343d859081447",
    "file": "ps2.json.gz"
   },
   {
@@ -100,10 +100,10 @@
    "year": 2001,
    "games": 808,
    "covers": 644,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 200823,
-   "rawBytes": 4661917,
-   "sha256": "09c4cd6039156a49c3535085d30bdfa6625e375f45aef25cad4f9a60b34134c3",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 184341,
+   "rawBytes": 4155198,
+   "sha256": "f2cb24d98366cb3fbe935a82bf4f5eec81000dab0df53ffa344f3ce01c17822c",
    "file": "gc.json.gz"
   },
   {
@@ -113,11 +113,76 @@
    "year": 1998,
    "games": 948,
    "covers": 724,
-   "updated": "2026-12-03T23:40:31+00:00",
-   "bytes": 155821,
-   "rawBytes": 3393705,
-   "sha256": "226928bb0441c04e7fcf7789129095deddee68934d5073a4826476581e20bc9a",
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 148233,
+   "rawBytes": 3170199,
+   "sha256": "700f6e3070b9c3f63ae5a4027ead9ec3cc79413efd986eadfd25500c9a877a34",
    "file": "dc.json.gz"
+  },
+  {
+   "id": "wii",
+   "name": "Wii",
+   "maker": "Nintendo",
+   "year": 2006,
+   "games": 1660,
+   "covers": 1516,
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 346436,
+   "rawBytes": 7306579,
+   "sha256": "81d20bbe3bd02d21e00a8d2eef1197c39bdc2affc541945c7d9bcf8b1cb41aa4",
+   "file": "wii.json.gz"
+  },
+  {
+   "id": "nds",
+   "name": "Nintendo DS",
+   "maker": "Nintendo",
+   "year": 2004,
+   "games": 3915,
+   "covers": 3648,
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 754235,
+   "rawBytes": 15139703,
+   "sha256": "92ba586ea1f5b0642f87fbee3604b7d4cbf73bbfaf535376f059d9ff97502bee",
+   "file": "nds.json.gz"
+  },
+  {
+   "id": "3ds",
+   "name": "Nintendo 3DS",
+   "maker": "Nintendo",
+   "year": 2011,
+   "games": 962,
+   "covers": 925,
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 228135,
+   "rawBytes": 5176520,
+   "sha256": "4d83d5b449d263b7138124001eb5f355e2203eaf7607637a6c4eed80aaa89607",
+   "file": "3ds.json.gz"
+  },
+  {
+   "id": "ps3",
+   "name": "PlayStation 3",
+   "maker": "Sony",
+   "year": 2006,
+   "games": 2190,
+   "covers": 34,
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 161181,
+   "rawBytes": 2542832,
+   "sha256": "6123ae9ddb1d6a54ec5736112561cea7ba76034c5cb7315f93f41cbe201b599d",
+   "file": "ps3.json.gz"
+  },
+  {
+   "id": "x360",
+   "name": "Xbox 360",
+   "maker": "Microsoft",
+   "year": 2005,
+   "games": 1961,
+   "covers": 6,
+   "updated": "2026-12-04T08:09:47+00:00",
+   "bytes": 107931,
+   "rawBytes": 1744121,
+   "sha256": "f6e7a2e8e47cd28a983bd255b5612d5d94c3c13a178ad967b0e24bc75397e58f",
+   "file": "x360.json.gz"
   }
  ]
 }
