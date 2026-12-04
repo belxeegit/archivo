@@ -712,3 +712,6 @@ html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px soli
 .char.focused { background: rgba(255,255,255,.1); transform: scale(1.04); }
 .char-desc { min-height: 3em; }
 #tab-body.drop-on { outline: 2px dashed var(--bs-color-accent, #8af); outline-offset: 6px; border-radius: 10px; }
+/* Los avisos salen abajo, encima de la barra de botones, para no tapar nunca el título de la pantalla. */
+#toast { top: auto; bottom: 84px; max-width: min(70vw, 900px); text-align: center; }
+@keyframes bs-toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }

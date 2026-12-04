@@ -302,6 +302,11 @@ function loadOne(libDir) {
     g.manualPages = (g.manualPages || []).map((s) => fileUrl(libDir, s));
     g.screenshots = (g.screenshots || []).map((s) => fileUrl(libDir, s));
     g.art = (g.art || []).filter((a) => a && (a.src || a.url)).map((a) => ({ ...a, src: ru(a.src, a.url) })).filter((a) => a.src);
+    if (g.id && typeof papel !== 'undefined') { // contraportada y lomo bajados de ScreenScraper
+      const bx = papel.boxLocal(g.id);
+      if (bx.back && !g.art.some((a) => a.type === 'box_back')) g.art.push({ type: 'box_back', src: fileUrl('', bx.back), label: 'ScreenScraper' });
+      if (bx.spine && !g.art.some((a) => a.type === 'box_spine')) g.art.push({ type: 'box_spine', src: fileUrl('', bx.spine), label: 'ScreenScraper' });
+    }
     g.soundtrack = (g.soundtrack || []).filter((t) => t && t.src).map((t) => ({ ...t, url: fileUrl(libDir, t.src) }));
     g.soundtrackDir = g.soundtrackDir ? abs(g.soundtrackDir) : '';
     g.soundtracks = (g.soundtracks || []).map((al) => ({
@@ -637,6 +642,10 @@ ipcMain.handle('open-external', (_e, url) => { if (/^https:\/\//i.test(String(ur
 ipcMain.handle('ss-manual', async (e, g) => {
   try { const f = await papel.manual(papelGame(g), (t) => { if (!e.sender.isDestroyed()) e.sender.send('papel-progress', t); }); return { ok: true, url: fileUrl('', f) }; }
   catch (err) { logLine('Manual:', err.message); return { ok: false, error: err.message }; }
+});
+ipcMain.handle('ss-box', async (_e, g) => {
+  try { const r = await papel.boxArt(papelGame(g)); return { ok: true, back: r.back ? fileUrl('', r.back) : '', spine: r.spine ? fileUrl('', r.spine) : '' }; }
+  catch (err) { logLine('Caja:', err.message); return { ok: false, error: err.message }; }
 });
 ipcMain.handle('ss-ready', () => { const e = accountsEnv(); return !!(e.SCREENSCRAPER_DEVID && e.SCREENSCRAPER_DEVPASSWORD); });
 // ---------- IGDB: completar descripciones, tráilers y carátulas grandes ----------

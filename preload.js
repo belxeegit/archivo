@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   papelOpen: (id) => ipcRenderer.invoke('papel-open', id),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
   ssManual: (g) => ipcRenderer.invoke('ss-manual', g),
+  ssBox: (g) => ipcRenderer.invoke('ss-box', g),
   ssReady: () => ipcRenderer.invoke('ss-ready'),
   onPapelProgress: (cb) => ipcRenderer.on('papel-progress', (_e, t) => cb(t)),
   updateCheck: () => ipcRenderer.invoke('update-check'),

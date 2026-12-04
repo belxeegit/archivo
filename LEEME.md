@@ -1,12 +1,12 @@
-# alejandría 0.19.1
+# alejandría 0.19.2
 
 *el archivo de videojuegos.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.19.1.zip` y abre
-`Alejandria-0.19.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.19.2.zip` y abre
+`Alejandria-0.19.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Alejandria-datos` con todo lo tuyo:
 
 ```
@@ -51,6 +51,12 @@ Carpeta de guías y revistas). Salen en Papel si el nombre del archivo lleva el 
 Si un juego no tiene manual y has puesto tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas), la pestaña Manual
 tiene «Buscar el manual en ScreenScraper». Lo baja (en español o europeo si lo hay) a `Alejandria-datos/manuales/` y desde
 entonces sale siempre.
+
+## Contraportada y lomo de la caja
+
+Los catálogos solo traen la portada, así que la parte de atrás y el lomo de la caja 3D se dibujan con la portada difuminada,
+el logo y el título. Con tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas), al abrir cada juego se bajan su
+contraportada y su lomo de verdad (a `Alejandria-datos/cajas/`). Si importas lo de Skraper, también se usan los suyos.
 
 ## Banda sonora y personajes
 

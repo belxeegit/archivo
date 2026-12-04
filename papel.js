@@ -41,7 +41,7 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     return r.json();
   }
 
-  async function download(url, file, progress = () => {}, label = '') {
+  async function download(url, file, progress = () => {}, label = '', check = (h) => h.toString('latin1', 0, 5) === '%PDF-') {
     if (fs.existsSync(file) && fs.statSync(file).size > 1000) return file;
     if (dl.has(file)) return dl.get(file);
     const p = (async () => {
@@ -57,11 +57,12 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
         if (done) break;
         got += value.length;
         if (!out.write(Buffer.from(value))) await new Promise((res) => out.once('drain', res));
-        if (Date.now() - last > 700) { last = Date.now(); progress(`Bajando ${label}… ${total ? Math.round(got * 100 / total) + ' %' : Math.round(got / 1048576) + ' MB'}`); }
+        if (Date.now() - last > 500) { last = Date.now(); progress({ label, got, total }); }
       }
       await new Promise((res, rej) => out.end((e) => (e ? rej(e) : res())));
-      const head = Buffer.alloc(5); const fd = fs.openSync(tmp, 'r'); fs.readSync(fd, head, 0, 5, 0); fs.closeSync(fd);
-      if (head.toString('latin1') !== '%PDF-') { fs.rmSync(tmp, { force: true }); throw new Error('Lo que ha llegado no es un PDF'); }
+      progress({ label, got, total: total || got, done: true });
+      const head = Buffer.alloc(16); const fd = fs.openSync(tmp, 'r'); fs.readSync(fd, head, 0, 16, 0); fs.closeSync(fd);
+      if (!check(head)) { fs.rmSync(tmp, { force: true }); throw new Error('Lo que ha llegado no es ' + (label === 'imagen' ? 'una imagen' : 'un PDF')); }
       fs.renameSync(tmp, file);
       return file;
     })();
@@ -144,7 +145,10 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     if (!pdfs.length) throw new Error('Este documento no tiene PDF; ábrelo en el navegador');
     // El original antes que los derivados («_text.pdf»); si hay varios, el primero por nombre.
     pdfs.sort((a, b) => (a.source === 'original' ? 0 : 1) - (b.source === 'original' ? 0 : 1) || /_text\.pdf$/i.test(a.name) - /_text\.pdf$/i.test(b.name) || a.name.localeCompare(b.name));
-    const url = IA + '/download/' + encodeURIComponent(id) + '/' + pdfs[0].name.split('/').map(encodeURIComponent).join('/');
+    // Si el original es enorme (revistas escaneadas de cientos de MB), mejor la versión más ligera.
+    let pick = pdfs[0];
+    if (+pick.size > 150e6) pick = pdfs.slice().sort((a, b) => (+a.size || 9e12) - (+b.size || 9e12))[0];
+    const url = IA + '/download/' + encodeURIComponent(id) + '/' + pick.name.split('/').map(encodeURIComponent).join('/');
     return download(url, file, progress, (meta.metadata && meta.metadata.title) || id);
   }
 
@@ -189,7 +193,46 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     return file;
   }
 
-  return { find, openIa, manual, manualFile, hasManual, localFiles, links, norm };
+  // ---------- ScreenScraper: contraportada y lomo de la caja ----------
+  const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1, 4) === 'PNG' || h.toString('latin1', 8, 12) === 'WEBP';
+  const boxDir = () => path.join(dataDir(), 'cajas');
+  const boxFile = (gameId, face) => path.join(boxDir(), String(gameId).replace(/[^\w.-]/g, '_') + '-' + face + '.img');
+  function boxLocal(gameId) {
+    const out = {};
+    for (const face of ['back', 'spine']) { const f = boxFile(gameId, face); try { if (fs.statSync(f).size > 1000) out[face] = f; } catch (e) { /* no está */ } }
+    return out;
+  }
+  async function gameInfo(g) {
+    const sys = SS_SYSTEMS[g.platform];
+    let gameid = g.ssId || '';
+    if (!gameid) {
+      const r = await ss('jeuRecherche.php', { recherche: query(g.title), ...(sys ? { systemeid: String(sys) } : {}) });
+      const jeux = ((r.response && r.response.jeux) || []).filter((j) => j && j.id);
+      const want = norm(g.title);
+      const best = jeux.find((j) => nameOf(j).some((n) => norm(n) === want)) || jeux[0];
+      if (!best) throw new Error('ScreenScraper no conoce este juego');
+      gameid = best.id;
+    }
+    const info = await ss('jeuInfos.php', { gameid: String(gameid), ...(sys ? { systemeid: String(sys) } : {}) });
+    return (info.response && info.response.jeu) || {};
+  }
+  async function boxArt(g) {
+    const have = boxLocal(g.id);
+    if (have.back && have.spine) return have;
+    const medias = (await gameInfo(g)).medias || [];
+    const pick = (type) => medias.filter((m) => m.type === type && m.url)
+      .sort((a, b) => (REGIONS.indexOf(a.region) + 1 || 99) - (REGIONS.indexOf(b.region) + 1 || 99))[0];
+    const out = { ...have };
+    for (const [face, type] of [['back', 'box-2D-back'], ['spine', 'box-2D-side']]) {
+      if (out[face]) continue;
+      const m = pick(type);
+      if (m) out[face] = await download(m.url, boxFile(g.id, face), () => {}, 'imagen', IMG_OK);
+    }
+    if (!out.back && !out.spine) throw new Error('ScreenScraper no tiene contraportada ni lomo de este juego');
+    return out;
+  }
+
+  return { find, openIa, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal };
 }
 
 module.exports = { createPapel, SS_SYSTEMS };

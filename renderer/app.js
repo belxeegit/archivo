@@ -730,7 +730,20 @@
   // ---------- Papel: guías y revistas ----------
   let ssReady = false;
   if (api.ssReady) api.ssReady().then((v) => { ssReady = v; }).catch(() => {});
-  if (api.onPapelProgress) api.onPapelProgress((t) => toast(t));
+  // Progreso de descargas (guías, revistas, manuales): un indicador pequeño en la barra de arriba, no un aviso encima.
+  const dlMb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+  let dlHide = 0;
+  function dlChip(p) {
+    let el = document.getElementById('dl-chip');
+    if (!el) { el = document.createElement('span'); el.id = 'dl-chip'; const st = document.getElementById('status'); st.insertBefore(el, st.firstChild); }
+    clearTimeout(dlHide);
+    const pct = p.total ? Math.min(100, Math.floor(p.got * 100 / p.total)) : 0;
+    el.innerHTML = `<i style="--p:${pct}%"></i><span>${p.done ? 'Listo' : '↓ ' + (p.total ? pct + ' % · ' : '')}${dlMb(p.got)}${p.total ? ' / ' + dlMb(p.total) : ''} MB</span>`;
+    el.title = p.label || '';
+    el.hidden = false;
+    if (p.done) dlHide = setTimeout(() => { el.hidden = true; }, 2500);
+  }
+  if (api.onPapelProgress) api.onPapelProgress((t) => (typeof t === 'string' ? toast(t) : dlChip(t)));
   const papelCard = (d, kind, i) => `<figure class="papel-item" data-nav data-kind="${kind}" data-i="${i}">
       ${d.thumb ? `<img src="${esc(d.thumb)}" alt="" loading="lazy">` : '<div class="papel-pdf">PDF</div>'}
       <figcaption><b>${esc(d.title)}</b>${d.year ? `<span>${esc(d.year)}</span>` : ''}</figcaption></figure>`;
@@ -755,11 +768,13 @@
       if (el.dataset.kind === 'site' || el.dataset.kind === 'maglink') { api.openExternal(d.url); return; }
       if (el.dataset.kind === 'local') { openPdfDoc(d.url, d.title).catch(() => toast('No se ha podido abrir el PDF')); return; }
       if (el.classList.contains('busy')) return;
-      el.classList.add('busy'); toast('Bajando «' + d.title + '»…');
+      el.classList.add('busy'); toast('Bajando «' + d.title + '». Puedes seguir usando la app.');
       const o = await api.papelOpen(d.id);
       el.classList.remove('busy');
       if (!o.ok) { toast(o.error); if (/navegador/.test(o.error)) api.openExternal(d.page); return; }
-      openPdfDoc(o.url, d.title).catch(() => toast('No se ha podido abrir el PDF'));
+      // Solo se abre si sigues en la pestaña Papel de ese juego; si no, se avisa.
+      if (game === g && tab === 'papel' && current() === 'detail') openPdfDoc(o.url, d.title).catch(() => toast('No se ha podido abrir el PDF'));
+      else toast('«' + d.title + '» ya está bajado: lo tienes en Papel');
     }));
     if (!focused || !document.contains(focused)) focus(box.querySelector('[data-nav]'), true);
   }
@@ -867,6 +882,20 @@
   });
   addEventListener('pointerup', () => { if (boxDrag && boxDrag.moved) addEventListener('click', (e) => e.stopPropagation(), { capture: true, once: true }); boxDrag = null; });
 
+  // Contraportada y lomo: si el juego no los trae y hay claves de desarrollador de ScreenScraper, se piden una vez.
+  const boxAsked = new Set();
+  async function loadBoxFaces(g) {
+    if (!ssReady || !api.ssBox || boxAsked.has(g.id)) return;
+    const art = g.art || [];
+    if (art.some((a) => a.type === 'box_back') && art.some((a) => a.type === 'box_spine')) return;
+    boxAsked.add(g.id);
+    const r = await api.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId });
+    if (!r.ok) return;
+    g.art = art;
+    if (r.back && !art.some((a) => a.type === 'box_back')) art.push({ type: 'box_back', src: r.back, label: 'ScreenScraper' });
+    if (r.spine && !art.some((a) => a.type === 'box_spine')) art.push({ type: 'box_spine', src: r.spine, label: 'ScreenScraper' });
+    if (game === g && current() === 'detail') paintVersion();
+  }
   function paintVersion() {
     const g = game, v = version(), av = artVersion(g, v);
     const cover = (av && av.cover) || g.cover;
@@ -876,6 +905,7 @@
     $('#detail-cover').innerHTML = `<div class="dc-main">${cover ? box3dHtml(g, v, av, cover) : coverHtml('', (v && v.title) || g.title, (v && v.logo) || logoOf(g), platformOf(g))}</div>`
       + (borrowed && g.versions.length > 1 ? `<p class="cover-note">Sin carátula propia: se muestra la de ${esc(from)}</p>` : '')
       ;
+    loadBoxFaces(g);
     const ci = $('#detail-cover .dc-cover');
     if (ci) {
       ci.dataset.nav = ''; ci.onclick = () => openArtViewer(cover);
