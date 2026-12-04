@@ -180,6 +180,8 @@ Todos vienen encendidos; se apagan en Ajustes → Editor de tema o en `theme.jso
 - `background.detailBlur`: en la ficha de un juego su arte de fondo va desenfocado. En `theme.css`,
   `--bs-bg-detail-blur` (por defecto `1.3vw`) cambia cuánto. Si el arte no carga, va la portada.
 
+- `splash.mosaic` y `splash.shine`: en la pantalla de inicio, carátulas que bajan despacio de fondo y un destello
+  que recorre el nombre (false los quita).
 - `boxShine`: luz de vitrina; un brillo recorre la caja 3D de la ficha cada `every` segundos.
 
 Con «Reducir animaciones» no salen ni el logo, ni las partículas, ni la luz de vitrina.

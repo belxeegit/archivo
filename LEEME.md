@@ -1,12 +1,12 @@
-# alejandría 0.21.2
+# alejandría 0.21.3
 
 *el archivo de videojuegos.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.21.2.zip` y abre
-`Alejandria-0.21.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.21.3.zip` y abre
+`Alejandria-0.21.3-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Alejandria-datos` con todo lo tuyo:
 
 ```
@@ -153,7 +153,8 @@ El ratón también funciona.
 
 ## Ambiente
 
-Al entrar en una consola sale su logo unos segundos, como al encenderla (cualquier botón lo salta). Por detrás flota luz en tres capas
+En la pantalla de inicio, de fondo, bajan muy despacio columnas de carátulas del archivo, y un destello recorre el
+nombre cada pocos segundos. Al entrar en una consola sale su logo unos segundos, como al encenderla (cualquier botón lo salta). Por detrás flota luz en tres capas
 (motas al fondo, puntos con halo en medio y círculos desenfocados delante, que se mueven un poco con lo que eliges), en la ficha de cada juego su arte va de fondo desenfocado y, de vez en cuando, un brillo recorre la caja como la luz
 de una vitrina. Todo se puede quitar en
 Ajustes → Editor de tema (ver TEMAS.md).

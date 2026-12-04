@@ -781,3 +781,29 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 @keyframes box-shine { 0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; } 2% { opacity: 1; }
   17% { transform: translateX(260%) skewX(-18deg); opacity: 1; } 19%, 100% { transform: translateX(260%) skewX(-18deg); opacity: 0; } }
 :root.reduce-motion body.box-shine .b3-front::after, :root.reduce-motion body.box-shine .b3-spine::after { animation: none; display: none; }
+
+/* ---------- Inicio: mosaico de carátulas que bajan despacio y destello en el nombre ---------- */
+/* theme.json -> splash.mosaic / splash.shine (false los quita). */
+#splash .splash-mosaic { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: .7; animation: sm-in 2.4s ease .3s both; }
+#splash .splash-content, #splash .splash-daily { z-index: 2; }
+#splash .splash-mosaic::after { content: ""; position: absolute; inset: 0; z-index: 1;
+  background: radial-gradient(55% 50% at 50% 55%, rgba(5, 6, 10, .93), rgba(5, 6, 10, .72) 60%, rgba(5, 6, 10, .55) 85%, rgba(5, 6, 10, .8) 100%),
+    linear-gradient(0deg, rgba(5, 6, 10, .85), transparent 30%, transparent 70%, rgba(5, 6, 10, .7)); }
+.sm-wall { position: absolute; left: 50%; top: 50%; width: 150vw; height: 190vh; display: flex; gap: 1.6vw; justify-content: center;
+  transform: translate(-50%, -50%) rotate(-9deg); }
+.sm-col { flex: 0 0 auto; width: 11vw; display: flex; flex-direction: column; gap: 1.6vw;
+  animation: sm-down var(--sm-dur, 140s) linear var(--sm-delay, 0s) infinite; will-change: transform; }
+.sm-col:nth-child(even) { margin-top: -6vw; }
+.sm-tile { aspect-ratio: 3 / 4; border-radius: .5vw; overflow: hidden; background: rgba(255, 255, 255, .04); flex: none;
+  box-shadow: 0 .6vw 1.6vw rgba(0, 0, 0, .5); }
+.sm-tile img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.8) brightness(.6); }
+@keyframes sm-down { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@keyframes sm-in { from { opacity: 0; } to { opacity: .7; } }
+#splash.title-shine .splash-title { position: relative; }
+#splash.title-shine .splash-title::after { content: attr(data-text); position: absolute; inset: 0; padding: inherit; pointer-events: none;
+  background: linear-gradient(105deg, transparent 43%, rgba(255, 226, 180, .9) 48.5%, rgba(255, 255, 255, 1) 50%, rgba(255, 226, 180, .9) 51.5%, transparent 57%) no-repeat;
+  background-size: 300% 100%; background-position: 150% 0; -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 .12em rgba(255, 220, 160, .55)); animation: title-shine 7s cubic-bezier(.45, .05, .3, 1) 2.2s infinite; }
+@keyframes title-shine { 0% { background-position: 150% 0; } 22%, 100% { background-position: -50% 0; } }
+:root.reduce-motion #splash .splash-mosaic { display: none; }
+#splash:has(.splash-mosaic) :is(.splash-sub, .splash-text) { text-shadow: 0 1px 12px rgba(0, 0, 0, .9); }

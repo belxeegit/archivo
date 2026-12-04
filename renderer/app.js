@@ -1721,6 +1721,8 @@
     { group: 'Fondo', label: 'Oscurecer el fondo', get: (j) => Math.round(((j.background || {}).dim ?? 0.3) * 100) + '%', set: (j, d) => step(j, 'background', 'dim', d, { min: 0, max: 0.9, by: 0.05, dec: 2, def: 0.3 }) },
     { group: 'Fondo', label: 'Cambiar de imagen cada', get: (j) => ((j.background || {}).rotate || 0) ? (j.background.rotate + ' s') : 'Nunca', set: (j, d) => step(j, 'background', 'rotate', d, { min: 0, max: 60, by: 3, def: 9 }) },
     { group: 'Fondo', label: 'Fondo desenfocado en la ficha', get: (j) => ((j.background || {}).detailBlur !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.detailBlur = j.background.detailBlur === false; } },
+    { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
+    { group: 'Animaciones', label: 'Inicio: brillo en el nombre', get: (j) => ((j.splash || {}).shine !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.shine = j.splash.shine === false; } },
     { group: 'Animaciones', label: 'Luz de vitrina en la caja', get: (j) => (j.boxShine === false || (j.boxShine && j.boxShine.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.boxShine === false || (j.boxShine && j.boxShine.enabled === false); j.boxShine = { ...(typeof j.boxShine === 'object' ? j.boxShine : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
     { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
@@ -2619,6 +2621,7 @@
     el.querySelector('.splash-title').textContent = (!sp.title || /^(archivo|boxshelf)$/i.test(sp.title)) ? 'alejandría' : sp.title;
     el.querySelector('.splash-text').textContent = sp.text || `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas · ${document.body.classList.contains('touch') ? 'toca para empezar' : 'pulsa cualquier botón'}`;
     el.querySelector('.splash-sub').textContent = sp.subtitle || 'el archivo de videojuegos';
+    splashMotion(el, sp);
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
     el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
     el.hidden = false;
@@ -2626,6 +2629,30 @@
     splashOpen = true; splashDone = onClose;
     el.onclick = () => closeSplash();
     return true;
+  }
+  // Animación mientras se ve el inicio: columnas de carátulas del archivo que bajan muy despacio, oscurecidas, y un
+  // destello que recorre el nombre cada pocos segundos. theme.json -> splash.mosaic / splash.shine (false los quita).
+  function splashMotion(el, sp) {
+    const t = el.querySelector('.splash-title');
+    t.dataset.text = t.textContent;
+    new MutationObserver(() => { if (t.dataset.text !== t.textContent) t.dataset.text = t.textContent; }).observe(t, { childList: true, characterData: true, subtree: true });
+    const still = config.ui.reduceMotion;
+    el.classList.toggle('title-shine', sp.shine !== false && !still);
+    let m = el.querySelector('.splash-mosaic');
+    if (sp.mosaic === false || still) { if (m) m.remove(); return; }
+    const pool = lib.games.filter((g) => g.cover);
+    if (pool.length < 12) { if (m) m.remove(); return; }
+    if (!m) { m = document.createElement('div'); m.className = 'splash-mosaic'; el.querySelector('.splash-bg').after(m); }
+    const cols = Math.max(6, Math.min(12, Math.round(innerWidth / 190))), per = 7;
+    const pick = () => pool[Math.floor(Math.random() * pool.length)].cover;
+    let html = '';
+    for (let c = 0; c < cols; c++) {
+      const covers = Array.from({ length: per }, pick);
+      const tiles = covers.map((src) => `<div class="sm-tile"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></div>`).join('');
+      // La columna lleva sus carátulas dos veces para que el bucle no se note.
+      html += `<div class="sm-col" style="--sm-dur:${Math.round(110 + Math.random() * 70)}s;--sm-delay:-${Math.round(Math.random() * 100)}s">${tiles}${tiles}</div>`;
+    }
+    m.innerHTML = `<div class="sm-wall">${html}</div>`;
   }
   function closeSplash(openThis) {
     if (!splashOpen) return;
