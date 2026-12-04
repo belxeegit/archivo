@@ -2216,7 +2216,7 @@
     if (dailyGame) {
       const p = lib.platforms.find((x) => x.id === dailyGame.platform);
       dg.innerHTML = `${dailyGame.cover ? `<img src="${esc(dailyGame.cover)}" alt="">` : ''}<span><small>Juego del día</small><b>${esc(dailyGame.title)}</b>
-        <em>${esc([p && p.name, dailyGame.year].filter(Boolean).join(' · '))}</em><i>${document.body.classList.contains('touch') ? 'Toca para verlo' : 'Y para verlo'}</i></span>`;
+        <em>${esc([p && p.name, dailyGame.year].filter(Boolean).join(' · '))}</em><i>${document.body.classList.contains('touch') ? 'Toca para verlo' : '<kbd>Y</kbd> para verlo'}</i></span>`;
       dg.onclick = (e) => { e.stopPropagation(); closeSplash(dailyGame); };
     }
     el.style.setProperty('--splash-bg', bg ? `url("${bg}")` : 'none');
