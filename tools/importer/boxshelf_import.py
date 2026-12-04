@@ -505,7 +505,7 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
     """Corrige URLs guardadas que apuntan a un enlace simbólico de libretro-thumbnails (archivo de texto
     con el nombre del destino) para que apunten a la imagen real. Solo hace HEAD salvo en los enlaces."""
     q = """SELECT m.id, m.url FROM media m JOIN work w ON w.id=m.work_id JOIN platform p ON p.id=w.platform_id
-           WHERE m.source='libretro' AND m.status='ok'"""
+           WHERE m.source='libretro' AND m.status='ok' AND m.url IS NOT NULL"""
     args: list = []
     if platforms:
         q += f" AND p.slug IN ({','.join('?' * len(platforms))})"
@@ -532,7 +532,9 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
                     try:
                         url = resolve(alt)
                         break
-                    except urllib.error.HTTPError:
+                    except urllib.error.HTTPError as e2:
+                        if e2.code != 404:
+                            raise  # error temporal: no se marca como desaparecida
                         continue
                 else:
                     return r["id"], None, None, True
@@ -541,12 +543,17 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
             return r["id"], None, str(e), False
 
     from concurrent.futures import ThreadPoolExecutor
-    fixed = failed = 0
+    fixed = failed = missing = 0
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         for i, (mid, new, err, gone) in enumerate(pool.map(check, rows), 1):
             if gone:
-                lib.db.execute("UPDATE media SET status='missing' WHERE id=?", (mid,))
-                fixed += 1
+                row = lib.db.execute("SELECT local_path FROM media WHERE id=?", (mid,)).fetchone()
+                if row["local_path"] and (lib.root / row["local_path"]).exists():
+                    # la copia local sigue valiendo para esta biblioteca; solo se olvida la URL muerta
+                    lib.db.execute("UPDATE media SET url=NULL WHERE id=? AND status='ok'", (mid,))
+                else:
+                    lib.db.execute("UPDATE media SET status='missing' WHERE id=? AND status='ok'", (mid,))
+                missing += 1
             if err:
                 failed += 1
                 if failed <= 20:
@@ -560,7 +567,8 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
                 lib.db.commit()
                 print(f"  {i}/{len(rows)}... {fixed} corregidas", flush=True)
     lib.db.commit()
-    print(f"Enlaces de libretro: {fixed} URLs corregidas de {len(rows)}; {failed} no se pudieron comprobar.")
+    print(f"Enlaces de libretro: {fixed} URLs corregidas y {missing} que ya no existen, de {len(rows)};"
+          f" {failed} no se pudieron comprobar.")
     return failed
 
 
