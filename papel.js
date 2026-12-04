@@ -1,16 +1,16 @@
-// alejandría — pestaña «Papel» (guías y revistas) y manuales de ScreenScraper bajo demanda (proceso principal).
+// relicario — pestaña «Papel» (guías y revistas) y manuales de ScreenScraper bajo demanda (proceso principal).
 // · Guías y revistas: busca en Internet Archive (advancedsearch) por el título del juego. Al abrir una, se baja su PDF
-//   a Alejandria-datos/papel/descargas/<identificador>.pdf y se ve en el visor de la app.
-// · Tus PDF: los de Alejandria-datos/papel/ (y la carpeta elegida en Ajustes) cuyo nombre contiene el título del juego.
+//   a Relicario-datos/papel/descargas/<identificador>.pdf y se ve en el visor de la app.
+// · Tus PDF: los de Relicario-datos/papel/ (y la carpeta elegida en Ajustes) cuyo nombre contiene el título del juego.
 // · Enlaces: búsquedas del juego en Retromags, Out of Print Archive y Retro CDN, y revistas de su consola en Internet Archive.
 // · Manuales: con las claves de desarrollador de ScreenScraper, busca el juego (jeuRecherche) y baja su manual
-//   (medias de tipo «manuel») a Alejandria-datos/manuales/<id>.pdf; desde ahí sale en la pestaña Manual.
+//   (medias de tipo «manuel») a Relicario-datos/manuales/<id>.pdf; desde ahí sale en la pestaña Manual.
 const fs = require('fs');
 const path = require('path');
 
 const IA = process.env.ALEJANDRIA_IA_URL || 'https://archive.org';
 const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/';
-const SOFT = 'Alejandria';
+const SOFT = 'Relicario';
 // Sistemas de ScreenScraper (systemeid).
 const SS_SYSTEMS = { nes: 3, snes: 4, gb: 9, gbc: 10, gba: 12, gc: 13, n64: 14, nds: 15, wii: 16, '3ds': 17, dc: 23,
   x360: 33, ps1: 57, ps2: 58, ps3: 59, ps4: 60, switch: 225 };

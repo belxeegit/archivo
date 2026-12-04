@@ -40,7 +40,7 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
   let index = null;
 
   async function get(url) {
-    const r = await net.fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { headers: { 'User-Agent': 'Alejandria' } });
+    const r = await net.fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { headers: { 'User-Agent': 'Relicario' } });
     if (!r.ok) throw new Error(r.status === 404 ? 'Todavía no hay catálogos publicados' : 'GitHub respondió ' + r.status);
     return Buffer.from(await r.arrayBuffer());
   }

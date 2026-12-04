@@ -1,16 +1,16 @@
-# alejandría 0.21.4
+# relicario 0.22.0
 
-*el archivo de videojuegos.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+*EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.21.4.zip` y abre
-`Alejandria-0.21.4-portable.exe`. No hace falta instalar nada. La primera vez crea,
-junto al .exe, una carpeta `Alejandria-datos` con todo lo tuyo:
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.22.0.zip` y abre
+`Relicario-0.22.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
+junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
-Alejandria-datos/
+Relicario-datos/
   config.json        ajustes (tema, música, volumen…)
   library/games.json consolas y juegos (lo genera el importador; trae 7 de ejemplo)
   library/...        portadas, arte, manuales (PDF) y bandas sonoras
@@ -22,7 +22,7 @@ Alejandria-datos/
 
 Ajustes → Catálogos de consolas enseña las consolas publicadas en GitHub. Con A se baja una (o todas), y con A dos veces se quita.
 Solo bajan las fichas de los juegos, unos pocos MB. Las carátulas, logos y fondos se bajan de su origen la primera vez que
-los ves y se quedan guardados en `Alejandria-datos/catalogos/`. Cuando se publica una versión nueva de un catálogo, la app la
+los ves y se quedan guardados en `Relicario-datos/catalogos/`. Cuando se publica una versión nueva de un catálogo, la app la
 baja sola al abrir.
 
 PlayStation 4 y Switch no tienen catálogo en libretro: en esa misma pantalla, «Crear desde IGDB» hace el catálogo en tu PC con
@@ -31,32 +31,32 @@ tus claves de IGDB (Ajustes → Cuentas). Ajustes → Completar con IGDB lo vuel
 ## El catálogo completo
 
 El catálogo descargado (por ejemplo `Archivo-biblioteca-SNES-N64.zip`) va aparte porque pesa varios GB. Descomprímelo junto al .exe
-y la app lo encuentra sola: busca las carpetas que empiecen por `Archivo-biblioteca` o `Alejandria-biblioteca` con un `games.json` dentro. Puede haber
+y la app lo encuentra sola: busca las carpetas que empiecen por `Archivo-biblioteca`, `Alejandria-biblioteca` o `Relicario-biblioteca` con un `games.json` dentro. Puede haber
 varias (por ejemplo una para SNES y N64 y otra para NES, Mega Drive, PlayStation y Game Boy) y se ven todas juntas.
 También puedes tenerlas en otro sitio y añadirlas en Ajustes → Añadir carpeta de biblioteca (se suman; elegir otra vez la misma la quita). Si eliges una carpeta Archivo-biblioteca suelta, también se cargan las que tenga al lado. Si no hay ninguna, se ven los 7 juegos de ejemplo.
 
 ## Papel: guías y revistas
 
 En la ficha de cada juego, la pestaña Papel busca en Internet Archive guías y revistas con el nombre del juego. Con A se baja
-el PDF (se guarda en `Alejandria-datos/papel/descargas/`) y se lee en el visor, con zoom. Debajo hay enlaces para buscar el
+el PDF (se guarda en `Relicario-datos/papel/descargas/`) y se lee en el visor, con zoom. Debajo hay enlaces para buscar el
 juego en Retromags, Out of Print Archive y Retro CDN, y las revistas de su consola en Internet Archive (Nintendo Dream,
 Hobby Consolas…), que se abren en el navegador.
 
-Tus propios PDF de guías y revistas: mételos en `Alejandria-datos/papel/` (o elige otra carpeta en Ajustes → Biblioteca →
+Tus propios PDF de guías y revistas: mételos en `Relicario-datos/papel/` (o elige otra carpeta en Ajustes → Biblioteca →
 Carpeta de guías y revistas). Salen en Papel si el nombre del archivo lleva el título del juego, por ejemplo
 `Chrono Trigger - guía Hobby Consolas.pdf`.
 
 ## Manuales desde ScreenScraper
 
 Si un juego no tiene manual y has puesto tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas), la pestaña Manual
-tiene «Buscar el manual en ScreenScraper». Lo baja (en español o europeo si lo hay) a `Alejandria-datos/manuales/` y desde
+tiene «Buscar el manual en ScreenScraper». Lo baja (en español o europeo si lo hay) a `Relicario-datos/manuales/` y desde
 entonces sale siempre.
 
 ## Contraportada y lomo de la caja
 
 Los catálogos solo traen la portada, así que la parte de atrás y el lomo de la caja 3D se dibujan con la portada difuminada,
 el logo y el título. Con tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas), al abrir cada juego se bajan su
-contraportada y su lomo de verdad (a `Alejandria-datos/cajas/`). Si importas lo de Skraper, también se usan los suyos.
+contraportada y su lomo de verdad (a `Relicario-datos/cajas/`). Si importas lo de Skraper, también se usan los suyos.
 
 ## Banda sonora y personajes
 
@@ -65,7 +65,7 @@ portada y lista de pistas, con botones para escucharla donde esté publicada (Sp
 Siempre hay una búsqueda en YouTube Music y en VGMdb, y para las consolas antiguas un enlace a la música original
 (SNESmusic.org, Zophar o VGMRips; y para N64, PlayStation, PS2, GBA, DS, GameCube, Wii, Dreamcast y 3DS,
 KHInsider, que la tiene en MP3 o FLAC). Pulsa el enlace, baja la música en el navegador y, según vayan terminando las descargas
-(.rsn, .rar, .zip, SPC, NSF, GBS, VGM…), la app la coloca sola en `Alejandria-datos/bandas-sonoras/<consola>/<nombre del juego>/`
+(.rsn, .rar, .zip, SPC, NSF, GBS, VGM…), la app la coloca sola en `Relicario-datos/bandas-sonoras/<consola>/<nombre del juego>/`
 y suena en la propia app. También puedes arrastrar el archivo a la pestaña Música.
 
 La pestaña Personajes trae los personajes del juego desde IGDB, con su imagen y su descripción. Necesita tus claves de IGDB
@@ -88,7 +88,7 @@ de las fichas más grande), Diario y perfil, y Cuentas y datos. B vuelve a la li
 Con tus claves de Twitch puestas en Ajustes → Cuentas, Ajustes → Completar con IGDB baja el catálogo de IGDB de cada consola
 (un par de minutos), lo empareja por nombre con tus juegos y añade lo que falte: descripción (en inglés, solo si no había otra),
 tráilers de YouTube (pestaña Tráiler de la ficha), carátula grande, fondos y capturas (pestaña Arte, marcados como IGDB).
-No cambia tu `games.json`: lo guarda en `Alejandria-datos/igdb.json`.
+No cambia tu `games.json`: lo guarda en `Relicario-datos/igdb.json`.
 Si un catálogo trae la dirección de origen de cada imagen, la app la baja la primera vez que se ve y la guarda en su carpeta. Las imágenes se ven con internet y se quedan en la caché.
 Las claves se sacan gratis en dev.twitch.tv → Your Console → Applications → Register (OAuth Redirect: http://localhost).
 
@@ -100,14 +100,14 @@ Con ratón: rueda para ampliar y arrastrar para mover. Las capturas se amplían 
 
 ## Logos de consolas
 
-Cada consola muestra su logo. Si quieres otro, pon el tuyo en `Alejandria-datos/logos/` con el id de la consola
+Cada consola muestra su logo. Si quieres otro, pon el tuyo en `Relicario-datos/logos/` con el id de la consola
 (`snes.svg`, `n64.png`…). Los de PS3, PS4, Xbox 360, 3DS y Switch son de ES-DE system-logos (marcas de sus dueños). En el tema, `"platformLogoFilter": "none"` dentro de `layout` los deja a color en vez de en blanco.
 
 ## Fotos y anuncios de consolas
 
 La app ya trae de serie las direcciones de la foto real y los anuncios de cada consola (`defaults/platforms.json`), así que
 no depende de que la biblioteca los tenga. La foto se descarga la primera vez que abres la app con internet y se guarda en
-`Alejandria-datos/fotos-consolas/`. Si no se puede descargar, sale un aviso y el motivo queda en `Alejandria-datos/registro.txt`.
+`Relicario-datos/fotos-consolas/`. Si no se puede descargar, sale un aviso y el motivo queda en `Relicario-datos/registro.txt`.
 También puedes poner ahí tu propia foto como `<id>.png`, `.jpg` o `.webp` (por ejemplo `snes.png`), mejor con fondo transparente.
 
 En la pantalla de consolas, X abre el anuncio. B o Esc vuelve; Y o N lo abre en tu navegador si YouTube no deja verlo dentro de la app.
@@ -125,11 +125,11 @@ Las carátulas y logos de Skraper pasan a ser los principales de cada versión, 
 ## Cuentas
 
 En Ajustes → Cuentas pones tu usuario y contraseña de ScreenScraper (y las claves de desarrollador que te den en su foro) y el
-Client ID y Client Secret de IGDB. Se guardan en `Alejandria-datos/cuentas.json`, solo en tu PC. Las contraseñas y los secretos
+Client ID y Client Secret de IGDB. Se guardan en `Relicario-datos/cuentas.json`, solo en tu PC. Las contraseñas y los secretos
 van cifrados con tu usuario de Windows. Las usará el importador para descargar datos y arte.
 
 Si vienes de una versión anterior (cuando se llamaba boxshelf), deja el .exe nuevo en la misma carpeta que el antiguo:
-la primera vez renombra `boxshelf-data` (o `Archivo-datos`, de cuando se llamaba Archivo) a `Alejandria-datos` y conserva tu diario, perfil, logros y ajustes.
+la primera vez renombra `Relicario-datos` (de cuando se llamaba relicario), `Archivo-datos` o `boxshelf-data` a `Relicario-datos` y conserva tu diario, perfil, logros y ajustes.
 
 ## Controles
 
@@ -185,7 +185,7 @@ En la pestaña Info de cada juego, los estudios y compositores son botones que l
 ## Bandas sonoras
 
 La pestaña Música de cada juego reproduce sus bandas sonoras si tienes los archivos. Ponlos en
-`Alejandria-datos/bandas-sonoras/<consola>/<nombre del juego>/`, por ejemplo `bandas-sonoras/snes/Chrono Trigger/`
+`Relicario-datos/bandas-sonoras/<consola>/<nombre del juego>/`, por ejemplo `bandas-sonoras/snes/Chrono Trigger/`
 (vale también «Chrono Trigger - Original Soundtrack» o «Chrono Trigger (SPC)»). Formatos: mp3, flac, ogg, wav, m4a… y los
 de consola SPC (Super Nintendo), NSF (NES), GBS (Game Boy), VGM/VGZ (Mega Drive y otras), HES, KSS, AY y SAP. Un NSF o
 GBS trae todas las pistas en un solo archivo y se despliegan solas. Si la carpeta tiene `cover.jpg`, sale como portada.
@@ -199,20 +199,20 @@ momento en toda la app. Al guardar, si el tema es de serie se crea una copia «M
 ## Diario y Mi año
 
 Con X / □ (o J) marcas un juego como jugado desde la fila. En la ficha, la pestaña Diario guarda cuándo lo jugaste, tu nota
-y tus comentarios (con teclado en pantalla si usas mando). En Ajustes → Mi año en alejandría tienes tu resumen anual,
-que puedes guardar como imagen. Todo queda en `Alejandria-datos/usuario/`.
+y tus comentarios (con teclado en pantalla si usas mando). En Ajustes → Mi año en relicario tienes tu resumen anual,
+que puedes guardar como imagen. Todo queda en `Relicario-datos/usuario/`.
 
 ## Perfil, logros y Mi mes
 
 En Ajustes → Mi perfil tienes tu nombre, tus números y una vitrina de favoritos. Logros y avatares lista 28 logros, y cada uno
 desbloquea un avatar de un personaje. Las imágenes de los personajes no vienen con la app: pon la tuya en
-`Alejandria-datos/usuario/avatares/` con el nombre del personaje (por ejemplo `link.png` o `pacman.png`). Si no hay imagen, sale
+`Relicario-datos/usuario/avatares/` con el nombre del personaje (por ejemplo `link.png` o `pacman.png`). Si no hay imagen, sale
 un marcador con sus iniciales. Ajustes → Mi mes es un resumen del mes con el mismo estilo que Mi año.
 
 ## Sonido ambiente
 
 En Ajustes → Sonido ambiente eliges Bosque, Lluvia, Mar, Hoguera o Noche de verano (los genera la app) o cualquier
-audio que metas en `Alejandria-datos/ambient/`. Tiene su propio volumen y suena a la vez que tu música.
+audio que metas en `Relicario-datos/ambient/`. Tiene su propio volumen y suena a la vez que tu música.
 Mientras ves un tráiler, la música y el ambiente se apagan solos.
 
 ## Música
@@ -223,7 +223,7 @@ una consola suenan las bandas sonoras que tengas de sus juegos y en la ficha la 
 Formatos: mp3, ogg, wav, flac, m4a, opus y aac. Lee también subcarpetas.
 Las bandas sonoras en formatos de consola (.spc, .nsf, .vgm…) aún no se pueden escuchar.
 En Ajustes eliges la carpeta, el volumen, si suena en aleatorio o no, o pasas a la siguiente. Con «Añadir canciones» eliges
-archivos sueltos y se copian a la carpeta de música (si no has elegido ninguna, a `Alejandria-datos/music`).
+archivos sueltos y se copian a la carpeta de música (si no has elegido ninguna, a `Relicario-datos/music`).
 Al cambiar de pantalla la música baja un momento y vuelve; se quita en Ajustes → Fundido al cambiar de pantalla.
 
 ## Salvapantallas
@@ -242,13 +242,13 @@ Mira `TEMAS.md`.
 npm install
 npm start               # pantalla completa
 npm run start:ventana   # en ventana
-npm run dist            # genera dist/Alejandria-<versión>-portable.exe
+npm run dist            # genera dist/Relicario-<versión>-portable.exe
 ```
 
 Estructura: `main.js` (proceso principal: archivos, ventana), `preload.js` (puente),
 `renderer/` (interfaz: `app.js` pantallas, fila virtual, ficha y navegación; `vendor/` pdf.js para los manuales, `input.js` mando y teclado,
 `music.js` música, `theme.js` aplicar temas, `base.css` estructura) y `defaults/`
-(lo que se copia a `Alejandria-datos` la primera vez).
+(lo que se copia a `Relicario-datos` la primera vez).
 
 ## Versión web (móvil)
 

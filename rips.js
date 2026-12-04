@@ -1,7 +1,7 @@
-// alejandría — traer la música original de un juego (ripeos SPC, NSF, GBS, VGM…) a su carpeta de bandas sonoras.
+// relicario — traer la música original de un juego (ripeos SPC, NSF, GBS, VGM…) a su carpeta de bandas sonoras.
 // La app no descarga nada de esas webs: tú bajas el archivo en el navegador y la app lo coloca.
 // · watch(g): durante unos minutos vigila tu carpeta Descargas; el primer .rsn, .rar, .zip o archivo de música
-//   nuevo (y los siguientes, mientras sigan llegando) se descomprime en Alejandria-datos/bandas-sonoras/<consola>/<juego>/.
+//   nuevo (y los siguientes, mientras sigan llegando) se descomprime en Relicario-datos/bandas-sonoras/<consola>/<juego>/.
 // · importFile(file, g): lo mismo con un archivo que arrastras a la ficha.
 // Los .rsn de SNESmusic.org son RAR (versión 3) con los .spc dentro; se abren con node-unrar-js (sin programas aparte).
 const fs = require('fs');

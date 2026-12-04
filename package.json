@@ -1,7 +1,7 @@
 {
   "name": "boxshelf",
-  "version": "0.21.4",
-  "description": "alejandría",
+  "version": "0.22.0",
+  "description": "relicario",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -20,7 +20,7 @@
   },
   "build": {
     "appId": "com.boxshelf.app",
-    "productName": "Alejandria",
+    "productName": "Relicario",
     "copyright": "© 2026 Juanjo",
     "files": [
       "main.js",
@@ -45,7 +45,7 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "Alejandria-${version}-portable.exe"
+      "artifactName": "Relicario-${version}-portable.exe"
     },
     "directories": {
       "output": "dist",
@@ -56,9 +56,9 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "alejandría",
+      "shortcutName": "relicario",
       "runAfterFinish": true,
-      "artifactName": "Alejandria-${version}-instalador.${ext}",
+      "artifactName": "Relicario-${version}-instalador.${ext}",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "deleteAppDataOnUninstall": false,

@@ -1,4 +1,4 @@
-// Archivo — proceso principal de Electron.
+// relicario — proceso principal de Electron.
 // Se encarga de: ventana a pantalla completa, carpeta de datos del usuario,
 // lectura de biblioteca, temas y música, y de vigilar los temas para recargar en vivo.
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, safeStorage, Menu } = require('electron');
@@ -9,9 +9,11 @@ const { pathToFileURL } = require('url');
 const AUDIO_EXT = ['.mp3', '.ogg', '.wav', '.flac', '.m4a', '.opus', '.aac'];
 
 // Carpeta de datos: junto al .exe si es la versión portable, si no en AppData.
-// Se llama "Alejandria-datos". Hasta la 0.10 era "boxshelf-data": si encuentra la antigua y aún no hay
-// nueva, la renombra (o la copia si no puede renombrarla), así no se pierde ni el diario ni el perfil.
-const DATA_NAME = 'Alejandria-datos';
+// Se llama "Relicario-datos". Antes fue "Relicario-datos" (0.19–0.21), "Archivo-datos" (hasta la 0.18) y
+// "boxshelf-data" (hasta la 0.10): si encuentra una antigua y aún no hay nueva, la renombra (o la copia si no
+// puede renombrarla), así no se pierde ni el diario, ni el perfil, ni las marcas, ni los ajustes.
+const DATA_NAME = 'Relicario-datos';
+const ALEJ_DATA_NAME = 'Alejandria-datos'; // 0.19–0.21, cuando el programa se llamaba alejandría
 const PREV_DATA_NAME = 'Archivo-datos'; // hasta la 0.18 el programa se llamaba Archivo
 const OLD_DATA_NAME = 'boxshelf-data';
 let dataDirCache = null;
@@ -20,13 +22,16 @@ function dataDir() {
   if (dataDirCache) return dataDirCache;
   let dir, old;
   if (process.env.PORTABLE_EXECUTABLE_DIR) {
-    dir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, DATA_NAME);
-    old = [path.join(process.env.PORTABLE_EXECUTABLE_DIR, PREV_DATA_NAME), path.join(process.env.PORTABLE_EXECUTABLE_DIR, OLD_DATA_NAME)];
+    const exe = process.env.PORTABLE_EXECUTABLE_DIR;
+    dir = path.join(exe, DATA_NAME);
+    old = [path.join(exe, ALEJ_DATA_NAME), path.join(exe, PREV_DATA_NAME), path.join(exe, OLD_DATA_NAME)];
   } else {
     dir = path.join(app.getPath('userData'), DATA_NAME);
-    // Al cambiar de nombre el programa, AppData también cambió de carpeta (antes AppData/boxshelf).
-    old = [path.join(app.getPath('appData'), 'Archivo', PREV_DATA_NAME), path.join(app.getPath('userData'), PREV_DATA_NAME),
-      path.join(app.getPath('userData'), OLD_DATA_NAME), path.join(app.getPath('appData'), 'boxshelf', OLD_DATA_NAME)];
+    // Al cambiar de nombre el programa, AppData también cambió de carpeta (AppData/Alejandria, Archivo, boxshelf).
+    const ad = app.getPath('appData');
+    old = [path.join(ad, 'Alejandria', ALEJ_DATA_NAME), path.join(app.getPath('userData'), ALEJ_DATA_NAME),
+      path.join(ad, 'Archivo', PREV_DATA_NAME), path.join(app.getPath('userData'), PREV_DATA_NAME),
+      path.join(app.getPath('userData'), OLD_DATA_NAME), path.join(ad, 'boxshelf', OLD_DATA_NAME)];
   }
   migrateData(dir, old);
   return (dataDirCache = dir);
@@ -42,8 +47,18 @@ function migrateData(dir, oldDirs) {
   } catch (e) {
     // Otra unidad o carpeta en uso: se copia y la antigua se queda como estaba.
     try { fs.cpSync(old, dir, { recursive: true }); console.log(`Datos copiados de ${old} a ${dir}`); }
-    catch (e2) { console.warn('No se pudo traer la carpeta de datos antigua:', e2.message); }
+    catch (e2) { console.warn('No se pudo traer la carpeta de datos antigua:', e2.message); return; }
   }
+  // Los ajustes pueden guardar rutas dentro de la carpeta antigua (música, papel, bibliotecas…): se cambian a la nueva.
+  try {
+    const f = path.join(dir, 'config.json');
+    if (fs.existsSync(f)) {
+      const txt = fs.readFileSync(f, 'utf8');
+      const esc = (p) => JSON.stringify(p).slice(1, -1);
+      const out = txt.split(esc(old)).join(esc(dir));
+      if (out !== txt) fs.writeFileSync(f, out);
+    }
+  } catch (e) { console.warn('No se pudieron actualizar las rutas de los ajustes:', e.message); }
 }
 
 const DEFAULT_CONFIG = {
@@ -128,11 +143,11 @@ function fileUrl(base, p) {
 }
 
 // Biblioteca: la carpeta elegida en Ajustes, o una carpeta Archivo-biblioteca… junto al .exe (tal cual sale
-// del zip del catálogo, también si queda una carpeta dentro de otra), o la de ejemplo en Alejandria-datos/library.
+// del zip del catálogo, también si queda una carpeta dentro de otra), o la de ejemplo en Relicario-datos/library.
 const hasGames = (d) => { try { return fs.statSync(path.join(d, 'games.json')).isFile(); } catch (e) { return false; } };
 // Bibliotecas: la carpeta elegida en Ajustes (si la hay) y todas las Archivo-biblioteca* junto al .exe (o una carpeta
 // dentro de ellas) que tengan games.json. Se cargan juntas, así cada tanda de consolas puede venir en su propia
-// carpeta (Archivo-biblioteca-SNES-N64, Archivo-biblioteca-NES-MD-PS1-GB…). Si no hay ninguna, Alejandria-datos/library.
+// carpeta (Archivo-biblioteca-SNES-N64, Archivo-biblioteca-NES-MD-PS1-GB…). Si no hay ninguna, Relicario-datos/library.
 function libraryDirs() {
   const out = [];
   const add = (d) => { if (d && !out.some((o) => path.resolve(o) === path.resolve(d))) out.push(d); };
@@ -141,7 +156,7 @@ function libraryDirs() {
   const scan = (base) => {
     if (!base) return;
     if (hasGames(base)) return add(base);
-    for (const d of dirs(base).filter((d) => /^(archivo|alejandria)-biblioteca/i.test(path.basename(d))).sort()) add(hasGames(d) ? d : dirs(d).find(hasGames));
+    for (const d of dirs(base).filter((d) => /^(archivo|alejandria|relicario)-biblioteca/i.test(path.basename(d))).sort()) add(hasGames(d) ? d : dirs(d).find(hasGames));
   };
   const cfg = loadConfig();
   // Las carpetas de Ajustes pueden ser una biblioteca o la carpeta que las contiene (p. ej. la de la versión portable).
@@ -150,17 +165,20 @@ function libraryDirs() {
   const lc = cfg.library || {};
   for (const f of [...(lc.folders || []), lc.folder].filter(Boolean)) {
     scan(f);
-    if (hasGames(f) && /^(archivo|alejandria)-biblioteca/i.test(path.basename(f))) scan(path.dirname(f));
+    if (hasGames(f) && /^(archivo|alejandria|relicario)-biblioteca/i.test(path.basename(f))) scan(path.dirname(f));
   }
   scan(path.join(dataDir(), 'catalogos')); // los bajados desde la app (GitHub)
   scan(process.env.PORTABLE_EXECUTABLE_DIR);
-  scan(path.dirname(dataDir())); // instalada: junto a Alejandria-datos (AppData/Alejandria)
-  if (!process.env.PORTABLE_EXECUTABLE_DIR) scan(path.join(app.getPath('appData'), 'Archivo')); // de cuando se llamaba Archivo
+  scan(path.dirname(dataDir())); // instalada: junto a Relicario-datos (AppData/Relicario)
+  if (!process.env.PORTABLE_EXECUTABLE_DIR) {
+    scan(path.join(app.getPath('appData'), 'Alejandria')); // de cuando se llamaba alejandría
+    scan(path.join(app.getPath('appData'), 'Archivo')); // de cuando se llamaba Archivo
+  }
   return out.length ? out : [path.join(dataDir(), 'library')];
 }
 const libraryDir = () => libraryDirs()[0];
 
-// Logo de cada consola cuando la biblioteca no trae uno: primero el tuyo en Alejandria-datos/logos/<id>.svg|png|webp,
+// Logo de cada consola cuando la biblioteca no trae uno: primero el tuyo en Relicario-datos/logos/<id>.svg|png|webp,
 // si no, el de serie (defaults/platform-logos, del tema Carbon de RetroPie). Los de serie van como data: para que
 // funcionen igual dentro del .exe.
 const PLATFORM_LOGO_ALIAS = { psx: 'ps1', playstation: 'ps1', megadrive: 'md', famicom: 'nes', gameboy: 'gb', mastersystem: 'sms', dreamcast: 'dc', gamecube: 'gc', ngc: 'gc',
@@ -176,9 +194,9 @@ function platformLogo(id) {
 }
 
 // Fotos de consola. Orden: la de la biblioteca (platforms[].photo) → una que el usuario deje en
-// Alejandria-datos/fotos-consolas/<id>.png|jpg|webp → descargarla una vez de photoUrl (de la biblioteca o de
+// Relicario-datos/fotos-consolas/<id>.png|jpg|webp → descargarla una vez de photoUrl (de la biblioteca o de
 // defaults/platforms.json, que la app trae de serie con los anuncios), probando varias direcciones.
-// Los fallos quedan en Alejandria-datos/registro.txt y se avisan en pantalla.
+// Los fallos quedan en Relicario-datos/registro.txt y se avisan en pantalla.
 const pendingPhotos = new Map();
 const photoDir = () => path.join(dataDir(), 'fotos-consolas');
 const photoCache = (id) => path.join(photoDir(), String(id).replace(/[^\w-]/g, '_') + '.png');
@@ -197,7 +215,7 @@ async function downloadPhotos() {
     const errors = [];
     let ok = false;
     for (const url of urls) {
-      for (const headers of [{}, { 'User-Agent': 'Alejandria/' + app.getVersion() + ' (archivo personal de videojuegos; Electron)' }]) {
+      for (const headers of [{}, { 'User-Agent': 'Relicario/' + app.getVersion() + ' (archivo personal de videojuegos; Electron)' }]) {
         try {
           const res = await net.fetch(url, { headers });
           if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -242,7 +260,7 @@ function fetchArt(file) {
       // de la imagen buena. Se sigue el enlace (hasta 3 saltos) y nunca se guarda algo que no sea una imagen.
       let u = url, buf = null;
       for (let hop = 0; hop < 4; hop++) {
-        const res = await net.fetch(u, { headers: { 'User-Agent': 'Alejandria/' + app.getVersion() } });
+        const res = await net.fetch(u, { headers: { 'User-Agent': 'Relicario/' + app.getVersion() } });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         buf = Buffer.from(await res.arrayBuffer());
         if (isImageBuf(buf)) break;
@@ -361,7 +379,7 @@ function loadTheme(name) {
 }
 
 // ---------- Bandas sonoras locales ----------
-// Carpetas Alejandria-datos/bandas-sonoras y <biblioteca>/bandas-sonoras: cada carpeta con audio es un álbum y se
+// Carpetas Relicario-datos/bandas-sonoras y <biblioteca>/bandas-sonoras: cada carpeta con audio es un álbum y se
 // empareja por su nombre con un juego ("Chrono Trigger", "Chrono Trigger - Original Soundtrack", "Super Mario World
 // (SPC)"…). Una carpeta de consola por encima (snes/, nes/, gb/…) ayuda a acertar. Un archivo suelto con varias
 // pistas (NSF, GBS…) también vale: "Super Mario Bros.nsf".
@@ -486,7 +504,7 @@ app.whenReady().then(() => {
   const cfg = loadConfig();
   const icon = [path.join(process.resourcesPath || '', 'icon.png'), path.join(__dirname, 'build', 'icon.png')].find((f) => { try { return fs.existsSync(f); } catch (e) { return false; } });
   win = new BrowserWindow({
-    title: 'alejandría', icon,
+    title: 'relicario', icon,
     width: 1280, height: 720, backgroundColor: '#000000',
     fullscreen: cfg.fullscreen && !process.env.BOXSHELF_WINDOWED && !process.argv.includes('--ventana'),
     autoHideMenuBar: true,
@@ -554,7 +572,7 @@ ipcMain.handle('import-skraper', async (_e, folder) => {
 ipcMain.handle('set-library-folder', (_e, folder) => {
   if (folder && !hasGames(folder)) {
     let ok = false;
-    try { ok = fs.readdirSync(folder).some((n) => /^(archivo|alejandria)-biblioteca/i.test(n)); } catch (e) { /* nada */ }
+    try { ok = fs.readdirSync(folder).some((n) => /^(archivo|alejandria|relicario)-biblioteca/i.test(n)); } catch (e) { /* nada */ }
     if (!ok) return false;
   }
   const file = path.join(dataDir(), 'config.json');
@@ -573,7 +591,7 @@ ipcMain.handle('set-library-folder', (_e, folder) => {
 });
 
 // ---------- Cuentas (ScreenScraper, IGDB) ----------
-// Se guardan en Alejandria-datos/cuentas.json. Contraseñas y secretos van cifrados con safeStorage
+// Se guardan en Relicario-datos/cuentas.json. Contraseñas y secretos van cifrados con safeStorage
 // (en Windows, DPAPI: solo tu usuario de Windows en este PC puede descifrarlos). La ventana nunca los recibe:
 // solo sabe si están puestos. accountsEnv() los da al importador como variables de entorno.
 const ACCOUNT_FIELDS = {
@@ -727,13 +745,14 @@ ipcMain.handle('add-theme-font', async (_e, name) => {
   return { family, src: 'fuentes/' + path.basename(src) };
 });
 // Traer los datos de la versión portable (diario, ajustes, temas, música, fotos…) a la instalada.
-// Se elige la carpeta donde estaba el .exe portable (o su Alejandria-datos). Lo que ya hubiera aquí se guarda aparte.
+// Se elige la carpeta donde estaba el .exe portable (o su Relicario-datos). Lo que ya hubiera aquí se guarda aparte.
 ipcMain.handle('import-portable', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Carpeta de la versión portable (donde está Alejandria-datos o Archivo-datos)', properties: ['openDirectory'] });
+  const r = await dialog.showOpenDialog(win, { title: 'Carpeta de la versión portable (donde está Relicario-datos, Alejandria-datos o Archivo-datos)', properties: ['openDirectory'] });
   if (r.canceled || !r.filePaths[0]) return { ok: false, cancel: true };
   let src = r.filePaths[0];
-  if (![DATA_NAME, PREV_DATA_NAME].some((n) => path.basename(src).toLowerCase() === n.toLowerCase())) src = fs.existsSync(path.join(src, DATA_NAME)) ? path.join(src, DATA_NAME) : path.join(src, PREV_DATA_NAME);
-  if (!fs.existsSync(src)) return { ok: false, error: 'En esa carpeta no hay ' + DATA_NAME + ' ni ' + PREV_DATA_NAME };
+  const NAMES = [DATA_NAME, ALEJ_DATA_NAME, PREV_DATA_NAME];
+  if (!NAMES.some((n) => path.basename(src).toLowerCase() === n.toLowerCase())) src = NAMES.map((n) => path.join(src, n)).find((d) => fs.existsSync(d)) || path.join(src, DATA_NAME);
+  if (!fs.existsSync(src)) return { ok: false, error: 'En esa carpeta no hay ' + NAMES.join(', ') };
   const dst = dataDir();
   if (path.resolve(src) === path.resolve(dst)) return { ok: false, error: 'Es la misma carpeta de datos que ya usas' };
   try {
@@ -754,7 +773,7 @@ ipcMain.handle('save-config', (_e, cfg) => {
   return true;
 });
 ipcMain.handle('scan-music', (_e, folder) => scanMusic(folder || path.join(dataDir(), 'music')));
-// Elegir canciones sueltas: se copian a la carpeta de música (la elegida o Alejandria-datos/music). Devuelve cuántas.
+// Elegir canciones sueltas: se copian a la carpeta de música (la elegida o Relicario-datos/music). Devuelve cuántas.
 ipcMain.handle('add-music-files', async (_e, folder) => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], title: 'Canciones para el menú',
     filters: [{ name: 'Música', extensions: AUDIO_EXT.map((x) => x.slice(1)) }] });
@@ -779,9 +798,9 @@ ipcMain.handle('open-manual', (_e, file) => {
   w.webContents.on('before-input-event', (ev, input) => { if (input.key === 'Escape') w.close(); });
   return true;
 });
-// Datos propios del usuario (diario, notas…): Alejandria-datos/usuario/<nombre>.json
+// Datos propios del usuario (diario, notas…): Relicario-datos/usuario/<nombre>.json
 const storeFile = (name) => path.join(dataDir(), 'usuario', String(name).replace(/[^\w-]/g, '_') + '.json');
-// Archivos del usuario (p. ej. usuario/avatares/): lista de {name, url}. Solo dentro de Alejandria-datos/usuario.
+// Archivos del usuario (p. ej. usuario/avatares/): lista de {name, url}. Solo dentro de Relicario-datos/usuario.
 // Detector de juegos (Steam, emuladores): vive en detector.js, que mantiene el hilo del diario.
 // Si falta o falla, la app sigue funcionando sin él.
 let detector = {};
@@ -813,7 +832,7 @@ ipcMain.handle('list-ext', () => {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter((f) => /\.(js|css)$/.test(f)).sort().map((f) => 'ext/' + f);
 });
-// Sonidos ambiente propios: Alejandria-datos/ambient/*.mp3|ogg|wav…
+// Sonidos ambiente propios: Relicario-datos/ambient/*.mp3|ogg|wav…
 ipcMain.handle('scan-ambient', () => scanMusic(path.join(dataDir(), 'ambient')));
 ipcMain.handle('save-screenshot', async (_e, name) => {
   const img = await win.webContents.capturePage();

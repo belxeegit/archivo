@@ -1,8 +1,8 @@
-// alejandría — ficha de la banda sonora de cada juego, en vivo desde MusicBrainz (proceso principal).
+// relicario — ficha de la banda sonora de cada juego, en vivo desde MusicBrainz (proceso principal).
 // MusicBrainz tiene API abierta (1 petición por segundo, con un User-Agent que diga quién llama). Se busca el
 // grupo de lanzamientos de tipo «Soundtrack» con el nombre del juego, y de su primer lanzamiento salen las pistas,
 // los compositores y los enlaces oficiales para escuchar (Spotify, Apple Music, Bandcamp, YouTube…). La portada
-// viene de Cover Art Archive. Se guarda en Alejandria-datos/bandas-sonoras-info.json durante 30 días.
+// viene de Cover Art Archive. Se guarda en Relicario-datos/bandas-sonoras-info.json durante 30 días.
 // VGMdb no tiene API pública y su espejo vgmdb.info no admite programas, así que de VGMdb solo hay un enlace.
 const fs = require('fs');
 const path = require('path');
@@ -36,7 +36,7 @@ const RIP_SITES = {
 };
 
 function createOst({ net, dataDir, version = '', log = () => {} }) {
-  const UA = `Alejandria/${version || '0'} ( https://github.com/belxeegit/archivo )`;
+  const UA = `Relicario/${version || '0'} ( https://github.com/belxeegit/archivo )`;
   const file = () => path.join(dataDir(), 'bandas-sonoras-info.json');
   const read = () => { try { return JSON.parse(fs.readFileSync(file(), 'utf8')); } catch (e) { return {}; } };
   let last = 0;

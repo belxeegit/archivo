@@ -655,7 +655,7 @@ html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px soli
 .setting-section .setting-label { font-weight: 700; }
 .settings-section-title { margin: 0 0 .4em; }
 
-/* 0.19 — El nombre «alejandría» va siempre en minúscula (también en la barra de arriba) y sin cortes por abajo. */
+/* 0.19 — El nombre del programa (hoy «relicario») va siempre en minúscula (también en la barra de arriba) y sin cortes por abajo. */
 #crumb .brand { text-transform: none; font-family: var(--bs-font-title, inherit); letter-spacing: .02em; font-size: 1.35em; line-height: 1.25; padding-bottom: .08em; }
 .splash-title { line-height: 1.12; padding: 0 .05em .1em; }
 .splash-sub { text-transform: none; letter-spacing: .14em; font-size: 1.15em; }
