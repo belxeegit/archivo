@@ -182,6 +182,8 @@ Todos vienen encendidos; se apagan en Ajustes → Editor de tema o en `theme.jso
 
 - `splash.mosaic` y `splash.shine`: en la pantalla de inicio, carátulas que bajan despacio de fondo y un destello
   que recorre el nombre (false los quita).
+- `splash.pressButton`: «pulsa cualquier botón» dentro de un botón del color de acento que late despacio (false lo
+  vuelve a poner en la línea del contador).
 - `boxShine`: luz de vitrina; un brillo recorre la caja 3D de la ficha cada `every` segundos.
 
 Con «Reducir animaciones» no salen ni el logo, ni las partículas, ni la luz de vitrina.

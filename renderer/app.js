@@ -2619,7 +2619,18 @@
     if (sp.logo) el.querySelector('.splash-logo').src = themeAsset(sp.logo);
     el.querySelector('.splash-title').hidden = !!sp.logo;
     el.querySelector('.splash-title').textContent = (!sp.title || /^(archivo|boxshelf)$/i.test(sp.title)) ? 'alejandría' : sp.title;
-    el.querySelector('.splash-text').textContent = sp.text || `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas · ${document.body.classList.contains('touch') ? 'toca para empezar' : 'pulsa cualquier botón'}`;
+    // «Pulsa cualquier botón» va en un botón del color de acento, y debajo el número de juegos y consolas.
+    // theme.json -> splash.pressButton: false vuelve a ponerlo todo en una línea.
+    const touch = document.body.classList.contains('touch'), press = touch ? 'toca para empezar' : 'pulsa cualquier botón';
+    let pb = el.querySelector('.splash-press');
+    if (!sp.text && sp.pressButton !== false) {
+      if (!pb) { pb = document.createElement('span'); pb.className = 'splash-press'; el.querySelector('.splash-text').before(pb); }
+      pb.textContent = press;
+      el.querySelector('.splash-text').textContent = `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas`;
+    } else {
+      if (pb) pb.remove();
+      el.querySelector('.splash-text').textContent = sp.text || `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas · ${press}`;
+    }
     el.querySelector('.splash-sub').textContent = sp.subtitle || 'el archivo de videojuegos';
     splashMotion(el, sp);
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
