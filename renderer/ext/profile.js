@@ -1,10 +1,10 @@
 // boxshelf — Perfil y logros. Los logros desbloquean avatares de personajes míticos.
-// Usa el Diario (diary.js) y el resumen (wrapped.js). Datos en Archivo-datos/usuario/perfil.json:
+// Usa el Diario (diary.js) y el resumen (wrapped.js). Datos en Alejandria-datos/usuario/perfil.json:
 //   { "name": "Juanjo", "avatar": "link", "console": "" (vacío = la que más juegas),
 //     "unlocked": { "<id del logro>": "2026-12-03" } }
 //
 // Imágenes de los personajes: la app no trae ninguna (son de sus dueños). Pon la tuya en
-// Archivo-datos/usuario/avatares/<id>.png (o .jpg / .webp), por ejemplo link.png o samus.jpg.
+// Alejandria-datos/usuario/avatares/<id>.png (o .jpg / .webp), por ejemplo link.png o samus.jpg.
 // Si no hay imagen, se pinta un marcador con las iniciales y el color del personaje.
 (function () {
   const B = window.Boxshelf, D = window.Diary;
@@ -123,7 +123,7 @@
   // ---------- Datos ----------
   let prof = { name: '', avatar: '', console: '', unlocked: {}, tiers: {} };
   const saveProf = () => B.store.set('perfil', prof);
-  let images = {}; // id de avatar -> url de Archivo-datos/usuario/avatares/
+  let images = {}; // id de avatar -> url de Alejandria-datos/usuario/avatares/
   async function loadImages() {
     images = {};
     try {
@@ -377,7 +377,7 @@
           </div>
           ${prof.avatar === a.avatar.id ? '<span class="ach-badge">En uso</span>' : ''}
         </article>`).join('')}</div>
-      <p class="ach-help">Las imágenes de los personajes no vienen con la app. Pon la tuya en <code>Archivo-datos/usuario/avatares/</code>
+      <p class="ach-help">Las imágenes de los personajes no vienen con la app. Pon la tuya en <code>Alejandria-datos/usuario/avatares/</code>
         con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>.</p>
     </div>`;
     el.querySelectorAll('.ach-item').forEach((n) => {

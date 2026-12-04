@@ -1,5 +1,5 @@
 // boxshelf — Diario: marcar juegos como jugados, fecha, nota, favorito y comentarios.
-// Extensión: usa la API window.Boxshelf de app.js. Los datos van a Archivo-datos/usuario/diary.json:
+// Extensión: usa la API window.Boxshelf de app.js. Los datos van a Alejandria-datos/usuario/diary.json:
 //
 // { "version": 1,
 //   "games": { "<id del juego>": {

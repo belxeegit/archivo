@@ -163,7 +163,7 @@ momento en toda la app. Al guardar, si el tema es de serie se crea una copia «M
 ## Diario y Mi año
 
 Con X / □ (o J) marcas un juego como jugado desde la fila. En la ficha, la pestaña Diario guarda cuándo lo jugaste, tu nota
-y tus comentarios (con teclado en pantalla si usas mando). En Ajustes → Mi año en el Archivo tienes tu resumen anual,
+y tus comentarios (con teclado en pantalla si usas mando). En Ajustes → Mi año en alejandría tienes tu resumen anual,
 que puedes guardar como imagen. Todo queda en `Alejandria-datos/usuario/`.
 
 ## Perfil, logros y Mi mes

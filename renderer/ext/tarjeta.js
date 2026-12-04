@@ -1,5 +1,5 @@
 // boxshelf — Tarjeta de jugador para compartir: avatar, nombre, consola, cifras, 6 favoritos y los logros más raros.
-// X guarda la imagen en Archivo-datos/usuario/tarjeta.png. Se abre desde Ajustes y desde Mi perfil.
+// X guarda la imagen en Alejandria-datos/usuario/tarjeta.png. Se abre desde Ajustes y desde Mi perfil.
 (() => {
   const B = window.Boxshelf, D = window.Diary;
   if (!B || !D) return;
@@ -33,7 +33,7 @@
       <header class="tj-top">
         ${P.avatarHtml(prof.avatar, 'tj-avatar')}
         <div class="tj-id">
-          <span class="tj-kicker">Tarjeta de jugador · Archivo</span>
+          <span class="tj-kicker">Tarjeta de jugador · alejandría</span>
           <h1>${esc(prof.name || 'Jugador')}</h1>
           <span class="tj-sub">${[av && `${av.name} · ${av.from}`, persona].filter(Boolean).map(esc).join(' · ')}</span>
         </div>
@@ -54,7 +54,7 @@
               ${tiered ? `<i class="tj-medal">${P.TIER_ICONS[k]}</i>` : a.secret ? '<i class="tj-medal">🤫</i>' : ''}</div>`; }).join('')
             : '<p class="tj-none">Todavía ninguno. ¡A jugar!</p>'}</div></section>
       </div>
-      <footer class="tj-foot">${since ? `Jugando desde ${esc(D.fmtDateLong(since))}` : ''}<span>Archivo</span></footer>
+      <footer class="tj-foot">${since ? `Jugando desde ${esc(D.fmtDateLong(since))}` : ''}<span>alejandría</span></footer>
     </div></div>`;
   }
 
