@@ -1,7 +1,7 @@
 {
   "name": "boxshelf",
   "version": "0.19.0",
-  "description": "Biblioteca de juegos de consola con menú para mando",
+  "description": "alejandría",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -11,6 +11,7 @@
     "dist:instalador": "electron-builder --win nsis portable --x64 -c.win.signAndEditExecutable=true"
   },
   "author": "Juanjo",
+  "homepage": "https://github.com/belxeegit/archivo",
   "license": "UNLICENSED",
   "devDependencies": {
     "electron": "^45.6.0",
@@ -20,6 +21,7 @@
   "build": {
     "appId": "com.boxshelf.app",
     "productName": "Alejandria",
+    "copyright": "© 2026 Juanjo",
     "files": [
       "main.js",
       "preload.js",

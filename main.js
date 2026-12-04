@@ -1,7 +1,7 @@
 // Archivo — proceso principal de Electron.
 // Se encarga de: ventana a pantalla completa, carpeta de datos del usuario,
 // lectura de biblioteca, temas y música, y de vigilar los temas para recargar en vivo.
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, safeStorage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, safeStorage, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
@@ -457,6 +457,9 @@ protocol.registerSchemesAsPrivileged([
   { scheme: 'boxshelf', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
+// Sin el menú de serie de Electron (Archivo, Editar, Ayuda → Electron…) y con el nombre propio en la barra de tareas.
+Menu.setApplicationMenu(null);
+if (process.platform === 'win32') app.setAppUserModelId('com.boxshelf.app');
 app.whenReady().then(() => {
   ensureDataDir();
   // boxshelf://local/<ruta> sirve archivos locales (portadas, música, fuentes del tema).
