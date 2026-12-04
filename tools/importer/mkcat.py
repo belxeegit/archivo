@@ -31,6 +31,8 @@ for p in a.platforms:
         pl["iconMonoUrl"] = purl.get((p, "icon_mono"), "")
         pl["logoUrl"] = purl.get((p, "logo"), "")
         pl["photoUrl"] = pl.get("photoUrl") or purl.get((p, "photo"), "")
+        if pl["photoUrl"]:
+            pl["photo"] = ""  # la foto no se publica con el catálogo: la app la baja de photoUrl
     g = d["games"]
     raw = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode()
     gz = gzip.compress(raw, 9, mtime=0)

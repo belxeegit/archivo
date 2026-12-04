@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS media (
   source      TEXT NOT NULL,
   url         TEXT,                          -- sin credenciales (ScreenScraper las mete en la URL: se añaden al descargar)
   local_path  TEXT,                          -- relativo a la carpeta de la biblioteca
-  status      TEXT NOT NULL DEFAULT 'pending', -- pending | ok | missing | error
+  status      TEXT NOT NULL DEFAULT 'pending', -- pending | ok | missing | error | dup (misma imagen que otra fila de la ficha)
   bytes       INTEGER,
   sha1        TEXT,
   user_pick   INTEGER NOT NULL DEFAULT 0,    -- el usuario la eligió como principal
