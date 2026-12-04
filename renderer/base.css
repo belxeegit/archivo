@@ -742,3 +742,28 @@ html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px soli
 .person.saga img { width: 2.6em; height: 3.4em; border-radius: 4px; }
 .info-saga { margin-top: -.3em; }
 .osk-mini, .filter-pick { background: rgba(8, 10, 16, .97); backdrop-filter: blur(10px); }
+
+/* ---------- Ficha: el arte del juego de fondo, desenfocado ---------- */
+/* theme.json -> background.detailBlur: false lo deja como en las demás pantallas. --bs-bg-detail-blur cambia cuánto. */
+.bg-layer { transition: opacity var(--bs-anim-art-fade, 700ms) ease, filter .8s ease; }
+body.bg-detail-blur[data-screen="detail"] .bg-layer:not(.is-color),
+body.bg-detail-blur[data-screen="viewer"] .bg-layer:not(.is-color) { filter: blur(var(--bs-bg-detail-blur, 1.3vw)) saturate(1.25) brightness(.7); }
+body.bg-detail-blur[data-screen="detail"] .bg-layer.act:not(.is-color) { opacity: max(.55, calc(1 - var(--bs-bg-dim, 0.6))); }
+
+/* ---------- Logo de la consola al entrar ---------- */
+#plat-intro { position: fixed; inset: 0; z-index: 50; display: none; place-items: center; pointer-events: none;
+  background: radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--intro-color, #223) 45%, #05060a), #05060a 75%); }
+#plat-intro.on, #plat-intro.off { display: grid; }
+#plat-intro img { width: 38vw; height: 22vh; object-fit: contain; filter: drop-shadow(0 1vw 3vw rgba(0, 0, 0, .6)); }
+#plat-intro.on { animation: intro-in .45s ease both; }
+#plat-intro.on img { animation: intro-logo 1.7s cubic-bezier(.2, .7, .2, 1) both; }
+#plat-intro.off { animation: intro-out .55s ease both; }
+@keyframes intro-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes intro-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes intro-logo { 0% { opacity: 0; transform: scale(.94); filter: blur(6px) drop-shadow(0 1vw 3vw rgba(0,0,0,.6)); }
+  35% { opacity: 1; transform: scale(1); filter: blur(0) drop-shadow(0 1vw 3vw rgba(0,0,0,.6)); }
+  100% { opacity: 1; transform: scale(1.03); } }
+
+/* ---------- Partículas de luz ---------- */
+#particles { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; mix-blend-mode: screen; }
+body.splash-on #particles { z-index: 40; }

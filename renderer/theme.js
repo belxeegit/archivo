@@ -39,6 +39,7 @@
     b.classList.add('transition-' + ((j.animation && j.animation.screenTransition) || 'fade'));
     b.classList.toggle('cover-crop', L.coverFit === 'cover');
     b.classList.toggle('bg-game-art', !!(j.background && j.background.useGameArt));
+    b.classList.toggle('bg-detail-blur', !(j.background && j.background.detailBlur === false));
     b.classList.toggle('dyn-color', j.dynamicColor !== false);
     accentBase = (j.colors && (j.colors.accent || j.colors.focus)) || '#7cc4ff';
     setDyn(null);

@@ -163,6 +163,23 @@ Ejemplo de animación propia (la carátula enfocada "late"):
 @keyframes latido { 50% { transform: scale(1.03); } }
 ```
 
+## Ambiente: logo de la consola, partículas y fondo de la ficha
+
+Los tres vienen encendidos; se apagan en Ajustes → Editor de tema o en `theme.json`:
+
+```json
+"platformIntro": { "enabled": true, "duration": 1700 },
+"particles": { "enabled": true, "count": 36, "opacity": 0.6 },
+"background": { "detailBlur": true }
+```
+
+- `platformIntro`: al entrar en una consola sale su logo (`logos/`) unos segundos. Cualquier botón lo salta.
+- `particles`: polvo de luz muy suave, como en el haz de un proyector, detrás de todo. `count` (0–120) y `opacity` (0–1).
+- `background.detailBlur`: en la ficha de un juego su arte de fondo va desenfocado. En `theme.css`,
+  `--bs-bg-detail-blur` (por defecto `1.3vw`) cambia cuánto. Si el arte no carga, va la portada.
+
+Con «Reducir animaciones» no salen ni el logo ni las partículas.
+
 ## Explorar (buscar, línea del tiempo, estudios y compositores)
 
 Las cuatro tarjetas del final de la fila de consolas son `.platform-card.explore-card` (`data-explore="buscar|tiempo|estudios|musica"`)

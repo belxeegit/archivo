@@ -522,7 +522,7 @@
         musicContext(1200);
         emit('platform-select', p);
       },
-      onAccept: (i) => (i >= lib.platforms.length ? EXPLORE[i - lib.platforms.length].open() : openPlatform(lib.platforms[i].id)),
+      onAccept: (i) => (i >= lib.platforms.length ? EXPLORE[i - lib.platforms.length].open() : (platformIntro(lib.platforms[i]), openPlatform(lib.platforms[i].id))),
     });
     railP.set(sel);
   }
@@ -604,6 +604,28 @@
       onAccept: (i) => openGame(games[i]),
     });
     railG.set(sel);
+  }
+  // Arranque con logo: al entrar en una consola, su logo unos segundos, como al encenderla. Cualquier botón lo salta.
+  // theme.json -> "platformIntro": { "enabled": true, "duration": 1700 } (false lo quita).
+  let introTimer = null;
+  function platformIntro(p) {
+    const o = Theme.json.platformIntro;
+    if (o === false || (o && o.enabled === false) || !p || !p.logo || config.ui.reduceMotion) return;
+    let el = $('#plat-intro');
+    if (!el) { el = document.createElement('div'); el.id = 'plat-intro'; document.body.appendChild(el); }
+    clearTimeout(introTimer);
+    el.style.setProperty('--intro-color', p.color || '#223');
+    el.innerHTML = `<img src="${esc(p.logo)}" alt="">`;
+    el.className = 'on';
+    introTimer = setTimeout(endIntro, +((o && o.duration) || 1700));
+  }
+  function endIntro() {
+    const el = $('#plat-intro');
+    if (!el || !el.classList.contains('on')) return false;
+    clearTimeout(introTimer);
+    el.className = 'off';
+    introTimer = setTimeout(() => { el.className = ''; el.innerHTML = ''; }, 600);
+    return true;
   }
   function openPlatform(pid, replace) {
     currentPlatform = lib.platforms.find((p) => p.id === pid);
@@ -940,6 +962,12 @@
     $('#tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
     const bd = backdropOf(g);
     setBackground('g-' + g.id, bd.src, platformOf(g).color, bd.kind);
+    // Si ese arte no se puede cargar (p. ej. una captura que no existe), de fondo va su portada desenfocada.
+    if (bd.src && g.cover && bd.src !== g.cover) {
+      const im = new Image();
+      im.onerror = () => { if (game === g && current() === 'detail') setBackground('gc-' + g.id, g.cover, platformOf(g).color, 'cover'); };
+      im.src = bd.src;
+    }
     push('detail');
     setTab('info', true);
     emit('game-open', g);
@@ -1454,6 +1482,7 @@
     renderHints(); // las ayudas pueden cambiar según lo enfocado
   });
   async function handleAction(action) {
+    if (endIntro()) return; // un botón durante el logo de la consola solo lo quita
     const scr = current();
     if (emitAny('action', action, scr)) return;
     if (ext.screens[scr] && ext.screens[scr].onAction) {
@@ -1691,6 +1720,9 @@
     { group: 'Fondo', label: 'Arte del juego de fondo', get: (j) => ((j.background || {}).useGameArt ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.useGameArt = !j.background.useGameArt; } },
     { group: 'Fondo', label: 'Oscurecer el fondo', get: (j) => Math.round(((j.background || {}).dim ?? 0.3) * 100) + '%', set: (j, d) => step(j, 'background', 'dim', d, { min: 0, max: 0.9, by: 0.05, dec: 2, def: 0.3 }) },
     { group: 'Fondo', label: 'Cambiar de imagen cada', get: (j) => ((j.background || {}).rotate || 0) ? (j.background.rotate + ' s') : 'Nunca', set: (j, d) => step(j, 'background', 'rotate', d, { min: 0, max: 60, by: 3, def: 9 }) },
+    { group: 'Fondo', label: 'Fondo desenfocado en la ficha', get: (j) => ((j.background || {}).detailBlur !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.detailBlur = j.background.detailBlur === false; } },
+    { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
+    { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
   ];
   let edDraft = null, edDirty = false;
@@ -2448,6 +2480,55 @@
     return { arm, close, show, get open() { return open; } };
   })();
   Saver.arm();
+
+  // ---------- Partículas de luz (polvo en el haz de un proyector) ----------
+  // Muy sutiles, detrás del contenido. theme.json -> "particles": { "enabled": true, "count": 36, "opacity": 0.6 }
+  // (false las quita; también Ajustes → Editor de tema → Fondo). Con «Reducir animaciones» no salen.
+  (() => {
+    const cv = document.createElement('canvas');
+    cv.id = 'particles';
+    $('#bg-caption').before(cv);
+    const cx = cv.getContext('2d');
+    let ps = [], w = 0, h = 0, dpr = 1, last = 0;
+    const opts = () => {
+      const o = Theme.json.particles;
+      if (o === false || (o && o.enabled === false) || config.ui.reduceMotion) return null;
+      return { count: Math.max(0, Math.min(120, +((o && o.count) ?? 36))), opacity: Math.max(0, Math.min(1, +((o && o.opacity) ?? 0.6))) };
+    };
+    const seed = (p, fresh) => Object.assign(p, {
+      x: Math.random() * w, y: fresh ? Math.random() * h : h + 20,
+      r: (0.8 + Math.random() * 2.2) * dpr, vy: -(0.04 + Math.random() * 0.12) * dpr, vx: (Math.random() - 0.5) * 0.06 * dpr,
+      a: 0.15 + Math.random() * 0.55, tw: Math.random() * Math.PI * 2, ts: 0.004 + Math.random() * 0.01, soft: Math.random() < 0.3,
+    });
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = cv.width = Math.round(innerWidth * dpr); h = cv.height = Math.round(innerHeight * dpr);
+      ps = [];
+    }
+    function frame(t) {
+      requestAnimationFrame(frame);
+      if (t - last < 33) return; // ~30 fps es de sobra y gasta poco
+      const dt = Math.min(3, (t - last) / 16.7); last = t;
+      const o = opts();
+      if (!o || document.hidden) { if (ps.length) { ps = []; cx.clearRect(0, 0, w, h); } return; }
+      while (ps.length < o.count) ps.push(seed({}, true));
+      if (ps.length > o.count) ps.length = o.count;
+      cx.clearRect(0, 0, w, h);
+      for (const p of ps) {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.tw += p.ts * dt;
+        if (p.y < -20 || p.x < -20 || p.x > w + 20) seed(p, false);
+        // Más visibles arriba a la derecha, como un haz de luz; casi nada abajo a la izquierda, donde va el texto.
+        const beam = 0.35 + 0.65 * Math.min(1, (p.x / w) * 0.9 + (1 - p.y / h) * 0.5);
+        const alpha = o.opacity * p.a * beam * (0.55 + 0.45 * Math.sin(p.tw));
+        const R = p.r * (p.soft ? 4 : 2.2);
+        const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
+        g.addColorStop(0, `rgba(255,244,225,${alpha})`); g.addColorStop(1, 'rgba(255,244,225,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, R, 0, Math.PI * 2); cx.fill();
+      }
+    }
+    addEventListener('resize', resize);
+    resize(); requestAnimationFrame(frame);
+  })();
 
   // "Pulsa cualquier botón": se configura en theme.json -> "splash" (ver TEMAS.md).
   let splashOpen = false, splashDone = null, dailyGame = null, dailyToday = null;
