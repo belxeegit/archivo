@@ -1,0 +1,58 @@
+name: Actualizar catálogos
+
+# Cada lunes: vuelve a leer los DAT de libretro (juegos nuevos, nuevas versiones), comprueba qué imágenes
+# nuevas existen y, si algo cambió, publica los .json.gz en la rama «catalogos». La app relee index.json al abrir.
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalogos
+  cancel-in-progress: false
+
+jobs:
+  catalogos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rama catalogos actual
+        run: |
+          git fetch --depth 1 origin catalogos
+          git worktree add pub FETCH_HEAD
+          mkdir -p pub/catalogo
+
+      - name: Base de datos de la ejecución anterior
+        run: |
+          mkdir -p lib
+          if gh release download catalogos-db -p boxshelf.db.gz -D lib; then gunzip lib/boxshelf.db.gz; else echo "Sin base anterior: se comprueba todo"; fi
+
+      - name: Regenerar catálogos
+        run: tools/importer/actualizar.sh lib pub/catalogo
+
+      - name: Publicar si hay cambios
+        run: |
+          cd pub
+          git add catalogo
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Catálogos: actualización semanal $(date -u +%F)"
+          git push origin HEAD:catalogos
+
+      - name: Guardar la base de datos para la próxima vez
+        if: success()
+        run: |
+          gzip -9 -c lib/boxshelf.db > boxshelf.db.gz
+          gh release view catalogos-db >/dev/null 2>&1 || gh release create catalogos-db --title "Base de datos de catálogos" --notes "Uso interno de la Action de catálogos." --prerelease
+          gh release upload catalogos-db boxshelf.db.gz --clobber
