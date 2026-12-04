@@ -169,12 +169,13 @@ Los tres vienen encendidos; se apagan en Ajustes → Editor de tema o en `theme.
 
 ```json
 "platformIntro": { "enabled": true, "duration": 1700 },
-"particles": { "enabled": true, "count": 36, "opacity": 0.6 },
+"particles": { "enabled": true, "count": 36, "opacity": 0.8 },
 "background": { "detailBlur": true }
 ```
 
 - `platformIntro`: al entrar en una consola sale su logo (`logos/`) unos segundos. Cualquier botón lo salta.
-- `particles`: polvo de luz muy suave, como en el haz de un proyector, detrás de todo. `count` (0–120) y `opacity` (0–1).
+- `particles`: luz en tres capas a distinta distancia (motas, puntos con halo y bokeh desenfocado), con un poco del
+  color del juego y algo de paralaje con lo elegido, detrás de todo. `count` (0–120) y `opacity` (0–1).
 - `background.detailBlur`: en la ficha de un juego su arte de fondo va desenfocado. En `theme.css`,
   `--bs-bg-detail-blur` (por defecto `1.3vw`) cambia cuánto. Si el arte no carga, va la portada.
 

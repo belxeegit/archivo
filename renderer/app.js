@@ -2481,50 +2481,106 @@
   })();
   Saver.arm();
 
-  // ---------- Partículas de luz (polvo en el haz de un proyector) ----------
-  // Muy sutiles, detrás del contenido. theme.json -> "particles": { "enabled": true, "count": 36, "opacity": 0.6 }
-  // (false las quita; también Ajustes → Editor de tema → Fondo). Con «Reducir animaciones» no salen.
+  // ---------- Partículas de luz (como polvo y bokeh en el haz de un proyector) ----------
+  // Tres capas a distinta distancia: al fondo motas diminutas y nítidas, en medio puntos con un halo suave y delante
+  // unos pocos círculos grandes y desenfocados (bokeh). Las de delante se mueven más (paralaje) cuando cambia lo
+  // elegido, y todas toman un poco del color del juego. Detrás del contenido, sin tapar nada.
+  // theme.json -> "particles": { "enabled": true, "count": 36, "opacity": 0.8 } (false las quita; también Ajustes →
+  // Editor de tema → Fondo). Con «Reducir animaciones» no salen.
   (() => {
     const cv = document.createElement('canvas');
     cv.id = 'particles';
     $('#bg-caption').before(cv);
     const cx = cv.getContext('2d');
-    let ps = [], w = 0, h = 0, dpr = 1, last = 0;
+    let ps = [], w = 0, h = 0, dpr = 1, last = 0, want = -1, tint = '', sprites = null, colorCheck = 0;
+    const par = { x: 0, y: 0, tx: 0, ty: 0 };
     const opts = () => {
       const o = Theme.json.particles;
       if (o === false || (o && o.enabled === false) || config.ui.reduceMotion) return null;
-      return { count: Math.max(0, Math.min(120, +((o && o.count) ?? 36))), opacity: Math.max(0, Math.min(1, +((o && o.opacity) ?? 0.6))) };
+      return { count: Math.max(0, Math.min(120, +((o && o.count) ?? 36))), opacity: Math.max(0, Math.min(1, +((o && o.opacity) ?? 0.8))) };
     };
-    const seed = (p, fresh) => Object.assign(p, {
-      x: Math.random() * w, y: fresh ? Math.random() * h : h + 20,
-      r: (0.8 + Math.random() * 2.2) * dpr, vy: -(0.04 + Math.random() * 0.12) * dpr, vx: (Math.random() - 0.5) * 0.06 * dpr,
-      a: 0.15 + Math.random() * 0.55, tw: Math.random() * Math.PI * 2, ts: 0.004 + Math.random() * 0.01, soft: Math.random() < 0.3,
-    });
+    // Color: blanco cálido con un poco del color del juego (--bs-dyn).
+    function readTint() {
+      const v = getComputedStyle(document.documentElement).getPropertyValue('--bs-dyn').trim();
+      const m = v.match(/^#([0-9a-f]{6})$/i) || v.match(/^#([0-9a-f]{3})$/i);
+      let r = 255, g = 236, b = 210;
+      if (m) {
+        const hx = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+        const [cr, cg, cb] = [0, 2, 4].map((i) => parseInt(hx.slice(i, i + 2), 16));
+        r = Math.round(r * 0.62 + cr * 0.38); g = Math.round(g * 0.62 + cg * 0.38); b = Math.round(b * 0.62 + cb * 0.38);
+      }
+      return `${r},${g},${b}`;
+    }
+    function sprite(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size / 2); return c; }
+    function makeSprites(c) {
+      const warm = '255,246,232';
+      return {
+        dot: sprite(32, (x, r) => { const g = x.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, `rgba(${warm},1)`); g.addColorStop(0.35, `rgba(${warm},.55)`); g.addColorStop(1, `rgba(${warm},0)`); x.fillStyle = g; x.fillRect(0, 0, 2 * r, 2 * r); }),
+        glow: sprite(64, (x, r) => { const g = x.createRadialGradient(r, r, 0, r, r, r); g.addColorStop(0, `rgba(${c},.9)`); g.addColorStop(0.18, `rgba(${c},.5)`); g.addColorStop(0.5, `rgba(${c},.12)`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(0, 0, 2 * r, 2 * r); }),
+        // Bokeh: disco casi plano con el borde un poco más claro, como el de un objetivo desenfocado.
+        bokeh: sprite(256, (x, r) => {
+          x.filter = 'blur(5px)';
+          const g = x.createRadialGradient(r, r, 0, r, r, r * 0.86);
+          g.addColorStop(0, `rgba(${c},.34)`); g.addColorStop(0.72, `rgba(${c},.42)`); g.addColorStop(0.93, `rgba(${c},.75)`); g.addColorStop(1, `rgba(${c},0)`);
+          x.fillStyle = g; x.beginPath(); x.arc(r, r, r * 0.86, 0, Math.PI * 2); x.fill();
+        }),
+      };
+    }
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    // depth: 0 = al fondo, 1 = delante
+    function seed(p, fresh) {
+      const k = p.kind;
+      const base = k === 'far' ? { d: rnd(0.1, 0.3), r: rnd(0.6, 1.4), a: rnd(0.5, 1), v: rnd(0.03, 0.08) }
+        : k === 'mid' ? { d: rnd(0.4, 0.65), r: rnd(1.8, 3.8), a: rnd(0.5, 0.95), v: rnd(0.06, 0.14) }
+          : { d: rnd(0.8, 1), r: rnd(24, 70), a: rnd(0.12, 0.26), v: rnd(0.05, 0.12) };
+      const R = base.r * dpr * (k === 'near' ? 1 : 2.6);
+      return Object.assign(p, {
+        x: rnd(-R, w + R), y: fresh ? rnd(-R, h + R) : h + R, R, depth: base.d, a: base.a, vy: -base.v * dpr * (0.6 + base.d),
+        sway: rnd(0.2, 0.9) * dpr * (0.4 + base.d), ph: rnd(0, Math.PI * 2), fs: rnd(0.0004, 0.0012), tw: rnd(0, Math.PI * 2), ts: rnd(0.0008, 0.0025),
+      });
+    }
+    function build(count) {
+      ps = [];
+      const far = Math.round(count * 1.3), mid = Math.round(count * 0.55), near = Math.max(3, Math.round(count / 5));
+      for (const [kind, n] of [['far', far], ['mid', mid], ['near', near]]) for (let i = 0; i < n; i++) ps.push(seed({ kind }, true));
+      ps.sort((a, b) => a.depth - b.depth);
+      want = count;
+    }
     function resize() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
       w = cv.width = Math.round(innerWidth * dpr); h = cv.height = Math.round(innerHeight * dpr);
-      ps = [];
+      want = -1;
     }
+    // Paralaje: lo elegido tira suavemente de las capas (las de delante se mueven más).
+    document.addEventListener('bs-focus', (e) => {
+      const r = e.target.getBoundingClientRect && e.target.getBoundingClientRect();
+      if (!r || !r.width) return;
+      par.tx = -((r.left + r.width / 2) / innerWidth - 0.5) * 60 * dpr;
+      par.ty = -((r.top + r.height / 2) / innerHeight - 0.5) * 30 * dpr;
+    }, true);
     function frame(t) {
       requestAnimationFrame(frame);
-      if (t - last < 33) return; // ~30 fps es de sobra y gasta poco
-      const dt = Math.min(3, (t - last) / 16.7); last = t;
+      const dt = Math.min(3, (t - last) / 16.7 || 1); last = t;
       const o = opts();
-      if (!o || document.hidden) { if (ps.length) { ps = []; cx.clearRect(0, 0, w, h); } return; }
-      while (ps.length < o.count) ps.push(seed({}, true));
-      if (ps.length > o.count) ps.length = o.count;
+      if (!o || document.hidden) { if (ps.length) { ps = []; want = -1; cx.clearRect(0, 0, w, h); } return; }
+      if (t > colorCheck) { colorCheck = t + 1000; const c = readTint(); if (c !== tint) { tint = c; sprites = makeSprites(c); } }
+      if (want !== o.count) build(o.count);
+      par.x += (par.tx - par.x) * 0.03 * dt; par.y += (par.ty - par.y) * 0.03 * dt;
       cx.clearRect(0, 0, w, h);
+      cx.globalCompositeOperation = 'lighter';
       for (const p of ps) {
-        p.x += p.vx * dt; p.y += p.vy * dt; p.tw += p.ts * dt;
-        if (p.y < -20 || p.x < -20 || p.x > w + 20) seed(p, false);
-        // Más visibles arriba a la derecha, como un haz de luz; casi nada abajo a la izquierda, donde va el texto.
-        const beam = 0.35 + 0.65 * Math.min(1, (p.x / w) * 0.9 + (1 - p.y / h) * 0.5);
-        const alpha = o.opacity * p.a * beam * (0.55 + 0.45 * Math.sin(p.tw));
-        const R = p.r * (p.soft ? 4 : 2.2);
-        const g = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
-        g.addColorStop(0, `rgba(255,244,225,${alpha})`); g.addColorStop(1, 'rgba(255,244,225,0)');
-        cx.fillStyle = g; cx.beginPath(); cx.arc(p.x, p.y, R, 0, Math.PI * 2); cx.fill();
+        p.y += p.vy * dt; p.ph += p.fs * 16.7 * dt; p.tw += p.ts * 16.7 * dt;
+        const x = p.x + Math.sin(p.ph) * p.sway * 30 + par.x * p.depth, y = p.y + par.y * p.depth;
+        if (p.y < -p.R * 2 - 60) { seed(p, false); continue; }
+        // Se desvanecen cerca de los bordes de arriba y abajo, y titilan un poco.
+        const edge = Math.min(1, y / (h * 0.12), (h - y) / (h * 0.25));
+        if (edge <= 0) continue;
+        const flick = p.kind === 'near' ? 0.75 + 0.25 * Math.sin(p.tw) : 0.45 + 0.55 * Math.pow(Math.sin(p.tw) * 0.5 + 0.5, 1.6);
+        cx.globalAlpha = Math.min(1, o.opacity * p.a * flick * edge);
+        const img = p.kind === 'far' ? sprites.dot : p.kind === 'mid' ? sprites.glow : sprites.bokeh;
+        cx.drawImage(img, x - p.R, y - p.R, p.R * 2, p.R * 2);
       }
+      cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
     }
     addEventListener('resize', resize);
     resize(); requestAnimationFrame(frame);
