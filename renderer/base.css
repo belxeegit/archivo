@@ -812,12 +812,19 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 
 /* ---------- Inicio: subtítulo más pegado al nombre y botón «pulsa cualquier botón» ---------- */
 #splash .splash-below { margin-top: calc(-1 * clamp(6px, 1.1vw, 22px)); }
-#splash .splash-press { margin-top: 2.6em; display: inline-block; padding: .85em 2.1em; border-radius: 999px;
-  background: var(--bs-color-accent, #e0453a); color: #fff; font-family: "Inter", var(--bs-font-text, sans-serif); font-weight: 700;
-  font-size: .9em; letter-spacing: .2em; text-transform: uppercase; padding-left: calc(2.1em + .2em);
-  box-shadow: 0 .4em 1.6em color-mix(in srgb, var(--bs-color-accent, #e0453a) 45%, transparent);
-  animation: press-beat 2.6s ease-in-out 1.5s infinite; }
+/* Botón oscuro de cristal, texto claro; borde fino del color de acento al pasar el ratón, al pulsar o al darle al mando. */
+#splash .splash-press { margin-top: 2.6em; display: inline-block; padding: .9em 2.3em; border-radius: 999px; position: relative;
+  background: rgba(14, 16, 22, .55); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .92);
+  font-family: "Inter", var(--bs-font-text, sans-serif); font-weight: 600; font-size: .82em; letter-spacing: .32em; text-transform: uppercase;
+  padding-left: calc(2.3em + .32em); box-shadow: 0 .5em 1.8em rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .07);
+  transition: border-color .25s ease, box-shadow .25s ease, color .25s ease, transform .2s ease;
+  animation: press-beat 3.2s ease-in-out 1.5s infinite; }
+#splash .splash-press:hover, #splash .splash-press.on, #splash:active .splash-press {
+  border-color: var(--bs-color-accent, #e0453a); color: #fff; animation: none;
+  box-shadow: 0 .5em 1.8em rgba(0, 0, 0, .45), 0 0 0 1px color-mix(in srgb, var(--bs-color-accent, #e0453a) 35%, transparent), 0 0 1.4em color-mix(in srgb, var(--bs-color-accent, #e0453a) 30%, transparent); }
+#splash:active .splash-press, #splash .splash-press.on { transform: scale(.97); }
 #splash .splash-press + .splash-text { margin-top: 1.1em; font-size: .8em; color: var(--bs-color-text-dim, #aaa); }
-@keyframes press-beat { 0%, 100% { transform: scale(1); box-shadow: 0 .4em 1.6em color-mix(in srgb, var(--bs-color-accent, #e0453a) 45%, transparent), 0 0 0 0 color-mix(in srgb, var(--bs-color-accent, #e0453a) 50%, transparent); }
-  50% { transform: scale(1.035); box-shadow: 0 .4em 1.6em color-mix(in srgb, var(--bs-color-accent, #e0453a) 45%, transparent), 0 0 0 .55em color-mix(in srgb, var(--bs-color-accent, #e0453a) 0%, transparent); } }
+/* Latido discreto: el borde respira un poco, sin colores fuertes. */
+@keyframes press-beat { 0%, 100% { border-color: rgba(255, 255, 255, .16); } 50% { border-color: rgba(255, 255, 255, .34); } }
 :root.reduce-motion #splash .splash-press { animation: none; }

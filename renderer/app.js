@@ -2625,7 +2625,7 @@
     let pb = el.querySelector('.splash-press');
     if (!sp.text && sp.pressButton !== false) {
       if (!pb) { pb = document.createElement('span'); pb.className = 'splash-press'; el.querySelector('.splash-text').before(pb); }
-      pb.textContent = press;
+      pb.textContent = press; pb.classList.remove('on');
       el.querySelector('.splash-text').textContent = `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas`;
     } else {
       if (pb) pb.remove();
@@ -2756,6 +2756,7 @@
     if (!splashOpen) return;
     splashOpen = false;
     const el = $('#splash');
+    { const pb = el.querySelector('.splash-press'); if (pb) pb.classList.add('on'); } // borde de acento mientras se va
     Theme.play('accept');
     el.classList.add('closing');
     document.body.classList.remove('splash-on');
