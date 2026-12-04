@@ -1,12 +1,12 @@
-# alejandría 0.20.0
+# alejandría 0.20.1
 
 *el archivo de videojuegos.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.20.0.zip` y abre
-`Alejandria-0.20.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Alejandria-0.20.1.zip` y abre
+`Alejandria-0.20.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Alejandria-datos` con todo lo tuyo:
 
 ```
@@ -160,7 +160,8 @@ Al final de la fila de consolas hay más tarjetas:
   lista entera con cuántos juegos quedan en cada opción (LT / RT saltan de letra, LB / RB de 10 en 10). «Ordenar por»
   cambia el orden: título, más antiguos, más recientes o consola. Con mando sale un teclado en pantalla en filas, como
   uno de verdad: X borra, Y pone un espacio, Start termina, y encima salen tres juegos que ya encajan para ir directo
-  a su ficha. A la derecha ves los primeros resultados; "Ver N juegos" los abre como una fila más.
+  a su ficha. Los géneros y estudios escritos de varias formas («Beat 'em up» / «Beat'em Up», «Sega» / «SEGA»,
+  «Ubi Soft» / «Ubisoft») salen una sola vez. A la derecha ves los primeros resultados; "Ver N juegos" los abre como una fila más.
 - **Sagas**: todas las entregas de cada saga juntas y por orden de salida. La saga sale del catálogo (franquicia de
   libretro o de IGDB) y, si no la trae, del título. En la pestaña Info de cada juego hay un botón a su saga.
 - **Un día como hoy**: los juegos que salieron tal día como hoy, año a año. Si alguno tiene carátula, la pantalla de

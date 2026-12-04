@@ -1939,13 +1939,21 @@
   // créditos, los que salen de desarrolla/distribuye y de los compositores de sus bandas sonoras.
   const ROLE_ES = { developer: 'Desarrolla', publisher: 'Distribuye', porting: 'Adaptación', supporting: 'Colabora',
     composer: 'Música', arranger: 'Arreglos', performer: 'Interpretación', lyricist: 'Letras' };
-  const ents = new Map(), entByName = new Map();
+  const ents = new Map(), entByName = new Map(), entAlias = new Map();
+  // Un mismo estudio escrito de varias formas («Sega» / «SEGA» / «Sega ???», «Konami Co., Ltd.», «Ubi Soft» / «Ubisoft»)
+  // es uno solo: se comparan sin mayúsculas, signos, espacios ni «Inc.», «Corp.», «Ltd.»…
+  const entKey = (name) => norm(name).replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\b(co|corp|corporation|inc|ltd|limited|llc|kk|gmbh|sa|plc|the)\b/g, ' ').replace(/\s+/g, '');
+  const entOf = (id) => ents.get(id) || entAlias.get(id);
   function entity(name, kind, extra) {
-    const key = norm(name).trim();
+    const key = entKey(name) || norm(name).trim();
     if (!key) return null;
     let e = entByName.get(key);
+    if (e && extra && extra.id && extra.id !== e.id) entAlias.set(extra.id, e);
+    // Se queda el nombre más limpio (sin «???» ni comillas).
+    if (e && /[?"]/.test(e.name) && !/[?"]/.test(name)) e.name = String(name).trim();
     if (!e) {
-      e = { id: extra && extra.id || 'n:' + key, name: String(name).trim(), kind, roles: new Set(), games: new Set(), albums: new Set(), ...(extra || {}) };
+      e = { id: extra && extra.id || 'n:' + key, name: String(name).replace(/\s*\?{2,}\s*$/, '').replace(/^"(.*)"$/, '$1').trim() || String(name).trim(), kind, roles: new Set(), games: new Set(), albums: new Set(), ...(extra || {}) };
       e.roles = new Set(); e.games = new Set(); e.albums = new Set();
       entByName.set(key, e); ents.set(e.id, e);
     }
@@ -1956,7 +1964,7 @@
   for (const g of lib.games) {
     const credits = g.credits || [];
     for (const c of credits) {
-      const e = ents.get(c.entity); if (!e) continue;
+      const e = entOf(c.entity); if (!e) continue;
       e.roles.add(c.role); e.games.add(g);
     }
     if (!credits.some((c) => c.role === 'developer')) for (const n of splitNames(g.developer)) { const e = entity(n, 'company'); e.roles.add('developer'); e.games.add(g); }
@@ -2003,7 +2011,7 @@
     { id: 'platform', label: 'Consola', values: () => lib.platforms.map((p) => p.id), show: (v) => platformById.get(v).name, test: (g, v) => g.platform === v },
     { id: 'decade', label: 'Década', values: () => uniq(lib.games.map((g) => g.year && Math.floor(g.year / 10) * 10)).sort(), show: (v) => `Años ${String(v).slice(2)}`, test: (g, v) => g.year && Math.floor(g.year / 10) * 10 === v },
     { id: 'year', label: 'Año', values: () => uniq(lib.games.filter((g) => !search.f.decade || Math.floor(g.year / 10) * 10 === search.f.decade).map((g) => g.year)).sort(), show: (v) => String(v), test: (g, v) => g.year === v },
-    { id: 'genre', label: 'Género', values: () => uniq(lib.games.map((g) => g.genre)).sort(collator.compare), show: (v) => v, test: (g, v) => g.genre === v },
+    { id: 'genre', label: 'Género', values: () => genres().keys, show: (v) => genres().names.get(v) || v, test: (g, v) => genreKey(g.genre) === v },
     { id: 'region', label: 'Región', values: () => uniq(lib.games.flatMap(regionsOf)).sort(collator.compare), show: (v) => v, test: (g, v) => regionsOf(g).includes(v) },
     { id: 'composer', label: 'Compositor', values: () => entityList('person').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
     { id: 'studio', label: 'Estudio', values: () => entityList('company').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
@@ -2017,6 +2025,16 @@
     ['Más recientes', (a, b) => (b.year || 0) - (a.year || 0) || collator.compare(a.title, b.title)],
     ['Consola', (a, b) => lib.platforms.indexOf(platformOf(a)) - lib.platforms.indexOf(platformOf(b)) || collator.compare(a.title, b.title)]];
   const search = { q: '', f: {}, sort: 0 };
+  // Géneros: «Beat 'em up» y «Beat'em Up» son el mismo. Se muestra la forma más usada.
+  const genreKey = (t) => norm(t).replace(/[^a-z0-9]+/g, '');
+  let genreCache = null;
+  function genres() {
+    if (genreCache) return genreCache;
+    const count = new Map();
+    for (const g of lib.games) if (g.genre) { const k = genreKey(g.genre); if (!k) continue; const m = count.get(k) || count.set(k, new Map()).get(k); m.set(g.genre, (m.get(g.genre) || 0) + 1); }
+    const names = new Map([...count].map(([k, m]) => [k, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
+    return (genreCache = { names, keys: [...names.keys()].sort((a, b) => collator.compare(names.get(a), names.get(b))) });
+  }
   function searchResults() {
     const words = norm(search.q).split(/\s+/).filter(Boolean);
     return lib.games.filter((g) => FILTERS.every((f) => search.f[f.id] == null || f.test(g, search.f[f.id]))
