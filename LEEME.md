@@ -1,12 +1,12 @@
-# Archivo 0.18.1
+# Archivo 0.18.2
 
 Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Archivo-0.18.1.zip` y abre
-`Archivo-0.18.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Archivo-0.18.2.zip` y abre
+`Archivo-0.18.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Archivo-datos` con todo lo tuyo:
 
 ```

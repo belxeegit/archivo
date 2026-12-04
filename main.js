@@ -226,15 +226,27 @@ let artActive = 0;
 const artQueue = [];
 function artSlot() { return new Promise((r) => { if (artActive < 8) { artActive++; r(); } else artQueue.push(r); }); }
 function artFree() { const n = artQueue.shift(); if (n) n(); else artActive--; }
+const isImageBuf = (b) => b && b.length > 8 && (
+  (b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8) || b.slice(0, 3).toString() === 'GIF'
+  || (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') || /^\s*<(\?xml|svg)/.test(b.slice(0, 100).toString()));
 function fetchArt(file) {
   if (artInflight.has(file)) return artInflight.get(file);
   const url = remoteArt.get(file);
   const p = (async () => {
     await artSlot();
     try {
-      const res = await net.fetch(url, { headers: { 'User-Agent': 'Archivo/' + app.getVersion() } });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const buf = Buffer.from(await res.arrayBuffer());
+      // libretro-thumbnails tiene enlaces simbólicos: en raw.githubusercontent llegan como un texto corto con el nombre
+      // de la imagen buena. Se sigue el enlace (hasta 3 saltos) y nunca se guarda algo que no sea una imagen.
+      let u = url, buf = null;
+      for (let hop = 0; hop < 4; hop++) {
+        const res = await net.fetch(u, { headers: { 'User-Agent': 'Archivo/' + app.getVersion() } });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        buf = Buffer.from(await res.arrayBuffer());
+        if (isImageBuf(buf)) break;
+        const t = buf.length < 400 ? buf.toString('utf8').trim() : '';
+        if (!t || /[\r\n<>]/.test(t) || hop === 3) throw new Error('no es una imagen');
+        u = new URL(t.split('/').map(encodeURIComponent).join('/'), u).href;
+      }
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const tmp = file + '.part';
       fs.writeFileSync(tmp, buf); fs.renameSync(tmp, file);
@@ -447,7 +459,12 @@ app.whenReady().then(() => {
   protocol.handle('boxshelf', async (req) => {
     const u = new URL(req.url);
     const file = decodeURIComponent(u.pathname.replace(/^\//, ''));
-    if (remoteArt.has(path.resolve(file)) && !artFailed.has(path.resolve(file)) && !fs.existsSync(file)) await fetchArt(path.resolve(file));
+    const rf = path.resolve(file);
+    if (remoteArt.has(rf) && !artFailed.has(rf)) {
+      // Un archivo diminuto que no es imagen es un enlace de libretro guardado por una versión anterior: se repite.
+      try { const st = fs.statSync(rf); if (st.size < 400 && !isImageBuf(fs.readFileSync(rf))) fs.unlinkSync(rf); } catch (e) { /* no existe */ }
+      if (!fs.existsSync(rf)) await fetchArt(rf);
+    }
     const res = await net.fetch(pathToFileURL(file).toString(), { headers: req.headers });
     const headers = new Headers(res.headers);
     headers.set('Access-Control-Allow-Origin', '*'); // la ventana (file://) puede leer fuentes y PDFs
