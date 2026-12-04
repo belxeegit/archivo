@@ -2664,8 +2664,17 @@
     try { ok = JSON.parse(localStorage.getItem('bs-mosaic-ok') || '[]').filter((s) => typeof s === 'string'); } catch (e) { ok = []; }
     const known = new Set(pool.map((g) => g.cover));
     ok = ok.filter((s) => known.has(s));
-    const need = cols * per;
-    const pick = () => (ok.length >= 24 && Math.random() < 0.85 ? ok[Math.floor(Math.random() * ok.length)] : pool[Math.floor(Math.random() * pool.length)].cover);
+    // Cuánto encaja cada consola (cajas verticales como PS2, GameCube o Mega Drive sí; PS1 o GBA, cuadradas o
+    // apaisadas, no): se aprende de lo que se ve y se eligen más de las que encajan.
+    let plat = {};
+    try { plat = JSON.parse(localStorage.getItem('bs-mosaic-plat') || '{}') || {}; } catch (e) { plat = {}; }
+    const platOf = new Map(pool.map((g) => [g.cover, g.platform]));
+    const rate = (p) => { const r = plat[p] || [0, 0]; return (r[0] + 1) / (r[1] + 2); };
+    const fromPool = () => {
+      for (let k = 0; k < 25; k++) { const g = pool[Math.floor(Math.random() * pool.length)]; if (Math.random() < rate(g.platform)) return g.cover; }
+      return pool[Math.floor(Math.random() * pool.length)].cover;
+    };
+    const pick = () => (ok.length >= 24 && Math.random() < 0.7 ? ok[Math.floor(Math.random() * ok.length)] : fromPool());
     let html = '';
     for (let c = 0; c < cols; c++) {
       const covers = Array.from({ length: per }, pick);
@@ -2674,21 +2683,74 @@
       html += `<div class="sm-col" style="--sm-dur:${Math.round(62 + Math.random() * 38)}s;--sm-delay:-${Math.round(Math.random() * 60)}s">${tiles}${tiles}</div>`;
     }
     m.classList.remove('sm-ready');
+    // El inicio puede rehacerse (p. ej. al cargar el tema): cada vez es una «generación» y lo de la anterior se ignora.
+    const gen = String((+m.dataset.gen || 0) + 1); m.dataset.gen = gen;
+    const live = () => m.dataset.gen === gen && m.isConnected;
     m.innerHTML = `<div class="sm-wall">${html}</div>`;
     const imgs = [...m.querySelectorAll('.sm-tile img')];
-    const good = () => imgs.filter((i) => i.complete && i.naturalWidth > 0);
+    // Cada carátula sale dos veces en su columna (para el bucle): se tratan por parejas y se cambian a la vez.
+    const pairs = [];
+    m.querySelectorAll('.sm-col').forEach((col) => { const t = col.querySelectorAll('.sm-tile img'); for (let k = 0; k < per; k++) pairs.push([t[k], t[k + per]]); });
+    // Unas cuantas de reserva, para cambiar las que no encajen sin repetir demasiado.
+    const spares = Array.from({ length: 120 }, () => { const src = pick(), im = new Image(); im.decoding = 'async'; im.dataset.src = src; im.src = mini(src); return im; });
+    // Solo valen las carátulas de proporción parecida a la casilla (vertical, ~3:4); las apaisadas (SNES americana,
+    // N64…), las cuadradas y las que no cargan se cambian por otras, para que el recorte no corte medio dibujo.
+    const loaded = (i) => i.naturalWidth > 0 && i.dataset.st !== 'err';
+    const pending = (i) => !loaded(i) && i.dataset.st !== 'err';
+    for (const i of [...imgs, ...spares]) {
+      i.addEventListener('load', () => { i.dataset.st = 'ok'; });
+      i.addEventListener('error', () => { i.dataset.st = 'err'; });
+    }
+    const fits = (i) => { const r = i.naturalWidth / i.naturalHeight; return r > 0.6 && r < 0.86; };
+    const okImg = (i) => loaded(i) && fits(i);
+    const bad = new Set();
     const fill = () => {
-      const g = good();
-      if (!g.length) return;
-      for (const i of imgs) if (!(i.complete && i.naturalWidth > 0)) { const d = g[Math.floor(Math.random() * g.length)]; i.src = d.src; i.dataset.src = d.dataset.src; }
+      if (!live()) return;
+      const cands = [...pairs.map((p) => p[0]), ...spares].filter(okImg);
+      if (!cands.length) return;
+      const used = new Map();
+      for (const [a] of pairs) if (okImg(a) || (a.dataset.swap && pending(a))) used.set(a.dataset.src, (used.get(a.dataset.src) || 0) + 1);
+      for (const [a, b] of pairs) {
+        // Ya está bien, aún carga antes de salir, o es un cambio que todavía se está pintando.
+        if (okImg(a) || (pending(a) && (!m.classList.contains('sm-ready') || a.dataset.swap))) continue;
+        if (loaded(a)) bad.add(a.dataset.src);
+        // La menos repetida de las que ya están listas.
+        let best = null, bn = Infinity;
+        for (const c of cands) { const n = (used.get(c.dataset.src) || 0) + Math.random() * 0.5; if (n < bn) { bn = n; best = c; } }
+        used.set(best.dataset.src, (used.get(best.dataset.src) || 0) + 1);
+        for (const i of [a, b]) { i.dataset.swap = '1'; i.dataset.st = ''; i.src = best.src; i.dataset.src = best.dataset.src; }
+      }
     };
-    const show = () => { if (m.classList.contains('sm-ready')) return; fill(); m.classList.add('sm-ready');
-      try { localStorage.setItem('bs-mosaic-ok', JSON.stringify([...new Set([...good().map((i) => i.dataset.src), ...ok])].slice(0, 160))); } catch (e) { /* nada */ } };
-    let left = imgs.length;
-    const one = () => { if (--left <= imgs.length * 0.1) show(); };
-    for (const i of imgs) { if (i.complete) one(); else { i.addEventListener('load', one, { once: true }); i.addEventListener('error', () => { one(); if (m.classList.contains('sm-ready')) fill(); }, { once: true }); } }
-    setTimeout(show, 2500); // como mucho 2,5 s: si no, sale con las que haya (y las demás cambiadas por esas)
-    setTimeout(fill, 6000);
+    // Recordar las que encajan (y olvidar las que no) para la próxima vez.
+    const seen = new Set();
+    const remember = () => {
+      if (!live()) return;
+      for (const i of spares) if (loaded(i) && !fits(i)) bad.add(i.dataset.src);
+      for (const i of [...pairs.map((p) => p[0]), ...spares]) {
+        if (!loaded(i) || seen.has(i.dataset.src)) continue;
+        seen.add(i.dataset.src);
+        const p = platOf.get(i.dataset.src); if (!p) continue;
+        const r = plat[p] || [0, 0]; r[1]++; if (fits(i)) r[0]++;
+        if (r[1] > 400) { r[0] /= 2; r[1] /= 2; }
+        plat[p] = r;
+      }
+      for (const s of bad) {
+        if (seen.has(s)) continue; seen.add(s);
+        const p = platOf.get(s); if (p) { const r = plat[p] || [0, 0]; r[1]++; plat[p] = r; }
+      }
+      try { localStorage.setItem('bs-mosaic-plat', JSON.stringify(plat)); } catch (e) { /* nada */ }
+      const g = [...pairs.map((p) => p[0]), ...spares].filter(okImg).map((i) => i.dataset.src);
+      try { localStorage.setItem('bs-mosaic-ok', JSON.stringify([...new Set([...g, ...ok])].filter((s) => !bad.has(s)).slice(0, 240))); } catch (e) { /* nada */ }
+    };
+    const show = () => { if (!live() || m.classList.contains('sm-ready')) return; m.classList.add('sm-ready'); fill(); remember(); };
+    // Sale cuando han cargado casi todas (las de la pared y las de reserva), o a los 2,5 s como mucho.
+    const all = [...pairs.map((p) => p[0]), ...spares];
+    let left = all.length;
+    const one = () => { if (!live()) return; --left; if (m.classList.contains('sm-ready')) fill(); else if (left <= all.length * 0.08) show(); };
+    for (const a of all) { if (a.naturalWidth > 0) one(); else { a.addEventListener('load', one, { once: true }); a.addEventListener('error', one, { once: true }); } }
+    setTimeout(show, 2500);
+    for (const ms of [3500, 5000, 7000]) setTimeout(fill, ms);
+    setTimeout(remember, 8000);
   }
   function closeSplash(openThis) {
     if (!splashOpen) return;

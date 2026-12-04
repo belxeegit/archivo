@@ -483,6 +483,29 @@ protocol.registerSchemesAsPrivileged([
 // Sin el menú de serie de Electron (Archivo, Editar, Ayuda → Electron…) y con el nombre propio en la barra de tareas.
 Menu.setApplicationMenu(null);
 if (process.platform === 'win32') app.setAppUserModelId('com.boxshelf.app');
+// Quita los bordes lisos de una carátula escaneada (blanco, negro o transparente, hasta un 12 % por lado) para la
+// miniatura del mosaico. Mira una copia pequeña; si la imagen no tiene bordes, la deja igual.
+function trimBorders(img) {
+  try {
+    const full = img.getSize();
+    const sw = Math.min(160, full.width), sm = img.resize({ width: sw, quality: 'good' });
+    const { width: w, height: h } = sm.getSize(), px = sm.toBitmap(); // BGRA
+    const at = (x, y) => { const i = (y * w + x) * 4; return [px[i + 2], px[i + 1], px[i], px[i + 3]]; };
+    const plain = (c) => c[3] < 30 || (c[0] > 228 && c[1] > 228 && c[2] > 228) || (c[0] < 26 && c[1] < 26 && c[2] < 26);
+    const lineOk = (get, n) => { let bad = 0; for (let k = 0; k < n; k++) if (!plain(get(k))) bad++; return bad <= n * 0.04; };
+    const maxX = Math.floor(w * 0.12), maxY = Math.floor(h * 0.12);
+    let l = 0, r = 0, t = 0, b = 0;
+    while (l < maxX && lineOk((k) => at(l, k), h)) l++;
+    while (r < maxX && lineOk((k) => at(w - 1 - r, k), h)) r++;
+    while (t < maxY && lineOk((k) => at(k, t), w)) t++;
+    while (b < maxY && lineOk((k) => at(k, h - 1 - b), w)) b++;
+    if (!(l || r || t || b)) return img;
+    const f = full.width / w;
+    const rect = { x: Math.round(l * f), y: Math.round(t * f), width: Math.round(full.width - (l + r) * f), height: Math.round(full.height - (t + b) * f) };
+    return rect.width > 20 && rect.height > 20 ? img.crop(rect) : img;
+  } catch (e) { return img; }
+}
+
 app.whenReady().then(() => {
   ensureDataDir();
   // boxshelf://local/<ruta> sirve archivos locales (portadas, música, fuentes del tema).
@@ -500,12 +523,13 @@ app.whenReady().then(() => {
     if (u.searchParams.get('mini')) {
       try {
         const st = fs.statSync(rf);
-        const key = require('crypto').createHash('sha1').update(rf + '|' + st.size + '|' + st.mtimeMs).digest('hex');
+        const key = require('crypto').createHash('sha1').update('v2|' + rf + '|' + st.size + '|' + st.mtimeMs).digest('hex');
         const dir = path.join(dataDir(), 'cache', 'mini'), out = path.join(dir, key + '.jpg');
         if (!fs.existsSync(out)) {
           const { nativeImage } = require('electron');
-          const img = nativeImage.createFromPath(rf);
+          let img = nativeImage.createFromPath(rf);
           if (!img.isEmpty()) {
+            img = trimBorders(img);
             fs.mkdirSync(dir, { recursive: true });
             fs.writeFileSync(out, img.resize({ width: 260, quality: 'good' }).toJPEG(82));
           }
