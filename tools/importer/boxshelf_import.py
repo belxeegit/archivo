@@ -513,21 +513,26 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
     rows = lib.db.execute(q, args).fetchall()
 
     def check(r):
+        """Devuelve (id, url nueva o None, error)."""
         url = r["url"]
         try:
-            for _ in range(3):  # un enlace puede apuntar a otro enlace
+            for _ in range(4):  # un enlace puede apuntar a otro enlace (hasta 3 saltos)
                 data = http_probe(url)
                 if isinstance(data, Probed) or not data.rstrip().endswith(b".png"):
-                    break
+                    return r["id"], (url if url != r["url"] else None), None
                 url = url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(data.decode("utf-8", "replace").strip())
-            return r["id"], url if url != r["url"] else None
-        except Exception:
-            return r["id"], None
+            return r["id"], None, "demasiados saltos"
+        except Exception as e:
+            return r["id"], None, str(e)
 
     from concurrent.futures import ThreadPoolExecutor
-    fixed = 0
+    fixed = failed = 0
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        for i, (mid, new) in enumerate(pool.map(check, rows), 1):
+        for i, (mid, new, err) in enumerate(pool.map(check, rows), 1):
+            if err:
+                failed += 1
+                if failed <= 20:
+                    print(f"  sin comprobar (media {mid}): {err}", flush=True)
             if new:
                 if not lib.db.execute("UPDATE OR IGNORE media SET url=? WHERE id=?", (new, mid)).rowcount:
                     # la misma imagen ya está en la ficha (otra región enlaza a ella): se marca para no repetirla
@@ -537,7 +542,8 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
                 lib.db.commit()
                 print(f"  {i}/{len(rows)}... {fixed} corregidas", flush=True)
     lib.db.commit()
-    print(f"Enlaces de libretro: {fixed} URLs corregidas de {len(rows)}.")
+    print(f"Enlaces de libretro: {fixed} URLs corregidas de {len(rows)}; {failed} no se pudieron comprobar.")
+    return failed
 
 
 def download_media(lib: Library, limit: int, only_preferred: bool, kinds: list[str] | None, delay: float,
@@ -586,13 +592,14 @@ def download_media(lib: Library, limit: int, only_preferred: bool, kinds: list[s
                         continue
                 if data is None:
                     raise
-            if (m["source"] == "libretro" and not isinstance(data, Probed) and len(data) < 300
-                    and data.rstrip().endswith(b".png")):
-                # libretro-thumbnails usa enlaces simbólicos: el archivo contiene el nombre del destino.
-                # Se guarda la URL del destino, que es la que la app tiene que descargar.
-                target = data.decode("utf-8", "replace").strip()
-                url = url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(target)
-                data = get(url)
+            if m["source"] == "libretro":
+                # libretro-thumbnails usa enlaces simbólicos (a veces encadenados): el archivo contiene el
+                # nombre del destino. Se guarda la URL del destino, que es la que la app tiene que descargar.
+                for _ in range(3):
+                    if isinstance(data, Probed) or len(data) >= 300 or not data.rstrip().endswith(b".png"):
+                        break
+                    url = url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(data.decode("utf-8", "replace").strip())
+                    data = get(url)
             if len(data) < 100:  # ScreenScraper devuelve textos cortos tipo 'NOMEDIA'
                 return m["id"], "missing", None, None, None
             if not verify_only:
@@ -1380,7 +1387,8 @@ def main(argv=None):
     elif a.cmd == "media":
         download_media(lib, a.limit, not a.all_releases, a.kind, a.delay, a.workers, a.platform, a.verify_only, a.retry_errors)
     elif a.cmd == "relink":
-        relink_libretro(lib, a.platform, a.workers)
+        if relink_libretro(lib, a.platform, a.workers):
+            sys.exit(1)  # quedan URLs sin comprobar: volver a ejecutar
     elif a.cmd == "screenscraper":
         enrich_screenscraper(lib, a.platform, a.limit, a.delay)
     elif a.cmd == "igdb-catalog":

@@ -49,7 +49,7 @@ jobs:
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Catálogos: actualización semanal $(date -u +%F)"
           # si alguien publicó mientras tanto, se recoloca encima y se reintenta una vez
-          git push origin HEAD:catalogos || { git pull --rebase origin catalogos && git push origin HEAD:catalogos; }
+          git push origin HEAD:catalogos || { git fetch --depth 50 origin catalogos && git rebase FETCH_HEAD && git push origin HEAD:catalogos; }
 
       - name: Guardar la base de datos para la próxima vez
         if: success()
