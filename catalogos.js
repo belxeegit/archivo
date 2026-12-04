@@ -10,6 +10,28 @@ const crypto = require('crypto');
 
 const BASE = process.env.ARCHIVO_CATALOGOS_URL || 'https://raw.githubusercontent.com/belxeegit/archivo/catalogos/catalogo/';
 
+// Pasa al catálogo nuevo lo que se añadió en local al anterior (importación de Skraper). Devuelve cuántos juegos tocó.
+const isLocal = (p) => typeof p === 'string' && /(^|\/)media\//.test(p) && !/^https?:/i.test(p);
+function carryLocal(prev, lib) {
+  const byId = new Map((prev.games || []).map((g) => [g.id, g]));
+  let n = 0;
+  for (const g of lib.games || []) {
+    const o = byId.get(g.id); if (!o) continue;
+    let touched = false;
+    const addArt = (to, from) => { for (const a of from || []) if (a && isLocal(a.src) && !(to.art = to.art || []).some((x) => x.src === a.src)) { to.art.push(a); touched = true; } };
+    addArt(g, o.art);
+    for (const ov of o.versions || []) {
+      const v = (g.versions || []).find((x) => x.name === ov.name); if (!v) continue;
+      addArt(v, ov.art);
+      for (const k of ['cover', 'logo']) if (isLocal(ov[k]) && v[k] !== ov[k]) { v[k] = ov[k]; touched = true; }
+    }
+    for (const k of ['cover', 'logo', 'manual', 'video']) if (isLocal(o[k]) && g[k] !== o[k]) { g[k] = o[k]; touched = true; }
+    if (o.description && !g.description) { g.description = o.description; touched = true; }
+    if (touched) n++;
+  }
+  return n;
+}
+
 function createCatalogs({ net, dataDir, log = () => {} }) {
   const root = () => path.join(dataDir(), 'catalogos');
   const dirOf = (id) => path.join(root(), 'Archivo-biblioteca-' + id);
@@ -47,8 +69,14 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     if (!lib || !Array.isArray(lib.games)) throw new Error('El catálogo de ' + (e.name || id) + ' no es válido');
     const dir = dirOf(id);
     fs.mkdirSync(dir, { recursive: true });
+    // Lo que importaste de Skraper (arte en media/, manual, vídeo, descripción) se conserva al actualizar el catálogo.
+    let out = json;
+    try {
+      const prev = JSON.parse(fs.readFileSync(path.join(dir, 'games.json'), 'utf8'));
+      if (carryLocal(prev, lib)) out = Buffer.from(JSON.stringify(lib));
+    } catch (err) { /* no había catálogo anterior */ }
     const tmp = path.join(dir, 'games.json.part');
-    fs.writeFileSync(tmp, json);
+    fs.writeFileSync(tmp, out);
     fs.renameSync(tmp, path.join(dir, 'games.json'));
     fs.writeFileSync(path.join(dir, 'catalogo.json'), JSON.stringify({ id, version: versionOf(e), games: lib.games.length, installed: new Date().toISOString() }));
     log('Catálogo instalado', id, lib.games.length);
@@ -74,4 +102,4 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
   return { list, install, remove, updateInstalled, root, BASE };
 }
 
-module.exports = { createCatalogs };
+module.exports = { createCatalogs, _test: { carryLocal } };
