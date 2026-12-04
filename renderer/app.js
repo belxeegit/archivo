@@ -27,7 +27,7 @@
     on: (ev, fn) => (ext.events[ev] = ext.events[ev] || []).push(fn), // 'action' (devuelve true para quedársela), 'platform-select', 'game-select', 'game-open', 'tab'
     refresh: () => refreshAll(),
     store: { get: (name) => api.storeGet(name), set: (name, data) => api.storeSet(name, data) },
-    // Archivos de Archivo-datos/usuario/ (avatares, etc.). En la web no hay: '' y [].
+    // Archivos de Alejandria-datos/usuario/ (avatares, etc.). En la web no hay: '' y [].
     userFileUrl: (rel) => {
       const dd = state.dataDir, r = String(rel || '');
       if (!dd || !r || r.split(/[\\/]/).includes('..')) return '';
@@ -532,8 +532,8 @@
   let updState = { status: 'idle' }, updAsked = false;
   if (api.onUpdateState) api.onUpdateState((st) => {
     const prev = updState.status; updState = st;
-    if (st.status === 'ready' && prev !== 'ready') toast(`Archivo ${st.version} listo: se instalará al cerrar (o en Ajustes → Instalar ahora)`);
-    else if (st.status === 'available' && prev !== 'available') toast(`Hay una versión nueva: Archivo ${st.version}. Ajustes → Actualizaciones para descargarla`);
+    if (st.status === 'ready' && prev !== 'ready') toast(`alejandría ${st.version} lista: se instalará al cerrar (o en Ajustes → Instalar ahora)`);
+    else if (st.status === 'available' && prev !== 'available') toast(`Hay una versión nueva: alejandría ${st.version}. Ajustes → Actualizaciones para descargarla`);
     else if (updAsked && st.status === 'latest') { toast('Ya tienes la última versión'); updAsked = false; }
     else if (updAsked && st.status === 'error') { toast('No se pudo buscar actualizaciones: ' + (st.error || '')); updAsked = false; }
     const i = allSettings().findIndex((x) => x.label === 'Actualizaciones');
@@ -546,7 +546,7 @@
     if (!url) {
       // Un solo aviso aunque fallen varias consolas.
       photoFails.push(p.name || id); clearTimeout(photoFailT);
-      photoFailT = setTimeout(() => { toast(`No se pudieron bajar las fotos de ${photoFails.join(', ')}. Detalles en Archivo-datos/registro.txt; también puedes dejar tus imágenes en Archivo-datos/fotos-consolas/`); photoFails = []; }, 1500);
+      photoFailT = setTimeout(() => { toast(`No se pudieron bajar las fotos de ${photoFails.join(', ')}. Detalles en Alejandria-datos/registro.txt; también puedes dejar tus imágenes en Alejandria-datos/fotos-consolas/`); photoFails = []; }, 1500);
       return;
     }
     p.photo = url;
@@ -639,7 +639,7 @@
   }
 
   // ---------- Ficha ----------
-  const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['musica', 'Música']];
+  const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['papel', 'Papel'], ['musica', 'Música']];
   let TABS = BASE_TABS;
   const tabsFor = (g) => [...BASE_TABS, ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
     ...ext.tabs.filter((t) => !t.show || t.show(g)).map((t) => [t.id, t.label])];
@@ -648,6 +648,49 @@
   // Manuales en PDF: se pintan dentro de la app con pdf.js, página a página.
   let pdfjs = null;
   const pdfDocs = new Map();
+  // Abrir un PDF entero en el visor (guías, revistas, tus PDF).
+  async function openPdfDoc(url, title) {
+    if (!pdfjs) { pdfjs = await import('./vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs'; }
+    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url }).promise);
+    const doc = await pdfDocs.get(url);
+    openViewer(Array.from({ length: doc.numPages }, (_, i) => ({ pdf: url, page: i + 1, caption: title })), 0);
+  }
+  // ---------- Papel: guías y revistas ----------
+  let ssReady = false;
+  if (api.ssReady) api.ssReady().then((v) => { ssReady = v; }).catch(() => {});
+  if (api.onPapelProgress) api.onPapelProgress((t) => toast(t));
+  const papelCard = (d, kind, i) => `<figure class="papel-item" data-nav data-kind="${kind}" data-i="${i}">
+      ${d.thumb ? `<img src="${esc(d.thumb)}" alt="" loading="lazy">` : '<div class="papel-pdf">PDF</div>'}
+      <figcaption><b>${esc(d.title)}</b>${d.year ? `<span>${esc(d.year)}</span>` : ''}</figcaption></figure>`;
+  async function wirePapel(body, g) {
+    if (!api.papelFind) return;
+    const r = await api.papelFind({ id: g.id, title: g.title, platform: g.platform });
+    if (game !== g || tab !== 'papel') return;
+    const box = body.querySelector('.papel');
+    if (!box) return;
+    if (!r.ok) { box.innerHTML = `<p class="empty">${esc(r.error)}</p>`; return; }
+    const sec = (title, list, kind) => (list.length ? `<h3>${title}</h3><div class="papel-grid">${list.map((d, i) => papelCard(d, kind, i)).join('')}</div>` : '');
+    const links = (title, list, kind) => `<h3>${title}</h3><div class="papel-links">${list.map((l, i) => `<button type="button" class="btn papel-link" data-nav data-kind="${kind}" data-i="${i}">${esc(l.name)} ↗</button>`).join('')}</div>`;
+    box.innerHTML = `${sec('Tus PDF', r.local, 'local')}${sec('Guías', r.guides, 'guide')}${sec('Revistas', r.magazines, 'mag')}
+      ${!r.local.length && !r.guides.length && !r.magazines.length ? `<p class="empty">${r.error ? esc(r.error) : 'No he encontrado guías ni revistas de este juego en Internet Archive.'}</p>` : ''}
+      ${links('Buscar en otras webs', r.sites, 'site')}${links('Revistas de la consola en Internet Archive', r.magazineLinks, 'maglink')}
+      <p class="hint-small">Tus PDF: mete guías y revistas en la carpeta «papel» de Alejandria-datos o elige otra en Ajustes → Biblioteca. Salen aquí si el nombre del archivo lleva el título del juego.</p>`;
+    box.querySelectorAll('.papel-item img').forEach((im) => (im.onerror = () => { const d = document.createElement('div'); d.className = 'papel-pdf'; d.textContent = 'PDF'; im.replaceWith(d); }));
+    const lists = { local: r.local, guide: r.guides, mag: r.magazines, site: r.sites, maglink: r.magazineLinks };
+    box.querySelectorAll('[data-kind]').forEach((el) => (el.onclick = async () => {
+      const d = lists[el.dataset.kind][+el.dataset.i];
+      Theme.play('accept');
+      if (el.dataset.kind === 'site' || el.dataset.kind === 'maglink') { api.openExternal(d.url); return; }
+      if (el.dataset.kind === 'local') { openPdfDoc(d.url, d.title).catch(() => toast('No se ha podido abrir el PDF')); return; }
+      if (el.classList.contains('busy')) return;
+      el.classList.add('busy'); toast('Bajando «' + d.title + '»…');
+      const o = await api.papelOpen(d.id);
+      el.classList.remove('busy');
+      if (!o.ok) { toast(o.error); if (/navegador/.test(o.error)) api.openExternal(d.page); return; }
+      openPdfDoc(o.url, d.title).catch(() => toast('No se ha podido abrir el PDF'));
+    }));
+    if (!focused || !document.contains(focused)) focus(box.querySelector('[data-nav]'), true);
+  }
   async function drawPdfPage(url, n, canvas, maxW, maxH) {
     if (!pdfjs) {
       pdfjs = await import('./vendor/pdf.min.mjs');
@@ -835,7 +878,9 @@
         </figure>`).join('')}</div>`;
     }
     if (id === 'manual') {
-      if (!g.manualPages.length && !g.manualUrl) return '<p class="empty">Todavía no hay manual de este juego.</p>';
+      if (!g.manualPages.length && !g.manualUrl) return `<div class="manual-none"><p class="empty">Todavía no hay manual de este juego.</p>
+        ${ssReady ? '<button type="button" class="btn ss-manual" data-nav>Buscar el manual en ScreenScraper</button>'
+          : '<p class="hint-small">Con tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas) se podrá bajar desde aquí.</p>'}</div>`;
       return `<div class="manual">
         <div class="manual-page" data-nav>${g.manualPages.length ? `<img src="${esc(g.manualPages[manualPage])}" alt="">` : '<canvas></canvas>'}</div>
         <div class="manual-info"><b class="manual-count">Página ${manualPage + 1}${manualCount ? ` de ${manualCount}` : ''}</b><span>▲ ▼ para pasar página · A para ampliar</span></div></div>`;
@@ -844,7 +889,7 @@
       const albums = albumsOf(g);
       const ytBtn = `<button class="btn ost-yt" data-nav>▶ Buscar la banda sonora en YouTube</button>`;
       if (!albums.length) return `<p class="empty">Todavía no hay banda sonora de este juego. Si tienes los archivos (mp3, flac, ogg… o de consola: SPC, NSF, GBS, VGM),
-        ponlos en <b>Archivo-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/</b> y aparecerán aquí.</p>${ytBtn}`;
+        ponlos en <b>Alejandria-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/</b> y aparecerán aquí.</p>${ytBtn}`;
       const cur = Music.current();
       return `${cur && cur.source === 'ost' ? '<button class="btn back-mine" data-nav data-act="mine">Volver a mi música</button>' : ''}
         ${albums.map((al, ai) => `
@@ -866,6 +911,7 @@
         ${g.trailers.length ? `<div class="trailer-list">${g.trailers.map((t, i) => `<button class="btn trailer-btn" data-nav data-i="${i}">▶ ${esc(t.title || 'Tráiler')}</button>`).join('')}</div>
           <span class="trailer-hint">Los tráilers de YouTube se abren a pantalla completa; B o Esc para volver.</span>` : ''}</div>`;
     }
+    if (id === 'papel') return '<div class="papel"><p class="empty papel-wait">Buscando guías y revistas…</p></div>';
     const et = ext.tabs.find((t) => t.id === id);
     if (et) { try { return et.render(g) || ''; } catch (e) { console.error(e); return ''; } }
     return '';
@@ -887,7 +933,18 @@
         src: a.src, video: a.type === 'video', pixel: ['screenshot', 'title_screen'].includes(a.type), caption: [a.type === 'video' ? 'Vídeo' : ART_LABELS[a.type] || a.type, a.label].filter(Boolean).join(' · '),
       })), +el.dataset.i)));
     }
+    if (id === 'papel') wirePapel(body, game);
     if (id === 'manual') {
+      const b = body.querySelector('.ss-manual');
+      if (b) b.onclick = async () => {
+        const g = game;
+        Theme.play('accept'); b.disabled = true; b.textContent = 'Buscando el manual…';
+        const r = await api.ssManual({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId });
+        if (!r.ok) { toast(r.error); b.disabled = false; b.textContent = 'Buscar el manual en ScreenScraper'; return; }
+        g.manualUrl = r.url; manualPage = 0; manualCount = 0;
+        if (game === g && tab === 'manual') setTab('manual', true);
+        toast('Manual guardado');
+      };
       const pg = body.querySelector('.manual-page');
       if (pg) pg.onclick = () => openViewer(Array.from({ length: manualCount || 1 }, (_, i) => (
         game.manualPages.length ? { src: game.manualPages[i], caption: `Manual · página ${i + 1}` }
@@ -1045,6 +1102,13 @@
         toast(r === 'removed' ? 'Carpeta quitada. Recargando…' : 'Cargando la biblioteca…');
         setTimeout(() => location.reload(), 400);
       } }] : []),
+    ...(api.papelFind ? [{ label: 'Carpeta de guías y revistas', value: () => (config.papel && config.papel.folder) || '(carpeta «papel» de Alejandria-datos)', accept: async () => {
+        const f = await api.pickFolder();
+        if (!f) return;
+        config.papel = { ...(config.papel || {}), folder: f };
+        await api.saveConfig(config);
+        toast('Guías y revistas: ' + f);
+      } }] : []),
     ...(api.catalogsList ? [{ label: 'Catálogos de consolas', value: () => 'descargar desde GitHub', accept: () => openExtScreen('catalogos') }] : []),
     ...(api.importPortable && !state.portable ? [{ label: 'Traer mis datos de la versión portable', value: () => 'diario, ajustes, temas y bibliotecas', accept: async () => {
         const r = await api.importPortable();
@@ -1064,7 +1128,7 @@
     { label: 'Bandas sonoras de fondo', value: () => (config.music.contextual !== false ? 'Según dónde estés' : 'Solo mi música'), change: () => {
         config.music.contextual = config.music.contextual === false; musicContext();
       } },
-    { label: 'Carpeta de música', value: () => config.music.folder || '(carpeta "music" de Archivo-datos)', accept: async () => {
+    { label: 'Carpeta de música', value: () => config.music.folder || '(carpeta "music" de Alejandria-datos)', accept: async () => {
         const f = await api.pickFolder();
         if (f) { config.music.folder = f; await reloadMusic(); }
       } },
@@ -1138,7 +1202,7 @@
       } }] : []),
     { label: 'Créditos', value: () => '', accept: () => openExtScreen('creditos') },
     { label: 'Abrir carpeta de datos', value: () => '', accept: () => api.openDataDir() },
-    { label: 'Salir del Archivo', value: () => '', accept: () => api.quit() },
+    { label: 'Salir de alejandría', value: () => '', accept: () => api.quit() },
   ];
   function libraryLabel() {
     const d = state.libraryDir || '';
@@ -1160,7 +1224,7 @@
     ['cuentas', 'Cuentas y datos', 'IGDB, ScreenScraper, actualizaciones y tus datos'],
   ];
   const SECTION_OF = {
-    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca',
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
     'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
@@ -1169,7 +1233,7 @@
     'Cuentas': 'cuentas', 'Actualizaciones': 'cuentas', 'Traer mis datos de la versión portable': 'cuentas', 'Abrir carpeta de datos': 'cuentas',
     'Carpeta de Steam': 'diario', 'Carpeta de RetroArch': 'diario',
   };
-  const sectionOf = (s) => s.section || SECTION_OF[s.label] || (['Créditos', 'Salir del Archivo'].includes(s.label) ? '' : 'diario');
+  const sectionOf = (s) => s.section || SECTION_OF[s.label] || (['Créditos', 'Salir de alejandría'].includes(s.label) ? '' : 'diario');
   let settingsSection = null;
   function renderSettings() {
     const all = allSettings();
@@ -1211,15 +1275,15 @@
   // ---------- Barra superior y ayudas ----------
   function renderCrumb() {
     const s = current();
-    const parts = s === 'platforms' ? ['Archivo']
-      : s === 'games' ? (currentPlatform && currentPlatform.games ? ['Explorar', currentPlatform.kicker, currentPlatform.name] : ['Archivo', currentPlatform && currentPlatform.name])
+    const parts = s === 'platforms' ? ['alejandría']
+      : s === 'games' ? (currentPlatform && currentPlatform.games ? ['Explorar', currentPlatform.kicker, currentPlatform.name] : ['alejandría', currentPlatform && currentPlatform.name])
       : s === 'search' ? ['Explorar', 'Buscar']
       : s === 'timeline' ? ['Explorar', 'Línea del tiempo']
       : s === 'people' ? ['Explorar', peopleKind === 'person' ? 'Compositores' : 'Estudios']
       : s === 'detail' || s === 'viewer' ? [game && platformOf(game).name, game && game.title]
       : ext.screens[s] ? ext.screens[s].crumb || [s]
       : ['Ajustes', settingsSection && (SECTIONS.find(([id]) => id === settingsSection) || [])[1]];
-    $('#crumb').innerHTML = parts.filter(Boolean).map((p) => `<span>${esc(p)}</span>`).join('<i>›</i>');
+    $('#crumb').innerHTML = parts.filter(Boolean).map((p) => `<span${p === 'alejandría' ? ' class="brand"' : ''}>${esc(p)}</span>`).join('<i>›</i>');
   }
   function extTabHints() {
     const et = ext.tabs.find((t) => t.id === tab);
@@ -1443,13 +1507,13 @@
     render(el) {
       el.innerHTML = `<h1 class="settings-title">Créditos</h1><div class="credits" data-nav>
         <p><b>Iconos de consolas</b>: tema de iconos de RetroArch, de libretro, con licencia CC BY 4.0 (creativecommons.org/licenses/by/4.0).</p>
-        <p><b>Logos de consolas</b>: del tema Carbon de EmulationStation (RetroPie). Son marcas de sus dueños. Puedes poner los tuyos en Archivo-datos/logos/ (por ejemplo snes.svg o n64.png).</p>
+        <p><b>Logos de consolas</b>: del tema Carbon de EmulationStation (RetroPie). Son marcas de sus dueños. Puedes poner los tuyos en Alejandria-datos/logos/ (por ejemplo snes.svg o n64.png).</p>
         ${lib.platforms.filter((p) => p.photoCredit).map((p) => `<p><b>Foto de ${esc(p.name)}</b>: ${esc(p.photoCredit)}.</p>`).join('')}
         <p><b>Datos y arte de juegos</b>: según las fuentes que use el importador (libretro-thumbnails, ScreenScraper, IGDB, VGMdb…). Cada imagen indica su fuente en la pestaña Arte.</p>
         <p><b>Fuentes</b>: Unbounded, Manrope y Chakra Petch, con licencia SIL Open Font License 1.1.</p>
         <p><b>Manuales en PDF</b>: pdf.js de Mozilla, con licencia Apache 2.0.</p>
         <p><b>Sonido ambiente</b>: generado por la propia app, sin grabaciones de terceros.</p>
-        <p><b>Archivo</b>. Hecho con Electron.</p></div>`;
+        <p><b>alejandría</b>, el archivo de videojuegos. Hecho con Electron.</p></div>`;
     },
   });
 
@@ -1636,7 +1700,7 @@
   }
 
   // ---------- Cuentas (ScreenScraper, IGDB) ----------
-  // Las claves se guardan en Archivo-datos/cuentas.json; contraseñas y secretos van cifrados y aquí solo se ve si están puestos.
+  // Las claves se guardan en Alejandria-datos/cuentas.json; contraseñas y secretos van cifrados y aquí solo se ve si están puestos.
   const ACCOUNTS = [
     ['ScreenScraper', 'Tu cuenta de screenscraper.fr', [
       ['screenscraper.user', 'Usuario'], ['screenscraper.password', 'Contraseña', true],
@@ -2084,9 +2148,9 @@
     el.querySelector('.splash-logo').hidden = !sp.logo;
     if (sp.logo) el.querySelector('.splash-logo').src = themeAsset(sp.logo);
     el.querySelector('.splash-title').hidden = !!sp.logo;
-    el.querySelector('.splash-title').textContent = sp.title ?? 'Archivo';
-    el.querySelector('.splash-text').textContent = sp.text ?? (document.body.classList.contains('touch') ? 'Toca para empezar' : 'Pulsa cualquier botón');
-    el.querySelector('.splash-sub').textContent = sp.subtitle ?? `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas`;
+    el.querySelector('.splash-title').textContent = (!sp.title || /^(archivo|boxshelf)$/i.test(sp.title)) ? 'alejandría' : sp.title;
+    el.querySelector('.splash-text').textContent = sp.text || `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas · ${document.body.classList.contains('touch') ? 'toca para empezar' : 'pulsa cualquier botón'}`;
+    el.querySelector('.splash-sub').textContent = sp.subtitle || 'el archivo de videojuegos';
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
     el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
     el.hidden = false;

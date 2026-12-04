@@ -1,5 +1,5 @@
 // Sonido ambiente: bosque, lluvia, mar, hoguera o noche, generados en tiempo real con Web Audio
-// (no hay grabaciones de terceros), o tus propios archivos de Archivo-datos/ambient/ en bucle.
+// (no hay grabaciones de terceros), o tus propios archivos de Alejandria-datos/ambient/ en bucle.
 // Suena a la vez que tu música, con su propio volumen.
 (function () {
   const BUILTIN = { bosque: 'Bosque', lluvia: 'Lluvia', mar: 'Mar', hoguera: 'Hoguera', noche: 'Noche de verano' };

@@ -29,7 +29,7 @@ function setup({ send, log }) {
     // Portable (o sin empaquetar): mirar la última versión publicada.
     try {
       state.status = 'checking'; emit();
-      const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Archivo' } });
+      const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Alejandria' } });
       if (!r.ok) throw new Error('GitHub respondió ' + r.status);
       const j = await r.json();
       const v = String(j.tag_name || '').replace(/^v/, '');
