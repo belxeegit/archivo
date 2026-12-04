@@ -512,23 +512,41 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
         args += platforms
     rows = lib.db.execute(q, args).fetchall()
 
+    def resolve(url):
+        for _ in range(4):  # un enlace puede apuntar a otro enlace (hasta 3 saltos)
+            data = http_probe(url)
+            if isinstance(data, Probed) or not data.rstrip().endswith(b".png"):
+                return url
+            url = url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(data.decode("utf-8", "replace").strip())
+        raise ValueError("demasiados saltos")
+
     def check(r):
-        """Devuelve (id, url nueva o None, error)."""
-        url = r["url"]
+        """Devuelve (id, url nueva o None, error, ya no existe)."""
         try:
-            for _ in range(4):  # un enlace puede apuntar a otro enlace (hasta 3 saltos)
-                data = http_probe(url)
-                if isinstance(data, Probed) or not data.rstrip().endswith(b".png"):
-                    return r["id"], (url if url != r["url"] else None), None
-                url = url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(data.decode("utf-8", "replace").strip())
-            return r["id"], None, "demasiados saltos"
+            try:
+                url = resolve(r["url"])
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    raise
+                for alt in libretro_variants(r["url"]):  # nombres antiguos de libretro-thumbnails
+                    try:
+                        url = resolve(alt)
+                        break
+                    except urllib.error.HTTPError:
+                        continue
+                else:
+                    return r["id"], None, None, True
+            return r["id"], (url if url != r["url"] else None), None, False
         except Exception as e:
-            return r["id"], None, str(e)
+            return r["id"], None, str(e), False
 
     from concurrent.futures import ThreadPoolExecutor
     fixed = failed = 0
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        for i, (mid, new, err) in enumerate(pool.map(check, rows), 1):
+        for i, (mid, new, err, gone) in enumerate(pool.map(check, rows), 1):
+            if gone:
+                lib.db.execute("UPDATE media SET status='missing' WHERE id=?", (mid,))
+                fixed += 1
             if err:
                 failed += 1
                 if failed <= 20:
