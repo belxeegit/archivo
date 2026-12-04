@@ -394,6 +394,51 @@
   }
   addEventListener('resize', () => document.querySelectorAll('.screen.active .hero').forEach(fitHero));
 
+  // Fotos de consola con fondo blanco (algunas de Wikimedia no lo traen transparente): se quita el blanco que toca los
+  // bordes (relleno desde las esquinas, con borde suave) para que la consola quede recortada como las demás.
+  const photoClean = new Map();
+  function cleanPhoto(src) {
+    if (!src) return Promise.resolve('');
+    if (!photoClean.has(src)) photoClean.set(src, new Promise((res) => {
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      im.onerror = () => res(src);
+      im.onload = () => {
+        try {
+          const W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 1400 / Math.max(W, H));
+          const w = Math.round(W * k), h = Math.round(H * k);
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
+          const d = x.getImageData(0, 0, w, h), a = d.data;
+          const white = (i) => a[i + 3] > 200 && a[i] > 232 && a[i + 1] > 232 && a[i + 2] > 232;
+          // Solo si las cuatro esquinas son blancas opacas (si ya es transparente, nada que hacer).
+          const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4];
+          if (!corners.every(white)) return res(src);
+          const seen = new Uint8Array(w * h), st = [];
+          for (let i = 0; i < w; i++) st.push(i, (h - 1) * w + i);
+          for (let j = 0; j < h; j++) st.push(j * w, j * w + w - 1);
+          while (st.length) {
+            const q = st.pop(); if (seen[q]) continue; seen[q] = 1;
+            if (!white(q * 4)) continue;
+            a[q * 4 + 3] = 0;
+            const px = q % w;
+            if (px > 0) st.push(q - 1); if (px < w - 1) st.push(q + 1);
+            if (q >= w) st.push(q - w); if (q < w * (h - 1)) st.push(q + w);
+          }
+          // Borde suave: los píxeles claros junto al fondo quitado quedan semitransparentes.
+          for (let q = 0; q < w * h; q++) {
+            const i = q * 4; if (a[i + 3] === 0) continue;
+            const px = q % w, nb = (px > 0 && a[i - 1] === 0) || (px < w - 1 && a[i + 7] === 0) || (q >= w && a[i - w * 4 + 3] === 0) || (q < w * (h - 1) && a[i + w * 4 + 3] === 0);
+            if (nb) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; if (l > 200) a[i + 3] = Math.round(a[i + 3] * (255 - l) / 55); }
+          }
+          x.putImageData(d, 0, 0);
+          c.toBlob((b) => res(b ? URL.createObjectURL(b) : src), 'image/png');
+        } catch (e) { res(src); }
+      };
+      im.src = src;
+    }));
+    return photoClean.get(src);
+  }
+
   // ---------- Consolas ----------
   let railP = null, currentPlatform = null;
   function buildPlatformRail(sel = 0) {
@@ -411,6 +456,8 @@
       n.style.setProperty('--platform-color', p.color);
       n.innerHTML = `${p.logo ? `<img class="platform-logo" src="${esc(p.logo)}" alt="">` : ''}${p.photo ? `<img class="platform-photo" src="${esc(p.photo)}" alt="">` : ''}${p.icon ? `<img class="platform-icon" src="${esc(p.icon)}" alt="">` : ''}
         <b class="platform-name">${esc(p.name)}</b><span class="platform-meta">${esc([p.maker, p.year].filter(Boolean).join(' · '))}</span>`;
+      const ph = n.querySelector('.platform-photo');
+      if (ph) cleanPhoto(p.photo).then((u) => { if (u && u !== ph.src) ph.src = u; });
       return n;
     }, {
       ...railOpts('platforms'),
