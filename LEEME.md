@@ -57,7 +57,8 @@ entonces sale siempre.
 En la pestaña Música, debajo de tus archivos, sale la ficha de la banda sonora de MusicBrainz: disco, compositores, fecha,
 portada y lista de pistas, con botones para escucharla donde esté publicada (Spotify, Apple Music, Bandcamp, YouTube…).
 Siempre hay una búsqueda en YouTube Music y en VGMdb, y para las consolas antiguas un enlace a la música original
-(SNESmusic.org, Zophar o VGMRips). Pulsa el enlace, baja la música en el navegador y, cuando termine la descarga
+(SNESmusic.org, Zophar o VGMRips; y para N64, PlayStation, PS2, GBA, DS, GameCube, Wii, Dreamcast y 3DS,
+KHInsider, que la tiene en MP3 o FLAC). Pulsa el enlace, baja la música en el navegador y, según vayan terminando las descargas
 (.rsn, .rar, .zip, SPC, NSF, GBS, VGM…), la app la coloca sola en `Alejandria-datos/bandas-sonoras/<consola>/<nombre del juego>/`
 y suena en la propia app. También puedes arrastrar el archivo a la pestaña Música.
 

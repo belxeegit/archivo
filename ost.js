@@ -26,9 +26,13 @@ const serviceOf = (u) => (SERVICES.find(([re]) => re.test(u)) || [null, ''])[1];
 
 // Dónde buscar ripeos de la música original (para reproducirlos con libgme desde tu carpeta). Se abre una búsqueda
 // limitada a cada web, que no depende de cómo construya cada una sus direcciones.
-const RIP_SITES = { // solo consolas cuyo formato suena en la app (libgme): SPC, NSF, GBS y VGM
-  snes: [['SNESmusic.org (SPC)', 'snesmusic.org']], nes: [['Zophar (NSF)', 'zophar.net']], gb: [['Zophar (GBS)', 'zophar.net']],
-  gbc: [['Zophar (GBS)', 'zophar.net']], md: [['VGMRips (VGM)', 'vgmrips.net']],
+// SPC, NSF, GBS y VGM son la música original de la consola y suenan con libgme. Del resto (N64, PS1, PS2, GBA, DS,
+// GameCube, Wii, Dreamcast, 3DS) se enlaza KHInsider, que la tiene en MP3 o FLAC y suena igual.
+const KHI = ['KHInsider (MP3/FLAC)', 'downloads.khinsider.com'];
+const RIP_SITES = {
+  snes: [['SNESmusic.org (SPC)', 'snesmusic.org'], KHI], nes: [['Zophar (NSF)', 'zophar.net'], KHI], gb: [['Zophar (GBS)', 'zophar.net'], KHI],
+  gbc: [['Zophar (GBS)', 'zophar.net'], KHI], md: [['VGMRips (VGM)', 'vgmrips.net'], KHI],
+  n64: [KHI], ps1: [KHI], ps2: [KHI], gba: [KHI], nds: [KHI], gc: [KHI], wii: [KHI], dc: [KHI], '3ds': [KHI],
 };
 
 function createOst({ net, dataDir, version = '', log = () => {} }) {
