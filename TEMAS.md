@@ -165,12 +165,13 @@ Ejemplo de animación propia (la carátula enfocada "late"):
 
 ## Ambiente: logo de la consola, partículas y fondo de la ficha
 
-Los tres vienen encendidos; se apagan en Ajustes → Editor de tema o en `theme.json`:
+Todos vienen encendidos; se apagan en Ajustes → Editor de tema o en `theme.json`:
 
 ```json
 "platformIntro": { "enabled": true, "duration": 1700 },
 "particles": { "enabled": true, "count": 36, "opacity": 0.8 },
-"background": { "detailBlur": true }
+"background": { "detailBlur": true },
+"boxShine": { "enabled": true, "every": 9 }
 ```
 
 - `platformIntro`: al entrar en una consola sale su logo (`logos/`) unos segundos. Cualquier botón lo salta.
@@ -179,7 +180,9 @@ Los tres vienen encendidos; se apagan en Ajustes → Editor de tema o en `theme.
 - `background.detailBlur`: en la ficha de un juego su arte de fondo va desenfocado. En `theme.css`,
   `--bs-bg-detail-blur` (por defecto `1.3vw`) cambia cuánto. Si el arte no carga, va la portada.
 
-Con «Reducir animaciones» no salen ni el logo ni las partículas.
+- `boxShine`: luz de vitrina; un brillo recorre la caja 3D de la ficha cada `every` segundos.
+
+Con «Reducir animaciones» no salen ni el logo, ni las partículas, ni la luz de vitrina.
 
 ## Explorar (buscar, línea del tiempo, estudios y compositores)
 

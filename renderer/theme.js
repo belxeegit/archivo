@@ -40,6 +40,9 @@
     b.classList.toggle('cover-crop', L.coverFit === 'cover');
     b.classList.toggle('bg-game-art', !!(j.background && j.background.useGameArt));
     b.classList.toggle('bg-detail-blur', !(j.background && j.background.detailBlur === false));
+    const sh = j.boxShine;
+    b.classList.toggle('box-shine', !(sh === false || (sh && sh.enabled === false)));
+    document.documentElement.style.setProperty('--bs-shine-every', ((sh && +sh.every) || 9) + 's');
     b.classList.toggle('dyn-color', j.dynamicColor !== false);
     accentBase = (j.colors && (j.colors.accent || j.colors.focus)) || '#7cc4ff';
     setDyn(null);

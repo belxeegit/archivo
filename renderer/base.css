@@ -767,3 +767,17 @@ body.bg-detail-blur[data-screen="detail"] .bg-layer.act:not(.is-color) { opacity
 /* ---------- Partículas de luz ---------- */
 #particles { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; mix-blend-mode: screen; }
 body.splash-on #particles { z-index: 40; }
+
+/* ---------- Luz de vitrina: un brillo que recorre la caja 3D de vez en cuando ---------- */
+/* theme.json -> "boxShine": { "enabled": true, "every": 9 } (segundos entre pasadas; false lo quita). */
+body.box-shine .b3-front::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(125deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .03) 28%, transparent 45%); }
+body.box-shine :is(.b3-front, .b3-spine) { overflow: clip; }
+body.box-shine .b3-front::after, body.box-shine .b3-spine::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 55%;
+  pointer-events: none; z-index: 2; mix-blend-mode: screen; opacity: 0; transform: translateX(-140%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, .06) 30%, rgba(255, 250, 240, .5) 50%, rgba(255, 255, 255, .06) 70%, transparent 100%);
+  animation: box-shine var(--bs-shine-every, 9s) cubic-bezier(.45, .05, .25, 1) 1.4s infinite; }
+body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
+@keyframes box-shine { 0% { transform: translateX(-140%) skewX(-18deg); opacity: 0; } 2% { opacity: 1; }
+  17% { transform: translateX(260%) skewX(-18deg); opacity: 1; } 19%, 100% { transform: translateX(260%) skewX(-18deg); opacity: 0; } }
+:root.reduce-motion body.box-shine .b3-front::after, :root.reduce-motion body.box-shine .b3-spine::after { animation: none; display: none; }
