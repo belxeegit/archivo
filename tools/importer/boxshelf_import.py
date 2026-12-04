@@ -230,6 +230,8 @@ class Library:
                    libretro_name=excluded.libretro_name, ss_id=excluded.ss_id, igdb_id=excluded.igdb_id""",
                 (slug, name, maker, lr, ss, igdb))
         # Migraciones sencillas para bibliotecas creadas con versiones anteriores
+        self.db.execute("""DELETE FROM credit WHERE rowid NOT IN (SELECT min(rowid) FROM credit
+                           GROUP BY entity_id, work_id, ifnull(soundtrack_id, 0), role)""")  # duplicados antiguos
         cols = {r[1] for r in self.db.execute("PRAGMA table_info(release)")}
         if "languages" not in cols:
             self.db.execute("ALTER TABLE release ADD COLUMN languages TEXT")
@@ -368,8 +370,10 @@ def get_entity(lib: Library, kind: str, name: str, source: str | None = None, so
 
 
 def add_credit(lib: Library, work_id: int, role: str, source: str, eid: int | None, soundtrack_id: int | None = None):
-    if eid:
-        lib.db.execute("INSERT OR IGNORE INTO credit(entity_id, work_id, soundtrack_id, role, source) VALUES (?,?,?,?,?)",
+    if eid and not lib.db.execute(  # el UNIQUE no evita duplicados con soundtrack_id NULL (NULL != NULL)
+            "SELECT 1 FROM credit WHERE entity_id=? AND work_id=? AND soundtrack_id IS ? AND role=?",
+            (eid, work_id, soundtrack_id, role)).fetchone():
+        lib.db.execute("INSERT INTO credit(entity_id, work_id, soundtrack_id, role, source) VALUES (?,?,?,?,?)",
                        (eid, work_id, soundtrack_id, role, source))
 
 
