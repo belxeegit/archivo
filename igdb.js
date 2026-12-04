@@ -10,7 +10,7 @@ const path = require('path');
 const PLATFORMS = { nes: 18, famicom: 18, snes: 19, sfc: 19, n64: 4, gb: 33, gbc: 22, gba: 24, md: 29, megadrive: 29, genesis: 29,
   ps1: 7, psx: 7, ps2: 8, sms: 64, mastersystem: 64, gg: 35, pce: 86, saturn: 32, dc: 23, dreamcast: 23, gc: 21, gamecube: 21, wii: 5, nds: 20,
   ps3: 9, ps4: 48, x360: 12, xbox360: 12, '3ds': 37, n3ds: 37, switch: 130 };
-const IMG = (size, id) => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
+const IMG = (size, id) => `${process.env.ALEJANDRIA_IGDB_IMG || 'https://images.igdb.com/igdb/image/upload/'}${size}/${id}.jpg`;
 const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 // Sin artículo final/inicial ni subtítulo tras " - " o ": ", para una segunda pasada.
 const loose = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, '').replace(/^(the|a)\s+/i, '').replace(/,\s*the\b/i, ''));
@@ -40,7 +40,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     const tf = path.join(dataDir(), 'igdb-token.json');
     if (!token && !force) { const t = readJSON(tf, null); if (t && t.id === id && t.expires > Date.now() + 864e5) token = t; }
     if (token && !force && token.id === id) return token.access;
-    const res = await net.fetch(`https://id.twitch.tv/oauth2/token?client_id=${encodeURIComponent(id)}&client_secret=${encodeURIComponent(secret)}&grant_type=client_credentials`, { method: 'POST' });
+    const res = await net.fetch(`${process.env.ALEJANDRIA_TWITCH_URL || 'https://id.twitch.tv/oauth2/token'}?client_id=${encodeURIComponent(id)}&client_secret=${encodeURIComponent(secret)}&grant_type=client_credentials`, { method: 'POST' });
     if (!res.ok) throw new Error(res.status === 400 || res.status === 403 ? 'Twitch no acepta el Client ID o el Client Secret.' : 'Twitch respondió ' + res.status);
     const j = await res.json();
     token = { id, access: j.access_token, expires: Date.now() + (j.expires_in || 0) * 1000 };
@@ -51,7 +51,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
   async function query(endpoint, body, retry = true) {
     const gap = 280 - (Date.now() - last); if (gap > 0) await wait(gap); // < 4 peticiones por segundo
     last = Date.now();
-    const res = await net.fetch('https://api.igdb.com/v4/' + endpoint, {
+    const res = await net.fetch((process.env.ALEJANDRIA_IGDB_URL || 'https://api.igdb.com/v4/') + endpoint, {
       method: 'POST', body, headers: { 'Client-ID': creds().id, Authorization: 'Bearer ' + await getToken(), Accept: 'application/json' },
     });
     if (res.status === 401 && retry) { await getToken(true); return query(endpoint, body, false); }
@@ -207,7 +207,36 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return out;
   }
 
-  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs };
+  // Personajes de un juego (pestaña Personajes). g: {id, title, platform, igdbId?}. Se guardan en igdb-personajes.json.
+  async function characters(g) {
+    const file = path.join(dataDir(), 'igdb-personajes.json');
+    const all = readJSON(file, {});
+    if (all[g.id] && Date.now() - all[g.id].at < 30 * 864e5) return all[g.id].list;
+    let gid = g.igdbId || (readJSON(cacheFile(), { games: {} }).games[g.id] || {}).igdbId;
+    if (!gid) {
+      const pid = PLATFORMS[g.platform];
+      const q = String(g.title).replace(/\(.*?\)|\[.*?\]/g, '').replace(/"/g, '').trim();
+      const found = await query('games', `search "${q}"; fields id, name; ${pid ? `where platforms = (${pid});` : ''} limit 10;`);
+      const want = loose(g.title);
+      const best = found.map((x) => ({ x, s: similar(loose(x.name), want) })).sort((a, b) => b.s - a.s)[0];
+      if (!best || best.s < 0.6) return [];
+      gid = best.x.id;
+    }
+    const base = 'name, description, mug_shot.image_id, akas';
+    let rows;
+    try { rows = await query('characters', `fields ${base}, character_gender.name, character_species.name; where games = (${gid}); limit 100;`); }
+    catch (e) { if (!/ 400/.test(e.message)) throw e; rows = await query('characters', `fields ${base}; where games = (${gid}); limit 100;`); }
+    const list = rows.map((c) => ({
+      name: c.name, description: c.description || '', akas: c.akas || [],
+      gender: (c.character_gender && c.character_gender.name) || '', species: (c.character_species && c.character_species.name) || '',
+      image: c.mug_shot && c.mug_shot.image_id ? IMG('t_cover_big', c.mug_shot.image_id) : '',
+    })).sort((a, b) => (b.image ? 1 : 0) - (a.image ? 1 : 0) || a.name.localeCompare(b.name));
+    all[g.id] = { at: Date.now(), list };
+    try { fs.writeFileSync(file, JSON.stringify(all)); } catch (e) { /* nada */ }
+    return list;
+  }
+
+  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters };
 }
 
 module.exports = { createIgdb, _test: { norm, loose, similar } };

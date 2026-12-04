@@ -52,6 +52,17 @@ Si un juego no tiene manual y has puesto tus claves de desarrollador de ScreenSc
 tiene «Buscar el manual en ScreenScraper». Lo baja (en español o europeo si lo hay) a `Alejandria-datos/manuales/` y desde
 entonces sale siempre.
 
+## Banda sonora y personajes
+
+En la pestaña Música, debajo de tus archivos, sale la ficha de la banda sonora de MusicBrainz: disco, compositores, fecha,
+portada y lista de pistas, con botones para escucharla donde esté publicada (Spotify, Apple Music, Bandcamp, YouTube…).
+Siempre hay una búsqueda en YouTube Music y en VGMdb, y para las consolas antiguas un enlace a la música original
+(SNESmusic.org, Zophar o VGMRips). Lo que bajes de ahí (SPC, NSF, GBS, VGM…) va a
+`Alejandria-datos/bandas-sonoras/<consola>/<nombre del juego>/` y suena en la propia app.
+
+La pestaña Personajes trae los personajes del juego desde IGDB, con su imagen y su descripción. Necesita tus claves de IGDB
+(Ajustes → Cuentas).
+
 ## Caja 3D
 
 En la ficha, la carátula es una caja con su grosor (según la consola: cartón de NES o N64, caja de DVD, de DS o de Switch),

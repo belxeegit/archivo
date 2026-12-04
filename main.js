@@ -592,6 +592,18 @@ function accountsEnv() {
   }
   return env;
 }
+// ---------- Banda sonora (MusicBrainz) y personajes (IGDB) ----------
+const ost = require('./ost').createOst({ net, dataDir, version: app.getVersion(), log: logLine });
+const gameArg = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), igdbId: g && g.igdbId || 0 });
+ipcMain.handle('ost-find', async (_e, g, refresh) => {
+  try { return { ok: true, ...(await ost.find(gameArg(g), { refresh: !!refresh })) }; }
+  catch (err) { logLine('Banda sonora:', err.message); return { ok: false, error: err.message, ...ost.links(gameArg(g)) }; }
+});
+ipcMain.handle('igdb-ready', () => { const e = accountsEnv(); return !!(e.IGDB_CLIENT_ID && e.IGDB_CLIENT_SECRET); });
+ipcMain.handle('igdb-characters', async (_e, g) => {
+  try { return { ok: true, list: await igdb.characters(gameArg(g)) }; }
+  catch (err) { logLine('Personajes:', err.message); return { ok: false, error: err.message }; }
+});
 // ---------- Papel (guías y revistas) y manuales de ScreenScraper ----------
 const papel = require('./papel').createPapel({
   net, dataDir, log: logLine,

@@ -692,3 +692,17 @@ html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px soli
 .papel-links { display: flex; flex-wrap: wrap; gap: .6em; }
 .hint-small { font-size: .8em; color: var(--bs-color-text-dim, #aaa); margin-top: 1.4em; max-width: 60em; }
 .manual-none { display: grid; gap: 1em; justify-items: start; }
+
+/* ---------- 0.19: ficha de la banda sonora (MusicBrainz) y pestaña Personajes (IGDB) ---------- */
+.ost-live { margin-top: 1.4em; }
+.ext-h { margin: 1.2em 0 .6em; font-size: .85em; letter-spacing: .18em; text-transform: uppercase; color: var(--bs-color-text-dim, #aaa); }
+.ext-links { display: flex; flex-wrap: wrap; gap: .6em; margin: .6em 0; }
+.mb-album .album-head img { width: 4.5em; height: 4.5em; object-fit: cover; border-radius: 6px; }
+.char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5em, 1fr)); gap: .8em; }
+.char { margin: 0; cursor: pointer; border-radius: 8px; padding: .4em; transition: transform .2s ease, background .2s ease; }
+.char img, .char-none { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: rgba(255,255,255,.06); }
+.char-none { display: grid; place-items: center; font-size: 2.4em; font-weight: 700; color: var(--bs-color-text-dim, #aaa); }
+.char figcaption { display: grid; gap: 2px; margin-top: .45em; font-size: .85em; }
+.char figcaption span { color: var(--bs-color-text-dim, #aaa); font-size: .9em; }
+.char.focused { background: rgba(255,255,255,.1); transform: scale(1.04); }
+.char-desc { min-height: 3em; }

@@ -639,7 +639,7 @@
   }
 
   // ---------- Ficha ----------
-  const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['papel', 'Papel'], ['musica', 'Música']];
+  const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['papel', 'Papel'], ['musica', 'Música'], ['personajes', 'Personajes']];
   let TABS = BASE_TABS;
   const tabsFor = (g) => [...BASE_TABS, ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
     ...ext.tabs.filter((t) => !t.show || t.show(g)).map((t) => [t.id, t.label])];
@@ -654,6 +654,55 @@
     if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url }).promise);
     const doc = await pdfDocs.get(url);
     openViewer(Array.from({ length: doc.numPages }, (_, i) => ({ pdf: url, page: i + 1, caption: title })), 0);
+  }
+  // ---------- Banda sonora en vivo (MusicBrainz) ----------
+  const gameArg = (g) => ({ id: g.id, title: g.title, platform: g.platform, igdbId: g.igdb && g.igdb.id || 0 });
+  const linkBtns = (list, kind) => list.map((l, i) => `<button type="button" class="btn ext-link" data-nav data-kind="${kind}" data-i="${i}">${esc(l.name)} ↗</button>`).join('');
+  async function wireOstLive(body, g) {
+    const box = body.querySelector('.ost-live');
+    if (!box || !api.ostFind) return;
+    box.innerHTML = '<p class="hint-small">Buscando la ficha de la banda sonora en MusicBrainz…</p>';
+    const r = await api.ostFind(gameArg(g));
+    if (game !== g || tab !== 'musica' || !box.isConnected) return;
+    const albums = r.albums || [];
+    box.innerHTML = `${albums.map((al, ai) => `<section class="album mb-album">
+        <header class="album-head"><img src="${esc(al.cover)}" alt="" class="mb-cover"><div><b>${esc(al.title)}</b>
+          <span>${esc([al.composers.join(', '), al.date].filter(Boolean).join(' · '))}</span></div></header>
+        ${al.listen.length ? `<div class="ext-links">${linkBtns(al.listen, 'listen' + ai)}</div>` : ''}
+        ${al.tracks.length ? `<ol class="tracks">${al.tracks.map((t) => `<li class="track unavailable"><span class="track-n">${t.disc > 1 ? t.disc + '-' : ''}${esc(t.n)}</span>
+          <span class="track-title">${esc(t.title)}</span><span class="track-extra">${t.length ? fmtDur(t.length) : ''}</span></li>`).join('')}</ol>` : ''}
+      </section>`).join('')}
+      ${!albums.length ? `<p class="hint-small">${r.ok ? 'MusicBrainz no tiene ficha de esta banda sonora.' : esc(r.error || '')}</p>` : ''}
+      <h3 class="ext-h">Escuchar y buscar</h3><div class="ext-links">${linkBtns(r.search || [], 'search')}</div>
+      ${(r.rips || []).length ? `<h3 class="ext-h">Música original de la consola</h3><div class="ext-links">${linkBtns(r.rips, 'rips')}</div>
+        <p class="hint-small">Los archivos que bajes (SPC, NSF, GBS, VGM…) ponlos en Alejandria-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/ y sonarán aquí.</p>` : ''}
+      ${albums.length ? '<p class="hint-small">Ficha de MusicBrainz y portada de Cover Art Archive.</p>' : ''}`;
+    box.querySelectorAll('.mb-cover').forEach((im) => (im.onerror = () => im.remove()));
+    const lists = { search: r.search || [], rips: r.rips || [] };
+    albums.forEach((al, ai) => { lists['listen' + ai] = al.listen; });
+    box.querySelectorAll('.ext-link').forEach((b) => (b.onclick = () => { Theme.play('accept'); api.openExternal(lists[b.dataset.kind][+b.dataset.i].url); }));
+  }
+  // ---------- Personajes (IGDB) ----------
+  async function wireChars(body, g) {
+    const box = body.querySelector('.chars');
+    if (!box) return;
+    if (!api.igdbReady || !(await api.igdbReady())) { box.innerHTML = '<p class="empty">Los personajes salen de IGDB: pon tu Client ID y tu Client Secret en Ajustes → Cuentas.</p>'; return; }
+    const r = await api.igdbCharacters(gameArg(g));
+    if (game !== g || tab !== 'personajes' || !box.isConnected) return;
+    if (!r.ok) { box.innerHTML = `<p class="empty">${esc(r.error)}</p>`; return; }
+    if (!r.list.length) { box.innerHTML = '<p class="empty">IGDB no tiene personajes de este juego.</p>'; return; }
+    box.innerHTML = `<div class="char-grid">${r.list.map((c, i) => `<figure class="char" data-nav data-i="${i}">
+        ${c.image ? `<img src="${esc(c.image)}" alt="" loading="lazy">` : `<div class="char-none">${esc(c.name.charAt(0))}</div>`}
+        <figcaption><b>${esc(c.name)}</b>${c.species || c.gender ? `<span>${esc([c.species, c.gender].filter(Boolean).join(' · '))}</span>` : ''}</figcaption></figure>`).join('')}</div>
+      <p class="char-desc hint-small"></p><p class="hint-small">Personajes de IGDB.</p>`;
+    box.querySelectorAll('.char img').forEach((im) => (im.onerror = () => { const d = document.createElement('div'); d.className = 'char-none'; d.textContent = im.closest('.char').querySelector('b').textContent.charAt(0); im.replaceWith(d); }));
+    const desc = box.querySelector('.char-desc');
+    const show = (el) => { const c = r.list[+el.dataset.i]; desc.textContent = c.description ? `${c.name}: ${c.description}` : ''; };
+    box.querySelectorAll('.char').forEach((el) => {
+      el.addEventListener('bs-focus', () => show(el)); el.addEventListener('mouseenter', () => show(el));
+      el.onclick = () => { show(el); if (r.list[+el.dataset.i].image) openViewer(r.list.filter((c) => c.image).map((c) => ({ src: c.image.replace('t_cover_big', 't_cover_big_2x'), caption: c.name })), r.list.filter((c) => c.image).indexOf(r.list[+el.dataset.i])); };
+    });
+    if (!focused || !document.contains(focused)) focus(box.querySelector('[data-nav]'), true);
   }
   // ---------- Papel: guías y revistas ----------
   let ssReady = false;
@@ -889,7 +938,7 @@
       const albums = albumsOf(g);
       const ytBtn = `<button class="btn ost-yt" data-nav>▶ Buscar la banda sonora en YouTube</button>`;
       if (!albums.length) return `<p class="empty">Todavía no hay banda sonora de este juego. Si tienes los archivos (mp3, flac, ogg… o de consola: SPC, NSF, GBS, VGM),
-        ponlos en <b>Alejandria-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/</b> y aparecerán aquí.</p>${ytBtn}`;
+        ponlos en <b>Alejandria-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/</b> y aparecerán aquí.</p>${ytBtn}<div class="ost-live"></div>`;
       const cur = Music.current();
       return `${cur && cur.source === 'ost' ? '<button class="btn back-mine" data-nav data-act="mine">Volver a mi música</button>' : ''}
         ${albums.map((al, ai) => `
@@ -903,7 +952,7 @@
               <span class="track-n">${t.disc > 1 ? t.disc + '-' : ''}${t.track || ti + 1}</span><span class="track-title">${esc(t.title)}</span>
               <span class="track-extra">${why || fmtDur(t.duration)}</span></li>`;
           }).join('')}</ol>
-        </section>`).join('')}${ytBtn}`;
+        </section>`).join('')}${ytBtn}<div class="ost-live"></div>`;
     }
     if (id === 'trailer') {
       return `<div class="trailer">
@@ -911,6 +960,7 @@
         ${g.trailers.length ? `<div class="trailer-list">${g.trailers.map((t, i) => `<button class="btn trailer-btn" data-nav data-i="${i}">▶ ${esc(t.title || 'Tráiler')}</button>`).join('')}</div>
           <span class="trailer-hint">Los tráilers de YouTube se abren a pantalla completa; B o Esc para volver.</span>` : ''}</div>`;
     }
+    if (id === 'personajes') return '<div class="chars"><p class="empty">Buscando personajes…</p></div>';
     if (id === 'papel') return '<div class="papel"><p class="empty papel-wait">Buscando guías y revistas…</p></div>';
     const et = ext.tabs.find((t) => t.id === id);
     if (et) { try { return et.render(g) || ''; } catch (e) { console.error(e); return ''; } }
@@ -934,6 +984,8 @@
       })), +el.dataset.i)));
     }
     if (id === 'papel') wirePapel(body, game);
+    if (id === 'musica') wireOstLive(body, game);
+    if (id === 'personajes') wireChars(body, game);
     if (id === 'manual') {
       const b = body.querySelector('.ss-manual');
       if (b) b.onclick = async () => {

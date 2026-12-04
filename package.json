@@ -32,7 +32,8 @@
       "igdb.js",
       "updater.js",
       "catalogos.js",
-      "papel.js"
+      "papel.js",
+      "ost.js"
     ],
     "win": {
       "target": [
