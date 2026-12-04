@@ -675,7 +675,7 @@ html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px soli
 #splash .splash-below { grid-row: 3; align-self: start; display: grid; justify-items: center; gap: .6em; margin-top: .2em; }
 #splash .splash-text { font-family: "Inter", var(--bs-font-text, sans-serif); font-weight: 700; }
 /* Juego del día: pequeño y siempre en su esquina, sin pisar el texto del centro. */
-#splash .splash-daily { font-size: clamp(11px, .72vw, 15px); padding: .7em 1.1em .7em .7em; gap: .9em; max-width: min(22em, 30vw);
+#splash .splash-daily { font-size: clamp(13px, .95vw, 19px); padding: .7em 1.1em .7em .7em; gap: .9em; max-width: min(22em, 32vw);
   right: max(16px, 2.5vw); bottom: max(16px, 3vh); }
 #splash .splash-daily img { width: 3.6em; height: 4.8em; }
 #splash .splash-daily kbd { font: inherit; font-weight: 700; font-style: normal; padding: 0 .45em; margin-right: .2em; border-radius: 4px;
