@@ -1,6 +1,6 @@
 {
   "name": "boxshelf",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Biblioteca de juegos de consola con menú para mando",
   "main": "main.js",
   "scripts": {

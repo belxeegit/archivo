@@ -578,9 +578,12 @@ ipcMain.handle('igdb-sync', async (e) => {
   if (igdbBusy) return { ok: false, error: 'Ya se está completando con IGDB.' };
   igdbBusy = true;
   try {
+    const prog = (t) => { if (!e.sender.isDestroyed()) e.sender.send('igdb-progress', t); };
+    const fresh = await igdb.refreshCatalogs(prog); // PS4, Switch…: juegos nuevos
     const lib = rawLibraries().merged;
-    if (!lib.games.length) return { ok: false, error: 'La biblioteca está vacía.' };
-    const r = await igdb.sync(lib, (t) => { if (!e.sender.isDestroyed()) e.sender.send('igdb-progress', t); });
+    if (!lib.games.length && !fresh.length) return { ok: false, error: 'La biblioteca está vacía.' };
+    const r = await igdb.sync(lib, prog);
+    r.catalogs = fresh;
     igdb.reset();
     logLine('IGDB:', JSON.stringify(r));
     return r;
@@ -589,6 +592,15 @@ ipcMain.handle('igdb-sync', async (e) => {
     return { ok: false, error: err.message };
   } finally { igdbBusy = false; }
 });
+ipcMain.handle('igdb-catalog', async (e, id) => {
+  if (igdbBusy) return { ok: false, error: 'IGDB está ocupado; espera a que acabe.' };
+  igdbBusy = true;
+  try { return await igdb.buildCatalog(id, (t) => { if (!e.sender.isDestroyed()) e.sender.send('igdb-progress', t); }); }
+  catch (err) { logLine('IGDB catálogo falló:', err.message); return { ok: false, error: err.message }; }
+  finally { igdbBusy = false; }
+});
+ipcMain.handle('igdb-only', () => Object.entries(igdb.ONLY).map(([id, o]) => ({ id, name: o.name, year: o.year,
+  installed: fs.existsSync(path.join(dataDir(), 'catalogos', 'Archivo-biblioteca-' + id, 'games.json')) })));
 ipcMain.handle('accounts-get', () => {
   const a = readJSON(accountsFile(), {}), out = {};
   for (const [k, f] of Object.entries(ACCOUNT_FIELDS)) out[k] = f.secret ? !!readSecret(a[k]) : a[k] || '';

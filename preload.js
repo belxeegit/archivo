@@ -26,6 +26,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   importSkraper: (folder) => ipcRenderer.invoke('import-skraper', folder),
   onSkraperProgress: (cb) => ipcRenderer.on('skraper-progress', (_e, t) => cb(t)),
   igdbSync: () => ipcRenderer.invoke('igdb-sync'),
+  igdbCatalog: (id) => ipcRenderer.invoke('igdb-catalog', id),
+  igdbOnly: () => ipcRenderer.invoke('igdb-only'),
   updateCheck: () => ipcRenderer.invoke('update-check'),
   catalogsList: () => ipcRenderer.invoke('catalogs-list'),
   catalogInstall: (id) => ipcRenderer.invoke('catalog-install', id),

@@ -1,12 +1,12 @@
-# Archivo 0.18
+# Archivo 0.18.1
 
 Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Archivo-0.18.0.zip` y abre
-`Archivo-0.18.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Archivo-0.18.1.zip` y abre
+`Archivo-0.18.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Archivo-datos` con todo lo tuyo:
 
 ```
@@ -24,6 +24,9 @@ Ajustes → Catálogos de consolas enseña las consolas publicadas en GitHub. Co
 Solo bajan las fichas de los juegos, unos pocos MB. Las carátulas, logos y fondos se bajan de su origen la primera vez que
 los ves y se quedan guardados en `Archivo-datos/catalogos/`. Cuando se publica una versión nueva de un catálogo, la app la
 baja sola al abrir.
+
+PlayStation 4 y Switch no tienen catálogo en libretro: en esa misma pantalla, «Crear desde IGDB» hace el catálogo en tu PC con
+tus claves de IGDB (Ajustes → Cuentas). Ajustes → Completar con IGDB lo vuelve a hacer y así salen los juegos nuevos.
 
 ## El catálogo completo
 

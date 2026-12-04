@@ -1575,6 +1575,7 @@
     if (catBusy === c.id) return 'bajando…';
     if (catConfirm === c.id) return 'Pulsa otra vez para quitarlo';
     if (c.outdated) return 'Actualizar ›';
+    if (c.igdb) return c.installed ? 'Desde IGDB ✓' : 'Crear desde IGDB (tus claves) ›';
     return c.installed ? 'Instalado ✓' : `Descargar${c.bytes ? ' · ' + mb(c.bytes) : ''} ›`;
   }
   async function renderCatalogs(el, keepId) {
@@ -1583,9 +1584,11 @@
       <div class="acc-list cat-list"><p class="acc-help">Buscando catálogos…</p></div>`;
     const r = await api.catalogsList();
     const box = el.querySelector('.cat-list');
-    if (!r || !r.ok) { box.innerHTML = `<p class="acc-help">${esc((r && r.error) || 'No se pudo conectar con GitHub')}</p>`; return; }
-    catList = r.list;
-    const missing = catList.filter((c) => !c.installed || c.outdated);
+    const only = api.igdbOnly ? await api.igdbOnly() : [];
+    if ((!r || !r.ok) && !only.length) { box.innerHTML = `<p class="acc-help">${esc((r && r.error) || 'No se pudo conectar con GitHub')}</p>`; return; }
+    catList = [...((r && r.ok && r.list) || []), ...only.map((o) => ({ ...o, igdb: true, games: 0 }))];
+    catList.sort((a, b) => (+a.year || 9999) - (+b.year || 9999));
+    const missing = catList.filter((c) => !c.igdb && (!c.installed || c.outdated));
     box.innerHTML = (missing.length > 1 ? `<button type="button" class="setting" data-nav data-cat="*"><span class="setting-label">Descargar todos</span><span class="setting-value">${missing.length} consolas ›</span></button>` : '')
       + catList.map((c) => `<button type="button" class="setting" data-nav data-cat="${esc(c.id)}"><span class="setting-label">${esc(c.name)}${c.year ? ` <small>${c.year}</small>` : ''}</span>
         <span class="setting-value">${c.games ? c.games.toLocaleString('es') + ' juegos · ' : ''}${esc(catState(c))}</span></button>`).join('');
@@ -1595,7 +1598,7 @@
   let catChanged = false;
   async function catAct(el, id) {
     if (catBusy) return;
-    const ids = id === '*' ? catList.filter((c) => !c.installed || c.outdated).map((c) => c.id) : [id];
+    const ids = id === '*' ? catList.filter((c) => !c.igdb && (!c.installed || c.outdated)).map((c) => c.id) : [id];
     const c = catList.find((x) => x.id === id);
     if (c && c.installed && !c.outdated) {
       if (catConfirm !== id) { catConfirm = id; renderCatRow(el, c); return; }
@@ -1606,7 +1609,7 @@
     catConfirm = '';
     for (const x of ids) {
       catBusy = x; const cx = catList.find((k) => k.id === x); renderCatRow(el, cx);
-      const r = await api.catalogInstall(x);
+      const r = cx && cx.igdb ? await api.igdbCatalog(x) : await api.catalogInstall(x);
       catBusy = false;
       if (!r || !r.ok) { toast((r && r.error) || 'No se pudo bajar'); break; }
       catChanged = true; toast(`${r.name}: ${r.games.toLocaleString('es')} juegos añadidos`);
