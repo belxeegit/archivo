@@ -2662,7 +2662,7 @@
       const covers = Array.from({ length: per }, pick);
       const tiles = covers.map((src) => `<div class="sm-tile"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></div>`).join('');
       // La columna lleva sus carátulas dos veces para que el bucle no se note.
-      html += `<div class="sm-col" style="--sm-dur:${Math.round(110 + Math.random() * 70)}s;--sm-delay:-${Math.round(Math.random() * 100)}s">${tiles}${tiles}</div>`;
+      html += `<div class="sm-col" style="--sm-dur:${Math.round(62 + Math.random() * 38)}s;--sm-delay:-${Math.round(Math.random() * 60)}s">${tiles}${tiles}</div>`;
     }
     m.innerHTML = `<div class="sm-wall">${html}</div>`;
   }
