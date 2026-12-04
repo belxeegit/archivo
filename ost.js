@@ -26,11 +26,9 @@ const serviceOf = (u) => (SERVICES.find(([re]) => re.test(u)) || [null, ''])[1];
 
 // Dónde buscar ripeos de la música original (para reproducirlos con libgme desde tu carpeta). Se abre una búsqueda
 // limitada a cada web, que no depende de cómo construya cada una sus direcciones.
-const RIP_SITES = {
+const RIP_SITES = { // solo consolas cuyo formato suena en la app (libgme): SPC, NSF, GBS y VGM
   snes: [['SNESmusic.org (SPC)', 'snesmusic.org']], nes: [['Zophar (NSF)', 'zophar.net']], gb: [['Zophar (GBS)', 'zophar.net']],
-  gbc: [['Zophar (GBS)', 'zophar.net']], gba: [['Zophar (GSF)', 'zophar.net']], n64: [['Zophar (USF)', 'zophar.net']],
-  ps1: [['Zophar (PSF)', 'zophar.net']], ps2: [['Zophar (PSF2)', 'zophar.net']], nds: [['Zophar (2SF)', 'zophar.net']],
-  md: [['VGMRips (VGM)', 'vgmrips.net']],
+  gbc: [['Zophar (GBS)', 'zophar.net']], md: [['VGMRips (VGM)', 'vgmrips.net']],
 };
 
 function createOst({ net, dataDir, version = '', log = () => {} }) {

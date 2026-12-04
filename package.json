@@ -33,7 +33,8 @@
       "updater.js",
       "catalogos.js",
       "papel.js",
-      "ost.js"
+      "ost.js",
+      "rips.js"
     ],
     "win": {
       "target": [
@@ -83,6 +84,8 @@
     ]
   },
   "dependencies": {
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "fflate": "^0.8.2",
+    "node-unrar-js": "^2.0.2"
   }
 }

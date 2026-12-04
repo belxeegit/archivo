@@ -675,12 +675,35 @@
       ${!albums.length ? `<p class="hint-small">${r.ok ? 'MusicBrainz no tiene ficha de esta banda sonora.' : esc(r.error || '')}</p>` : ''}
       <h3 class="ext-h">Escuchar y buscar</h3><div class="ext-links">${linkBtns(r.search || [], 'search')}</div>
       ${(r.rips || []).length ? `<h3 class="ext-h">Música original de la consola</h3><div class="ext-links">${linkBtns(r.rips, 'rips')}</div>
-        <p class="hint-small">Los archivos que bajes (SPC, NSF, GBS, VGM…) ponlos en Alejandria-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/ y sonarán aquí.</p>` : ''}
+        <p class="hint-small">Pulsa uno, baja la música del juego en el navegador y yo la coloco aquí en cuanto termine la descarga (.rsn, .rar, .zip, SPC, NSF…). También puedes arrastrar el archivo a esta pestaña.</p>` : ''}
       ${albums.length ? '<p class="hint-small">Ficha de MusicBrainz y portada de Cover Art Archive.</p>' : ''}`;
     box.querySelectorAll('.mb-cover').forEach((im) => (im.onerror = () => im.remove()));
     const lists = { search: r.search || [], rips: r.rips || [] };
     albums.forEach((al, ai) => { lists['listen' + ai] = al.listen; });
-    box.querySelectorAll('.ext-link').forEach((b) => (b.onclick = () => { Theme.play('accept'); api.openExternal(lists[b.dataset.kind][+b.dataset.i].url); }));
+    box.querySelectorAll('.ext-link').forEach((b) => (b.onclick = () => {
+      Theme.play('accept'); api.openExternal(lists[b.dataset.kind][+b.dataset.i].url);
+      if (b.dataset.kind === 'rips' && api.ripsWatch) { api.ripsWatch(gameArg(g)); toast('Cuando termine la descarga, la pongo en ' + g.title); }
+    }));
+  }
+  // Música original importada (de Descargas o arrastrada): se ponen sus álbumes en el juego y se repinta la pestaña.
+  function ripsDone(g, r) {
+    if (!r.ok) { if (!r.timeout) toast(r.error); return; }
+    g.soundtracks = [...r.albums, ...g.soundtracks.filter((a) => a.kind !== 'local')];
+    toast(`Música de ${g.title} lista (${r.files} archivos)`);
+    if (game === g && tab === 'musica') setTab('musica', true);
+  }
+  if (api.onRipsImported) api.onRipsImported((r) => { const g = (lib.games || []).find((x) => x.id === r.gameId); if (g) ripsDone(g, r); });
+  {
+    const tb = document.getElementById('tab-body');
+    tb.addEventListener('dragover', (e) => { if (tab === 'musica' && api.ripsImport) { e.preventDefault(); tb.classList.add('drop-on'); } });
+    tb.addEventListener('dragleave', () => tb.classList.remove('drop-on'));
+    tb.addEventListener('drop', async (e) => {
+      tb.classList.remove('drop-on');
+      if (tab !== 'musica' || !api.ripsImport || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      const g = game;
+      for (const f of e.dataTransfer.files) ripsDone(g, await api.ripsImport(f, gameArg(g)));
+    });
   }
   // ---------- Personajes (IGDB) ----------
   async function wireChars(body, g) {

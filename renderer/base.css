@@ -706,3 +706,4 @@ html.strong-focus .focused, html.strong-focus :focus-visible { outline: 5px soli
 .char figcaption span { color: var(--bs-color-text-dim, #aaa); font-size: .9em; }
 .char.focused { background: rgba(255,255,255,.1); transform: scale(1.04); }
 .char-desc { min-height: 3em; }
+#tab-body.drop-on { outline: 2px dashed var(--bs-color-accent, #8af); outline-offset: 6px; border-radius: 10px; }

@@ -1,5 +1,5 @@
 // Puente seguro entre la ventana (renderer) y el proceso principal.
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 contextBridge.exposeInMainWorld('boxshelf', {
   getState: () => ipcRenderer.invoke('get-state'),
@@ -31,6 +31,10 @@ contextBridge.exposeInMainWorld('boxshelf', {
   ostFind: (g, refresh) => ipcRenderer.invoke('ost-find', g, refresh),
   igdbReady: () => ipcRenderer.invoke('igdb-ready'),
   igdbCharacters: (g) => ipcRenderer.invoke('igdb-characters', g),
+  ripsWatch: (g) => ipcRenderer.invoke('rips-watch', g),
+  ripsStop: () => ipcRenderer.invoke('rips-stop'),
+  ripsImport: (file, g) => ipcRenderer.invoke('rips-import', webUtils ? webUtils.getPathForFile(file) : file.path, g),
+  onRipsImported: (cb) => ipcRenderer.on('rips-imported', (_e, r) => cb(r)),
   papelFind: (g) => ipcRenderer.invoke('papel-find', g),
   papelOpen: (id) => ipcRenderer.invoke('papel-open', id),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),

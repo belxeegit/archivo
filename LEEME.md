@@ -57,8 +57,9 @@ entonces sale siempre.
 En la pestaña Música, debajo de tus archivos, sale la ficha de la banda sonora de MusicBrainz: disco, compositores, fecha,
 portada y lista de pistas, con botones para escucharla donde esté publicada (Spotify, Apple Music, Bandcamp, YouTube…).
 Siempre hay una búsqueda en YouTube Music y en VGMdb, y para las consolas antiguas un enlace a la música original
-(SNESmusic.org, Zophar o VGMRips). Lo que bajes de ahí (SPC, NSF, GBS, VGM…) va a
-`Alejandria-datos/bandas-sonoras/<consola>/<nombre del juego>/` y suena en la propia app.
+(SNESmusic.org, Zophar o VGMRips). Pulsa el enlace, baja la música en el navegador y, cuando termine la descarga
+(.rsn, .rar, .zip, SPC, NSF, GBS, VGM…), la app la coloca sola en `Alejandria-datos/bandas-sonoras/<consola>/<nombre del juego>/`
+y suena en la propia app. También puedes arrastrar el archivo a la pestaña Música.
 
 La pestaña Personajes trae los personajes del juego desde IGDB, con su imagen y su descripción. Necesita tus claves de IGDB
 (Ajustes → Cuentas).

@@ -604,6 +604,20 @@ ipcMain.handle('igdb-characters', async (_e, g) => {
   try { return { ok: true, list: await igdb.characters(gameArg(g)) }; }
   catch (err) { logLine('Personajes:', err.message); return { ok: false, error: err.message }; }
 });
+// ---------- Música original del juego: colocar lo que bajes (Descargas o arrastrar) ----------
+const rips = require('./rips').createRips({ app, dataDir, log: logLine });
+const localAlbums = (g) => { const x = { id: g.id, title: g.title, platform: g.platform, versions: [], soundtracks: [] }; attachLocalSoundtracks({ games: [x] }); return x.soundtracks; };
+ipcMain.handle('rips-watch', (e, g) => {
+  const gg = gameArg(g);
+  rips.watch(gg, (r) => { if (!e.sender.isDestroyed()) e.sender.send('rips-imported', { gameId: gg.id, ...r, albums: r.ok ? localAlbums(gg) : [] }); });
+  return true;
+});
+ipcMain.handle('rips-stop', () => { rips.stop(); return true; });
+ipcMain.handle('rips-import', async (_e, file, g) => {
+  const gg = gameArg(g);
+  try { const r = await rips.importFile(String(file), gg); return { ...r, albums: localAlbums(gg) }; }
+  catch (err) { return { ok: false, error: err.message }; }
+});
 // ---------- Papel (guías y revistas) y manuales de ScreenScraper ----------
 const papel = require('./papel').createPapel({
   net, dataDir, log: logLine,
