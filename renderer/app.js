@@ -2654,7 +2654,8 @@
     const pool = lib.games.filter((g) => g.cover);
     if (pool.length < 12) { if (m) m.remove(); return; }
     if (!m) { m = document.createElement('div'); m.className = 'splash-mosaic'; el.querySelector('.splash-bg').after(m); }
-    const cols = Math.max(6, Math.min(12, Math.round(innerWidth / 190))), per = 7;
+    // Columnas fijas: la pared (girada) siempre cubre toda la pantalla, también las esquinas, sea cual sea el tamaño.
+    const cols = 12, per = 7;
     const pick = () => pool[Math.floor(Math.random() * pool.length)].cover;
     let html = '';
     for (let c = 0; c < cols; c++) {
