@@ -133,14 +133,22 @@ def http_get(url: str, headers: dict | None = None, data: bytes | None = None, r
     raise RuntimeError("unreachable")
 
 
-class Probed(bytes):
-    """Resultado de http_probe: el archivo existe pero no se ha bajado entero (solo su tamaño)."""
+class Probed:
+    """Resultado de http_probe: el archivo existe pero no se ha bajado (solo se sabe su tamaño)."""
+    __slots__ = ("size",)
+
+    def __init__(self, size: int):
+        self.size = size
+
+    def __len__(self):
+        return self.size
 
 
-def http_probe(url: str) -> bytes:
+def http_probe(url: str):
     """Comprueba que una imagen existe sin descargarla (HEAD). Los archivos pequeños (enlaces simbólicos
     de libretro-thumbnails) sí se descargan para poder seguirlos."""
     req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": USER_AGENT})
+    size = 0
     for attempt in range(3):
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
@@ -489,13 +497,54 @@ def libretro_variants(url: str) -> list[str]:
     return [f"{base}/{urllib.parse.quote(v)}.png" for v in out]
 
 
+def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16):
+    """Corrige URLs guardadas que apuntan a un enlace simbólico de libretro-thumbnails (archivo de texto
+    con el nombre del destino) para que apunten a la imagen real. Solo hace HEAD salvo en los enlaces."""
+    q = """SELECT m.id, m.url FROM media m JOIN work w ON w.id=m.work_id JOIN platform p ON p.id=w.platform_id
+           WHERE m.source='libretro' AND m.status='ok'"""
+    args: list = []
+    if platforms:
+        q += f" AND p.slug IN ({','.join('?' * len(platforms))})"
+        args += platforms
+    rows = lib.db.execute(q, args).fetchall()
+
+    def check(r):
+        url = r["url"]
+        try:
+            for _ in range(3):  # un enlace puede apuntar a otro enlace
+                data = http_probe(url)
+                if isinstance(data, Probed) or not data.rstrip().endswith(b".png"):
+                    break
+                url = url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(data.decode("utf-8", "replace").strip())
+            return r["id"], url if url != r["url"] else None
+        except Exception:
+            return r["id"], None
+
+    from concurrent.futures import ThreadPoolExecutor
+    fixed = 0
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+        for i, (mid, new) in enumerate(pool.map(check, rows), 1):
+            if new:
+                if not lib.db.execute("UPDATE OR IGNORE media SET url=? WHERE id=?", (new, mid)).rowcount:
+                    # la misma imagen ya está en la ficha (otra región enlaza a ella): se marca para no repetirla
+                    lib.db.execute("UPDATE media SET status='dup' WHERE id=?", (mid,))
+                fixed += 1
+            if i % 2000 == 0:
+                lib.db.commit()
+                print(f"  {i}/{len(rows)}... {fixed} corregidas", flush=True)
+    lib.db.commit()
+    print(f"Enlaces de libretro: {fixed} URLs corregidas de {len(rows)}.")
+
+
 def download_media(lib: Library, limit: int, only_preferred: bool, kinds: list[str] | None, delay: float,
-                   workers: int = 1, platforms: list[str] | None = None, verify_only: bool = False):
+                   workers: int = 1, platforms: list[str] | None = None, verify_only: bool = False,
+                   retry_errors: bool = False):
     """verify_only: solo comprueba que cada imagen existe y guarda su URL final (para catálogos que
     la app descarga bajo demanda); no escribe archivos."""
     get = http_probe if verify_only else http_get
-    q = """SELECT m.*, p.slug FROM media m JOIN work w ON w.id=m.work_id JOIN platform p ON p.id=w.platform_id
-           LEFT JOIN release r ON r.id=m.release_id WHERE m.status='pending'"""
+    statuses = "'pending','error'" if retry_errors else "'pending'"
+    q = f"""SELECT m.*, p.slug FROM media m JOIN work w ON w.id=m.work_id JOIN platform p ON p.id=w.platform_id
+           LEFT JOIN release r ON r.id=m.release_id WHERE m.status IN ({statuses})"""
     args: list = []
     if only_preferred:
         q += " AND (m.release_id IS NULL OR r.is_preferred=1)"
@@ -533,13 +582,16 @@ def download_media(lib: Library, limit: int, only_preferred: bool, kinds: list[s
                         continue
                 if data is None:
                     raise
-            if m["source"] == "libretro" and len(data) < 300 and data.rstrip().endswith(b".png"):
-                # libretro-thumbnails usa enlaces simbólicos: el archivo contiene el nombre del destino
+            if (m["source"] == "libretro" and not isinstance(data, Probed) and len(data) < 300
+                    and data.rstrip().endswith(b".png")):
+                # libretro-thumbnails usa enlaces simbólicos: el archivo contiene el nombre del destino.
+                # Se guarda la URL del destino, que es la que la app tiene que descargar.
                 target = data.decode("utf-8", "replace").strip()
-                data = get(url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(target))
+                url = url.rsplit("/", 1)[0] + "/" + urllib.parse.quote(target)
+                data = get(url)
             if len(data) < 100:  # ScreenScraper devuelve textos cortos tipo 'NOMEDIA'
                 return m["id"], "missing", None, None, None
-            if not isinstance(data, Probed):
+            if not verify_only:
                 (lib.root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (lib.root / rel).write_bytes(data)
             time.sleep(delay)
@@ -553,11 +605,13 @@ def download_media(lib: Library, limit: int, only_preferred: bool, kinds: list[s
     ok = miss = err = 0
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         for i, (mid, status, relp, data, final_url) in enumerate(pool.map(fetch, rows), 1):
-            if status == "ok":
-                lib.db.execute("UPDATE OR IGNORE media SET url=? WHERE id=?", (final_url, mid))
+            if status == "ok" and final_url and not lib.db.execute(
+                    "UPDATE OR IGNORE media SET url=? WHERE id=?", (final_url, mid)).rowcount:
+                # la misma imagen ya está en la ficha (otra región enlaza a ella): se marca para no repetirla
+                lib.db.execute("UPDATE media SET status='dup' WHERE id=?", (mid,))
+            elif status == "ok":
                 lib.db.execute("UPDATE media SET status='ok', local_path=?, bytes=?, sha1=? WHERE id=?",
-                               (relp, len(data) if not isinstance(data, Probed) else None,
-                                None if isinstance(data, Probed) else hashlib.sha1(data).hexdigest(), mid))
+                               (relp, len(data), None if verify_only else hashlib.sha1(data).hexdigest(), mid))
                 ok += 1
             else:
                 lib.db.execute("UPDATE media SET status=? WHERE id=?", (status, mid))
@@ -1286,6 +1340,8 @@ def main(argv=None):
     s.add_argument("--workers", type=int, default=4, help="descargas en paralelo")
     s.add_argument("--platform", action="append")
     s.add_argument("--verify-only", action="store_true", help="solo comprobar que existen y guardar la URL (sin descargar)")
+    s.add_argument("--retry-errors", action="store_true", help="reintentar también las que fallaron por red")
+    s = sub.add_parser("relink"); s.add_argument("--platform", action="append"); s.add_argument("--workers", type=int, default=16)
     s = sub.add_parser("screenscraper"); s.add_argument("platform"); s.add_argument("--limit", type=int, default=50)
     s.add_argument("--delay", type=float, default=1.2)
     s = sub.add_parser("igdb-catalog"); s.add_argument("platform"); s.add_argument("--max", type=int, default=20000)
@@ -1318,7 +1374,9 @@ def main(argv=None):
     if a.cmd == "libretro":
         import_libretro(lib, a.platform)
     elif a.cmd == "media":
-        download_media(lib, a.limit, not a.all_releases, a.kind, a.delay, a.workers, a.platform, a.verify_only)
+        download_media(lib, a.limit, not a.all_releases, a.kind, a.delay, a.workers, a.platform, a.verify_only, a.retry_errors)
+    elif a.cmd == "relink":
+        relink_libretro(lib, a.platform, a.workers)
     elif a.cmd == "screenscraper":
         enrich_screenscraper(lib, a.platform, a.limit, a.delay)
     elif a.cmd == "igdb-catalog":
