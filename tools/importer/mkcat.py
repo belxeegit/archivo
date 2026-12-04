@@ -34,6 +34,16 @@ for p in a.platforms:
         if pl["photoUrl"]:
             pl["photo"] = ""  # la foto no se publica con el catálogo: la app la baja de photoUrl
     g = d["games"]
+    # El catálogo publicado no lleva archivos: lo que no tenga URL no se puede descargar, así que se quita
+    for x in g:
+        for o in [x] + x.get("versions", []):
+            o["art"] = [a for a in o.get("art", []) if a.get("url")]
+            for k in ("cover", "logo"):
+                if o.get(k) and not o.get(k + "Url"):
+                    o[k] = ""
+        x["screenshots"] = [u for u in x.get("screenshots", []) if any(a["src"] == u for a in x["art"])]
+        if x.get("background") and not any(a["src"] == x["background"] for a in x["art"]):
+            x["background"] = ""
     raw = json.dumps(d, ensure_ascii=False, separators=(",", ":")).encode()
     gz = gzip.compress(raw, 9, mtime=0)
     sha = hashlib.sha256(gz).hexdigest()
