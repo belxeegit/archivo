@@ -1,0 +1,8 @@
+/* relicario en Android: retoques que solo se aplican dentro de la app del móvil (encima de mobile.css) */
+body.android { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+body.android #splash { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+/* Con mando conectado se ven los botones del mando en la barra de ayudas, como en el PC */
+body.android.has-gamepad:not(.touch) #web-back, body.android.has-gamepad:not(.touch) #web-menu { display: none; }
+/* Avisos: abajo, encima de la barra de botones, como en el PC (mobile.css los ponía arriba y quedaban estirados) */
+body.android #toast { top: auto !important; bottom: calc(132px + env(safe-area-inset-bottom, 0px)); height: auto; border-radius: 22px; }
+@media (max-height: 500px) and (orientation: landscape) { body.android #toast { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); } }
