@@ -1,12 +1,12 @@
-# relicario 0.24.2
+# relicario 0.24.3
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.24.2.zip` y abre
-`Relicario-0.24.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.24.3.zip` y abre
+`Relicario-0.24.3-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
@@ -56,7 +56,9 @@ entonces sale siempre.
 
 Los catálogos solo traen la portada, así que la parte de atrás y el lomo de la caja 3D se dibujan con la portada difuminada,
 el logo y el título. Con tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas), al abrir cada juego se bajan su
-contraportada y su lomo de verdad (a `Relicario-datos/cajas/`). Si importas lo de Skraper, también se usan los suyos.
+contraportada y su lomo de verdad (a `Relicario-datos/cajas/`). Si importas lo de Skraper, también se usan los suyos: si solo trae la caja desplegada (carpeta `texture`), la
+contraportada y el lomo se recortan de ella. En la ficha, si el juego no tiene fanart ni ilustración, el fondo es su portada
+desenfocada en vez de una captura.
 
 ## Banda sonora y personajes
 

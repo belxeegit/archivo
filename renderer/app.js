@@ -321,9 +321,10 @@
   // ---------- Fondo con arte (dos capas que se funden) ----------
   let bgKey = null, bgK = 0, bgTimer = null, trailerTimer = null;
   // Imagen de fondo de un juego: fondo propio, fanart o ilustración si los hay; si no, la portada.
-  function backdropOf(g) {
+  // noShot (ficha del juego): sin fanart ni ilustración, va la portada desenfocada en vez de una captura.
+  function backdropOf(g, noShot) {
     if (g.background) return { src: g.background, kind: 'art' };
-    for (const t of ['fanart', 'artwork', 'screenshot', 'title_screen']) {
+    for (const t of noShot && g.cover ? ['fanart', 'artwork'] : ['fanart', 'artwork', 'screenshot', 'title_screen']) {
       const a = g.art.find((x) => x.type === t) || (t === 'screenshot' && g.screenshots[0] ? { src: g.screenshots[0] } : null);
       if (a) return { src: a.src, kind: t === 'fanart' || t === 'artwork' ? 'art' : 'shot' };
     }
@@ -872,13 +873,37 @@
     const art = [...((av && av.art) || []), ...(g.art || [])];
     const back = (art.find((a) => a.type === 'box_back') || {}).src || '';
     const spine = (art.find((a) => a.type === 'box_spine') || {}).src || '';
+    const full = !back || !spine ? (art.find((a) => a.type === 'box_full') || {}).src || '' : '';
     const p = platformOf(g), title = (v && v.title) || g.title;
-    return `<div class="box3d" data-plat="${esc(g.platform)}" style="--box-color:${esc(p.color || '#333')}"><div class="box3d-rot">
+    return `<div class="box3d" data-plat="${esc(g.platform)}"${full ? ` data-full="${esc(full)}"` : ''} style="--box-color:${esc(p.color || '#333')}"><div class="box3d-rot">
       <div class="b3-face b3-front"><img class="dc-cover" src="${esc(cover)}" alt=""></div>
       <div class="b3-face b3-back">${back ? `<img src="${esc(back)}" alt="">` : `<div class="b3-blank" style="background-image:url('${esc(cover)}')"></div>${logoOf(g) ? `<img class="b3-back-logo" src="${esc(logoOf(g))}" alt="">` : `<b class="b3-back-title">${esc(title)}</b>`}`}</div>
       <div class="b3-face b3-spine">${spine ? `<img src="${esc(spine)}" alt="">` : `<div class="b3-spine-gen">${p.logo ? `<img class="b3-spine-logo" src="${esc(p.logo)}" alt="">` : ''}<span>${esc(title)}</span></div>`}</div>
       <div class="b3-face b3-side"></div><div class="b3-face b3-top"></div><div class="b3-face b3-bottom"></div>
     </div></div>`;
+  }
+  // Caja desplegada (la «texture» de Skraper: contraportada | lomo | portada en una sola imagen). Si el juego no trae
+  // contraportada o lomo sueltos, se recortan de ahí. El ancho de cada cara sale de la proporción de la portada.
+  function fillBoxFromFull(cover) {
+    const box = $('#detail-cover .box3d[data-full]');
+    if (!box) return;
+    const url = box.dataset.full, fi = new Image(), ci = new Image();
+    let n = 0;
+    const done = () => {
+      if (++n < 2 || !box.isConnected || !fi.naturalWidth || !ci.naturalWidth) return;
+      const W = fi.naturalWidth, H = fi.naturalHeight, fw = H * ci.naturalWidth / ci.naturalHeight, sw = W - 2 * fw;
+      if (W < H || sw < fw * 0.02 || sw > fw * 0.5) return; // no es una caja desplegada con la forma esperada
+      const bg = `url("${url}")`;
+      const backF = box.querySelector('.b3-back'), spineF = box.querySelector('.b3-spine');
+      if (backF && !backF.querySelector(':scope > img:not(.b3-back-logo)')) {
+        backF.innerHTML = `<div class="b3-full" style="background-image:${esc(bg)};background-size:${(W / fw * 100).toFixed(3)}% 100%;background-position:0 0"></div>`;
+      }
+      if (spineF && !spineF.querySelector(':scope > img')) {
+        spineF.innerHTML = `<div class="b3-full" style="background-image:${esc(bg)};background-size:${(W / sw * 100).toFixed(3)}% 100%;background-position:${(fw / (W - sw) * 100).toFixed(3)}% 0"></div>`;
+      }
+    };
+    fi.onload = fi.onerror = ci.onload = ci.onerror = done;
+    fi.src = url; ci.src = cover;
   }
   const REST = { y: 24, x: -3 };
   let boxRot = { ...REST }, boxIdle = 0, boxDrag = null;
@@ -932,6 +957,7 @@
     $('#detail-cover').innerHTML = `<div class="dc-main">${cover ? box3dHtml(g, v, av, cover) : coverHtml('', (v && v.title) || g.title, (v && v.logo) || logoOf(g), platformOf(g))}</div>`
       + (borrowed && g.versions.length > 1 ? `<p class="cover-note">Sin carátula propia: se muestra la de ${esc(from)}</p>` : '')
       ;
+    if (cover) fillBoxFromFull(cover);
     loadBoxFaces(g);
     const ci = $('#detail-cover .dc-cover');
     if (ci) {
@@ -962,8 +988,8 @@
     TABS = tabsFor(g);
     $('#tabs').innerHTML = TABS.map(([id, label]) => `<button type="button" data-tab="${id}">${label}</button>`).join('');
     $('#tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
-    const bd = backdropOf(g);
-    setBackground('g-' + g.id, bd.src, platformOf(g).color, bd.kind);
+    const bd = backdropOf(g, true);
+    setBackground((bd.src === backdropOf(g).src ? 'g-' : 'gd-') + g.id, bd.src, platformOf(g).color, bd.kind);
     // Si ese arte no se puede cargar (p. ej. una captura que no existe), de fondo va su portada desenfocada.
     if (bd.src && g.cover && bd.src !== g.cover) {
       const im = new Image();
