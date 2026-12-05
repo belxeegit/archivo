@@ -18,4 +18,4 @@ Sin Android Studio ni Gradle, con paquetes de Ubuntu:
 sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-21-jdk-headless
 android/build-apk.sh /ruta/a/relicario.jks
 ```
-Sale `android/build/Relicario-<versión>.apk`. La clave de firma tiene que ser siempre la misma para que el móvil acepte las actualizaciones encima (la del proyecto está en la carpeta del proyecto, `boxshelf/android/relicario.jks`; no va al repositorio).
+Sale `android/build/Relicario-<versión>-a<entrega>.apk`. Sube `build` en `android/version.json` en cada entrega para que el móvil vea la actualización. La clave de firma tiene que ser siempre la misma para que el móvil acepte las actualizaciones encima (la del proyecto está en la carpeta del proyecto, `boxshelf/android/relicario.jks`; no va al repositorio).

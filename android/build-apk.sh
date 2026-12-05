@@ -13,9 +13,12 @@ JAR="$SDK/platforms/android-23/android.jar"
 KS="${1:-$HERE/relicario.jks}"
 PASS="${RELICARIO_KEY_PASS:-relicario}"
 OUT="$HERE/build"
-VERSION="$(node -p "require('$ROOT/package.json').version")"
-# Código de versión: 0.22.0 → 2200, 1.3.12 → 10312
-CODE="$(node -p "const [a,b,c]=('$VERSION').split('.').map(Number); a*10000+b*100+c")"
+# Versión: la de la app de PC + número de entrega de Android (android/version.json, súbelo en CADA entrega)
+BASE_VERSION="$(node -p "require('$ROOT/package.json').version")"
+BUILD="$(node -p "require('$HERE/version.json').build")"
+VERSION="$BASE_VERSION-a$BUILD"
+# Código de versión: 0.22.0 entrega 2 → 220002; 1.3.12 entrega 5 → 1031205 (siempre crece)
+CODE="$(node -p "const [a,b,c]=('$BASE_VERSION').split('.').map(Number); (a*10000+b*100+c)*100+$BUILD")"
 
 rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"

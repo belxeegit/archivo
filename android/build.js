@@ -25,7 +25,8 @@ const ext = fs.existsSync(path.join(R, 'renderer', 'ext'))
   ? fs.readdirSync(path.join(R, 'renderer', 'ext')).filter((f) => /\.(js|css)$/.test(f)).sort().map((f) => 'ext/' + f) : [];
 const platformLogos = {};
 for (const f of fs.readdirSync(path.join(R, 'defaults', 'platform-logos'))) if (f.endsWith('.svg')) platformLogos[f.slice(0, -4)] = 'defaults/platform-logos/' + f;
-const manifest = { version: pkg.version + '-android', themes, ext, platformLogos };
+const build = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8')).build;
+const manifest = { version: pkg.version + '-a' + build, themes, ext, platformLogos };
 
 let html = rd('renderer/index.html');
 const csp = /<meta http-equiv="Content-Security-Policy"[^>]*>/;
