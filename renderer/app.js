@@ -214,6 +214,7 @@
     // Pantallas sin arte propio (buscar, estudios, ajustes, perfil…): el fondo rota con arte de todo el archivo.
     if (!['platforms', 'games', 'detail', 'viewer', 'timeline', 'linea', 'wrapped'].includes(name)) rotateArt('menu', lib.games, null);
     else if (name === 'linea' || name === 'wrapped') stopRotation();
+    if (ext.screens[name] && ext.screens[name].onShow) { try { ext.screens[name].onShow(el); } catch (e) { console.error(e); } } // 0.25: fondo propio de la pantalla
     if (!isRailScreen(name)) {
       const items = navItems();
       focus(items[Math.min(lastFocus[name] || 0, items.length - 1)], true);
@@ -2454,6 +2455,429 @@
     openCollection({ id: 'hoy', name: `${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`, games: gs, kicker: 'Un día como hoy' });
   }
 
+  // ======================================================================================================
+  // 0.25: Estanterías propias, Museo de consolas, Ruleta y Galería de manuales (Explorar).
+  // Todo es añadido: pantallas nuevas (registerScreen) y una pestaña nueva en la ficha; no cambia lo que había.
+  // ======================================================================================================
+  const miniSrc = (src) => (/^boxshelf:/.test(src || '') ? src + (src.includes('?') ? '&' : '?') + 'mini=1' : src || '');
+  const normT = (t) => norm(t).replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\bthe\b/g, ' ').replace(/\s+/g, ' ').trim();
+  let gameIdx = null;
+  const gameById = (id) => {
+    if (!gameIdx || gameIdx.size !== lib.games.length) gameIdx = new Map(lib.games.map((g) => [g.id, g]));
+    return gameIdx.get(id);
+  };
+  // Teclado en pantalla para poner nombres (estanterías). Con teclado de verdad se escribe directamente.
+  let nameEd = null;
+  function nameEditor(host, { label, value = '', extra = [] }, done) {
+    closeNameEditor(true);
+    const box = document.createElement('div');
+    box.className = 'acc-edit nav-trap shelf-edit';
+    box.innerHTML = `<label class="acc-edit-label">${esc(label)}</label><input class="acc-input" maxlength="40" autocomplete="off" spellcheck="false">
+      <div class="osk-full"></div>${extra.length ? `<div class="shelf-edit-btns">${extra.map((x, i) => `<button type="button" class="btn" data-nav data-x="${i}">${esc(x.label)}</button>`).join('')}</div>` : ''}
+      <p class="acc-edit-help">Intro o Guardar para terminar · B o Esc para cancelar</p>`;
+    host.appendChild(box);
+    const inp = box.querySelector('input'), osk = box.querySelector('.osk-full');
+    inp.value = value;
+    const keys = 'abcdefghijklmnñopqrstuvwxyz0123456789'.split('').concat(['-', '.', ',', '!', '?', "'"]);
+    let upper = !value;
+    const save = () => { const v = inp.value.trim(); if (!v) { Theme.play('back'); return; } closeNameEditor(true); done(v); };
+    const paint = () => {
+      osk.innerHTML = keys.map((k) => `<button type="button" data-nav data-k="${esc(k)}">${esc(upper ? k.toUpperCase() : k)}</button>`).join('')
+        + `<button type="button" data-nav data-k="shift" class="wide${upper ? ' on' : ''}">Mayús</button><button type="button" data-nav data-k=" " class="wide">Espacio</button>`
+        + '<button type="button" data-nav data-k="del" class="wide">⌫</button><button type="button" data-nav data-k="ok" class="wide ok">Guardar</button>';
+      osk.querySelectorAll('button').forEach((b) => (b.onclick = () => {
+        const k = b.dataset.k;
+        if (k === 'ok') return save();
+        if (k === 'shift') { upper = !upper; paint(); focus(osk.querySelector('[data-k="shift"]'), true); return; }
+        inp.value = k === 'del' ? inp.value.slice(0, -1) : (inp.value + (upper ? k.toUpperCase() : k)).slice(0, 40);
+        if (upper && k !== 'del' && k !== ' ') { upper = false; const i = [...osk.children].indexOf(b); paint(); focus(osk.children[i], true); }
+      }));
+    };
+    paint();
+    box.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => { closeNameEditor(true); extra[+b.dataset.x].run(); }));
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
+    nameEd = { box, prev: focused, key: (k) => { const b = osk.querySelector(`[data-k="${k}"]`); if (b) b.click(); } };
+    const pad = navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
+    if (pad || document.body.classList.contains('touch')) focus(osk.querySelector('button'), true); else { focus(null); inp.focus(); }
+    renderHints();
+  }
+  function closeNameEditor(silent) {
+    if (!nameEd) return false;
+    const { box, prev } = nameEd; nameEd = null;
+    box.remove();
+    if (!silent) { Theme.play('back'); if (prev && prev.isConnected) focus(prev, true); }
+    renderHints();
+    return true;
+  }
+  // Mientras se escribe un nombre: B cierra, X borra, Y pone un espacio, Start guarda.
+  function nameEditorAction(a) {
+    if (!nameEd) return false;
+    if (a === 'back') return closeNameEditor();
+    if (a === 'mark') { nameEd.key('del'); return true; }
+    if (a === 'music') { nameEd.key(' '); return true; }
+    if (a === 'menu') { nameEd.key('ok'); return true; }
+    if (['prev', 'next', 'pagePrev', 'pageNext'].includes(a)) return true;
+    return false;
+  }
+  const NAME_HINTS = [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Guardar'], ['B', 'Cancelar']];
+
+  // ---------- Estanterías propias ----------
+  // Colecciones hechas por ti («RPG de mi infancia», «Joyas raras»…). Se guardan en Relicario-datos/usuario (estanterias.json).
+  let shelves = [], shelfSel = 0;
+  (async () => { try { const d = await api.storeGet('estanterias'); if (d && Array.isArray(d.shelves)) shelves = d.shelves; } catch (e) { /* sin datos */ } })();
+  const saveShelves = () => Promise.resolve(api.storeSet('estanterias', { shelves })).catch(() => {});
+  const shelfGames = (s) => (s ? s.games.map(gameById).filter(Boolean) : []);
+  function newShelf(name, gid) {
+    const s = { id: 'e' + Date.now().toString(36), name, games: gid ? [gid] : [] };
+    shelves.push(s); saveShelves();
+    return s;
+  }
+  function renderShelves(el) {
+    if (shelfSel >= shelves.length) shelfSel = Math.max(0, shelves.length - 1);
+    el.innerHTML = `<div class="shelves">
+      <aside class="shelves-side"><div class="hero-kicker">Mis estanterías</div>
+        <div class="shelves-list">${shelves.map((s, i) => `<button type="button" class="shelf-item${i === shelfSel ? ' sel' : ''}" data-nav data-shelf="${i}"><span>${esc(s.name)}</span><small>${s.games.length}</small></button>`).join('')}
+        <button type="button" class="shelf-item shelf-new" data-nav data-newshelf>＋ Nueva estantería</button></div></aside>
+      <div class="shelves-main"></div></div>`;
+    paintShelf(el);
+    el.querySelectorAll('[data-shelf]').forEach((b) => {
+      b.onclick = () => { const first = el.querySelector('.shelves-main [data-g]'); if (first) focus(first); };
+      b.addEventListener('bs-focus', () => { if (shelfSel !== +b.dataset.shelf) { shelfSel = +b.dataset.shelf; el.querySelectorAll('.shelf-item').forEach((x) => x.classList.toggle('sel', x === b)); paintShelf(el); } });
+    });
+    el.querySelector('[data-newshelf]').onclick = () => nameEditor(el, { label: 'Nombre de la estantería' }, (name) => {
+      newShelf(name); shelfSel = shelves.length - 1; renderShelves(el); focus(el.querySelector(`[data-shelf="${shelfSel}"]`), true);
+      toast('Estantería creada. Añade juegos desde su ficha, pestaña Estanterías');
+    });
+  }
+  function paintShelf(el) {
+    const main = el.querySelector('.shelves-main'), s = shelves[shelfSel];
+    if (!s) {
+      main.innerHTML = `<div class="shelves-empty"><h1 class="hero-title">Tus estanterías</h1>
+        <p>Junta los juegos como tú quieras: «RPG de mi infancia», «Joyas raras», «Los que tenía»…</p>
+        <p>Crea una a la izquierda y añade juegos desde la ficha de cada uno, en la pestaña <b>Estanterías</b>.</p></div>`;
+      return;
+    }
+    const gs = shelfGames(s), plats = [...new Set(gs.map((g) => platformOf(g).name))];
+    main.innerHTML = `<div class="hero-kicker">Estantería · ${gs.length} ${gs.length === 1 ? 'juego' : 'juegos'}${plats.length ? ' · ' + esc(plats.slice(0, 4).join(', ')) : ''}</div>
+      <h1 class="hero-title shelf-title">${esc(s.name)}</h1>
+      ${gs.length ? `<div class="shelf-wood">${gs.map((g) => `<div class="shelf-slot"><button type="button" class="shelf-game" data-nav data-g="${esc(g.id)}" title="${esc(g.title)}">${g.cover ? `<img src="${esc(miniSrc(g.cover))}" alt="" loading="lazy">` : `<span class="shelf-game-t">${esc(g.title)}</span>`}</button></div>`).join('')}</div>`
+        : '<p class="shelves-hint">Está vacía. Abre la ficha de un juego y en la pestaña <b>Estanterías</b> márcala.</p>'}`;
+    main.querySelectorAll('[data-g]').forEach((b) => {
+      const g = gameById(b.dataset.g);
+      b.onclick = () => openGame(g);
+      b.addEventListener('bs-focus', () => { setBackground('shelf-g-' + g.id, g.cover, platformOf(g).color, 'cover'); renderHints(); });
+    });
+    shelfBg();
+  }
+  function shelfBg() {
+    const s = shelves[shelfSel], bg = shelfGames(s).find((g) => g.cover);
+    if (s) setBackground('shelf-' + s.id, bg ? bg.cover : null, bg ? platformOf(bg).color : '#20242e', 'cover');
+  }
+  window.Boxshelf.registerScreen('estanterias', {
+    crumb: ['Explorar', 'Mis estanterías'],
+    render: (el) => { renderShelves(el); setTimeout(() => { focus(el.querySelector('[data-shelf]') || el.querySelector('[data-newshelf]'), true); renderHints(); }); },
+    onShow: () => shelfBg(),
+    hints: () => nameEd ? NAME_HINTS
+      : focused && focused.dataset.g ? [['A', 'Ver ficha'], ['X', 'Quitar de la estantería'], ['B', 'Volver']]
+      : focused && focused.dataset.shelf ? [['A', 'Ver juegos'], ['X', 'Renombrar o borrar'], ['B', 'Volver']]
+      : [['A', 'Elegir'], ['B', 'Volver']],
+    onAction(a) {
+      if (nameEditorAction(a)) return true;
+      const el = screenEl('estanterias');
+      if (a === 'mark' && focused && focused.dataset.g) {
+        const s = shelves[shelfSel], id = focused.dataset.g;
+        const items = [...el.querySelectorAll('[data-g]')], i = items.indexOf(focused);
+        s.games = s.games.filter((x) => x !== id); saveShelves();
+        toast(`Quitado de «${s.name}»`); Theme.play('back');
+        renderShelves(el);
+        const left = el.querySelectorAll('[data-g]');
+        focus(left[Math.min(i, left.length - 1)] || el.querySelector(`[data-shelf="${shelfSel}"]`), true);
+        return true;
+      }
+      if (a === 'mark' && focused && focused.dataset.shelf) {
+        const i = +focused.dataset.shelf, s = shelves[i];
+        nameEditor(el, { label: 'Renombrar estantería', value: s.name, extra: [{ label: 'Borrar estantería', run: () => {
+          shelves.splice(i, 1); saveShelves(); toast(`Estantería «${s.name}» borrada`);
+          shelfSel = Math.max(0, i - 1); renderShelves(el); focus(el.querySelector(`[data-shelf="${shelfSel}"]`) || el.querySelector('[data-newshelf]'), true);
+        } }] }, (name) => { s.name = name; saveShelves(); renderShelves(el); focus(el.querySelector(`[data-shelf="${i}"]`), true); });
+        return true;
+      }
+      return false;
+    },
+  });
+  // Pestaña de la ficha: en qué estanterías está el juego.
+  window.Boxshelf.registerTab({
+    id: 'estanterias', label: 'Estanterías',
+    render: (g) => `<div class="shelf-tab"><p class="shelf-tab-help">Marca las estanterías donde quieres este juego.</p>
+      <div class="shelf-tab-list">${shelves.map((s, i) => `<button type="button" class="setting shelf-tab-item${s.games.includes(g.id) ? ' on' : ''}" data-nav data-si="${i}">
+        <span class="setting-label">${esc(s.name)}</span><span class="setting-value">${s.games.includes(g.id) ? '✓ Está' : 'Añadir'} · ${s.games.length}</span></button>`).join('')}
+        <button type="button" class="setting shelf-tab-item" data-nav data-si="new"><span class="setting-label">＋ Nueva estantería con este juego</span></button></div></div>`,
+    wire(body, g) {
+      body.querySelectorAll('[data-si]').forEach((b) => (b.onclick = () => {
+        if (b.dataset.si === 'new') {
+          return nameEditor(screenEl('detail'), { label: 'Nombre de la estantería' }, (name) => {
+            newShelf(name, g.id); toast(`Añadido a «${name}»`); refreshAll();
+          });
+        }
+        const s = shelves[+b.dataset.si], inS = s.games.includes(g.id);
+        s.games = inS ? s.games.filter((x) => x !== g.id) : [...s.games, g.id];
+        saveShelves(); Theme.play(inS ? 'back' : 'accept');
+        toast(inS ? `Quitado de «${s.name}»` : `Añadido a «${s.name}»`);
+        b.classList.toggle('on', !inS);
+        b.querySelector('.setting-value').textContent = `${inS ? 'Añadir' : '✓ Está'} · ${s.games.length}`;
+      }));
+    },
+    hints: () => (nameEd ? NAME_HINTS : [['LB RB', 'Pestaña'], ['A', 'Añadir o quitar'], ['B', 'Volver']]),
+    onAction: (a) => nameEditorAction(a),
+  });
+
+  // ---------- Museo de consolas ----------
+  // Una ficha por consola: su historia, cifras, modelos, anuncios y juegos clave (renderer/museo-datos.js) con su foto.
+  let museoI = 0;
+  const MUSEO = window.RELICARIO_MUSEO || {};
+  function keyGamesOf(p) {
+    const gs = gamesOf(p.id), out = [];
+    for (const t of (MUSEO[p.id] || {}).keyGames || []) {
+      const q = normT(t);
+      const cands = gs.filter((g) => normT(g.title).startsWith(q));
+      const g = cands.find((x) => x.cover) || cands[0];
+      if (g && !out.includes(g)) out.push(g);
+    }
+    return out;
+  }
+  function renderMuseo(el) {
+    const p = lib.platforms[museoI] || lib.platforms[0]; if (!p) return;
+    const m = MUSEO[p.id] || {}, n = gamesOf(p.id).length, keys = keyGamesOf(p);
+    const facts = [...(m.facts || []), [n.toLocaleString('es'), 'en tu archivo']];
+    el.innerHTML = `<div class="museo" style="--platform-color:${esc(p.color || '#333')}">
+      <div class="museo-photo">${p.photo ? `<img class="museo-img" src="${esc(p.photo)}" alt="">` : p.logo ? `<img class="museo-logo-big" src="${esc(p.logo)}" alt="">` : ''}</div>
+      <div class="museo-info">
+        <div class="hero-kicker">${esc((m.tags || [p.maker, p.year].filter(Boolean)).join(' · '))}</div>
+        <h1 class="hero-title museo-title">${esc(p.name)}</h1>
+        ${m.text ? `<p class="museo-text">${esc(m.text)}</p>` : ''}
+        <div class="museo-facts">${facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
+        ${(m.models || []).length ? `<div class="museo-h">Modelos</div><div class="museo-chips">${m.models.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div>` : ''}
+        ${(p.trailers || []).length ? `<div class="museo-h">Anuncios de la época</div><div class="museo-ads">${p.trailers.map((t, i) => `<button type="button" class="btn museo-ad" data-nav data-ad="${i}">▶ ${esc(t.title || 'Anuncio')}</button>`).join('')}</div>` : ''}
+      </div>
+      ${keys.length ? `<div class="museo-keys"><div class="museo-h">Juegos clave</div><div class="museo-keyrow">${keys.map((g) => `<button type="button" class="museo-key" data-nav data-g="${esc(g.id)}" title="${esc(g.title)}">${g.cover ? `<img src="${esc(miniSrc(g.cover))}" alt="">` : `<span>${esc(g.title)}</span>`}</button>`).join('')}</div></div>` : ''}
+      <div class="museo-pos">${museoI + 1} / ${lib.platforms.length}</div></div>`;
+    const img = el.querySelector('.museo-img');
+    if (img) cleanPhoto(p.photo).then((u) => { if (u && img.isConnected && u !== img.src) img.src = u; });
+    el.querySelectorAll('[data-ad]').forEach((b) => (b.onclick = () => {
+      Theme.play('accept'); stopBgTrailer(); Music.duck(true); Ambient.duck(true);
+      api.openTrailer(p.trailers[+b.dataset.ad].url).finally(() => { Music.duck(false); Ambient.duck(false); });
+    }));
+    el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => openGame(gameById(b.dataset.g))));
+    museoBg();
+  }
+  function museoBg() { const p = lib.platforms[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); } }
+  function stepMuseo(d) {
+    museoI = (museoI + d + lib.platforms.length) % lib.platforms.length;
+    const el = screenEl('museo'); renderMuseo(el); renderCrumb();
+    focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); Theme.play('move');
+  }
+  window.Boxshelf.registerScreen('museo', {
+    get crumb() { const p = lib.platforms[museoI]; return ['Explorar', 'Museo', p && p.name]; },
+    render: (el) => { renderMuseo(el); setTimeout(() => { focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); renderHints(); }); },
+    onShow: () => museoBg(),
+    hints: () => [['LB RB', 'Consola'], ['A', focused && focused.dataset.ad ? 'Ver anuncio' : 'Ver ficha'], ['X', 'Todos sus juegos'], ['B', 'Volver']],
+    onAction(a) {
+      if (a === 'prev' || a === 'next' || a === 'pagePrev' || a === 'pageNext') { stepMuseo(a === 'next' || a === 'pageNext' ? 1 : -1); return true; }
+      if (a === 'mark') { const p = lib.platforms[museoI]; Theme.play('accept'); openPlatform(p.id); return true; }
+      return false;
+    },
+  });
+  function openMuseo() {
+    if (railP && railP.sel < lib.platforms.length) museoI = railP.sel;
+    window.Boxshelf.openScreen('museo');
+  }
+
+  // ---------- Ruleta ----------
+  // Un juego al azar entre los que cumplen los filtros. La tira de carátulas gira y frena en el elegido.
+  const roul = { plat: 'all', dec: 'all', genre: 'all', rare: false, hit: null, spinning: false };
+  const genreOf = (g) => String(g.genre || '').split(/[,/;|]/)[0].trim();
+  let roulGenres = null;
+  const ROUL_F = {
+    plat: ['Consola', () => [['all', 'Todas'], ...lib.platforms.map((p) => [p.id, p.name])]],
+    dec: ['Década', () => [['all', 'Todas'], ...[...new Set(lib.games.map((g) => g.year && Math.floor(g.year / 10) * 10).filter(Boolean))].sort().map((d) => [d, d < 2000 ? `los ${String(d).slice(2)}` : `los ${d}`])]],
+    genre: ['Género', () => {
+      if (!roulGenres) { const c = new Map(); lib.games.forEach((g) => { const x = genreOf(g); if (x) c.set(x, (c.get(x) || 0) + 1); }); roulGenres = [...c].sort((a, b) => b[1] - a[1]).slice(0, 24).map(([x]) => x).sort(collator.compare); }
+      return [['all', 'Cualquiera'], ...roulGenres.map((x) => [x, x])];
+    }],
+    rare: ['Rarezas', () => [[false, 'Todas'], [true, 'Solo de Japón']]],
+  };
+  const onlyJapan = (g) => { const rs = (g.versions.length ? g.versions.map((v) => v.region) : [g.region]).filter(Boolean); return rs.length > 0 && rs.every((r) => /jap|jp\b/i.test(r) && !/eur|usa|world|spa|ame/i.test(r)); };
+  const roulPool = () => lib.games.filter((g) => g.cover && (roul.plat === 'all' || g.platform === roul.plat)
+    && (roul.dec === 'all' || (g.year && Math.floor(g.year / 10) * 10 === roul.dec)) && (roul.genre === 'all' || genreOf(g) === roul.genre) && (!roul.rare || onlyJapan(g)));
+  function roulChips() {
+    return Object.entries(ROUL_F).map(([k, [label, opts]]) => { const o = opts().find(([v]) => v === roul[k]) || opts()[0];
+      return `<button type="button" class="museo-chip roul-chip${k === 'rare' && roul.rare ? ' on' : ''}" data-nav data-rf="${k}">${esc(label)}: <b>${esc(o[1])}</b></button>`; }).join('');
+  }
+  function renderRuleta(el) {
+    el.innerHTML = `<div class="roul"><div class="roul-chips">${roulChips()}</div><div class="roul-count"></div>
+      <div class="roul-pointer"></div><div class="roul-window"><div class="roul-strip"></div></div>
+      <div class="roul-info"></div><div class="roul-actions"><button type="button" class="btn roul-open" data-nav data-open hidden>Ver ficha</button><button type="button" class="btn roul-spin" data-nav data-spin>Girar otra vez</button></div></div>`;
+    el.querySelectorAll('[data-rf]').forEach((b) => (b.onclick = () => cycleRoul(b.dataset.rf, 1)));
+    el.querySelector('[data-spin]').onclick = () => spinRuleta();
+    el.querySelector('[data-open]').onclick = () => { if (roul.hit) openGame(roul.hit); };
+    paintRoulCount(el);
+  }
+  function paintRoulCount(el) { const n = roulPool().length; el.querySelector('.roul-count').textContent = n ? `${n.toLocaleString('es')} ${n === 1 ? 'juego entra' : 'juegos entran'} en la ruleta` : 'Ningún juego cumple estos filtros'; }
+  function cycleRoul(k, d) {
+    const opts = ROUL_F[k][1](), i = opts.findIndex(([v]) => v === roul[k]);
+    roul[k] = opts[(i + d + opts.length) % opts.length][0];
+    const el = screenEl('ruleta'), b = el.querySelector(`[data-rf="${k}"]`);
+    const tmp = document.createElement('div'); tmp.innerHTML = roulChips();
+    const nb = tmp.querySelector(`[data-rf="${k}"]`); b.innerHTML = nb.innerHTML; b.classList.toggle('on', nb.classList.contains('on'));
+    paintRoulCount(el); Theme.play('move');
+  }
+  function spinRuleta() {
+    const el = screenEl('ruleta'), pool = roulPool();
+    if (roul.spinning) return;
+    if (!pool.length) { toast('Ningún juego cumple estos filtros'); return; }
+    const pickR = () => pool[Math.floor(Math.random() * pool.length)];
+    const hit = pickR(), N = 34, at = 29;
+    const items = Array.from({ length: N }, (_, i) => (i === at ? hit : pickR()));
+    const strip = el.querySelector('.roul-strip'), win = el.querySelector('.roul-window');
+    strip.style.transition = 'none'; strip.style.transform = 'translateX(0)';
+    strip.innerHTML = items.map((g, i) => `<div class="roul-slot${i === at ? ' is-hit' : ''}"><img src="${esc(i === at ? g.cover : miniSrc(g.cover))}" alt=""></div>`).join('');
+    const slot = strip.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(strip).columnGap || 0);
+    const target = win.clientWidth / 2 - (at * slot + slot / 2) + (Math.random() - 0.5) * slot * 0.5;
+    const instant = document.documentElement.classList.contains('reduce-motion');
+    roul.spinning = true; roul.hit = null; el.querySelector('.roul').classList.remove('done');
+    el.querySelector('.roul-info').innerHTML = '';
+    const ob = el.querySelector('[data-open]'); if (focused === ob) focus(el.querySelector('[data-spin]'), true); ob.hidden = true;
+    void strip.offsetWidth;
+    const T = instant ? 0 : 4200;
+    strip.style.transition = instant ? 'none' : `transform ${T}ms cubic-bezier(.08,.6,.12,1)`;
+    strip.style.transform = `translateX(${target}px)`;
+    // «tic, tic» que se va frenando
+    if (!instant) { let t = 0, gap = 50; while (t < T - 600) { setTimeout(() => Theme.play('move'), t); t += gap; gap *= 1.16; } }
+    setTimeout(() => {
+      // que quede justo centrada
+      strip.style.transition = instant ? 'none' : 'transform 260ms ease-out';
+      strip.style.transform = `translateX(${win.clientWidth / 2 - (at * slot + slot / 2)}px)`;
+      roul.spinning = false; roul.hit = hit;
+      el.querySelector('.roul').classList.add('done');
+      const p = platformOf(hit);
+      el.querySelector('.roul-info').innerHTML = `<div class="hero-kicker">${esc([p.name, hit.year, genreOf(hit)].filter(Boolean).join(' · '))}</div>
+        <h1 class="hero-title roul-title">${esc(hit.title)}</h1><p class="roul-sub">${esc([hit.developer, hit.publisher].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '))}${onlyJapan(hit) ? ' · solo salió en Japón' : ''}</p>`;
+      el.querySelector('[data-open]').hidden = false;
+      setBackground('roul-' + hit.id, hit.cover, p.color, 'cover');
+      Theme.play('accept');
+      if (focused && focused.dataset.spin) focus(el.querySelector('[data-open]'), true);
+      renderHints();
+    }, T + 20);
+  }
+  window.Boxshelf.registerScreen('ruleta', {
+    crumb: ['Explorar', 'Ruleta'],
+    render: (el) => { renderRuleta(el); setTimeout(() => { focus(el.querySelector('[data-spin]'), true); renderHints(); spinRuleta(); }, 350); },
+    onShow: () => { if (roul.hit) setBackground('roul-' + roul.hit.id, roul.hit.cover, platformOf(roul.hit).color, 'cover'); },
+    hints: () => focused && focused.dataset.rf ? [['◀ ▶', 'Cambiar filtro'], ['X', 'Girar'], ['B', 'Volver']]
+      : [['A', focused && focused.dataset.open ? 'Ver ficha' : 'Girar'], ['X', 'Girar otra vez'], ...(roul.hit ? [['Y', 'Ver ficha']] : []), ['▲', 'Filtros'], ['B', 'Volver']],
+    onAction(a) {
+      if (a === 'mark') { spinRuleta(); return true; }
+      if (a === 'music' && roul.hit && !roul.spinning) { Theme.play('accept'); openGame(roul.hit); return true; }
+      if ((a === 'left' || a === 'right') && focused && focused.dataset.rf) { cycleRoul(focused.dataset.rf, a === 'right' ? 1 : -1); return true; }
+      return false;
+    },
+  });
+
+  // ---------- Galería de manuales ----------
+  // Todos los manuales que tienes de una consola, para hojearlos seguidos: el manual abierto en grande (dos páginas)
+  // y debajo la fila con los demás. LB RB: otro manual · LT RT: pasar página · A: ampliar.
+  const gal = { pid: null, i: 0, page: 0, count: 0, tok: 0 };
+  const hasManual = (g) => !!(g.manualPages.length || g.manualUrl);
+  const galPlats = () => lib.platforms.filter((p) => gamesOf(p.id).some(hasManual));
+  const galList = () => gamesOf(gal.pid).filter(hasManual);
+  function renderGaleria(el) {
+    const plats = galPlats();
+    if (!plats.length) {
+      el.innerHTML = `<div class="gal-empty"><div class="hero-kicker">Galería de manuales</div><h1 class="hero-title">Todavía no hay manuales</h1>
+        <p>Aquí salen todos los manuales que tengas, consola a consola, para hojearlos seguidos.</p>
+        <p>Se bajan desde la pestaña <b>Manual</b> de la ficha de cada juego (con tus claves de ScreenScraper) o puedes ponerlos tú en la carpeta de la biblioteca.</p></div>`;
+      return;
+    }
+    if (!plats.some((p) => p.id === gal.pid)) { gal.pid = plats[0].id; gal.i = 0; gal.page = 0; }
+    const list = galList(), p = platformById.get(gal.pid);
+    gal.i = Math.min(gal.i, list.length - 1);
+    el.innerHTML = `<div class="gal">
+      <div class="gal-head"><div><div class="hero-kicker">Galería de manuales · ${list.length.toLocaleString('es')} ${list.length === 1 ? 'manual' : 'manuales'}</div><h1 class="hero-title gal-title"></h1></div>
+        <button type="button" class="museo-chip gal-plat" data-nav data-gp>Consola: <b>${esc(p.name)}</b></button></div>
+      <div class="gal-book"><div class="gal-page gal-l" data-nav data-pg="0"></div><div class="gal-page gal-r" data-nav data-pg="1"></div></div>
+      <div class="gal-pos"></div>
+      <div class="gal-strip">${list.map((g, i) => `<button type="button" class="gal-thumb${i === gal.i ? ' sel' : ''}" data-nav data-gi="${i}" title="${esc(g.title)}">${g.cover ? `<img src="${esc(miniSrc(g.cover))}" alt="" loading="lazy">` : `<span>${esc(g.title)}</span>`}</button>`).join('')}</div></div>`;
+    el.querySelector('[data-gp]').onclick = () => stepGalPlat(1);
+    el.querySelectorAll('[data-gi]').forEach((b) => {
+      b.onclick = () => focus(el.querySelector('[data-pg="0"]'));
+      b.addEventListener('bs-focus', () => { if (+b.dataset.gi !== gal.i) { gal.i = +b.dataset.gi; gal.page = 0; gal.count = 0; paintGal(el); } });
+    });
+    el.querySelectorAll('[data-pg]').forEach((b) => (b.onclick = () => galViewer(+b.dataset.pg)));
+    paintGal(el);
+  }
+  function galPageSrc(g, n) { return g.manualPages.length ? g.manualPages[n] : null; }
+  function paintGal(el) {
+    const list = galList(), g = list[gal.i]; if (!g) return;
+    const tok = ++gal.tok;
+    el.querySelectorAll('.gal-thumb').forEach((b) => b.classList.toggle('sel', +b.dataset.gi === gal.i));
+    el.querySelector('.gal-title').textContent = g.title;
+    if (g.manualPages.length) gal.count = g.manualPages.length;
+    const pos = () => { el.querySelector('.gal-pos').textContent = gal.count ? `Páginas ${gal.page + 1}${gal.page + 1 < gal.count ? '-' + (gal.page + 2) : ''} de ${gal.count}` : ''; };
+    [0, 1].forEach((k) => {
+      const box = el.querySelector(`[data-pg="${k}"]`), n = gal.page + k;
+      if (gal.count && n >= gal.count) { box.innerHTML = ''; box.classList.add('blank'); return; }
+      box.classList.remove('blank');
+      const src = galPageSrc(g, n);
+      if (src) { box.innerHTML = `<img src="${esc(src)}" alt="">`; return; }
+      box.innerHTML = '<canvas></canvas>';
+      const cv = box.querySelector('canvas');
+      drawPdfPage(g.manualUrl, n + 1, cv, box.clientWidth || 500, box.clientHeight || 700).then((cnt) => {
+        if (tok !== gal.tok) return;
+        if (cnt) { gal.count = cnt; pos(); if (n >= cnt) { box.innerHTML = ''; box.classList.add('blank'); } }
+      }).catch(() => {});
+    });
+    pos();
+    galBg();
+  }
+  function galBg() { const g = gal.pid && galList()[gal.i]; if (g) setBackground('gal-' + g.id, g.cover, platformOf(g).color, 'cover'); }
+  function turnGal(d) {
+    const np = gal.page + d * 2;
+    if (np < 0 || (gal.count && np >= gal.count)) return;
+    gal.page = np; Theme.play('move'); paintGal(screenEl('galeria'));
+  }
+  function stepGalManual(d) {
+    const list = galList(); if (!list.length) return;
+    gal.i = (gal.i + d + list.length) % list.length; gal.page = 0; gal.count = 0;
+    const el = screenEl('galeria'); paintGal(el); Theme.play('move');
+    const t = el.querySelector(`[data-gi="${gal.i}"]`); if (t) t.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function stepGalPlat(d) {
+    const plats = galPlats(); if (plats.length < 2) return;
+    const i = plats.findIndex((p) => p.id === gal.pid);
+    gal.pid = plats[(i + d + plats.length) % plats.length].id; gal.i = 0; gal.page = 0; gal.count = 0;
+    const el = screenEl('galeria'); renderGaleria(el); renderCrumb(); focus(el.querySelector('[data-gp]'), true); Theme.play('move');
+  }
+  function galViewer(k) {
+    const g = galList()[gal.i]; if (!g) return;
+    const n = gal.count || g.manualPages.length || 1;
+    Theme.play('accept');
+    openViewer(Array.from({ length: n }, (_, i) => (g.manualPages.length ? { src: g.manualPages[i], caption: `${g.title} · página ${i + 1}` }
+      : { pdf: g.manualUrl, page: i + 1, caption: `${g.title} · página ${i + 1}` })), Math.min(n - 1, gal.page + k));
+  }
+  window.Boxshelf.registerScreen('galeria', {
+    get crumb() { const p = gal.pid && platformById.get(gal.pid); return ['Explorar', 'Manuales', p && p.name]; },
+    render: (el) => { renderGaleria(el); setTimeout(() => { focus(el.querySelector('[data-pg="0"]') || el.querySelector('[data-nav]'), true); renderHints(); }); },
+    onShow: () => galBg(),
+    hints: () => focused && focused.dataset.gp ? [['◀ ▶', 'Consola'], ['B', 'Volver']]
+      : galPlats().length ? [['LB RB', 'Otro manual'], ['LT RT', 'Pasar página'], ['A', 'Ampliar'], ['B', 'Volver']] : [['B', 'Volver']],
+    onAction(a) {
+      if (a === 'prev' || a === 'next') { stepGalManual(a === 'next' ? 1 : -1); return true; }
+      if (a === 'pagePrev' || a === 'pageNext') { turnGal(a === 'pageNext' ? 1 : -1); return true; }
+      if ((a === 'left' || a === 'right') && focused && focused.dataset.gp) { stepGalPlat(a === 'right' ? 1 : -1); return true; }
+      return false;
+    },
+  });
+
   // hidden: true oculta una tarjeta sin borrar su código (Juanjo quitó la Línea del tiempo de momento, 0.12).
   // show(): solo aparece si hay datos (p. ej. Compositores cuando el catálogo no trae ninguno).
   const EXPLORE_ALL = [
@@ -2471,6 +2895,17 @@
     { id: 'hoy', icon: '☀', name: 'Un día como hoy', color: '#8a5a1e', open: () => openToday(), show: () => lib.games.some((g) => g.month && g.day),
       meta: () => { const n = todayGames().length; return n ? `${n} ${n === 1 ? 'juego salió' : 'juegos salieron'} un ${new Date().getDate()} de ${MONTHS_ES[new Date().getMonth()]}` : 'Hoy no salió ninguno'; },
       text: () => 'Lo que salió tal día como hoy, año a año.' },
+    // 0.25
+    { id: 'estanterias', icon: '▤', name: 'Mis estanterías', color: '#6b4a2e', open: () => window.Boxshelf.openScreen('estanterias'),
+      meta: () => shelves.length ? `${shelves.length} ${shelves.length === 1 ? 'estantería' : 'estanterías'}` : 'Crea la primera',
+      text: () => 'Tus propias colecciones: «RPG de mi infancia», «Joyas raras»… Añade juegos desde su ficha.' },
+    { id: 'museo', icon: '◫', name: 'Museo de consolas', color: '#3b4a6b', open: () => openMuseo(),
+      meta: () => `${lib.platforms.length} consolas`, text: () => 'La historia de cada consola, sus modelos, sus anuncios y sus juegos clave.' },
+    { id: 'ruleta', icon: '◎', name: 'Ruleta', color: '#7a2e3a', open: () => window.Boxshelf.openScreen('ruleta'),
+      meta: () => 'Un juego al azar', text: () => 'Gira la ruleta y descubre un juego al azar. Filtra por consola, década, género o rarezas.' },
+    { id: 'manuales', icon: '❏', name: 'Galería de manuales', color: '#4a5a2e', open: () => window.Boxshelf.openScreen('galeria'),
+      meta: () => { const n = lib.games.filter(hasManual).length; return n ? `${n.toLocaleString('es')} ${n === 1 ? 'manual' : 'manuales'}` : 'Todavía sin manuales'; },
+      text: () => 'Todos los manuales de una consola, para hojearlos uno detrás de otro.' },
   ];
   const EXPLORE = EXPLORE_ALL.filter((x) => !x.hidden && (!x.show || x.show()));
 

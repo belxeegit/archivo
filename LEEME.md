@@ -1,12 +1,25 @@
-# relicario 0.24.3
+# relicario 0.25.0
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedades de la 0.25: estanterías, museo, ruleta y manuales
+
+En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas nuevas:
+
+- **Mis estanterías**: tus propias colecciones («RPG de mi infancia», «Joyas raras»…). Crea una con «Nueva estantería»
+  y añade juegos desde la ficha de cada uno, en la pestaña **Estanterías**. X sobre un juego lo quita; X sobre una
+  estantería la renombra o la borra. Se guardan en `Relicario-datos/usuario/estanterias.json`.
+- **Museo de consolas**: la historia de cada consola, sus cifras, sus modelos, los anuncios de la época y sus juegos clave,
+  con la foto de la consola. LB RB cambian de consola; X abre todos sus juegos.
+- **Ruleta**: un juego al azar. Arriba eliges consola, década, género o «Solo de Japón». X vuelve a girar; Y abre la ficha.
+- **Galería de manuales**: todos los manuales que tengas de una consola, para hojearlos seguidos. LB RB: otro manual;
+  LT RT: pasar página; A: ampliar.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.24.3.zip` y abre
-`Relicario-0.24.3-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.25.0.zip` y abre
+`Relicario-0.25.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```

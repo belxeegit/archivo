@@ -1,6 +1,6 @@
 {
   "name": "boxshelf",
-  "version": "0.24.3",
+  "version": "0.25.0",
   "description": "relicario",
   "main": "main.js",
   "scripts": {
