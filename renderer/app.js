@@ -1559,7 +1559,7 @@
       const [back, fwd] = railAxis();
       if (rail.mode === 'rail' && action === back) return rail.step(-1);
       if (rail.mode === 'rail' && action === fwd) return rail.step(1);
-      if (action === 'accept' && rail.count) { Theme.play('accept'); return rail.onAccept(rail.sel); }
+      if (action === 'accept' && rail.count) { if (!(scr === 'platforms' && consoleBoot(lib.platforms[rail.sel]))) Theme.play('accept'); return rail.onAccept(rail.sel); }
       if (scr === 'games' && (action === 'prev' || action === 'next')) {
         const sib = currentPlatform.siblings;
         if (sib) { // p. ej. el año anterior o siguiente en la línea del tiempo
@@ -1757,6 +1757,7 @@
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
     { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
+    { group: 'Sonido', label: 'Sonidos de cada consola', get: (j) => (j.consoleSounds !== false ? 'Sí' : 'No'), set: (j) => { j.consoleSounds = j.consoleSounds === false; } },
     { group: 'Fondo', label: 'Anuncio de la consola de fondo', get: (j) => ((j.background || {}).consoleAds !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.consoleAds = j.background.consoleAds === false; if (j.background.consoleAds === false) BgAd.stop(); } },
   ];
   let edDraft = null, edDirty = false;
@@ -2520,6 +2521,42 @@
     }
     return { start, stop, get on() { return !!cur; } };
   })();
+
+  // ---------- 0.27: sonidos originales de cada consola ----------
+  // Los pone el usuario en Relicario-datos/sonidos/<consola>/ (arranque, mover, aceptar, atras). Mientras estás en una
+  // consola (en el menú sobre ella, en su lista, en la ficha de uno de sus juegos o en su Museo) suenan los suyos; el
+  // que falte usa el sonido normal. Al entrar en la consola suena su arranque. Editor de tema → Sonido (consoleSounds).
+  let conSounds = {}, bootAudio = null, bootTimer = null;
+  if (api.consoleSounds) api.consoleSounds().then((m) => { conSounds = m || {}; }).catch(() => {});
+  const conSoundsOn = () => Theme.json.consoleSounds !== false && config.ui.sounds !== false;
+  function activePid() {
+    const sc = current();
+    if (sc === 'platforms') return railP && railP.sel < lib.platforms.length ? lib.platforms[railP.sel].id : null;
+    if (sc === 'games') return currentPlatform && !currentPlatform.games ? currentPlatform.id : null;
+    if (sc === 'detail' || sc === 'viewer') return game && game.platform;
+    if (sc === 'museo') return (lib.platforms[museoI] || {}).id;
+    return null;
+  }
+  if (Theme.setSoundResolver) Theme.setSoundResolver((name) => {
+    if (!conSoundsOn()) return null;
+    const m = conSounds[activePid()];
+    return (m && m[name]) || null;
+  });
+  // Devuelve true si la consola tiene sonido de arranque (y lo pone, bajando un poco la música mientras suena).
+  function consoleBoot(p) {
+    const url = p && conSoundsOn() && (conSounds[p.id] || {}).boot;
+    if (!url) return false;
+    if (bootAudio) { bootAudio.pause(); bootAudio = null; }
+    clearTimeout(bootTimer);
+    const a = new Audio(url);
+    a.volume = Math.min(1, (config.ui.volume ?? 0.5) * (Theme.json.soundVolume ?? 0.6) * 1.6);
+    const done = () => { if (bootAudio === a) { bootAudio = null; clearTimeout(bootTimer); Music.duck(false); } };
+    a.onended = done; a.onerror = done;
+    bootAudio = a; Music.duck(true);
+    bootTimer = setTimeout(done, 20000);
+    a.play().catch(done);
+    return true;
+  }
 
   // ======================================================================================================
   // 0.25: Estanterías propias, Museo de consolas, Ruleta y Galería de manuales (Explorar).

@@ -84,10 +84,15 @@
       }
     } catch (e) { /* sin audio */ }
   }
-  let lastMove = 0;
+  let lastMove = 0, resolver = null;
+  const ovCache = new Map();
   function play(name) {
     if (!prefs.sounds) return;
     if (name === 'move') { const now = performance.now(); if (now - lastMove < 45) return; lastMove = now; } // al mantener pulsado no "taladra"
+    // 0.27: sonidos propios de la consola en la que estás (los pone app.js con Theme.setSoundResolver).
+    const ov = resolver && (() => { try { return resolver(name); } catch (e) { return null; } })();
+    if (ov) { let a = ovCache.get(ov); if (!a) { a = new Audio(ov); a.preload = 'auto'; ovCache.set(ov, a); }
+      const c = a.cloneNode(); c.volume = Math.min(1, prefs.volume * (j.soundVolume ?? 0.6) * 1.6); c.play().catch(() => {}); return; }
     const s = sounds[name];
     if (s) { const c = s.cloneNode(); c.volume = Math.min(1, prefs.volume * (j.soundVolume ?? 0.6) * 1.6); c.play().catch(() => {}); return; }
     if (j.uiSound !== 'none') synth(name);
@@ -156,6 +161,7 @@
   let current = null;
   window.Theme = {
     apply: (t) => { current = t; apply(t); }, play, tint,
+    setSoundResolver: (fn) => { resolver = fn; },
     setPrefs: (p) => Object.assign(prefs, p),
     get json() { return current ? current.json : {}; }, get base() { return current ? current.base : ''; },
   };

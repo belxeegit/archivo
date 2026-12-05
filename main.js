@@ -920,6 +920,41 @@ ipcMain.handle('list-ext', () => {
 });
 // Sonidos ambiente propios: Relicario-datos/ambient/*.mp3|ogg|wav…
 ipcMain.handle('scan-ambient', () => scanMusic(path.join(dataDir(), 'ambient')));
+// 0.27: sonidos originales de cada consola, puestos por el usuario en Relicario-datos/sonidos/<consola>/
+// (arranque, mover, aceptar, atras .mp3/.wav/.ogg…). No vienen con la app: son de sus dueños.
+const SOUND_NAMES = { arranque: 'boot', inicio: 'boot', boot: 'boot', startup: 'boot', mover: 'move', move: 'move',
+  aceptar: 'accept', accept: 'accept', atras: 'back', 'atrás': 'back', back: 'back', volver: 'back' };
+const SOUND_LEEME = `Sonidos originales de cada consola (relicario)
+
+Pon aquí, en la carpeta de cada consola, los sonidos que quieras. Nombres:
+  arranque   suena al entrar en la consola (el logo de la PlayStation, el de la GameCube...)
+  mover      al moverte por sus juegos
+  aceptar    al elegir
+  atras      al volver
+En .mp3, .wav, .ogg, .m4a o .flac (por ejemplo ps1/arranque.mp3). El que falte usa el sonido normal de relicario.
+Se activan o se quitan en Ajustes > Editor de tema > Sonido > «Sonidos de cada consola».
+Los cambios se ven al volver a abrir relicario.
+`;
+ipcMain.handle('console-sounds', () => {
+  const root = path.join(dataDir(), 'sonidos'), out = {};
+  try {
+    fs.mkdirSync(root, { recursive: true });
+    const leeme = path.join(root, 'LEEME.txt');
+    if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, SOUND_LEEME);
+    if (!platformDefaults) platformDefault('snes');
+    for (const id of Object.keys(platformDefaults || {})) { const d = path.join(root, id); if (!fs.existsSync(d)) fs.mkdirSync(d); }
+    for (const id of fs.readdirSync(root)) {
+      const d = path.join(root, id);
+      if (!fs.statSync(d).isDirectory()) continue;
+      for (const f of fs.readdirSync(d)) {
+        const m = /^(.+)\.(mp3|wav|ogg|m4a|flac|opus|webm)$/i.exec(f);
+        const k = m && SOUND_NAMES[m[1].toLowerCase().normalize('NFC')];
+        if (k) (out[id] = out[id] || {})[k] = fileUrl(d, f);
+      }
+    }
+  } catch (e) { logLine('Sonidos de consola:', e.message); }
+  return out;
+});
 ipcMain.handle('save-screenshot', async (_e, name) => {
   const img = await win.webContents.capturePage();
   const f = path.join(dataDir(), 'usuario', String(name).replace(/[^\w-]/g, '_') + '.png');

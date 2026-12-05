@@ -1,6 +1,20 @@
-# relicario 0.26.1
+# relicario 0.27.0
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.27: sonidos originales de cada consola
+
+relicario crea la carpeta `Relicario-datos/sonidos/`, con una subcarpeta por consola (snes, ps1, gc…). Pon en cada una
+los sonidos que quieras, con estos nombres (en .mp3, .wav, .ogg, .m4a o .flac):
+
+- `arranque`: suena al entrar en la consola (el logo de la PlayStation, el de la GameCube…).
+- `mover`: al moverte por sus juegos.
+- `aceptar`: al elegir.
+- `atras`: al volver.
+
+Por ejemplo `sonidos/ps1/arranque.mp3`. Suenan mientras estás en esa consola: en el menú sobre ella, en su lista, en la
+ficha de sus juegos y en su Museo. El que falte usa el sonido normal. Se ven al volver a abrir relicario y se quitan en
+Ajustes → Editor de tema → Sonido → «Sonidos de cada consola». No vienen con la app porque son de sus dueños.
 
 ## Novedad de la 0.26: el anuncio de la consola de fondo en el Museo
 
@@ -25,8 +39,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.26.1.zip` y abre
-`Relicario-0.26.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.27.0.zip` y abre
+`Relicario-0.27.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
