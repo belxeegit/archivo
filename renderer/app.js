@@ -208,7 +208,6 @@
     el.classList.add('active', dir === 'back' ? 'enter-back' : 'enter-forward');
     document.body.dataset.screen = name;
     if (name === 'platforms' && railP) { railP.refresh(); }
-    if (name !== 'museo') BgAd.stop();
     if (name === 'games' && railG) { railG.refresh(); }
     if (name === 'timeline' && railT) { railT.refresh(); }
     if (name !== 'games' && name !== 'detail') stopBgTrailer();
@@ -1551,7 +1550,7 @@
     // Consolas: X abre el anuncio o vídeo de la consola (platforms[].trailers, de YouTube).
     if (scr === 'platforms' && action === 'mark') {
       const p = railP && lib.platforms[railP.sel];
-      if (p && p.trailers && p.trailers.length) { Theme.play('accept'); stopBgTrailer(); BgAd.stop(); Music.duck(true); api.openTrailer(p.trailers[0].url).finally(() => Music.duck(false)); }
+      if (p && p.trailers && p.trailers.length) { Theme.play('accept'); stopBgTrailer(); Music.duck(true); api.openTrailer(p.trailers[0].url).finally(() => Music.duck(false)); }
       return;
     }
     if (scr === 'platforms' || scr === 'games') {
@@ -1758,7 +1757,6 @@
     { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
     { group: 'Sonido', label: 'Sonidos de cada consola', get: (j) => (j.consoleSounds !== false ? 'Sí' : 'No'), set: (j) => { j.consoleSounds = j.consoleSounds === false; } },
-    { group: 'Fondo', label: 'Anuncio de la consola de fondo', get: (j) => ((j.background || {}).consoleAds !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.consoleAds = j.background.consoleAds === false; if (j.background.consoleAds === false) BgAd.stop(); } },
   ];
   let edDraft = null, edDirty = false;
   function renderEditor(el, keep) {
@@ -2458,70 +2456,6 @@
     openCollection({ id: 'hoy', name: `${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`, games: gs, kicker: 'Un día como hoy' });
   }
 
-  // ---------- 0.26: anuncio de la consola de fondo ----------
-  // En el Museo de consolas, tras un momento en una consola, de fondo se ve su anuncio de YouTube, borroso y sin sonido
-  // (renderer/museo-datos.js → RELICARIO_ANUNCIOS). Va en un <webview> (como una ventana aparte, con Referer, que es como
-  // YouTube deja ver los vídeos insertados). Si un vídeo no se puede ver, prueba el siguiente; si ninguno, queda el fondo
-  // de siempre. Se quita en el Editor de tema → Fondo → «Anuncio de la consola de fondo» (background.consoleAds).
-  const BgAd = (() => {
-    let timer = null, poll = null, tok = 0, cur = null, pid = null;
-    const conf = () => Theme.json.background || {};
-    const enabled = () => conf().consoleAds !== false && !document.documentElement.classList.contains('reduce-motion');
-    const urlOf = (id) => (/^(https?|file):/.test(id) ? id
-      : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(id)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0`);
-    function stop() {
-      clearTimeout(timer); clearInterval(poll); tok++; pid = null;
-      document.body.classList.remove('bg-ad-on');
-      if (cur) { const old = cur; cur = null; old.classList.remove('act'); setTimeout(() => old.remove(), 1300); }
-    }
-    function start(p) {
-      if (p && pid === p.id && cur) return;
-      stop();
-      const ids = p && (window.RELICARIO_ANUNCIOS || {})[p.id];
-      if (!enabled() || !ids || !ids.length) return;
-      const my = tok; pid = p.id;
-      timer = setTimeout(() => attempt(ids, 0, my), +(conf().consoleAdDelay ?? 1200));
-    }
-    function attempt(ids, i, my) {
-      if (my !== tok || i >= ids.length || current() !== 'museo') return;
-      const v = document.createElement('webview');
-      v.className = 'bg-ad';
-      v.setAttribute('partition', 'anuncios');
-      v.setAttribute('httpreferrer', 'https://www.youtube-nocookie.com/');
-      v.setAttribute('src', urlOf(ids[i]));
-      $('#bg').appendChild(v);
-      cur = v;
-      let tries = 0, ok = false;
-      const next = () => { if (my !== tok || ok) return; clearInterval(poll); v.remove(); if (cur === v) cur = null; attempt(ids, i + 1, my); };
-      v.addEventListener('did-fail-load', (e) => { if (e.isMainFrame && e.errorCode !== -3) next(); });
-      v.addEventListener('dom-ready', () => {
-        if (my !== tok) return;
-        try { v.setAudioMuted(true); } catch (e) { /* nada */ }
-        v.insertCSS(`.ytp-chrome-top,.ytp-chrome-bottom,.ytp-gradient-top,.ytp-gradient-bottom,.ytp-pause-overlay,.ytp-watermark,.ytp-ce-element,
-          .ytp-spinner,.ytp-large-play-button,.ytp-show-cards-title,.ytp-paid-content-overlay,.ytp-cued-thumbnail-overlay{display:none!important}
-          html,body{background:#000!important;overflow:hidden!important}`).catch(() => {});
-        clearInterval(poll);
-        poll = setInterval(async () => {
-          if (my !== tok) { clearInterval(poll); return; }
-          if (++tries > 24) { next(); return; } // ~12 s sin arrancar: siguiente
-          let st = 'wait';
-          try {
-            st = await v.executeJavaScript(`(()=>{if(document.querySelector('.ytp-error,.ytp-embed-error,.ytp-error-content'))return 'err';
-              const d=document.querySelector('video');if(!d)return 'wait';d.muted=true;d.loop=true;if(d.paused)d.play().catch(()=>{});
-              return d.currentTime>0.4&&!d.paused?'ok':'wait'})()`);
-          } catch (e) { st = 'wait'; }
-          if (my !== tok) return;
-          if (st === 'err') { next(); return; }
-          if (st === 'ok' && !ok) {
-            ok = true; clearInterval(poll);
-            v.classList.add('act'); document.body.classList.add('bg-ad-on');
-          }
-        }, 500);
-      });
-    }
-    return { start, stop, get on() { return !!cur; } };
-  })();
-
   // ---------- 0.27: sonidos originales de cada consola ----------
   // Los pone el usuario en Relicario-datos/sonidos/<consola>/ (arranque, mover, aceptar, atras). Mientras estás en una
   // consola (en el menú sobre ella, en su lista, en la ficha de uno de sus juegos o en su Museo) suenan los suyos; el
@@ -2767,13 +2701,13 @@
     const img = el.querySelector('.museo-img');
     if (img) cleanPhoto(p.photo).then((u) => { if (u && img.isConnected && u !== img.src) img.src = u; });
     el.querySelectorAll('[data-ad]').forEach((b) => (b.onclick = () => {
-      Theme.play('accept'); stopBgTrailer(); BgAd.stop(); Music.duck(true); Ambient.duck(true);
-      api.openTrailer(p.trailers[+b.dataset.ad].url).finally(() => { Music.duck(false); Ambient.duck(false); if (current() === 'museo') BgAd.start(p); });
+      Theme.play('accept'); stopBgTrailer(); Music.duck(true); Ambient.duck(true);
+      api.openTrailer(p.trailers[+b.dataset.ad].url).finally(() => { Music.duck(false); Ambient.duck(false); });
     }));
     el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => openGame(gameById(b.dataset.g))));
     museoBg();
   }
-  function museoBg() { const p = lib.platforms[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); BgAd.start(p); } }
+  function museoBg() { const p = lib.platforms[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); } }
   function stepMuseo(d) {
     museoI = (museoI + d + lib.platforms.length) % lib.platforms.length;
     const el = screenEl('museo'); renderMuseo(el); renderCrumb();
@@ -2834,20 +2768,56 @@
     const nb = tmp.querySelector(`[data-rf="${k}"]`); b.innerHTML = nb.innerHTML; b.classList.toggle('on', nb.classList.contains('on'));
     paintRoulCount(el); Theme.play('move');
   }
-  function spinRuleta() {
+  // 0.27.2: antes de girar se cargan las carátulas (las que no cargan se cambian por otras), y mientras gira se deja
+  // preparada la tirada siguiente, para que las carátulas salgan siempre nítidas y no a medio cargar.
+  const imgOk = (src, ms = 3000) => new Promise((res) => {
+    if (!src) { res(false); return; }
+    const im = new Image(); let d = false; const end = (v) => { if (!d) { d = true; res(v); } };
+    im.onload = () => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()).then(() => end(im.naturalWidth > 0));
+    im.onerror = () => end(false); setTimeout(() => end(false), ms); im.src = src;
+  });
+  const roulKey = () => [roul.plat, roul.dec, roul.genre, roul.rare].join('|');
+  async function prepRuleta(pool) {
+    const N = 34, at = 29, pickR = () => pool[Math.floor(Math.random() * pool.length)];
+    const cand = Array.from({ length: Math.min(80, Math.max(N, pool.length * 2)) }, pickR), good = [];
+    // se queda con las primeras que cargan (o con las que hayan cargado en 1,8 s)
+    await new Promise((res) => {
+      let left = cand.length; const t = setTimeout(res, 1800);
+      cand.forEach((g) => imgOk(miniSrc(g.cover), 1800).then((ok) => {
+        if (ok && !good.includes(g)) good.push(g);
+        if (good.length >= N || --left === 0) { clearTimeout(t); res(); }
+      }));
+    });
+    if (!good.length) good.push(...cand.slice(0, N));
+    let hit = null, full = false;
+    for (const g of good.slice(0, 2)) if (await imgOk(g.cover, 2000)) { hit = g; full = true; break; }
+    if (!hit) hit = good[0];
+    const rest = good.filter((g) => g !== hit);
+    return { at, hit, full, items: Array.from({ length: N }, (_, i) => (i === at ? hit : rest.length ? rest[i % rest.length] : hit)) };
+  }
+  function prefetchRuleta() {
+    const pool = roulPool(), key = roulKey();
+    roul.next = pool.length ? { key, p: prepRuleta(pool) } : null;
+  }
+  async function spinRuleta() {
     const el = screenEl('ruleta'), pool = roulPool();
     if (roul.spinning) return;
     if (!pool.length) { toast('Ningún juego cumple estos filtros'); return; }
-    const pickR = () => pool[Math.floor(Math.random() * pool.length)];
-    const hit = pickR(), N = 34, at = 29;
-    const items = Array.from({ length: N }, (_, i) => (i === at ? hit : pickR()));
+    roul.spinning = true;
+    const key = roulKey(), pre = roul.next && roul.next.key === key ? roul.next : { key, p: prepRuleta(pool) };
+    roul.next = null;
+    let waitT = setTimeout(() => { if (roul.spinning) el.querySelector('.roul-info').innerHTML = '<p class="roul-sub">Preparando la ruleta…</p>'; }, 250);
+    const { at, hit, full, items } = await pre.p;
+    clearTimeout(waitT);
+    if (current() !== 'ruleta') { roul.spinning = false; return; }
     const strip = el.querySelector('.roul-strip'), win = el.querySelector('.roul-window');
     strip.style.transition = 'none'; strip.style.transform = 'translateX(0)';
-    strip.innerHTML = items.map((g, i) => `<div class="roul-slot${i === at ? ' is-hit' : ''}"><img src="${esc(i === at ? g.cover : miniSrc(g.cover))}" alt=""></div>`).join('');
+    strip.innerHTML = items.map((g, i) => `<div class="roul-slot${i === at ? ' is-hit' : ''}"><img src="${esc(i === at && full ? g.cover : miniSrc(g.cover))}" alt="" decoding="sync"></div>`).join('');
     const slot = strip.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(strip).columnGap || 0);
     const target = win.clientWidth / 2 - (at * slot + slot / 2) + (Math.random() - 0.5) * slot * 0.5;
     const instant = document.documentElement.classList.contains('reduce-motion');
-    roul.spinning = true; roul.hit = null; el.querySelector('.roul').classList.remove('done');
+    roul.hit = null; el.querySelector('.roul').classList.remove('done');
+    prefetchRuleta();
     el.querySelector('.roul-info').innerHTML = '';
     const ob = el.querySelector('[data-open]'); if (focused === ob) focus(el.querySelector('[data-spin]'), true); ob.hidden = true;
     void strip.offsetWidth;
@@ -2861,6 +2831,7 @@
       strip.style.transition = instant ? 'none' : 'transform 260ms ease-out';
       strip.style.transform = `translateX(${win.clientWidth / 2 - (at * slot + slot / 2)}px)`;
       roul.spinning = false; roul.hit = hit;
+      if (!full) imgOk(hit.cover, 15000).then((ok) => { const im = ok && roul.hit === hit && el.querySelector('.roul-slot.is-hit img'); if (im) im.src = hit.cover; });
       el.querySelector('.roul').classList.add('done');
       const p = platformOf(hit);
       el.querySelector('.roul-info').innerHTML = `<div class="hero-kicker">${esc([p.name, hit.year, genreOf(hit)].filter(Boolean).join(' · '))}</div>

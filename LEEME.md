@@ -1,6 +1,12 @@
-# relicario 0.27.1
+# relicario 0.27.2
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.27.2: ruleta más rápida, sin anuncio de fondo en el Museo
+
+- **Ruleta**: antes de girar se cargan las carátulas (las que no cargan se cambian por otras) y mientras gira se prepara
+  la tirada siguiente, así que ya no salen huecos ni carátulas a medio cargar.
+- **Museo de consolas**: ya no sale el anuncio de fondo. Los anuncios siguen en la lista de cada consola, por si los quieres ver.
 
 ## Novedad de la 0.27.1: dorso y canto desde Skraper
 
@@ -22,13 +28,6 @@ Por ejemplo `sonidos/ps1/arranque.mp3`. Suenan mientras estás en esa consola: e
 ficha de sus juegos y en su Museo. El que falte usa el sonido normal. Se ven al volver a abrir relicario y se quitan en
 Ajustes → Editor de tema → Sonido → «Sonidos de cada consola». No vienen con la app porque son de sus dueños.
 
-## Novedad de la 0.26: el anuncio de la consola de fondo en el Museo
-
-En el Museo de consolas, de fondo se ve el anuncio de la época de la consola que estás mirando, borroso y sin sonido
-(cambia al pasar de consola con LB RB). Los vídeos son de YouTube (hace falta internet); si uno no se puede ver, prueba
-otro, y si no va ninguno se queda el fondo de siempre. Se quita en Ajustes → Editor de tema → Fondo → «Anuncio de la
-consola de fondo». La lista de anuncios de cada consola está en `renderer/museo-datos.js` (RELICARIO_ANUNCIOS).
-
 ## Novedades de la 0.25: estanterías, museo, ruleta y manuales
 
 En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas nuevas:
@@ -45,8 +44,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.27.1.zip` y abre
-`Relicario-0.27.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.27.2.zip` y abre
+`Relicario-0.27.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```

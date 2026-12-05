@@ -581,18 +581,7 @@ app.whenReady().then(() => {
     width: 1280, height: 720, backgroundColor: '#000000',
     fullscreen: cfg.fullscreen && !process.env.BOXSHELF_WINDOWED && !process.argv.includes('--ventana'),
     autoHideMenuBar: true,
-    // webviewTag: solo para el anuncio de la consola que se ve de fondo en el menú (0.26). Ver will-attach-webview.
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, webviewTag: true },
-  });
-  // El <webview> del fondo solo puede abrir vídeos de YouTube: sin preload, sin Node y sin ventanas nuevas.
-  win.webContents.on('will-attach-webview', (ev, prefs, params) => {
-    delete prefs.preload; prefs.nodeIntegration = false; prefs.contextIsolation = true; prefs.sandbox = true;
-    if (params.src && !/^about:blank$|^https:\/\/www\.youtube(-nocookie)?\.com\//.test(params.src) && !/^file:/.test(params.src)) ev.preventDefault();
-  });
-  win.webContents.on('did-attach-webview', (_e, wc) => {
-    wc.setWindowOpenHandler(() => ({ action: 'deny' }));
-    wc.setAudioMuted(true);
-    wc.on('will-navigate', (e, u) => { if (!/^https:\/\/www\.youtube(-nocookie)?\.com\/embed\//.test(u)) e.preventDefault(); });
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   watchTheme(cfg.theme);
