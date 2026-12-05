@@ -107,3 +107,24 @@ window.RELICARIO_MUSEO = {
     keyGames: ['Halo 3', 'Gears of War', 'Mass Effect 2', 'Forza Motorsport 4', 'Fable II', 'Left 4 Dead 2', 'Red Dead Redemption', 'Halo - Reach'],
   },
 };
+
+// Anuncios de cada consola para el fondo del menú (vídeos de YouTube, borrosos y sin sonido). Se prueban en orden:
+// si uno no se puede ver insertado (el dueño no lo deja o ya no existe), pasa al siguiente; si ninguno va, queda el
+// fondo de siempre. Se puede poner también una URL completa en vez de un ID.
+window.RELICARIO_ANUNCIOS = {
+  nes: ['UOjovqMubI8', 'o-1Kx2WD2ps', 'FaKCa75cG0U', 'JAACX29a0zg'],
+  snes: ['2g3CaJqwxO4', 'FsON9PJRR4g', 'ZStIeaCGzqE', 'WBp7x3nSHGI'],
+  n64: ['in4X7qOUxEg', 'PqgxVa3xHqI', 'msPTxiuY7IE', 'jBHBj7Rd870'],
+  md: ['kmzH4byihn4', 'ZDnZDXHuC_w', 'VwQnDpx9jKs', 'i-p3GFm9a9s'],
+  ps1: ['3SSFNzWsJkE', '4RqMqTOjSU0', 'xsElYfwkhzE', 'NWo_JwI0_Gw'],
+  gb: ['3Pz2a4aUfLI', '53N7dJ1QDPM', 'ohzCzXgs0g8', 'KcBD5Zje1h8'],
+  gba: ['hMsJAgQ9KNg', 'k9jbhrcXMhA', 'Bwqymyh6MrI', 'VGa_Jn3M0Vw'],
+  ps2: ['ge-gUEI1-24', 'JInFqz66PyE', 'Bp6K3DANmWY', '6x0RRSuTvmY'],
+  gc: ['00HJa1RXSRc', '8xCxqLk0v-Y', 'kIgpuGw168k', 'w47hx9Mbcr0'],
+  dc: ['BfzQUtpr7EA', 'FoWBlwYXCCs', 'wfzpOopck5M', 'sivk-6FtlME'],
+  wii: ['QBOFhmjTgvY', 'mml7DOsBS_8', 'KG3oMEZzhn8', '0p7uJp25BlE'],
+  nds: ['IgSNOt4YfJ4', 'KgZG4oF7CA0', 'wzoGS6tOB0I', 'a7ZaHiGRd3w'],
+  '3ds': ['m60tE8YI9hY', 'FfiPF2Zy4XY', 'fFf-mUcFbL0', 'kAKHBF72qSo'],
+  ps3: ['X51YUFrFrqM', 'ZcbluFyQXeA', '9-r9SPKiv2o', 'ourqvi6I9KE'],
+  x360: ['GFATqCfmgDM', 'xNJXjnZVSks', 'wBliYErXemo', 'FhMs99WXWEA'],
+};

@@ -961,3 +961,10 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .gal-thumb.focused { opacity: 1; transform: translateY(-.6vh); }
 .gal-thumb.focused img, .gal-thumb.sel img { box-shadow: 0 0 0 .2vw var(--bs-color-accent, #8af); }
 .gal-empty { max-width: 46em; line-height: 1.6; padding-top: 4vh; }
+
+/* ===== 0.26: anuncio de la consola de fondo (menú de consolas) ===== */
+#bg .bg-ad { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(56.25vw, 100vh); display: flex;
+  transform: translate(-50%, -50%) scale(1.12); opacity: 0; pointer-events: none; transition: opacity 1.4s ease;
+  filter: blur(var(--bs-bg-ad-blur, .9vw)) brightness(var(--bs-bg-ad-brightness, .5)) saturate(1.15); }
+#bg .bg-ad.act { opacity: var(--bs-bg-ad-opacity, .8); }
+body.bg-ad-on #bg-caption { opacity: 0; }

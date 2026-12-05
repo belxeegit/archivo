@@ -1,6 +1,13 @@
-# relicario 0.25.0
+# relicario 0.26.0
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.26: el anuncio de la consola de fondo
+
+En el menú de consolas, si te quedas un momento en una consola, de fondo empieza su anuncio de la época, borroso y sin
+sonido. Los vídeos son de YouTube (hace falta internet); si uno no se puede ver, prueba otro, y si no va ninguno se queda
+el fondo de siempre. Se quita en Ajustes → Editor de tema → Fondo → «Anuncio de la consola de fondo». La lista de
+anuncios de cada consola está en `renderer/museo-datos.js` (RELICARIO_ANUNCIOS).
 
 ## Novedades de la 0.25: estanterías, museo, ruleta y manuales
 
@@ -18,8 +25,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.25.0.zip` y abre
-`Relicario-0.25.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.26.0.zip` y abre
+`Relicario-0.26.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```

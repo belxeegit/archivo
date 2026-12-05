@@ -208,6 +208,7 @@
     el.classList.add('active', dir === 'back' ? 'enter-back' : 'enter-forward');
     document.body.dataset.screen = name;
     if (name === 'platforms' && railP) { railP.refresh(); }
+    if (name !== 'platforms') BgAd.stop(); else if (railP && lib.platforms[railP.sel]) BgAd.start(lib.platforms[railP.sel]);
     if (name === 'games' && railG) { railG.refresh(); }
     if (name === 'timeline' && railT) { railT.refresh(); }
     if (name !== 'games' && name !== 'detail') stopBgTrailer();
@@ -510,6 +511,7 @@
         if (i >= lib.platforms.length) {
           const x = EXPLORE[i - lib.platforms.length];
           setHero('platforms', 'Explorar', x.name, x.text());
+          BgAd.stop();
           rotateArt('x-' + x.id, lib.games, x.color);
           Theme.tint(null, x.color);
           stopBgTrailer();
@@ -523,6 +525,7 @@
         else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
         Theme.tint(null, p.color);
         stopBgTrailer();
+        BgAd.start(p);
         musicContext(1200);
         emit('platform-select', p);
       },
@@ -1550,7 +1553,7 @@
     // Consolas: X abre el anuncio o vídeo de la consola (platforms[].trailers, de YouTube).
     if (scr === 'platforms' && action === 'mark') {
       const p = railP && lib.platforms[railP.sel];
-      if (p && p.trailers && p.trailers.length) { Theme.play('accept'); stopBgTrailer(); Music.duck(true); api.openTrailer(p.trailers[0].url).finally(() => Music.duck(false)); }
+      if (p && p.trailers && p.trailers.length) { Theme.play('accept'); stopBgTrailer(); BgAd.stop(); Music.duck(true); api.openTrailer(p.trailers[0].url).finally(() => Music.duck(false)); }
       return;
     }
     if (scr === 'platforms' || scr === 'games') {
@@ -1756,6 +1759,7 @@
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
     { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
+    { group: 'Fondo', label: 'Anuncio de la consola de fondo', get: (j) => ((j.background || {}).consoleAds !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.consoleAds = j.background.consoleAds === false; if (j.background.consoleAds === false) BgAd.stop(); } },
   ];
   let edDraft = null, edDirty = false;
   function renderEditor(el, keep) {
@@ -2454,6 +2458,70 @@
     if (!gs.length) { toast('Hoy no salió ningún juego del archivo (que se sepa)'); return; }
     openCollection({ id: 'hoy', name: `${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`, games: gs, kicker: 'Un día como hoy' });
   }
+
+  // ---------- 0.26: anuncio de la consola de fondo ----------
+  // En el menú de consolas, tras un momento en una consola, de fondo se ve su anuncio de YouTube, borroso y sin sonido
+  // (renderer/museo-datos.js → RELICARIO_ANUNCIOS). Va en un <webview> (como una ventana aparte, con Referer, que es como
+  // YouTube deja ver los vídeos insertados). Si un vídeo no se puede ver, prueba el siguiente; si ninguno, queda el fondo
+  // de siempre. Se quita en el Editor de tema → Fondo → «Anuncio de la consola de fondo» (background.consoleAds).
+  const BgAd = (() => {
+    let timer = null, poll = null, tok = 0, cur = null, pid = null;
+    const conf = () => Theme.json.background || {};
+    const enabled = () => conf().consoleAds !== false && !document.documentElement.classList.contains('reduce-motion');
+    const urlOf = (id) => (/^(https?|file):/.test(id) ? id
+      : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(id)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0`);
+    function stop() {
+      clearTimeout(timer); clearInterval(poll); tok++; pid = null;
+      document.body.classList.remove('bg-ad-on');
+      if (cur) { const old = cur; cur = null; old.classList.remove('act'); setTimeout(() => old.remove(), 1300); }
+    }
+    function start(p) {
+      if (p && pid === p.id && cur) return;
+      stop();
+      const ids = p && (window.RELICARIO_ANUNCIOS || {})[p.id];
+      if (!enabled() || !ids || !ids.length) return;
+      const my = tok; pid = p.id;
+      timer = setTimeout(() => attempt(ids, 0, my), +(conf().consoleAdDelay ?? 1800));
+    }
+    function attempt(ids, i, my) {
+      if (my !== tok || i >= ids.length || current() !== 'platforms') return;
+      const v = document.createElement('webview');
+      v.className = 'bg-ad';
+      v.setAttribute('partition', 'anuncios');
+      v.setAttribute('httpreferrer', 'https://www.youtube-nocookie.com/');
+      v.setAttribute('src', urlOf(ids[i]));
+      $('#bg').appendChild(v);
+      cur = v;
+      let tries = 0, ok = false;
+      const next = () => { if (my !== tok || ok) return; clearInterval(poll); v.remove(); if (cur === v) cur = null; attempt(ids, i + 1, my); };
+      v.addEventListener('did-fail-load', (e) => { if (e.isMainFrame && e.errorCode !== -3) next(); });
+      v.addEventListener('dom-ready', () => {
+        if (my !== tok) return;
+        try { v.setAudioMuted(true); } catch (e) { /* nada */ }
+        v.insertCSS(`.ytp-chrome-top,.ytp-chrome-bottom,.ytp-gradient-top,.ytp-gradient-bottom,.ytp-pause-overlay,.ytp-watermark,.ytp-ce-element,
+          .ytp-spinner,.ytp-large-play-button,.ytp-show-cards-title,.ytp-paid-content-overlay,.ytp-cued-thumbnail-overlay{display:none!important}
+          html,body{background:#000!important;overflow:hidden!important}`).catch(() => {});
+        clearInterval(poll);
+        poll = setInterval(async () => {
+          if (my !== tok) { clearInterval(poll); return; }
+          if (++tries > 24) { next(); return; } // ~12 s sin arrancar: siguiente
+          let st = 'wait';
+          try {
+            st = await v.executeJavaScript(`(()=>{if(document.querySelector('.ytp-error,.ytp-embed-error,.ytp-error-content'))return 'err';
+              const d=document.querySelector('video');if(!d)return 'wait';d.muted=true;d.loop=true;if(d.paused)d.play().catch(()=>{});
+              return d.currentTime>0.4&&!d.paused?'ok':'wait'})()`);
+          } catch (e) { st = 'wait'; }
+          if (my !== tok) return;
+          if (st === 'err') { next(); return; }
+          if (st === 'ok' && !ok) {
+            ok = true; clearInterval(poll);
+            v.classList.add('act'); document.body.classList.add('bg-ad-on');
+          }
+        }, 500);
+      });
+    }
+    return { start, stop, get on() { return !!cur; } };
+  })();
 
   // ======================================================================================================
   // 0.25: Estanterías propias, Museo de consolas, Ruleta y Galería de manuales (Explorar).
