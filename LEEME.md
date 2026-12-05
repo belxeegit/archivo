@@ -1,6 +1,13 @@
-# relicario 0.28.6
+# relicario 0.28.7
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28.7: Skraper con todo en una carpeta
+
+Cuando Skraper guarda todo junto en `media/images` con un sufijo en el nombre (`Juego-box2dback.png`,
+`Juego-box2dside.png`, `Juego-boxtexture.png`, `Juego-support.png`…), ahora cada imagen entra con su tipo: dorso, canto,
+caja desplegada, soporte… Antes entraban todas como «Captura» y la caja 3D se quedaba con el dorso y el canto genéricos.
+Vuelve a importar la carpeta de Skraper y se corrige solo.
 
 ## Novedad de la 0.28.6: «Relicario» con mayúscula en Windows
 
@@ -67,8 +74,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.6.zip` y abre
-`Relicario-0.28.6-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.7.zip` y abre
+`Relicario-0.28.7-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```

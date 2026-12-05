@@ -48,8 +48,19 @@ const SUFFIX = { image: 'screenshot', thumb: 'box_front', thumbnail: 'box_front'
   manual: 'manual', map: 'map', fanart: 'fanart', box: 'box_front', box2d: 'box_front', box3d: 'box_3d', screenshot: 'screenshot',
   snap: 'screenshot', title: 'title_screen', titlescreen: 'title_screen',
   back: 'box_back', backcover: 'box_back', side: 'box_spine', spine: 'box_spine', texture: 'box_full', boxtexture: 'box_full',
-  support: 'media', supporttexture: 'media_label', label: 'media_label', steamgrid: 'steamgrid', grid: 'steamgrid' };
-const kindOfName = (f) => { const m = path.basename(f, path.extname(f)).match(/[-_ ]([a-z0-9]+)$/i); return (m && SUFFIX[m[1].toLowerCase()]) || null; };
+  support: 'media', supporttexture: 'media_label', label: 'media_label', steamgrid: 'steamgrid', grid: 'steamgrid',
+  // 0.28.7: los nombres que pone Skraper cuando lo guarda todo en una carpeta («Juego-box2dback.png»…)
+  boxback: 'box_back', box2dback: 'box_back', boxside: 'box_spine', box2dside: 'box_spine', boxspine: 'box_spine',
+  boxfront: 'box_front', box2dfront: 'box_front', boxart: 'box_front', box3d: 'box_3d', supporttexture2: 'media_label',
+  supportlabel: 'media_label', cartridge: 'media', cart: 'media', disc: 'media', disk: 'media', titleshot: 'title_screen',
+  wheelcarbon: 'logo', wheelsteel: 'logo', screenmarquee: 'logo' };
+// El sufijo solo cuenta si el archivo se llama como el juego MÁS el sufijo («Juego-box2dback»): así un juego que se
+// llame «… Grid» o «… Back» no se confunde.
+const kindOfName = (f, stem) => {
+  const fs0 = path.basename(f, path.extname(f));
+  if (stem != null && norm(fs0) === norm(stem)) return null;
+  const m = fs0.match(/[-_ ]([a-z0-9]+)$/i); return (m && SUFFIX[m[1].toLowerCase()]) || null;
+};
 
 async function walk(dir, out = []) {
   let ents = [];
@@ -115,7 +126,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       if (inList.has(k)) continue;
       const stem = path.basename(fl[0], path.extname(fl[0]));
       if (index.has(k)) { entries.push({ gx: '', stem }); inList.add(k); continue; }
-      const base2 = stem.replace(/[-_ ](image|thumb|thumbnail|marquee|video|manual|map|fanart|box\w*|wheel|screenshot|snap|title\w*)$/i, '');
+      const base2 = stem.replace(/[-_ ](image|thumb|thumbnail|marquee|video|manual|map|fanart|box\w*|wheel\w*|screenshot|snap|title\w*|support\w*|cart\w*|disc|disk|label|steamgrid|grid|mix\w*|back\w*|side|spine|texture)$/i, '');
       const k2 = norm(base2);
       if (k2 === k || !index.has(k2)) continue;
       const e = entries.find((x) => (x.key || norm(x.stem)) === k2);
@@ -143,10 +154,11 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       for (const [t, kind] of Object.entries(TAGS)) for (const rel of gx ? tagAll(gx, t) : []) {
         if (!rel) continue;
         const f = path.resolve(base, rel.replace(/\\/g, '/'));
-        if (fs.existsSync(f)) found.set(f, kindOf(path.relative(base, f)) || kind);
+        if (fs.existsSync(f)) found.set(f, kindOfName(f, stem) || kindOf(path.relative(base, f)) || kind);
       }
-      for (const f of [...(byStem.get(key || norm(stem)) || []), ...(extra || [])]) if (!found.has(f)) found.set(f, kindOfName(f) || kindOf(path.relative(base, f)) || 'screenshot');
+      for (const f of [...(byStem.get(key || norm(stem)) || []), ...(extra || [])]) if (!found.has(f)) found.set(f, kindOfName(f, stem) || kindOf(path.relative(base, f)) || 'screenshot');
       v.art = v.art || []; g.art = g.art || [];
+      const now = new Set(); // lo que entra en esta importación no se quita aunque se llame igual en otra carpeta
       for (const [f, kind] of found) {
         const ext = path.extname(f).toLowerCase();
         const safe = (stem.replace(/[^\w.-]+/g, '_').slice(-40)) + '_' + norm(path.basename(path.dirname(f))).slice(0, 12) + '_' + norm(path.basename(f, ext)).slice(-6);
@@ -160,10 +172,11 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
         } catch (e) { continue; }
         files++;
         // 0.27.1: si una importación anterior lo metió con otro tipo (p. ej. el lomo «box2dside» como portada), se quita.
-        const fname = `${g.id}_sk_${safe}${ext}`, wrong = (a) => a.src !== rel && a.src.startsWith(`media/${g.platform}/`) && a.src.endsWith('/' + fname);
+        const fname = `${g.id}_sk_${safe}${ext}`, wrong = (a) => a.src !== rel && !now.has(a.src) && a.src.startsWith(`media/${g.platform}/`) && a.src.endsWith('/' + fname);
         v.art = v.art.filter((a) => !wrong(a)); g.art = g.art.filter((a) => !wrong(a));
         if (v.cover && wrong({ src: v.cover })) { if (g.cover === v.cover) g.cover = ''; v.cover = ''; }
         if (g.cover && wrong({ src: g.cover })) g.cover = '';
+        now.add(rel);
         if (kind === 'manual' && ext === '.pdf') { if (!g.manual) g.manual = rel; continue; }
         if (kind === 'video') { if (!g.video) g.video = rel; continue; }
         const item = { type: kind, src: rel, label: [v.region, 'Skraper'].filter(Boolean).join(' · ') };
