@@ -578,6 +578,45 @@ def relink_libretro(lib: Library, platforms: list[str] | None, workers: int = 16
     return failed
 
 
+# Carátulas de consolas que libretro-thumbnails apenas cubre (repositorios públicos de GitHub, sin clave)
+PS3_COVERS = "https://raw.githubusercontent.com/aldostools/Resources/main/COV/{serial}.JPG"  # webMAN MOD
+X360_DB = "https://raw.githubusercontent.com/xenia-manager/x360db/main/games.json"
+X360_ART = "https://raw.githubusercontent.com/xenia-manager/x360db/main/titles/{tid}/artwork/{kind}.jpg"
+
+
+def x360_title_id(serial: str) -> str | None:
+    """Serie de Redump 'AV-2079' -> Title ID '4156081F' (2 letras en ASCII + número en hexadecimal)."""
+    m = re.match(r"^([A-Z0-9]{2})-?(\d{4})", serial.strip())
+    return "%02X%02X%04X" % (ord(m[1][0]), ord(m[1][1]), int(m[2])) if m else None
+
+
+def extra_covers(lib: Library, slugs: list[str]):
+    """Añade carátulas de PS3 (por número de serie) y Xbox 360 (por Title ID) como media pendiente de comprobar."""
+    added = 0
+    if "ps3" in slugs:
+        p = lib.platform("ps3")
+        for r in lib.db.execute("SELECT id, work_id, serial, region FROM release WHERE platform_id=? AND serial IS NOT NULL",
+                                (p["id"],)).fetchall():
+            for ser in re.split(r"[,\s]+", r["serial"]):
+                ser = ser.replace("-", "").upper()
+                if re.match(r"^[A-Z]{4}\d{5}$", ser):
+                    lib.add_media(r["work_id"], "box_front", "aldostools", PS3_COVERS.format(serial=ser), r["id"], r["region"])
+                    added += 1
+                    break
+    if "x360" in slugs:
+        known = {g["id"] for g in json.loads(http_get(X360_DB))}
+        p = lib.platform("x360")
+        for r in lib.db.execute("SELECT id, work_id, serial, region FROM release WHERE platform_id=? AND serial IS NOT NULL",
+                                (p["id"],)).fetchall():
+            tid = next((t for t in map(x360_title_id, re.split(r"[,;]+", r["serial"])) if t in known), None)
+            if tid:
+                for kind, art in (("box_front", "boxart"), ("fanart", "background"), ("banner", "banner")):
+                    lib.add_media(r["work_id"], kind, "x360db", X360_ART.format(tid=tid, kind=art), r["id"], r["region"])
+                added += 1
+    lib.db.commit()
+    print(f"Carátulas extra: {added} ediciones con fuente nueva (pendientes de comprobar).")
+
+
 def download_media(lib: Library, limit: int, only_preferred: bool, kinds: list[str] | None, delay: float,
                    workers: int = 1, platforms: list[str] | None = None, verify_only: bool = False,
                    retry_errors: bool = False):
@@ -1387,6 +1426,7 @@ def main(argv=None):
     s.add_argument("--platform", action="append")
     s.add_argument("--verify-only", action="store_true", help="solo comprobar que existen y guardar la URL (sin descargar)")
     s.add_argument("--retry-errors", action="store_true", help="reintentar también las que fallaron por red")
+    s = sub.add_parser("extra-covers"); s.add_argument("--platform", action="append", default=[])
     s = sub.add_parser("relink"); s.add_argument("--platform", action="append"); s.add_argument("--workers", type=int, default=16)
     s = sub.add_parser("screenscraper"); s.add_argument("platform"); s.add_argument("--limit", type=int, default=50)
     s.add_argument("--delay", type=float, default=1.2)
@@ -1421,6 +1461,8 @@ def main(argv=None):
         import_libretro(lib, a.platform)
     elif a.cmd == "media":
         download_media(lib, a.limit, not a.all_releases, a.kind, a.delay, a.workers, a.platform, a.verify_only, a.retry_errors)
+    elif a.cmd == "extra-covers":
+        extra_covers(lib, a.platform)
     elif a.cmd == "relink":
         if relink_libretro(lib, a.platform, a.workers):
             sys.exit(1)  # quedan URLs sin comprobar: volver a ejecutar
