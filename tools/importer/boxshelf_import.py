@@ -597,14 +597,19 @@ def extra_covers(lib: Library, slugs: list[str]):
         p = lib.platform("ps3")
         for r in lib.db.execute("SELECT id, work_id, serial, region FROM release WHERE platform_id=? AND serial IS NOT NULL",
                                 (p["id"],)).fetchall():
-            for ser in re.split(r"[,\s]+", r["serial"]):
+            for ser in re.split(r"[,;\s]+", r["serial"]):
                 ser = ser.replace("-", "").upper()
                 if re.match(r"^[A-Z]{4}\d{5}$", ser):
                     lib.add_media(r["work_id"], "box_front", "aldostools", PS3_COVERS.format(serial=ser), r["id"], r["region"])
                     added += 1
                     break
+        lib.db.commit()
     if "x360" in slugs:
-        known = {g["id"] for g in json.loads(http_get(X360_DB))}
+        try:
+            known = {g["id"] for g in json.loads(http_get(X360_DB))}
+        except (urllib.error.URLError, ValueError) as e:
+            print(f"Sin índice de x360db ({e}); se deja Xbox 360 para la próxima vez.")
+            known = set()
         p = lib.platform("x360")
         for r in lib.db.execute("SELECT id, work_id, serial, region FROM release WHERE platform_id=? AND serial IS NOT NULL",
                                 (p["id"],)).fetchall():
