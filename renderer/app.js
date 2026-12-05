@@ -211,6 +211,7 @@
     if (name === 'games' && railG) { railG.refresh(); }
     if (name === 'timeline' && railT) { railT.refresh(); }
     if (name !== 'games' && name !== 'detail') stopBgTrailer();
+    if (name !== 'museo' && museoBootOn) stopBoot();
     // Pantallas sin arte propio (buscar, estudios, ajustes, perfil…): el fondo rota con arte de todo el archivo.
     if (!['platforms', 'games', 'detail', 'viewer', 'timeline', 'linea', 'wrapped'].includes(name)) rotateArt('menu', lib.games, null);
     else if (name === 'linea' || name === 'wrapped') stopRotation();
@@ -2497,6 +2498,18 @@
     a.play().catch(done);
     return true;
   }
+  // 0.28.3: en el Museo de consolas suena el arranque de la consola que estás viendo (al entrar y al cambiar con LB RB,
+  // cortando el anterior). Se corta al salir del Museo. El de entrar en la consola desde el menú sigue igual.
+  var museoBootT = null, museoBootOn = false; // var: show() la lee antes de llegar aquí
+  function stopBoot() {
+    clearTimeout(museoBootT); museoBootOn = false;
+    if (bootAudio) { const a = bootAudio; bootAudio = null; clearTimeout(bootTimer); a.pause(); Music.duck(false); }
+  }
+  function museoBoot() {
+    clearTimeout(museoBootT);
+    if (museoBootOn) stopBoot();
+    museoBootT = setTimeout(() => { if (current() === 'museo' && consoleBoot(lib.platforms[museoI])) museoBootOn = true; }, 450);
+  }
 
   // ======================================================================================================
   // 0.25: Estanterías propias, Museo de consolas, Ruleta y Galería de manuales (Explorar).
@@ -2711,14 +2724,14 @@
   function museoBg() { const p = lib.platforms[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); } }
   function stepMuseo(d) {
     museoI = (museoI + d + lib.platforms.length) % lib.platforms.length;
-    const el = screenEl('museo'); renderMuseo(el); renderCrumb();
+    const el = screenEl('museo'); renderMuseo(el); renderCrumb(); museoBoot();
     focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); Theme.play('move');
   }
   window.Boxshelf.registerScreen('museo', {
     get crumb() { const p = lib.platforms[museoI]; return ['Explorar', 'Museo', p && p.name]; },
-    render: (el) => { renderMuseo(el); setTimeout(() => { focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); renderHints(); }); },
+    render: (el) => { renderMuseo(el); museoBoot(); setTimeout(() => { focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); renderHints(); }); },
     onShow: () => museoBg(),
-    hints: () => [['LB RB', 'Consola'], ['A', focused && focused.dataset.ad ? 'Ver anuncio' : 'Ver ficha'], ['X', 'Todos sus juegos'], ['B', 'Volver']],
+    hints: () => [['LB RB', 'Consola'], ['A', 'Ver ficha'], ['X', 'Todos sus juegos'], ['B', 'Volver']],
     onAction(a) {
       if (a === 'prev' || a === 'next' || a === 'pagePrev' || a === 'pageNext') { stepMuseo(a === 'next' || a === 'pageNext' ? 1 : -1); return true; }
       if (a === 'mark') { const p = lib.platforms[museoI]; Theme.play('accept'); openPlatform(p.id); return true; }

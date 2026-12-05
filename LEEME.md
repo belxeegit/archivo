@@ -1,6 +1,12 @@
-# relicario 0.28.2
+# relicario 0.28.3
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28.3: el arranque de cada consola suena en el Museo
+
+En el Museo de consolas suena el sonido de arranque de la consola que estás viendo (el `arranque` de
+`Relicario-datos/sonidos/<consola>/`), con la música bajada. Al cambiar de consola con LB RB se corta y suena el de la
+nueva; al salir del Museo se corta. Se quita con el mismo interruptor: Editor de tema → Sonido → «Sonidos de cada consola».
 
 ## Novedad de la 0.28.2: soporte, carátula del soporte y Steam Grid desde Skraper
 
@@ -56,8 +62,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.2.zip` y abre
-`Relicario-0.28.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.3.zip` y abre
+`Relicario-0.28.3-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
