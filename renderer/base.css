@@ -980,3 +980,6 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .yo-text { opacity: .65; font-size: .9em; }
 .yo-card.focused, .yo-card:hover { border-color: var(--bs-color-accent, #8af); background: rgba(0, 0, 0, .5); transform: scale(1.03); }
 .st-avatar .pf-avatar, .yo-head .pf-avatar, .st-avatar .pf-avatar img, .yo-head .pf-avatar img { border-radius: 50%; }
+#topbar > .st-avatar { margin-right: -.4vw; flex: none; }
+#topbar > .st-avatar + #crumb { margin-right: auto; }
+#topbar > .st-avatar .pf-avatar { width: 2.8vw; min-width: 34px; }
