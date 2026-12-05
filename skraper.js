@@ -9,12 +9,14 @@ const path = require('path');
 
 const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf', '.mp4', '.mkv', '.webm'];
 // Subcarpeta → tipo de arte (se busca de dentro hacia fuera; gana la primera clave que aparezca en el nombre).
-const DIRS = [['box3d', 'box_3d'], ['box-3d', 'box_3d'], ['backcover', 'box_back'], ['back', 'box_back'],
+const DIRS = [['box3d', 'box_3d'], ['box-3d', 'box_3d'], ['support', 'media'], ['cart', 'media'], ['disc', 'media'], // antes que «texture» (supporttexture)
+  ['backcover', 'box_back'], ['back', 'box_back'],
+  ['side', 'box_spine'], ['spine', 'box_spine'], ['lomo', 'box_spine'], // 0.27.1: «box2dside» de Skraper es el lomo, no la portada
   ['texture', 'box_full'], ['box2d', 'box_front'], ['box-2d', 'box_front'], ['cover', 'box_front'],
   ['box', 'box_front'], ['wheel', 'logo'], ['logo', 'logo'], ['marquee', 'logo'],
   ['titlescreen', 'title_screen'], ['title', 'title_screen'], ['screenshot', 'screenshot'],
   ['snap', 'screenshot'], ['fanart', 'fanart'], ['manual', 'manual'], ['video', 'video'],
-  ['map', 'map'], ['support', 'media'], ['cart', 'media'], ['disc', 'media'], ['image', 'screenshot'],
+  ['map', 'map'], ['image', 'screenshot'],
   ['thumbnail', 'box_front']];
 const TAGS = { image: 'screenshot', thumbnail: 'box_front', marquee: 'logo', video: 'video', manual: 'manual', map: 'map',
   fanart: 'fanart', boxart: 'box_front', wheel: 'logo', titleshot: 'title_screen' };
@@ -40,7 +42,8 @@ const kindOf = (rel) => {
 
 const SUFFIX = { image: 'screenshot', thumb: 'box_front', thumbnail: 'box_front', marquee: 'logo', wheel: 'logo', video: 'video',
   manual: 'manual', map: 'map', fanart: 'fanart', box: 'box_front', box2d: 'box_front', box3d: 'box_3d', screenshot: 'screenshot',
-  snap: 'screenshot', title: 'title_screen', titlescreen: 'title_screen' };
+  snap: 'screenshot', title: 'title_screen', titlescreen: 'title_screen',
+  back: 'box_back', backcover: 'box_back', side: 'box_spine', spine: 'box_spine', texture: 'box_full', boxtexture: 'box_full' };
 const kindOfName = (f) => { const m = path.basename(f, path.extname(f)).match(/[-_ ]([a-z0-9]+)$/i); return (m && SUFFIX[m[1].toLowerCase()]) || null; };
 
 async function walk(dir, out = []) {
@@ -151,6 +154,11 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
           if (!same) { await fsp.mkdir(path.dirname(dest), { recursive: true }); await fsp.copyFile(f, dest); }
         } catch (e) { continue; }
         files++;
+        // 0.27.1: si una importación anterior lo metió con otro tipo (p. ej. el lomo «box2dside» como portada), se quita.
+        const fname = `${g.id}_sk_${safe}${ext}`, wrong = (a) => a.src !== rel && a.src.startsWith(`media/${g.platform}/`) && a.src.endsWith('/' + fname);
+        v.art = v.art.filter((a) => !wrong(a)); g.art = g.art.filter((a) => !wrong(a));
+        if (v.cover && wrong({ src: v.cover })) { if (g.cover === v.cover) g.cover = ''; v.cover = ''; }
+        if (g.cover && wrong({ src: g.cover })) g.cover = '';
         if (kind === 'manual' && ext === '.pdf') { if (!g.manual) g.manual = rel; continue; }
         if (kind === 'video') { if (!g.video) g.video = rel; continue; }
         const item = { type: kind, src: rel, label: [v.region, 'Skraper'].filter(Boolean).join(' · ') };
@@ -160,6 +168,8 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
         if (kind === 'box_front') { const old = v.cover; v.cover = rel; if (!g.cover || g.cover === old) g.cover = rel; }
         if (kind === 'logo') { const old = v.logo; v.logo = rel; if (!g.logo || g.logo === old) g.logo = rel; }
       }
+      if (!v.cover) { const a = v.art.find((x) => x.type === 'box_front'); if (a) v.cover = a.src; }
+      if (!g.cover) { const a = (g.versions || []).find((x) => x.cover) || g.art.find((x) => x.type === 'box_front'); if (a) g.cover = a.cover || a.src; }
       if (matched % 50 === 0) progress(`${matched} juegos reconocidos, ${files} archivos copiados…`);
     }
   }

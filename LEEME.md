@@ -1,6 +1,12 @@
-# relicario 0.27.0
+# relicario 0.27.1
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.27.1: dorso y canto desde Skraper
+
+Al importar una carpeta de Skraper, el lomo (`box2dside`) entraba como portada y no se veía el canto. Ya se reconoce bien:
+`box2dback` es el dorso, `box2dside` el canto y `boxtexture` la caja desplegada. Si ya importaste la carpeta, vuelve a
+importarla y se corrigen solos. En Skraper conviene marcar *Box 2D (back)*, *Box 2D (side)* y *Box texture*.
 
 ## Novedad de la 0.27: sonidos originales de cada consola
 
@@ -39,8 +45,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.27.0.zip` y abre
-`Relicario-0.27.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.27.1.zip` y abre
+`Relicario-0.27.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
