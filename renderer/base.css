@@ -828,3 +828,8 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 /* Latido discreto: el borde respira un poco, sin colores fuertes. */
 @keyframes press-beat { 0%, 100% { border-color: rgba(255, 255, 255, .16); } 50% { border-color: rgba(255, 255, 255, .34); } }
 :root.reduce-motion #splash .splash-press { animation: none; }
+
+/* 0.23.3 — Vista previa de Buscar: filas del alto de la carátula (antes se aplastaban y se montaban unas sobre otras). */
+.search-preview { grid-auto-rows: max-content; }
+.search-preview .cover-mini { align-self: start; width: 100%; height: auto; }
+.search-preview .cover-more { aspect-ratio: var(--bs-layout-cover-aspect, 3 / 4); border-radius: 6px; background: rgba(255, 255, 255, .04); }

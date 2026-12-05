@@ -92,7 +92,7 @@
   const ART_LABELS = {
     box_front: 'Portada', box_back: 'Contraportada', box_spine: 'Lomo', box_3d: 'Caja 3D', box_full: 'Caja desplegada',
     media: 'Cartucho / disco', media_scan: 'Escaneo del soporte', logo: 'Logo', screenshot: 'Captura',
-    title_screen: 'Pantalla de título', fanart: 'Fondo', artwork: 'Ilustración', marquee: 'Marquesina',
+    title_screen: 'Pantalla de título', fanart: 'Fondo', banner: 'Banner', artwork: 'Ilustración', marquee: 'Marquesina',
     flyer: 'Folleto', map: 'Mapa', ost_cover: 'Portada de la banda sonora', ost_scan: 'Libreto de la banda sonora',
   };
   // Todo el arte de un juego en una lista: arte declarado + portada + capturas, sin repetir.
@@ -2132,9 +2132,39 @@
     searchTimer = setTimeout(() => {
       const res = searchResults();
       el.querySelector('.search-go').textContent = res.length ? `Ver ${res.length.toLocaleString('es')} ${res.length === 1 ? 'juego' : 'juegos'}` : 'Sin resultados';
-      $('#search-preview').innerHTML = res.slice(0, 24).map((g) => `<div class="cover-mini" title="${esc(g.title)}">${g.cover ? `<img src="${esc(g.cover)}" alt="" loading="lazy">` : `<span>${esc(g.title)}</span>`}</div>`).join('')
-        + (res.length > 24 ? `<div class="cover-more">+${(res.length - 24).toLocaleString('es')}</div>` : '');
+      paintPreview(res);
     }, 120);
+  }
+  // Vista previa de la búsqueda: solo juegos con carátula, en miniatura (la misma caché que el inicio), con fundido.
+  // Si una no carga se cambia por la siguiente de los resultados, y solo se pintan las filas que caben enteras.
+  function paintPreview(res) {
+    const box = $('#search-preview'); if (!box) return;
+    const gen = String((+box.dataset.gen || 0) + 1); box.dataset.gen = gen;
+    const mini = (src) => /^boxshelf:/.test(src) ? src + (src.includes('?') ? '&' : '?') + 'mini=1' : src;
+    const withCover = res.filter((g) => g.cover);
+    const list = withCover.length ? withCover : res;
+    let next = 0;
+    const tile = (g) => `<div class="cover-mini" title="${esc(g.title)}">${g.cover ? `<img src="${esc(mini(g.cover))}" alt="" decoding="async">` : `<span>${esc(g.title)}</span>`}</div>`;
+    const first = list.slice(0, 24); next = first.length;
+    box.innerHTML = first.map(tile).join('') + (res.length > first.length ? `<div class="cover-more">+${(res.length - first.length).toLocaleString('es')}</div>` : '');
+    const fit = () => {
+      if (box.dataset.gen !== gen) return;
+      const bottom = box.getBoundingClientRect().bottom;
+      box.querySelectorAll('.cover-mini, .cover-more').forEach((t) => { t.style.display = ''; });
+      const tiles = [...box.querySelectorAll('.cover-mini')];
+      let shown = 0;
+      for (const t of tiles) { if (t.getBoundingClientRect().bottom > bottom + 1) t.style.display = 'none'; else shown++; }
+      const more = box.querySelector('.cover-more');
+      if (more) { more.textContent = `+${(res.length - shown).toLocaleString('es')}`; if (more.getBoundingClientRect().bottom > bottom + 1) { more.style.display = 'none'; const last = tiles[shown - 1]; if (last && res.length > shown) { last.style.display = 'none'; more.style.display = ''; more.textContent = `+${(res.length - shown + 1).toLocaleString('es')}`; last.after(more); } } }
+    };
+    box.querySelectorAll('.cover-mini img').forEach((img) => img.addEventListener('error', function swap() {
+      if (box.dataset.gen !== gen) return;
+      const g = list[next++];
+      if (!g || !g.cover) { img.closest('.cover-mini').remove(); fit(); return; }
+      img.closest('.cover-mini').title = g.title;
+      img.classList.remove('ld'); img.src = mini(g.cover);
+    }));
+    requestAnimationFrame(fit);
   }
   function showResults() {
     const res = searchResults();
