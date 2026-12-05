@@ -1773,7 +1773,7 @@
       <p class="acc-help">◀ ▶ cambia cada valor y lo ves al momento en toda la app. Para lo que no está aquí, theme.css en la carpeta del tema (TEMAS.md).</p>
       <div class="acc-list ed-list">${EDITOR.map((r, i) => `${r.group !== g ? `<h2 class="acc-group">${esc((g = r.group))}</h2>` : ''}
         <button type="button" class="setting" data-nav data-ed="${i}"><span class="setting-label">${esc(r.label)}</span>
-        <span class="setting-value">${r.swatch ? `<i class="ed-swatch" style="background:${esc(r.swatch(edDraft) || 'transparent')}"></i>` : ''}‹ ${esc(r.get(edDraft))} ›</span></button>`).join('')}
+        <span class="setting-value">${r.swatch ? `<i class="ed-swatch" style="background:${esc(r.swatch(edDraft) || 'transparent')}"></i>` : ''}<span class="ed-val">‹ ${esc(r.get(edDraft))} ›</span></span></button>`).join('')}
         <h2 class="acc-group">Guardar</h2>
         <button type="button" class="setting" data-nav data-edact="save"><span class="setting-label">Guardar el tema</span><span class="setting-value">${esc(isDefaultTheme(curTheme.name) ? 'como «Mi ' + (curTheme.json.name || curTheme.name) + '»' : 'en ' + curTheme.name)} ›</span></button>
         <button type="button" class="setting" data-nav data-edact="font"><span class="setting-label">Añadir una fuente</span><span class="setting-value">.ttf, .otf, .woff ›</span></button>
@@ -1789,7 +1789,7 @@
     edDirty = true;
     Theme.apply({ ...curTheme, json: edDraft });
     if (railP) buildPlatformRail(railP.sel);
-    b.querySelector('.setting-value').innerHTML = `${r.swatch ? `<i class="ed-swatch" style="background:${esc(r.swatch(edDraft) || 'transparent')}"></i>` : ''}‹ ${esc(r.get(edDraft))} ›`;
+    b.querySelector('.setting-value').innerHTML = `${r.swatch ? `<i class="ed-swatch" style="background:${esc(r.swatch(edDraft) || 'transparent')}"></i>` : ''}<span class="ed-val">‹ ${esc(r.get(edDraft))} ›</span>`;
     Theme.play('move');
   }
   async function editorAct(el, act) {

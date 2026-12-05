@@ -983,3 +983,13 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 #topbar > .st-avatar { margin-right: -.4vw; flex: none; }
 #topbar > .st-avatar + #crumb { margin-right: auto; }
 #topbar > .st-avatar .pf-avatar { width: 2.8vw; min-width: 34px; }
+/* ===== 0.28.4: Editor de tema: muestras de color iguales y alineadas, y la lista ya no queda debajo de la barra de botones ===== */
+.ed-list .setting-value { display: inline-flex; align-items: center; justify-content: flex-end; }
+.ed-list .ed-val { min-width: 6.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.ed-list .ed-swatch { flex: none; width: 1.35em; height: 1.35em; margin: 0 .7em 0 0; vertical-align: middle;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 0 0 3.5px rgba(0, 0, 0, .45); }
+.screen[data-screen="editor-tema"] { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; scroll-padding: 130px 0 110px; }
+.screen[data-screen="editor-tema"]::-webkit-scrollbar { display: none; }
+.screen[data-screen="editor-tema"] .ed-list { padding-bottom: 40px; }
+.screen[data-screen="editor-tema"] { -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 98px, #000 108px, #000 calc(100% - 100px), transparent calc(100% - 68px));
+  mask-image: linear-gradient(to bottom, transparent 0, transparent 98px, #000 108px, #000 calc(100% - 100px), transparent calc(100% - 68px)); }
