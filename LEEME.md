@@ -1,6 +1,13 @@
-# relicario 0.28.7
+# relicario 0.28.8
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28.8: la caja 3D de Skraper en la ficha
+
+Si Skraper guarda la portada y la caja 3D en la misma carpeta (`media/boxes`), la segunda lleva un código largo al
+final del nombre. Ahora relicario la reconoce. Distingue la caja 3D porque tiene el fondo transparente. Si el juego no
+tiene dorso ni canto propios, en la ficha se ve esa caja 3D en lugar de la caja con el dorso y el canto de relleno.
+Vuelve a importar la carpeta de Skraper.
 
 ## Novedad de la 0.28.7: Skraper con todo en una carpeta
 
@@ -74,8 +81,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.7.zip` y abre
-`Relicario-0.28.7-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.8.zip` y abre
+`Relicario-0.28.8-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```

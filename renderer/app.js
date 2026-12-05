@@ -956,7 +956,10 @@
     const borrowed = v && !v.cover && cover;
     const from = av && av !== v ? versionLabel(av) || av.name : 'la versión principal';
     Theme.tint(cover, platformOf(g).color);
-    $('#detail-cover').innerHTML = `<div class="dc-main">${cover ? box3dHtml(g, v, av, cover) : coverHtml('', (v && v.title) || g.title, (v && v.logo) || logoOf(g), platformOf(g))}</div>`
+    // 0.28.8: sin dorso, lomo ni caja desplegada, pero con la caja 3D ya hecha (la «box3d» de Skraper): se enseña esa.
+    const fArt = [...((av && av.art) || []), ...(g.art || [])], has = (t) => fArt.some((a) => a.type === t);
+    const render3d = cover && !has('box_back') && !has('box_spine') && !has('box_full') ? (fArt.find((a) => a.type === 'box_3d') || {}).src : '';
+    $('#detail-cover').innerHTML = `<div class="dc-main">${render3d ? `<img class="dc-cover dc-render3d" src="${esc(render3d)}" alt="">` : cover ? box3dHtml(g, v, av, cover) : coverHtml('', (v && v.title) || g.title, (v && v.logo) || logoOf(g), platformOf(g))}</div>`
       + (borrowed && g.versions.length > 1 ? `<p class="cover-note">Sin carátula propia: se muestra la de ${esc(from)}</p>` : '')
       ;
     if (cover) fillBoxFromFull(cover);

@@ -62,6 +62,18 @@ const kindOfName = (f, stem) => {
   const m = fs0.match(/[-_ ]([a-z0-9]+)$/i); return (m && SUFFIX[m[1].toLowerCase()]) || null;
 };
 
+// 0.28.8: en una carpeta genérica de cajas («boxes») van juntas la portada plana y la caja 3D de Skraper. La 3D es un
+// PNG con fondo transparente: si las cuatro esquinas son transparentes, es la caja 3D.
+function isRender3d(f) {
+  try {
+    const { nativeImage } = require('electron');
+    const img = nativeImage.createFromPath(f); const { width: w, height: h } = img.getSize();
+    if (!w || !h) return false;
+    const bmp = img.toBitmap(); // BGRA
+    const a = (x, y) => bmp[(y * w + x) * 4 + 3];
+    return [a(1, 1), a(w - 2, 1), a(1, h - 2), a(w - 2, h - 2)].every((v) => v < 16);
+  } catch (e) { return false; }
+}
 async function walk(dir, out = []) {
   let ents = [];
   try { ents = await fsp.readdir(dir, { withFileTypes: true }); } catch (e) { return out; }
@@ -113,7 +125,9 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
     try { xml = await fsp.readFile(path.join(base, 'gamelist.xml'), 'utf8'); } catch (e) { /* sin gamelist */ }
     const byStem = new Map();
     for (const f of await walk(base)) {
-      const k = norm(path.basename(f, path.extname(f)));
+      // 0.28.8: si dos imágenes caen en la misma carpeta con el mismo nombre, Skraper le añade a una un código largo
+      // («Juego (Europe) 7F7FB7E2091C76A67050268495….png»); se quita para saber de qué juego es.
+      const k = norm(path.basename(f, path.extname(f)).replace(/\s+[0-9a-f]{16,}$/i, ''));
       (byStem.get(k) || byStem.set(k, []).get(k)).push(f);
     }
     const entries = (xml.match(/<game[\s>][\s\S]*?<\/game>/g) || []).map((gx) => {
@@ -124,7 +138,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
     // Archivos de media sin entrada en el gamelist: un "juego" por nombre (quitando sufijos tipo "-image").
     for (const [k, fl] of byStem) {
       if (inList.has(k)) continue;
-      const stem = path.basename(fl[0], path.extname(fl[0]));
+      const stem = path.basename(fl[0], path.extname(fl[0])).replace(/\s+[0-9a-f]{16,}$/i, '');
       if (index.has(k)) { entries.push({ gx: '', stem }); inList.add(k); continue; }
       const base2 = stem.replace(/[-_ ](image|thumb|thumbnail|marquee|video|manual|map|fanart|box\w*|wheel\w*|screenshot|snap|title\w*|support\w*|cart\w*|disc|disk|label|steamgrid|grid|mix\w*|back\w*|side|spine|texture)$/i, '');
       const k2 = norm(base2);
@@ -159,8 +173,9 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       for (const f of [...(byStem.get(key || norm(stem)) || []), ...(extra || [])]) if (!found.has(f)) found.set(f, kindOfName(f, stem) || kindOf(path.relative(base, f)) || 'screenshot');
       v.art = v.art || []; g.art = g.art || [];
       const now = new Set(); // lo que entra en esta importación no se quita aunque se llame igual en otra carpeta
-      for (const [f, kind] of found) {
+      for (let [f, kind] of found) {
         const ext = path.extname(f).toLowerCase();
+        if (kind === 'box_front' && ext === '.png' && !/2d|front|cover/i.test(path.basename(path.dirname(f))) && isRender3d(f)) kind = 'box_3d';
         const safe = (stem.replace(/[^\w.-]+/g, '_').slice(-40)) + '_' + norm(path.basename(path.dirname(f))).slice(0, 12) + '_' + norm(path.basename(f, ext)).slice(-6);
         const rel = ['media', g.platform, kind, `${g.id}_sk_${safe}${ext}`].join('/');
         const dest = path.join(g.__dir || libDir, rel);

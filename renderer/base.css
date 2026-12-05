@@ -993,3 +993,5 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .screen[data-screen="editor-tema"] .ed-list { padding-bottom: 40px; }
 .screen[data-screen="editor-tema"] { -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 98px, #000 108px, #000 calc(100% - 100px), transparent calc(100% - 68px));
   mask-image: linear-gradient(to bottom, transparent 0, transparent 98px, #000 108px, #000 calc(100% - 100px), transparent calc(100% - 68px)); }
+/* 0.28.8: la caja 3D de Skraper (PNG con fondo transparente): sombra que sigue su forma, no un rectángulo */
+#detail-cover img.dc-render3d { box-shadow: none !important; border-radius: 0 !important; background: none !important; filter: drop-shadow(0 2vh 3vh rgba(0, 0, 0, .55)); }
