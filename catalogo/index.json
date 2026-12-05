@@ -1,7 +1,33 @@
 {
  "version": 1,
- "updated": "2026-12-04T08:09:47+00:00",
+ "updated": "2026-12-05T16:24:37+00:00",
  "catalogs": [
+  {
+   "id": "ps3",
+   "name": "PlayStation 3",
+   "maker": "Sony",
+   "year": 2006,
+   "games": 2190,
+   "covers": 2104,
+   "updated": "2026-12-05T16:24:37+00:00",
+   "bytes": 298542,
+   "rawBytes": 4777337,
+   "sha256": "4f86030dcdb6f4f53b0a4a2cf52bda1a380736a13a4dec2fec49b8d84b07988d",
+   "file": "ps3.json.gz"
+  },
+  {
+   "id": "x360",
+   "name": "Xbox 360",
+   "maker": "Microsoft",
+   "year": 2005,
+   "games": 1961,
+   "covers": 1612,
+   "updated": "2026-12-05T16:24:37+00:00",
+   "bytes": 202266,
+   "rawBytes": 3542157,
+   "sha256": "b8b12c5075013d4e3861057fa694124eaef5f9c31e87a23f4dc216dbbf47700d",
+   "file": "x360.json.gz"
+  },
   {
    "id": "snes",
    "name": "Super Nintendo",
@@ -157,32 +183,6 @@
    "rawBytes": 5176520,
    "sha256": "4d83d5b449d263b7138124001eb5f355e2203eaf7607637a6c4eed80aaa89607",
    "file": "3ds.json.gz"
-  },
-  {
-   "id": "ps3",
-   "name": "PlayStation 3",
-   "maker": "Sony",
-   "year": 2006,
-   "games": 2190,
-   "covers": 34,
-   "updated": "2026-12-04T08:09:47+00:00",
-   "bytes": 161181,
-   "rawBytes": 2542832,
-   "sha256": "6123ae9ddb1d6a54ec5736112561cea7ba76034c5cb7315f93f41cbe201b599d",
-   "file": "ps3.json.gz"
-  },
-  {
-   "id": "x360",
-   "name": "Xbox 360",
-   "maker": "Microsoft",
-   "year": 2005,
-   "games": 1961,
-   "covers": 6,
-   "updated": "2026-12-04T08:09:47+00:00",
-   "bytes": 107931,
-   "rawBytes": 1744121,
-   "sha256": "f6e7a2e8e47cd28a983bd255b5612d5d94c3c13a178ad967b0e24bc75397e58f",
-   "file": "x360.json.gz"
   }
  ]
 }
