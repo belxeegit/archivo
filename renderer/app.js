@@ -208,7 +208,7 @@
     el.classList.add('active', dir === 'back' ? 'enter-back' : 'enter-forward');
     document.body.dataset.screen = name;
     if (name === 'platforms' && railP) { railP.refresh(); }
-    if (name !== 'platforms') BgAd.stop(); else if (railP && lib.platforms[railP.sel]) BgAd.start(lib.platforms[railP.sel]);
+    if (name !== 'museo') BgAd.stop();
     if (name === 'games' && railG) { railG.refresh(); }
     if (name === 'timeline' && railT) { railT.refresh(); }
     if (name !== 'games' && name !== 'detail') stopBgTrailer();
@@ -511,7 +511,6 @@
         if (i >= lib.platforms.length) {
           const x = EXPLORE[i - lib.platforms.length];
           setHero('platforms', 'Explorar', x.name, x.text());
-          BgAd.stop();
           rotateArt('x-' + x.id, lib.games, x.color);
           Theme.tint(null, x.color);
           stopBgTrailer();
@@ -525,7 +524,6 @@
         else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
         Theme.tint(null, p.color);
         stopBgTrailer();
-        BgAd.start(p);
         musicContext(1200);
         emit('platform-select', p);
       },
@@ -2460,7 +2458,7 @@
   }
 
   // ---------- 0.26: anuncio de la consola de fondo ----------
-  // En el menú de consolas, tras un momento en una consola, de fondo se ve su anuncio de YouTube, borroso y sin sonido
+  // En el Museo de consolas, tras un momento en una consola, de fondo se ve su anuncio de YouTube, borroso y sin sonido
   // (renderer/museo-datos.js → RELICARIO_ANUNCIOS). Va en un <webview> (como una ventana aparte, con Referer, que es como
   // YouTube deja ver los vídeos insertados). Si un vídeo no se puede ver, prueba el siguiente; si ninguno, queda el fondo
   // de siempre. Se quita en el Editor de tema → Fondo → «Anuncio de la consola de fondo» (background.consoleAds).
@@ -2481,10 +2479,10 @@
       const ids = p && (window.RELICARIO_ANUNCIOS || {})[p.id];
       if (!enabled() || !ids || !ids.length) return;
       const my = tok; pid = p.id;
-      timer = setTimeout(() => attempt(ids, 0, my), +(conf().consoleAdDelay ?? 1800));
+      timer = setTimeout(() => attempt(ids, 0, my), +(conf().consoleAdDelay ?? 1200));
     }
     function attempt(ids, i, my) {
-      if (my !== tok || i >= ids.length || current() !== 'platforms') return;
+      if (my !== tok || i >= ids.length || current() !== 'museo') return;
       const v = document.createElement('webview');
       v.className = 'bg-ad';
       v.setAttribute('partition', 'anuncios');
@@ -2732,13 +2730,13 @@
     const img = el.querySelector('.museo-img');
     if (img) cleanPhoto(p.photo).then((u) => { if (u && img.isConnected && u !== img.src) img.src = u; });
     el.querySelectorAll('[data-ad]').forEach((b) => (b.onclick = () => {
-      Theme.play('accept'); stopBgTrailer(); Music.duck(true); Ambient.duck(true);
-      api.openTrailer(p.trailers[+b.dataset.ad].url).finally(() => { Music.duck(false); Ambient.duck(false); });
+      Theme.play('accept'); stopBgTrailer(); BgAd.stop(); Music.duck(true); Ambient.duck(true);
+      api.openTrailer(p.trailers[+b.dataset.ad].url).finally(() => { Music.duck(false); Ambient.duck(false); if (current() === 'museo') BgAd.start(p); });
     }));
     el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => openGame(gameById(b.dataset.g))));
     museoBg();
   }
-  function museoBg() { const p = lib.platforms[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); } }
+  function museoBg() { const p = lib.platforms[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); BgAd.start(p); } }
   function stepMuseo(d) {
     museoI = (museoI + d + lib.platforms.length) % lib.platforms.length;
     const el = screenEl('museo'); renderMuseo(el); renderCrumb();
