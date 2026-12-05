@@ -834,25 +834,23 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .search-preview .cover-mini { align-self: start; width: 100%; height: auto; }
 .search-preview .cover-more { aspect-ratio: var(--bs-layout-cover-aspect, 3 / 4); border-radius: 6px; background: rgba(255, 255, 255, .04); }
 
-/* 0.24.1 — Pantalla de carga: «cargando relicario…» con la letra del título, una línea de luz y fundido al inicio. */
+/* 0.24.2 — Pantalla de carga: la joya en blanco, «cargando relicario…» pequeño con la letra del título y la línea de luz. */
 @font-face { font-family: "Relicario Boot"; src: url("fonts/Unbounded-Bold.ttf"); font-weight: 700; font-display: block; }
-@font-face { font-family: "Relicario Boot Sub"; src: url("fonts/Manrope-Bold.ttf"); font-weight: 700; font-display: block; }
 #boot { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center;
   background: radial-gradient(ellipse 60% 50% at 50% 50%, #0e0f15, #050507 70%); color: #fff; transition: opacity .7s ease; }
 #boot p { margin: 0; }
-#boot .boot-small { font: 700 clamp(11px, .9vw, 16px)/1 "Relicario Boot Sub", "Inter", sans-serif; letter-spacing: .5em; padding-left: .5em;
-  text-transform: uppercase; color: rgba(255, 255, 255, .5); margin-bottom: 1.4em; animation: boot-in 1s ease .1s both; }
-#boot .boot-title { font: 700 clamp(40px, 5.2vw, 96px)/1.1 "Relicario Boot", "Segoe UI", sans-serif; letter-spacing: -.02em; padding-bottom: .08em;
-  background: linear-gradient(105deg, #fff 40%, #ffe6c4 50%, #fff 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: boot-in 1s ease both, boot-shine 2.8s ease-in-out .8s infinite; }
+#boot .boot-gem { width: clamp(44px, 3.6vw, 68px); height: auto; filter: drop-shadow(0 0 18px rgba(255, 255, 255, .12));
+  animation: boot-in .9s ease both, boot-breathe 2.6s ease-in-out 1s infinite; }
+#boot .boot-text { margin-top: 1.8em; font: 700 clamp(13px, 1.05vw, 19px)/1 "Relicario Boot", "Segoe UI", sans-serif; letter-spacing: .04em;
+  color: rgba(255, 255, 255, .82); animation: boot-in .9s ease .15s both; }
 #boot .boot-dots i { font-style: normal; animation: boot-dot 1.4s ease-in-out infinite; }
 #boot .boot-dots i:nth-child(2) { animation-delay: .2s; } #boot .boot-dots i:nth-child(3) { animation-delay: .4s; }
-#boot .boot-line { width: clamp(120px, 14vw, 260px); height: 1px; margin-top: 2.2em; background: rgba(255, 255, 255, .1); position: relative; overflow: hidden; }
+#boot .boot-line { width: clamp(120px, 12vw, 220px); height: 1px; margin-top: 1.6em; background: rgba(255, 255, 255, .1); position: relative; overflow: hidden; }
 #boot .boot-line::after { content: ""; position: absolute; inset: 0; width: 40%;
   background: linear-gradient(90deg, transparent, var(--bs-color-accent, #e0453a), transparent); animation: boot-run 1.6s ease-in-out infinite; }
 #boot.out { opacity: 0; pointer-events: none; }
 @keyframes boot-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@keyframes boot-shine { 0% { background-position: 100% 0; } 60%, 100% { background-position: 0 0; } }
+@keyframes boot-breathe { 0%, 100% { opacity: .85; } 50% { opacity: 1; } }
 @keyframes boot-dot { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 @keyframes boot-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 :root.reduce-motion #boot * { animation: none !important; }
