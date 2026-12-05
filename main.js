@@ -137,6 +137,9 @@ function loadConfig() {
 // Convierte rutas relativas de la biblioteca en URLs que la ventana puede cargar.
 function fileUrl(base, p) {
   if (!p) return '';
+  // Atajo (mismo resultado que path.join): ruta relativa limpia, sin «.», «..» ni barras dobles. Con 35.000 juegos
+  // y varias imágenes por juego, path.join era buena parte de lo que tardaba en abrirse.
+  if (base && !/^[a-z]+:|^[\\/]|(^|[\\/])\.\.?([\\/]|$)|[\\/]{2}|[\\/]$/i.test(p) && !/[\\/]$/.test(base)) return 'boxshelf://local/' + encodeURIComponent(base + path.sep + (path.sep === '/' ? p : p.replace(/\//g, path.sep)));
   if (/^(https?|data|file|boxshelf):/i.test(p)) return p;
   const abs = path.isAbsolute(p) ? p : path.join(base, p);
   return 'boxshelf://local/' + encodeURIComponent(abs);
@@ -282,6 +285,12 @@ function fetchArt(file) {
   return p;
 }
 
+// path.resolve rápido para rutas relativas limpias (las de los catálogos); si no, el de siempre.
+const fastResolve = (base, p) => (path.isAbsolute(base) && !/^[a-z]+:|^[\\/]|(^|[\\/])\.\.?([\\/]|$)|[\\/]{2}|[\\/]$/i.test(p) && !/[\\/]$/.test(base)
+  ? base + path.sep + (path.sep === '/' ? p : p.replace(/\//g, path.sep)) : path.resolve(base, p));
+// Qué manuales y cajas de ScreenScraper hay en disco: se lee la carpeta una vez en vez de mirar archivo por archivo.
+let papelSeen = null;
+const papelHas = (dir, name) => { if (!papelSeen) return true; const set = papelSeen[dir]; return !set || set.has(name); };
 function loadOne(libDir) {
   const lib = readJSON(path.join(libDir, 'games.json'), { platforms: [], games: [] });
   const abs = (p) => (!p ? '' : path.isAbsolute(p) ? p : path.join(libDir, p));
@@ -289,7 +298,7 @@ function loadOne(libDir) {
   // que se pide (ver remoteArt) y se guarda en su sitio. Sin ruta local, se usa la URL tal cual.
   const ru = (src, url) => {
     if (!src) return url && /^https:/i.test(url) ? url : '';
-    if (url && /^https:/i.test(url) && !/^(https?|data|file|boxshelf):/i.test(src)) remoteArt.set(path.resolve(libDir, src), url);
+    if (url && /^https:/i.test(url) && !/^(https?|data|file|boxshelf):/i.test(src)) remoteArt.set(fastResolve(libDir, src), url);
     return fileUrl(libDir, src);
   };
   for (const p of lib.platforms || []) {
@@ -315,19 +324,26 @@ function loadOne(libDir) {
   for (const g of lib.games || []) {
     g.cover = ru(g.cover, g.coverUrl);
     g.logo = ru(g.logo, g.logoUrl);
-    g.versions = (g.versions || []).map((v) => ({
-      ...v, cover: ru(v.cover, v.coverUrl), logo: ru(v.logo, v.logoUrl),
-      art: (v.art || []).filter((a) => a && (a.src || a.url)).map((a) => ({ ...a, src: ru(a.src, a.url) })).filter((a) => a.src),
-    }));
+    // Las URL de origen (coverUrl, logoUrl, art[].url) ya quedan apuntadas en remoteArt y la ventana no las usa:
+    // no se le mandan (eran un tercio de los datos y lo que más tardaba en pasar al abrir).
+    const noUrl = (a) => { const { url, ...rest } = a; return rest; };
+    delete g.coverUrl; delete g.logoUrl;
+    g.versions = (g.versions || []).map((v) => {
+      const o = { ...v, cover: ru(v.cover, v.coverUrl), logo: ru(v.logo, v.logoUrl),
+        art: (v.art || []).filter((a) => a && (a.src || a.url)).map((a) => noUrl({ ...a, src: ru(a.src, a.url) })).filter((a) => a.src) };
+      delete o.coverUrl; delete o.logoUrl;
+      return o;
+    });
     g.trailers = (g.trailers || []).filter((t) => t && t.url);
     g.background = fileUrl(libDir, g.background);
     g.manualPath = g.manual && /\.pdf$/i.test(g.manual) ? abs(g.manual) : '';
     g.manualUrl = g.manualPath ? fileUrl(libDir, g.manualPath) : '';
-    if (!g.manualUrl && g.id && typeof papel !== 'undefined' && papel.hasManual(g.id)) g.manualUrl = fileUrl('', papel.manualFile(g.id)); // bajado de ScreenScraper
+    const sid = g.id ? String(g.id).replace(/[^\w.-]/g, '_') : '';
+    if (!g.manualUrl && g.id && typeof papel !== 'undefined' && papelHas('manuales', sid + '.pdf') && papel.hasManual(g.id)) g.manualUrl = fileUrl('', papel.manualFile(g.id)); // bajado de ScreenScraper
     g.manualPages = (g.manualPages || []).map((s) => fileUrl(libDir, s));
     g.screenshots = (g.screenshots || []).map((s) => fileUrl(libDir, s));
-    g.art = (g.art || []).filter((a) => a && (a.src || a.url)).map((a) => ({ ...a, src: ru(a.src, a.url) })).filter((a) => a.src);
-    if (g.id && typeof papel !== 'undefined') { // contraportada y lomo bajados de ScreenScraper
+    g.art = (g.art || []).filter((a) => a && (a.src || a.url)).map((a) => noUrl({ ...a, src: ru(a.src, a.url) })).filter((a) => a.src);
+    if (g.id && typeof papel !== 'undefined' && (papelHas('cajas', sid + '-back.img') || papelHas('cajas', sid + '-spine.img'))) { // contraportada y lomo bajados de ScreenScraper
       const bx = papel.boxLocal(g.id);
       if (bx.back && !g.art.some((a) => a.type === 'box_back')) g.art.push({ type: 'box_back', src: fileUrl('', bx.back), label: 'ScreenScraper' });
       if (bx.spine && !g.art.some((a) => a.type === 'box_spine')) g.art.push({ type: 'box_spine', src: fileUrl('', bx.spine), label: 'ScreenScraper' });
@@ -344,6 +360,14 @@ function loadOne(libDir) {
   return lib;
 }
 function loadLibrary() {
+  papelSeen = {};
+  for (const [k, d] of [['manuales', path.join(dataDir(), 'manuales')], ['cajas', typeof papel !== 'undefined' && papel.boxDir ? papel.boxDir() : '']]) {
+    if (!d) { papelSeen[k] = null; continue; }
+    try { papelSeen[k] = new Set(fs.readdirSync(d)); } catch (e) { papelSeen[k] = fs.existsSync(d) ? null : new Set(); }
+  }
+  try { return loadLibraryAll(); } finally { papelSeen = null; }
+}
+function loadLibraryAll() {
   const all = { platforms: [], games: [] }, ids = new Set(), ents = new Map();
   for (const dir of libraryDirs()) {
     const lib = loadOne(dir);

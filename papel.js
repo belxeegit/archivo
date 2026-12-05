@@ -232,7 +232,7 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     return out;
   }
 
-  return { find, openIa, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal };
+  return { find, openIa, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal, boxDir };
 }
 
 module.exports = { createPapel, SS_SYSTEMS };

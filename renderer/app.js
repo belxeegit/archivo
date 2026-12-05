@@ -47,6 +47,8 @@
     get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
   };
 
+  setTimeout(() => { const b = document.getElementById('boot'); if (b) b.remove(); }, 30000); // por si algo falla al arrancar
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // que se pinte la pantalla de carga antes de recibir el archivo
   const state = await api.getState();
   let config = state.config;
   config.ui = { sounds: true, volume: 0.5, ...(config.ui || {}) };
@@ -2824,5 +2826,6 @@
   push('platforms');
   const startSound = async () => { Ambient.play(config.ambient.sound, config.ambient.volume); await reloadMusic(); };
   if (!openSplash(startSound)) await startSound();
+  { const b = $('#boot'); if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 700); } } // fuera la pantalla de carga
   window.__boxshelf = { state, stack, get focused() { return focused; }, get tab() { return tab; } }; // para pruebas
 })();
