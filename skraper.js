@@ -173,6 +173,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       for (const f of [...(byStem.get(key || norm(stem)) || []), ...(extra || [])]) if (!found.has(f)) found.set(f, kindOfName(f, stem) || kindOf(path.relative(base, f)) || 'screenshot');
       v.art = v.art || []; g.art = g.art || [];
       const now = new Set(); // lo que entra en esta importación no se quita aunque se llame igual en otra carpeta
+      const sums = new Set(); // 0.28.9: imágenes idénticas (mismo contenido) entran una sola vez
       for (let [f, kind] of found) {
         const ext = path.extname(f).toLowerCase();
         if (kind === 'box_front' && ext === '.png' && !/2d|front|cover/i.test(path.basename(path.dirname(f))) && isRender3d(f)) kind = 'box_3d';
@@ -180,6 +181,9 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
         const rel = ['media', g.platform, kind, `${g.id}_sk_${safe}${ext}`].join('/');
         const dest = path.join(g.__dir || libDir, rel);
         try {
+          const sum = require('crypto').createHash('md5').update(await fsp.readFile(f)).digest('hex');
+          if (sums.has(sum)) continue;
+          sums.add(sum);
           const st = await fsp.stat(f);
           let same = false;
           try { same = (await fsp.stat(dest)).size === st.size; } catch (e) { /* no existe */ }
@@ -200,6 +204,16 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
         // Las carátulas y logos de Skraper suelen ser mejores: pasan a ser los de la versión.
         if (kind === 'box_front') { const old = v.cover; v.cover = rel; if (!g.cover || g.cover === old) g.cover = rel; }
         if (kind === 'logo') { const old = v.logo; v.logo = rel; if (!g.logo || g.logo === old) g.logo = rel; }
+      }
+      // 0.28.9: al volver a importar, lo que trajo Skraper antes para este juego y ya no está se quita (no se acumula).
+      if (now.size) {
+        const pre = `${g.id}_sk_${stem.replace(/[^\w.-]+/g, '_').slice(-40)}_`;
+        const stale = (src) => typeof src === 'string' && !now.has(src) && src.startsWith(`media/${g.platform}/`) && path.basename(src).startsWith(pre);
+        v.art = v.art.filter((a) => !stale(a.src)); g.art = g.art.filter((a) => !stale(a.src));
+        if (stale(v.cover)) { if (g.cover === v.cover) g.cover = ''; v.cover = ''; }
+        if (stale(g.cover)) g.cover = '';
+        if (stale(v.logo)) { if (g.logo === v.logo) g.logo = ''; v.logo = ''; }
+        if (stale(g.logo)) g.logo = '';
       }
       if (!v.cover) { const a = v.art.find((x) => x.type === 'box_front'); if (a) v.cover = a.src; }
       if (!g.cover) { const a = (g.versions || []).find((x) => x.cover) || g.art.find((x) => x.type === 'box_front'); if (a) g.cover = a.cover || a.src; }
