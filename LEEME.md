@@ -1,6 +1,11 @@
-# relicario 0.28.5
+# relicario 0.28.6
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28.6: «Relicario» con mayúscula en Windows
+
+El acceso directo del menú Inicio y del escritorio y el título de la ventana se llaman ahora «Relicario». Dentro de la
+app el nombre sigue igual, «relicario». Tus datos y las actualizaciones no cambian.
 
 ## Novedad de la 0.28.3: el arranque de cada consola suena en el Museo
 
@@ -62,8 +67,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.5.zip` y abre
-`Relicario-0.28.5-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.6.zip` y abre
+`Relicario-0.28.6-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```

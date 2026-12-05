@@ -1,6 +1,6 @@
 {
   "name": "boxshelf",
-  "version": "0.28.5",
+  "version": "0.28.6",
   "description": "relicario",
   "main": "main.js",
   "scripts": {
@@ -56,7 +56,7 @@
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "relicario",
+      "shortcutName": "Relicario",
       "runAfterFinish": true,
       "artifactName": "Relicario-${version}-instalador.${ext}",
       "installerIcon": "build/icon.ico",

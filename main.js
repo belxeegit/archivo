@@ -577,7 +577,7 @@ app.whenReady().then(() => {
   const cfg = loadConfig();
   const icon = [path.join(process.resourcesPath || '', 'icon.png'), path.join(__dirname, 'build', 'icon.png')].find((f) => { try { return fs.existsSync(f); } catch (e) { return false; } });
   win = new BrowserWindow({
-    title: 'relicario', icon,
+    title: 'Relicario', icon,
     width: 1280, height: 720, backgroundColor: '#000000',
     fullscreen: cfg.fullscreen && !process.env.BOXSHELF_WINDOWED && !process.argv.includes('--ventana'),
     autoHideMenuBar: true,
