@@ -1,6 +1,11 @@
-# relicario 0.28.1
+# relicario 0.28.2
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28.2: soporte, carátula del soporte y Steam Grid desde Skraper
+
+Si en Skraper marcas «Soporte», «Carátula de soporte» o «Steam Grid», al importar la carpeta salen en la pestaña Arte de
+la ficha como «Cartucho / disco», «Carátula del soporte» y «Steam Grid».
 
 ## Novedad de la 0.28: tu perfil, en el circulito de arriba
 
@@ -51,8 +56,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.1.zip` y abre
-`Relicario-0.28.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.2.zip` y abre
+`Relicario-0.28.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```

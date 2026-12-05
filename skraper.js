@@ -9,7 +9,11 @@ const path = require('path');
 
 const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf', '.mp4', '.mkv', '.webm'];
 // Subcarpeta → tipo de arte (se busca de dentro hacia fuera; gana la primera clave que aparezca en el nombre).
-const DIRS = [['box3d', 'box_3d'], ['box-3d', 'box_3d'], ['support', 'media'], ['cart', 'media'], ['disc', 'media'], // antes que «texture» (supporttexture)
+const DIRS = [['box3d', 'box_3d'], ['box-3d', 'box_3d'],
+  // 0.28.2: carátula del soporte (la pegatina del cartucho o la serigrafía del disco) y Steam Grid (arte de SteamGridDB)
+  ['supporttexture', 'media_label'], ['support-texture', 'media_label'], ['supportlabel', 'media_label'], ['label', 'media_label'],
+  ['steamgrid', 'steamgrid'], ['steam-grid', 'steamgrid'], ['grid', 'steamgrid'],
+  ['support', 'media'], ['cart', 'media'], ['disc', 'media'], // antes que «texture» (supporttexture)
   ['backcover', 'box_back'], ['back', 'box_back'],
   ['side', 'box_spine'], ['spine', 'box_spine'], ['lomo', 'box_spine'], // 0.27.1: «box2dside» de Skraper es el lomo, no la portada
   ['texture', 'box_full'], ['box2d', 'box_front'], ['box-2d', 'box_front'], ['cover', 'box_front'],
@@ -43,7 +47,8 @@ const kindOf = (rel) => {
 const SUFFIX = { image: 'screenshot', thumb: 'box_front', thumbnail: 'box_front', marquee: 'logo', wheel: 'logo', video: 'video',
   manual: 'manual', map: 'map', fanart: 'fanart', box: 'box_front', box2d: 'box_front', box3d: 'box_3d', screenshot: 'screenshot',
   snap: 'screenshot', title: 'title_screen', titlescreen: 'title_screen',
-  back: 'box_back', backcover: 'box_back', side: 'box_spine', spine: 'box_spine', texture: 'box_full', boxtexture: 'box_full' };
+  back: 'box_back', backcover: 'box_back', side: 'box_spine', spine: 'box_spine', texture: 'box_full', boxtexture: 'box_full',
+  support: 'media', supporttexture: 'media_label', label: 'media_label', steamgrid: 'steamgrid', grid: 'steamgrid' };
 const kindOfName = (f) => { const m = path.basename(f, path.extname(f)).match(/[-_ ]([a-z0-9]+)$/i); return (m && SUFFIX[m[1].toLowerCase()]) || null; };
 
 async function walk(dir, out = []) {
