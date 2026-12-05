@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   catalogRemove: (id) => ipcRenderer.invoke('catalog-remove', id),
   onCatalogProgress: (cb) => ipcRenderer.on('catalog-progress', (_e, t) => cb(t)),
   onCatalogsUpdated: (cb) => ipcRenderer.on('catalogs-updated', (_e, n) => cb(n)),
+  onCatalogsNew: (cb) => ipcRenderer.on('catalogs-new', (_e, r) => cb(r)),
   updateState: () => ipcRenderer.invoke('update-state'),
   updateInstall: () => ipcRenderer.invoke('update-install'),
   openRelease: () => ipcRenderer.invoke('open-release'),

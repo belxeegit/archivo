@@ -558,6 +558,8 @@ app.whenReady().then(() => {
   setTimeout(() => { if (loadConfig().autoUpdate !== false) upd.check().catch(() => {}); }, 8000);
   setTimeout(() => catalogs.updateInstalled((t) => sendWin('catalog-progress', t))
     .then((names) => { if (names.length) sendWin('catalogs-updated', names); })
+    .then(() => catalogs.addNew((t) => sendWin('catalog-progress', t)))
+    .then((r) => { if (r && (r.installed.length || r.available.length)) sendWin('catalogs-new', r); })
     .catch((e) => logLine('Catálogos:', e.message)), 12000);
 });
 

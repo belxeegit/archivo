@@ -1858,7 +1858,13 @@
       },
     });
     if (api.onCatalogProgress) api.onCatalogProgress((t) => toast(t));
-    if (api.onCatalogsUpdated) api.onCatalogsUpdated((n) => toast(`Catálogos actualizados: ${n.join(', ')}. Se verán la próxima vez que abras el Archivo.`));
+    if (api.onCatalogsUpdated) api.onCatalogsUpdated((n) => toast(`Catálogos actualizados: ${n.join(', ')}. Se verán la próxima vez que abras relicario.`));
+    // Consolas nuevas publicadas: instaladas solas (si tenías todas) o aviso para bajarlas en Catálogos.
+    if (api.onCatalogsNew) api.onCatalogsNew((r) => {
+      const list = (n) => n.length > 3 ? `${n.slice(0, 3).join(', ')} y ${n.length - 3} más` : n.join(', ');
+      if (r.installed && r.installed.length) toast(`Consolas nuevas en el archivo: ${list(r.installed)}. Saldrán la próxima vez que abras relicario.`);
+      if (r.available && r.available.length) setTimeout(() => toast(`Hay ${r.available.length === 1 ? 'una consola nueva' : r.available.length + ' consolas nuevas'}: ${list(r.available)}. Bájalas en Ajustes → Catálogos de consolas.`), r.installed && r.installed.length ? 6000 : 0);
+    });
   }
 
   // ---------- Cuentas (ScreenScraper, IGDB) ----------

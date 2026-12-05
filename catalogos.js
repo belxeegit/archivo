@@ -1,4 +1,4 @@
-// Archivo — catálogos de consolas desde GitHub (proceso principal).
+// relicario — catálogos de consolas desde GitHub (proceso principal).
 // Cada consola es un games.json comprimido (<id>.json.gz) en la rama «catalogos» del repositorio, con un index.json
 // que dice versión, número de juegos y sha256. La app los baja a Archivo-datos/catalogos/Archivo-biblioteca-<id>/ y
 // las imágenes no vienen: cada una se baja de su URL de origen la primera vez que se ve (ver remoteArt en main.js).
@@ -95,11 +95,39 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     try { have = fs.readdirSync(root()).filter((n) => /^Archivo-biblioteca-/.test(n)); } catch (e) { return []; }
     if (!have.length) return [];
     const done = [];
-    for (const c of await list()) if (c.installed && c.outdated) { await install(c.id, progress); done.push(c.name); }
+    const all = await list();
+    for (const c of all) if (c.installed && c.outdated) { await install(c.id, progress); done.push(c.name); }
     return done;
   }
 
-  return { list, install, remove, updateInstalled, root, BASE };
+  // Consolas publicadas después: catalogos/conocidos.json guarda las que ya se habían visto. Si tenías instaladas
+  // todas las conocidas (p. ej. con «Descargar todos»), las nuevas se instalan solas; si no, solo se avisa.
+  // Las que quitaste tú siguen en conocidos y no vuelven. Devuelve { installed: [nombres], available: [nombres] }.
+  async function addNew(progress) {
+    let have = [];
+    try { have = fs.readdirSync(root()).filter((n) => /^Archivo-biblioteca-/.test(n)).map((n) => n.slice('Archivo-biblioteca-'.length)); } catch (e) { return { installed: [], available: [] }; }
+    if (!have.length) return { installed: [], available: [] };
+    const all = index ? entries(index).map((e) => ({ id: e.id, name: e.name || e.id, installed: !!metaOf(e.id) })) : await list();
+    const file = path.join(root(), 'conocidos.json');
+    let known = null;
+    try { known = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { /* primera vez */ }
+    // Primera vez con esta versión: las conocidas son las instaladas; si eran bastantes, es que las bajaste todas.
+    const first = !Array.isArray(known);
+    if (first) known = have.slice();
+    const fresh = all.filter((c) => !c.installed && !known.includes(c.id));
+    const hadAll = first ? have.length >= 5 : known.every((id) => have.includes(id) || !all.some((c) => c.id === id));
+    const out = { installed: [], available: [] };
+    for (const c of fresh) {
+      if (hadAll) {
+        try { await install(c.id, progress); out.installed.push(c.name); known.push(c.id); }
+        catch (e) { log('Catálogo nuevo', c.id, e.message); out.available.push(c.name); }
+      } else { out.available.push(c.name); known.push(c.id); }
+    }
+    try { fs.writeFileSync(file, JSON.stringify([...new Set([...known, ...have])])); } catch (e) { /* nada */ }
+    return out;
+  }
+
+  return { list, install, remove, updateInstalled, addNew, root, BASE };
 }
 
 module.exports = { createCatalogs, _test: { carryLocal } };
