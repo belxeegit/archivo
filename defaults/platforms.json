@@ -185,10 +185,11 @@
   },
   "wii": {
     "photoUrls": [
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Wii-console.jpg?width=1280",
-      "https://commons.wikimedia.org/wiki/Special:FilePath/Wii-Console-wController.jpg?width=1280"
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Wii-Mini-Console-Set-H.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Wii-Mini-Console-Set-H.jpg",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Wii-console.jpg?width=1280"
     ],
-    "photoCredit": "Wii · Evan-Amos, Wikimedia Commons, dominio público",
+    "photoCredit": "Wii mini con su mando · Evan-Amos, Wikimedia Commons, dominio público",
     "trailers": [
       {
         "url": "https://www.youtube.com/results?search_query=anuncio+Wii+espa%C3%B1ol",
@@ -198,7 +199,8 @@
         "url": "https://www.youtube.com/results?search_query=Wii+TV+commercial",
         "title": "Anuncios de Wii de otros países (búsqueda en YouTube)"
       }
-    ]
+    ],
+    "photoRev": 2
   },
   "nds": {
     "photoUrls": [

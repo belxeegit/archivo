@@ -300,6 +300,13 @@ function loadOne(libDir) {
     if (!p.photoCredit && def.photoCredit) p.photoCredit = def.photoCredit;
     if (!p.logo) p.logo = platformLogo(p.id);
     if (!p.photo) {
+      // photoRev en defaults/platforms.json: si la foto de serie cambia, la descargada antes (.png de la caché) se repite.
+      if (def.photoRev) {
+        const revFile = path.join(photoDir(), '.revisiones.json'), revs = readJSON(revFile, {});
+        if (revs[p.id] !== def.photoRev) {
+          try { if (fs.existsSync(photoCache(p.id))) fs.unlinkSync(photoCache(p.id)); fs.mkdirSync(photoDir(), { recursive: true }); fs.writeFileSync(revFile, JSON.stringify({ ...revs, [p.id]: def.photoRev })); } catch (e) { /* nada */ }
+        }
+      }
       const f = userPhoto(p.id);
       const urls = [...new Set([p.photoUrl, ...(def.photoUrls || [])].filter(Boolean))];
       if (f) p.photo = fileUrl('', f); else if (urls.length) pendingPhotos.set(p.id, urls);
