@@ -55,7 +55,11 @@
     return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
   }
   async function get(url) {
-    const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store' });
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), 30000);
+    let r;
+    try { r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { cache: 'no-store', signal: ac.signal }); }
+    catch (e) { throw new Error(e.name === 'AbortError' ? 'GitHub no responde; prueba otra vez' : 'No hay conexión con GitHub'); }
+    finally { clearTimeout(timer); }
     if (!r.ok) throw new Error(r.status === 404 ? 'Todavía no hay catálogos publicados' : 'GitHub respondió ' + r.status);
     return await r.arrayBuffer();
   }
@@ -109,6 +113,8 @@
       p.photo = p.photo && !isUrl(p.photo) && base ? base + p.photo : urls.length ? proxied(urls[0]) : '';
     }
     for (const g of lib.games || []) {
+      // Campos que la interfaz pinta tal cual: solo números.
+      for (const k of ['year']) if (g[k] != null && g[k] !== '') { const n = parseInt(g[k], 10); g[k] = Number.isFinite(n) ? n : ''; }
       // Las capturas de los catálogos vienen como rutas: su URL está en art[] con el mismo src.
       const urlOf = new Map();
       for (const a of [...(g.art || []), ...(g.versions || []).flatMap((v) => v.art || [])]) if (a && a.src && a.url) urlOf.set(a.src, a.url);
@@ -254,6 +260,7 @@
     catalogRemove: wrap(async (id) => { await catDel(id); return { ok: true }; }),
     onCatalogProgress: (cb) => progress.push(cb),
     onCatalogsUpdated: (cb) => { onUpdated = cb; },
+    addThemeFont: async () => { if (A) A.toast('En el móvil no se pueden añadir fuentes; usa las del tema'); return null; },
     saveTheme: async (name, json) => {
       try {
         const all = userThemes();
@@ -279,8 +286,10 @@
       stick: (x, y) => { pad.axes[2] = x; pad.axes[3] = y; },
       connected: (on) => {
         pad.connected = !!on;
-        document.body && document.body.classList.toggle('has-gamepad', !!on);
-        if (on) document.body && document.body.classList.remove('touch');
+        if (!document.body) return;
+        document.body.classList.toggle('has-gamepad', !!on);
+        // Con mando se ven sus botones; al desconectarlo vuelve lo táctil si la pantalla lo es.
+        document.body.classList.toggle('touch', !on && matchMedia('(pointer: coarse)').matches);
       },
       back: () => { if (window.Input) Input.emit('back', 'keyboard'); },
     };

@@ -71,13 +71,15 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
     File artDir;
     final Semaphore artSlots = new Semaphore(8);
     final Map<String, Object> artLocks = new ConcurrentHashMap<>();
-    final Set<String> artFailed = java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+    final Map<String, Long> artFailed = new ConcurrentHashMap<>(); // fallos recientes: se reintenta pasado un minuto
+    static final long ART_MAX = 25L * 1024 * 1024, ART_CACHE_MAX = 2000L * 1024 * 1024;
 
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         artDir = new File(getFilesDir(), "arte");
         artDir.mkdirs();
+        new Thread(new Runnable() { public void run() { trimArt(); } }).start();
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         w.setStatusBarColor(Color.BLACK);
@@ -189,7 +191,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
             } });
         }
 
-        // Canciones de una carpeta elegida (y sus subcarpetas, hasta 3 niveles): [{title, uri}]
+        // Canciones de una carpeta elegida (y sus subcarpetas, hasta 4 niveles): [{title, uri}]
         @JavascriptInterface public String listAudio(String tree) {
             JSONArray out = new JSONArray();
             try {
@@ -204,7 +206,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
     static final Set<String> AUDIO = new HashSet<>(java.util.Arrays.asList("mp3", "ogg", "oga", "opus", "m4a", "aac", "flac", "wav", "webm"));
 
     void walk(Uri tree, String docId, int depth, JSONArray out) throws Exception {
-        if (depth > 3 || out.length() > 3000) return;
+        if (depth > 4 || out.length() >= 3000) return;
         Uri kids = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
         List<String[]> list = new ArrayList<>();
         Cursor c = getContentResolver().query(kids, new String[] {
@@ -215,6 +217,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
             public int compare(String[] a, String[] b) { return String.valueOf(a[1]).compareToIgnoreCase(String.valueOf(b[1])); }
         });
         for (String[] k : list) {
+            if (out.length() >= 3000) return;
             if (DocumentsContract.Document.MIME_TYPE_DIR.equals(k[2])) { walk(tree, k[0], depth + 1, out); continue; }
             String name = k[1] == null ? "" : k[1];
             int dot = name.lastIndexOf('.');
@@ -341,7 +344,10 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         }
         return false;
     }
-    void padChanged() { js("window.__relPad&&__relPad.connected(" + gamepadConnected() + ")"); }
+    void padChanged() {
+        if (!gamepadConnected()) { held.clear(); heldLast.clear(); ui.removeCallbacks(repeater); lt = false; rt = false; }
+        js("window.__relPad&&__relPad.connected(" + gamepadConnected() + ")");
+    }
     @Override public void onInputDeviceAdded(int id) { padChanged(); }
     @Override public void onInputDeviceRemoved(int id) { padChanged(); }
     @Override public void onInputDeviceChanged(int id) { padChanged(); }
@@ -398,7 +404,12 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         if (l.endsWith(".otf")) return "font/otf";
         if (l.endsWith(".wav")) return "audio/wav";
         if (l.endsWith(".mp3")) return "audio/mpeg";
-        if (l.endsWith(".ogg")) return "audio/ogg";
+        if (l.endsWith(".ogg") || l.endsWith(".oga")) return "audio/ogg";
+        if (l.endsWith(".opus")) return "audio/ogg";
+        if (l.endsWith(".flac")) return "audio/flac";
+        if (l.endsWith(".m4a")) return "audio/mp4";
+        if (l.endsWith(".aac")) return "audio/aac";
+        if (l.endsWith(".webm")) return "audio/webm";
         if (l.endsWith(".wasm")) return "application/wasm";
         return "text/plain";
     }
@@ -422,11 +433,14 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         } catch (Exception e) { return String.valueOf(s.hashCode()); }
     }
 
-    static byte[] readAll(InputStream in) throws IOException {
+    static byte[] readAll(InputStream in, long max) throws IOException {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         byte[] buf = new byte[16384];
         int n;
-        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0) {
+            o.write(buf, 0, n);
+            if (o.size() > max) { in.close(); throw new IOException("imagen demasiado grande"); }
+        }
         in.close();
         return o.toByteArray();
     }
@@ -437,11 +451,12 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
     WebResourceResponse art(String url) throws IOException {
         Map<String, String> cache = new HashMap<>();
         cache.put("Cache-Control", "max-age=31536000");
-        if (url == null || !url.startsWith("http")) throw new IOException("sin url");
+        if (url == null || !publicUrl(url)) throw new IOException("url no permitida");
         String key = sha1(url);
         File f = new File(artDir, key);
         if (!f.exists()) {
-            if (artFailed.contains(key)) throw new IOException("falló antes");
+            Long failedAt = artFailed.get(key);
+            if (failedAt != null && System.currentTimeMillis() - failedAt < 60000) throw new IOException("falló hace poco");
             Object lock = artLocks.get(key);
             if (lock == null) { Object n = new Object(); lock = artLocks.putIfAbsent(key, n); if (lock == null) lock = n; }
             synchronized (lock) {
@@ -449,7 +464,7 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
                     try {
                         artSlots.acquire();
                         try { fetchArt(url, f); } finally { artSlots.release(); }
-                    } catch (Exception e) { artFailed.add(key); throw new IOException(e.getMessage()); }
+                    } catch (Exception e) { artFailed.put(key, System.currentTimeMillis()); throw new IOException(e.getMessage()); }
                 }
             }
         }
@@ -460,17 +475,46 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         return resp(200, m == null ? "image/png" : m, new FileInputStream(f), cache);
     }
 
+    // Solo https a servidores de internet: nada de la red de casa (localhost, 192.168…, 10.…) ni direcciones IP.
+    static boolean publicUrl(String url) {
+        try {
+            URL x = new URL(url);
+            if (!"https".equals(x.getProtocol())) return false;
+            String h = x.getHost().toLowerCase(Locale.ROOT);
+            if (h.isEmpty() || h.equals("localhost") || h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".internal") || !h.contains(".")) return false;
+            if (h.matches("[0-9.]+") || h.contains(":") || h.startsWith("[")) return false;
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    // Si la caché de arte pasa de 2 GB, se borran las imágenes más antiguas hasta dejarla en 1,5 GB.
+    void trimArt() {
+        File[] fs = artDir.listFiles();
+        if (fs == null) return;
+        long total = 0;
+        for (File f : fs) total += f.length();
+        if (total <= ART_CACHE_MAX) return;
+        java.util.Arrays.sort(fs, new java.util.Comparator<File>() {
+            public int compare(File a, File b) { return Long.compare(a.lastModified(), b.lastModified()); }
+        });
+        for (File f : fs) { if (total <= ART_CACHE_MAX * 3 / 4) break; total -= f.length(); f.delete(); }
+    }
+
     void fetchArt(String url, File f) throws Exception {
         String u = url;
         byte[] buf = null;
         for (int hop = 0; hop < 4; hop++) {
+            if (!publicUrl(u)) throw new IOException("url no permitida");
             HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
             c.setConnectTimeout(15000); c.setReadTimeout(30000);
             c.setRequestProperty("User-Agent", "Relicario/" + versionName() + " (Android)");
-            c.setInstanceFollowRedirects(true);
+            c.setInstanceFollowRedirects(false);
             int code = c.getResponseCode();
+            if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {
+                u = new URL(new URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); continue;
+            }
             if (code != 200) { c.disconnect(); throw new IOException("HTTP " + code); }
-            buf = readAll(c.getInputStream());
+            buf = readAll(c.getInputStream(), ART_MAX);
             c.disconnect();
             if (sniff(buf) != null) break;
             String t = buf.length < 400 ? new String(buf, "UTF-8").trim() : "";
@@ -507,8 +551,13 @@ public class MainActivity extends Activity implements InputManager.InputDeviceLi
         h.put("Accept-Ranges", "bytes");
         if (range != null && len > 0 && range.startsWith("bytes=")) {
             String[] se = range.substring(6).split("-", -1);
-            long start = se[0].isEmpty() ? 0 : Long.parseLong(se[0].trim());
-            long end = se.length > 1 && !se[1].trim().isEmpty() ? Math.min(Long.parseLong(se[1].trim()), len - 1) : len - 1;
+            long start, end;
+            if (se[0].trim().isEmpty()) { // «bytes=-N»: los últimos N bytes
+                start = Math.max(0, len - Long.parseLong(se[1].trim())); end = len - 1;
+            } else {
+                start = Long.parseLong(se[0].trim());
+                end = se.length > 1 && !se[1].trim().isEmpty() ? Math.min(Long.parseLong(se[1].trim()), len - 1) : len - 1;
+            }
             long skipped = 0;
             while (skipped < start) { long k = in.skip(start - skipped); if (k <= 0) break; skipped += k; }
             h.put("Content-Range", "bytes " + start + "-" + end + "/" + len);

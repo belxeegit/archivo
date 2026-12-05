@@ -30,10 +30,11 @@ const manifest = { version: pkg.version + '-android', themes, ext, platformLogos
 let html = rd('renderer/index.html');
 const csp = /<meta http-equiv="Content-Security-Policy"[^>]*>/;
 if (!csp.test(html)) throw new Error('index.html ha cambiado: no encuentro la CSP');
-html = html.replace(csp, `<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: data: blob:">
+html = html.replace(csp, `<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: data: blob:">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`);
 html = html.replace('<style id="theme-css"></style>', '<style id="theme-css"></style>\n  <link rel="stylesheet" href="mobile.css">\n  <link rel="stylesheet" href="android.css">');
 if (!html.includes('<script src="input.js"></script>')) throw new Error('index.html ha cambiado: no encuentro input.js');
-html = html.replace('<script src="input.js"></script>', `<script>window.__RELICARIO__ = ${JSON.stringify(manifest)};</script>\n  <script src="shim.js"></script>\n  <script src="input.js"></script>`);
+fs.writeFileSync(path.join(OUT, 'relicario.js'), `window.__RELICARIO__ = ${JSON.stringify(manifest)};\n`);
+html = html.replace('<script src="input.js"></script>', '<script src="relicario.js"></script>\n  <script src="shim.js"></script>\n  <script src="input.js"></script>');
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 console.log('www listo:', OUT, '·', manifest.version, '·', themes.join(', '), '·', ext.length, 'extensiones');
