@@ -1,12 +1,19 @@
-# relicario 0.27.2
+# relicario 0.28.0
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28: tu perfil, en el circulito de arriba
+
+Arriba a la derecha, junto a la hora, sale tu avatar en un círculo. Púlsalo, o pulsa **Select** en el mando (P en el
+teclado), y se abre «Mi perfil»: Mi perfil, Tarjeta de jugador, Mi año, Mi mes, Mi historia y Tu vida jugona. Ya no
+están en Ajustes; allí, en «Diario», solo quedan las opciones para detectar a qué juegas. Start sigue abriendo Ajustes.
+Además, «Estudios» en Explorar ya tiene icono y el Museo de consolas ya no enseña anuncios.
 
 ## Novedad de la 0.27.2: ruleta más rápida, sin anuncio de fondo en el Museo
 
 - **Ruleta**: antes de girar se cargan las carátulas (las que no cargan se cambian por otras) y mientras gira se prepara
   la tirada siguiente, así que ya no salen huecos ni carátulas a medio cargar.
-- **Museo de consolas**: ya no sale el anuncio de fondo. Los anuncios siguen en la lista de cada consola, por si los quieres ver.
+- **Museo de consolas**: ya no sale el anuncio de fondo.
 
 ## Novedad de la 0.27.1: dorso y canto desde Skraper
 
@@ -44,8 +51,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.27.2.zip` y abre
-`Relicario-0.27.2-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.0.zip` y abre
+`Relicario-0.28.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
@@ -122,7 +129,7 @@ con el color y el logo del juego.
 ## Ajustes
 
 Van por apartados: Biblioteca, Música y sonido, Pantalla y tema, Accesibilidad (reducir animaciones, foco más visible y texto
-de las fichas más grande), Diario y perfil, y Cuentas y datos. B vuelve a la lista de apartados.
+de las fichas más grande), Diario, y Cuentas y datos. B vuelve a la lista de apartados.
 
 ## Completar con IGDB
 
@@ -181,7 +188,8 @@ la primera vez renombra `Relicario-datos` (de cuando se llamaba relicario), `Arc
 | Volver              | B / ○                      | Esc o Retroceso    |
 | Cambiar de consola / pestaña | LB / RB (L1 / R1) | Q / E              |
 | Saltar de letra / cambiar de versión (en la ficha) | LT / RT (L2 / R2) | Re Pág / Av Pág |
-| Ajustes             | Start / Options o Select   | M o F1             |
+| Ajustes             | Start / Options            | M o F1             |
+| Mi perfil           | Select / Share             | P                  |
 | Siguiente canción   | Y / △                      | N                  |
 | Marcar (diario)     | X / □                      | J                  |
 
@@ -240,15 +248,15 @@ momento en toda la app. Al guardar, si el tema es de serie se crea una copia «M
 ## Diario y Mi año
 
 Con X / □ (o J) marcas un juego como jugado desde la fila. En la ficha, la pestaña Diario guarda cuándo lo jugaste, tu nota
-y tus comentarios (con teclado en pantalla si usas mando). En Ajustes → Mi año en relicario tienes tu resumen anual,
+y tus comentarios (con teclado en pantalla si usas mando). En Mi perfil (el círculo de arriba) → Mi año en relicario tienes tu resumen anual,
 que puedes guardar como imagen. Todo queda en `Relicario-datos/usuario/`.
 
 ## Perfil, logros y Mi mes
 
-En Ajustes → Mi perfil tienes tu nombre, tus números y una vitrina de favoritos. Logros y avatares lista 28 logros, y cada uno
+En el círculo de arriba → Mi perfil tienes tu nombre, tus números y una vitrina de favoritos. Logros y avatares lista 28 logros, y cada uno
 desbloquea un avatar de un personaje. Las imágenes de los personajes no vienen con la app: pon la tuya en
 `Relicario-datos/usuario/avatares/` con el nombre del personaje (por ejemplo `link.png` o `pacman.png`). Si no hay imagen, sale
-un marcador con sus iniciales. Ajustes → Mi mes es un resumen del mes con el mismo estilo que Mi año.
+un marcador con sus iniciales. Mi perfil → Mi mes es un resumen del mes con el mismo estilo que Mi año.
 
 ## Sonido ambiente
 

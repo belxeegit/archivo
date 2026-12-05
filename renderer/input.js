@@ -7,12 +7,12 @@
   const emit = (action, source) => listeners.forEach((fn) => fn(action, source));
 
   // Botones del mapeo "standard" de la Gamepad API.
-  const PAD = { 0: 'accept', 1: 'back', 2: 'mark', 3: 'music', 4: 'prev', 5: 'next', 6: 'pagePrev', 7: 'pageNext', 9: 'menu', 8: 'menu',
+  const PAD = { 0: 'accept', 1: 'back', 2: 'mark', 3: 'music', 4: 'prev', 5: 'next', 6: 'pagePrev', 7: 'pageNext', 9: 'menu', 8: 'profile',
                 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
   const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
                  Enter: 'accept', ' ': 'accept', Escape: 'back', Backspace: 'back',
                  q: 'prev', e: 'next', PageUp: 'pagePrev', PageDown: 'pageNext', z: 'pagePrev', c: 'pageNext',
-                 m: 'menu', F1: 'menu', n: 'music', j: 'mark' };
+                 m: 'menu', F1: 'menu', n: 'music', j: 'mark', p: 'profile' };
   const REPEATABLE = new Set(['up', 'down', 'left', 'right', 'prev', 'next', 'pagePrev', 'pageNext']);
   const FIRST_DELAY = 380, REPEAT_EVERY = 95, DEADZONE = 0.5;
 

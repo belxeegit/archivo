@@ -219,7 +219,7 @@
       const items = navItems();
       focus(items[Math.min(lastFocus[name] || 0, items.length - 1)], true);
     }
-    renderCrumb(); renderHints();
+    renderCrumb(); renderHints(); paintAvatar();
   }
   function push(name) { if (current()) lastFocus[current()] = focusIndex(); stack.push(name); show(name, 'forward'); }
   function pop() {
@@ -1377,7 +1377,12 @@
     const k = (state.libraryDirs || [d]).length;
     return k > 1 ? `${k} bibliotecas · ${n}` : `${d.split(/[\\/]/).filter(Boolean).slice(-1)[0]} · ${n}`;
   }
-  const allSettings = () => [...settingsItems.slice(0, -3), ...ext.settings, ...settingsItems.slice(-3)];
+  // 0.28: lo del perfil (Mi perfil, Mi año, Mi historia…) ya no está en Ajustes, sino en el circulito de arriba (pantalla «yo»).
+  const PROFILE_ITEMS = [['Mi perfil', '☺', 'Tu nombre, tu avatar y tus logros'], ['Tarjeta de jugador', '▭', 'Tu tarjeta para enseñar'],
+    ['Mi año en relicario', '★', 'Tu año jugando, resumido'], ['Mi mes', '◔', 'Lo que jugaste este mes'],
+    ['Mi historia', '❦', 'Todos los juegos que has jugado'], ['Tu vida jugona', '⟿', 'Tu vida, consola a consola']];
+  const isProfileSetting = (s) => PROFILE_ITEMS.some(([l]) => l === s.label);
+  const allSettings = () => [...settingsItems.slice(0, -3), ...ext.settings, ...settingsItems.slice(-3)].filter((s) => !isProfileSetting(s));
   // ‹ valor › = se cambia con izquierda/derecha; valor › = se abre o se elige con A.
   const settingText = (s) => (s.change ? `‹ ${s.value()} ›` : s.accept ? `${s.value()}${s.value() ? '  ' : ''}›` : s.value());
   // Ajustes por apartados: primero la lista de apartados y, al entrar en uno, sus opciones (B vuelve a la lista).
@@ -1386,7 +1391,7 @@
     ['musica', 'Música y sonido', 'música de fondo, volumen, ambiente y sonidos'],
     ['pantalla', 'Pantalla y tema', 'tema, editor, pantalla completa y salvapantallas'],
     ['accesibilidad', 'Accesibilidad', 'animaciones, foco y tamaño del texto'],
-    ['diario', 'Diario y perfil', 'perfil, tarjeta, juegos jugados, Mi año'],
+    ['diario', 'Diario', 'detectar a qué juegas, Steam y RetroArch'],
     ['cuentas', 'Cuentas y datos', 'IGDB, ScreenScraper, actualizaciones y tus datos'],
   ];
   const SECTION_OF = {
@@ -1464,7 +1469,7 @@
   }
   function renderHints() {
     const h = {
-      platforms: [['A', 'Entrar'], ...(railP && lib.platforms[railP.sel] && (lib.platforms[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Y', 'Otra canción']],
+      platforms: [['A', 'Entrar'], ...(railP && lib.platforms[railP.sel] && (lib.platforms[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
       games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
       detail: (game && game.versions.length > 1 ? [['LT RT', 'Versión']] : []).concat(tab === 'manual' && game && (game.manualPages.length || game.manualUrl) ? [['LB RB', 'Pestaña'], ['▲ ▼', 'Página'], ['A', 'Ampliar'], ['B', 'Volver']]
         : tab === 'musica' ? [['LB RB', 'Pestaña'], ['A', 'Escuchar'], ['Y', 'Siguiente pista'], ['B', 'Volver']]
@@ -1544,6 +1549,7 @@
     if (action === 'back' && scr === 'viewer' && viewerZoomed()) { setZoom(1); Theme.play('back'); return; }
     if (action === 'back' && scr === 'settings' && settingsSection) { openSection(null); return; }
     if (action === 'back') { if (pop()) Theme.play('back'); return; }
+    if (action === 'profile') { if (scr !== 'yo') openYo(); else pop(); return; }
     if (action === 'menu') { if (scr !== 'settings') { settingsSection = null; renderSettings(); push('settings'); } else pop(); return; }
     if (action === 'music') { Music.next(); return; }
 
@@ -2694,16 +2700,11 @@
         ${m.text ? `<p class="museo-text">${esc(m.text)}</p>` : ''}
         <div class="museo-facts">${facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
         ${(m.models || []).length ? `<div class="museo-h">Modelos</div><div class="museo-chips">${m.models.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div>` : ''}
-        ${(p.trailers || []).length ? `<div class="museo-h">Anuncios de la época</div><div class="museo-ads">${p.trailers.map((t, i) => `<button type="button" class="btn museo-ad" data-nav data-ad="${i}">▶ ${esc(t.title || 'Anuncio')}</button>`).join('')}</div>` : ''}
       </div>
       ${keys.length ? `<div class="museo-keys"><div class="museo-h">Juegos clave</div><div class="museo-keyrow">${keys.map((g) => `<button type="button" class="museo-key" data-nav data-g="${esc(g.id)}" title="${esc(g.title)}">${g.cover ? `<img src="${esc(miniSrc(g.cover))}" alt="">` : `<span>${esc(g.title)}</span>`}</button>`).join('')}</div></div>` : ''}
       <div class="museo-pos">${museoI + 1} / ${lib.platforms.length}</div></div>`;
     const img = el.querySelector('.museo-img');
     if (img) cleanPhoto(p.photo).then((u) => { if (u && img.isConnected && u !== img.src) img.src = u; });
-    el.querySelectorAll('[data-ad]').forEach((b) => (b.onclick = () => {
-      Theme.play('accept'); stopBgTrailer(); Music.duck(true); Ambient.duck(true);
-      api.openTrailer(p.trailers[+b.dataset.ad].url).finally(() => { Music.duck(false); Ambient.duck(false); });
-    }));
     el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => openGame(gameById(b.dataset.g))));
     museoBg();
   }
@@ -2843,6 +2844,35 @@
       renderHints();
     }, T + 20);
   }
+  // ---------- 0.28: el circulito del perfil ----------
+  // Arriba a la derecha sale tu avatar (o tu inicial). Con el ratón, o con Select en el mando (P en el teclado), abre
+  // «Mi perfil»: Mi perfil, Tarjeta, Mi año, Mi mes, Mi historia y Tu vida jugona, que antes estaban en Ajustes.
+  const yoItems = () => PROFILE_ITEMS.map(([label, icon, text]) => ({ icon, text, s: ext.settings.find((x) => x.label === label) })).filter((x) => x.s && x.s.accept);
+  function paintAvatar() {
+    const b = $('#st-avatar'); if (!b) return;
+    const P = window.Profile, html = P && P.avatarHtml ? P.avatarHtml(P.data && P.data.avatar, 'st-av') : '';
+    b.hidden = !yoItems().length;
+    if (html && b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
+  }
+  function openYo() { if (!yoItems().length) return; Theme.play('accept'); window.Boxshelf.openScreen('yo'); }
+  function renderYo(el) {
+    const P = window.Profile, d = (P && P.data) || {};
+    const val = (s) => { try { return s.value() || ''; } catch (e) { return ''; } };
+    el.innerHTML = `<div class="yo"><div class="yo-head">${P && P.avatarHtml ? P.avatarHtml(d.avatar, 'yo-av') : ''}
+        <div><div class="hero-kicker">Mi perfil</div><h1 class="hero-title yo-name">${esc(d.name || 'Jugador')}</h1></div></div>
+      <div class="yo-grid">${yoItems().map((x, i) => `<button type="button" class="yo-card" data-nav data-yo="${i}"><span class="yo-icon">${x.icon}</span>
+        <b>${esc(x.s.label)}</b><span class="yo-text">${esc(val(x.s) || x.text)}</span></button>`).join('')}</div></div>`;
+    el.querySelectorAll('[data-yo]').forEach((b) => (b.onclick = async () => { const x = yoItems()[+b.dataset.yo]; if (x) { Theme.play('accept'); await x.s.accept(); } }));
+  }
+  window.Boxshelf.registerScreen('yo', {
+    crumb: ['Mi perfil'],
+    render: (el) => renderYo(el),
+    onShow: (el) => { const f = el.querySelectorAll('[data-yo]'); renderYo(el); if (f.length) setTimeout(() => renderHints(), 0); },
+    hints: [['A', 'Abrir'], ['Select', 'Cerrar'], ['B', 'Volver']],
+  });
+  { const b = $('#st-avatar'); if (b) b.onclick = () => { if (current() !== 'yo') openYo(); }; }
+  setTimeout(paintAvatar, 1500); setTimeout(paintAvatar, 5000);
+
   window.Boxshelf.registerScreen('ruleta', {
     crumb: ['Explorar', 'Ruleta'],
     render: (el) => { renderRuleta(el); setTimeout(() => { focus(el.querySelector('[data-spin]'), true); renderHints(); spinRuleta(); }, 350); },
@@ -2960,7 +2990,7 @@
     { id: 'tiempo', hidden: true, icon: '◷', name: 'Línea del tiempo', color: '#7a4b1f', open: () => openTimeline(),
       meta: () => { const ys = lib.games.map((g) => g.year).filter(Boolean); return ys.length ? `${Math.min(...ys)} – ${Math.max(...ys)}` : ''; },
       text: () => 'Recorre el archivo año a año, desde el primer juego hasta el último.' },
-    { id: 'estudios', icon: '', name: 'Estudios', color: '#3a5f3a', open: () => openPeople('company'),
+    { id: 'estudios', icon: '⌂', name: 'Estudios', color: '#3a5f3a', open: () => openPeople('company'),
       meta: () => `${entityList('company').length.toLocaleString('es')} estudios`, text: () => 'Quién hizo cada juego: desarrolladoras y distribuidoras con todos sus juegos.' },
     { id: 'musica', icon: '♪', name: 'Compositores', color: '#6a2c5e', open: () => openPeople('person'), show: () => entityList('person').length > 0,
       meta: () => `${entityList('person').length.toLocaleString('es')} personas`, text: () => 'Compositores y músicos, con sus juegos y bandas sonoras.' },
@@ -2974,7 +3004,7 @@
       meta: () => shelves.length ? `${shelves.length} ${shelves.length === 1 ? 'estantería' : 'estanterías'}` : 'Crea la primera',
       text: () => 'Tus propias colecciones: «RPG de mi infancia», «Joyas raras»… Añade juegos desde su ficha.' },
     { id: 'museo', icon: '◫', name: 'Museo de consolas', color: '#3b4a6b', open: () => openMuseo(),
-      meta: () => `${lib.platforms.length} consolas`, text: () => 'La historia de cada consola, sus modelos, sus anuncios y sus juegos clave.' },
+      meta: () => `${lib.platforms.length} consolas`, text: () => 'La historia de cada consola, sus modelos y sus juegos clave.' },
     { id: 'ruleta', icon: '◎', name: 'Ruleta', color: '#7a2e3a', open: () => window.Boxshelf.openScreen('ruleta'),
       meta: () => 'Un juego al azar', text: () => 'Gira la ruleta y descubre un juego al azar. Filtra por consola, década, género o rarezas.' },
     { id: 'manuales', icon: '❏', name: 'Galería de manuales', color: '#4a5a2e', open: () => window.Boxshelf.openScreen('galeria'),
