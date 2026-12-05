@@ -1499,7 +1499,7 @@
       return `<span class="hint${touch && (b === 'A' || b === 'B') ? ' hint-touch-hidden' : ''}">${btns}<span class="hint-text">${esc(t)}</span></span>`;
     }).join('');
   }
-  const HINT_ACTIONS = { A: 'accept', B: 'back', X: 'mark', Y: 'music', Start: 'menu', LB: 'prev', RB: 'next', LT: 'pagePrev', RT: 'pageNext',
+  const HINT_ACTIONS = { A: 'accept', B: 'back', X: 'mark', Y: 'music', Start: 'menu', Select: 'profile', LB: 'prev', RB: 'next', LT: 'pagePrev', RT: 'pageNext',
     '◀': 'left', '▶': 'right', '▲': 'up', '▼': 'down' };
   const TOUCH_LABELS = { LB: '‹', RB: '›', LT: '«', RT: '»', Y: '♪', X: '✓', B: '‹', Start: '⚙' };
   document.body.classList.toggle('touch', matchMedia('(pointer: coarse)').matches);
