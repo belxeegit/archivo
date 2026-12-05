@@ -64,15 +64,11 @@
   <section class="screen" data-screen="people"></section>
   <section class="screen" data-screen="sagas"></section>
 
-  <!-- Mientras carga el archivo (0.24): la joya en un círculo, hasta que sale la pantalla de inicio. -->
+  <!-- Mientras carga el archivo (0.24.1): «cargando relicario…», con la letra del título. -->
   <div id="boot" aria-hidden="true">
-    <svg viewBox="-80 -80 160 160" width="160" height="160"><circle r="78" fill="#0a0a0c" stroke="rgba(255,255,255,.08)"/>
-      <g fill="#fff" stroke="#0a0a0c" stroke-width="3.2" stroke-linejoin="round">
-        <polygon points="0,-58 40,-34 40,34 0,58 -40,34 -40,-34"/>
-        <polygon points="0,-34 20,-21 20,21 0,34 -20,21 -20,-21"/>
-        <path d="M0,-58V-34M40,-34L20,-21M40,34L20,21M0,58V34M-40,34L-20,21M-40,-34L-20,-21" fill="none"/>
-      </g></svg>
-    <p>cargando el archivo…</p>
+    <p class="boot-small">cargando</p>
+    <p class="boot-title">relicario<span class="boot-dots"><i>.</i><i>.</i><i>.</i></span></p>
+    <div class="boot-line"></div>
   </div>
   <!-- Pantalla de inicio -->
   <div id="splash" hidden>
