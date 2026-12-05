@@ -1,63 +1,272 @@
 {
- "snes": {
-  "photoUrls": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/SNES-Mod1-Console-Set.png/960px-SNES-Mod1-Console-Set.png",
-   "https://commons.wikimedia.org/wiki/Special:FilePath/SNES-Mod1-Console-Set.png?width=1280",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/SNES-Mod1-Console-Set.png/1280px-SNES-Mod1-Console-Set.png",
-   "https://upload.wikimedia.org/wikipedia/commons/3/36/SNES-Mod1-Console-Set.png"
-  ],
-  "photoCredit": "Super Nintendo (modelo americano) · Evan-Amos, Wikimedia Commons, dominio público",
-  "trailers": [
-   {
-    "url": "https://www.youtube.com/watch?v=FsON9PJRR4g",
-    "title": "Anuncio británico de Nintendo con Rik Mayall"
-   },
-   {
-    "url": "https://www.youtube.com/watch?v=ZStIeaCGzqE",
-    "title": "Recopilación de anuncios de Super Nintendo de varios países"
-   }
-  ]
- },
- "n64": {
-  "photoUrls": [
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Nintendo-64-Console-FL.png/960px-Nintendo-64-Console-FL.png",
-   "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-64-Console-FL.png?width=1280",
-   "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Nintendo-64-Console-FL.png/1280px-Nintendo-64-Console-FL.png",
-   "https://upload.wikimedia.org/wikipedia/commons/2/27/Nintendo-64-Console-FL.png"
-  ],
-  "photoCredit": "Nintendo 64 · Evan-Amos, Wikimedia Commons, dominio público",
-  "trailers": []
- },
- "nes": {
-  "photoUrls": [
-   "https://commons.wikimedia.org/wiki/Special:FilePath/NES-Console-Set.png?width=1280",
-   "https://commons.wikimedia.org/wiki/Special:FilePath/NES-Console-Set.png"
-  ],
-  "photoCredit": "Nintendo Entertainment System · Evan-Amos, Wikimedia Commons, dominio público",
-  "trailers": []
- },
- "md": {
-  "photoUrls": [
-   "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Mega-Drive-JP-Mk1-Console-Set.png?width=1280",
-   "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Mega-Drive-JP-Mk1-Console-Set.png"
-  ],
-  "photoCredit": "Mega Drive (modelo japonés) · Evan-Amos, Wikimedia Commons, dominio público",
-  "trailers": []
- },
- "ps1": {
-  "photoUrls": [
-   "https://commons.wikimedia.org/wiki/Special:FilePath/PSX-Console-wController.png?width=1280",
-   "https://commons.wikimedia.org/wiki/Special:FilePath/PSX-Console-wController.png"
-  ],
-  "photoCredit": "PlayStation · Evan-Amos, Wikimedia Commons, dominio público",
-  "trailers": []
- },
- "gb": {
-  "photoUrls": [
-   "https://commons.wikimedia.org/wiki/Special:FilePath/Game-Boy-FL.png?width=1280",
-   "https://commons.wikimedia.org/wiki/Special:FilePath/Game-Boy-FL.png"
-  ],
-  "photoCredit": "Game Boy · Evan-Amos, Wikimedia Commons, dominio público",
-  "trailers": []
- }
+  "snes": {
+    "photoUrls": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/SNES-Mod1-Console-Set.png/960px-SNES-Mod1-Console-Set.png",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/SNES-Mod1-Console-Set.png?width=1280",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/3/36/SNES-Mod1-Console-Set.png/1280px-SNES-Mod1-Console-Set.png",
+      "https://upload.wikimedia.org/wikipedia/commons/3/36/SNES-Mod1-Console-Set.png"
+    ],
+    "photoCredit": "Super Nintendo (modelo americano) · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/watch?v=FsON9PJRR4g",
+        "title": "Anuncio británico de Nintendo con Rik Mayall"
+      },
+      {
+        "url": "https://www.youtube.com/watch?v=ZStIeaCGzqE",
+        "title": "Recopilación de anuncios de Super Nintendo de varios países"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Super+Nintendo+espa%C3%B1ol",
+        "title": "Anuncios de Super Nintendo en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Super+Nintendo+TV+commercial",
+        "title": "Anuncios de Super Nintendo de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "n64": {
+    "photoUrls": [
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Nintendo-64-Console-FL.png/960px-Nintendo-64-Console-FL.png",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-64-Console-FL.png?width=1280",
+      "https://upload.wikimedia.org/wikipedia/commons/thumb/2/27/Nintendo-64-Console-FL.png/1280px-Nintendo-64-Console-FL.png",
+      "https://upload.wikimedia.org/wikipedia/commons/2/27/Nintendo-64-Console-FL.png"
+    ],
+    "photoCredit": "Nintendo 64 · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Nintendo+64+espa%C3%B1ol",
+        "title": "Anuncios de Nintendo 64 en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Nintendo+64+TV+commercial",
+        "title": "Anuncios de Nintendo 64 de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "nes": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/NES-Console-Set.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/NES-Console-Set.png"
+    ],
+    "photoCredit": "Nintendo Entertainment System · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+NES+espa%C3%B1ol",
+        "title": "Anuncios de NES en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=NES+TV+commercial",
+        "title": "Anuncios de NES de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "md": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Mega-Drive-JP-Mk1-Console-Set.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Mega-Drive-JP-Mk1-Console-Set.png"
+    ],
+    "photoCredit": "Mega Drive (modelo japonés) · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Mega+Drive+espa%C3%B1ol",
+        "title": "Anuncios de Mega Drive en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Mega+Drive+TV+commercial",
+        "title": "Anuncios de Mega Drive de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "ps1": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/PSX-Console-wController.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/PSX-Console-wController.png"
+    ],
+    "photoCredit": "PlayStation · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+PlayStation+espa%C3%B1ol",
+        "title": "Anuncios de PlayStation en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=PlayStation+TV+commercial",
+        "title": "Anuncios de PlayStation de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "gb": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Game-Boy-FL.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Game-Boy-FL.png"
+    ],
+    "photoCredit": "Game Boy · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Game+Boy+espa%C3%B1ol",
+        "title": "Anuncios de Game Boy en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Game+Boy+TV+commercial",
+        "title": "Anuncios de Game Boy de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "gba": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Game-Boy-Advance-Purple-FL.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Game-Boy-Advance-Milky-Blue-FL.jpg?width=1280"
+    ],
+    "photoCredit": "Game Boy Advance · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Game+Boy+Advance+espa%C3%B1ol",
+        "title": "Anuncios de Game Boy Advance en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Game+Boy+Advance+TV+commercial",
+        "title": "Anuncios de Game Boy Advance de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "ps2": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/PS2-Fat-Console-Set.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/PS2-Versions.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Sony-PlayStation-2-30001-Console-FL.jpg?width=1280"
+    ],
+    "photoCredit": "PlayStation 2 · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+PlayStation+2+espa%C3%B1ol",
+        "title": "Anuncios de PlayStation 2 en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=PlayStation+2+TV+commercial",
+        "title": "Anuncios de PlayStation 2 de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "gc": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/GameCube-Set.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/GameCube-Silver-Optional-Set.jpg?width=1280"
+    ],
+    "photoCredit": "GameCube · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+GameCube+espa%C3%B1ol",
+        "title": "Anuncios de GameCube en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=GameCube+TV+commercial",
+        "title": "Anuncios de GameCube de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "dc": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Dreamcast-Console-Set.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Dreamcast-Console-Set.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Sega-Dreamcast-Console-BR.jpg?width=1280"
+    ],
+    "photoCredit": "Dreamcast · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Dreamcast+espa%C3%B1ol",
+        "title": "Anuncios de Dreamcast en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Dreamcast+TV+commercial",
+        "title": "Anuncios de Dreamcast de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "wii": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Wii-console.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Wii-Console-wController.jpg?width=1280"
+    ],
+    "photoCredit": "Wii · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Wii+espa%C3%B1ol",
+        "title": "Anuncios de Wii en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Wii+TV+commercial",
+        "title": "Anuncios de Wii de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "nds": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-DS-Fat-Blue.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-DS-Fat-Blue.jpg?width=1280"
+    ],
+    "photoCredit": "Nintendo DS · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Nintendo+DS+espa%C3%B1ol",
+        "title": "Anuncios de Nintendo DS en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Nintendo+DS+TV+commercial",
+        "title": "Anuncios de Nintendo DS de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "3ds": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-3DS-AquaOpen.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-3DS-AquaOpen.png?width=1280"
+    ],
+    "photoCredit": "Nintendo 3DS · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Nintendo+3DS+espa%C3%B1ol",
+        "title": "Anuncios de Nintendo 3DS en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Nintendo+3DS+TV+commercial",
+        "title": "Anuncios de Nintendo 3DS de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "ps3": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Sony-PlayStation-3-CECHA01-wController-L.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Sony-PlayStation-PS3-SuperSlim-Console-FL.jpg?width=1280"
+    ],
+    "photoCredit": "PlayStation 3 · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+PlayStation+3+espa%C3%B1ol",
+        "title": "Anuncios de PlayStation 3 en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=PlayStation+3+TV+commercial",
+        "title": "Anuncios de PlayStation 3 de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "x360": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Xbox-360-Pro-wController.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Xbox-360-Elite-Console-Set.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Xbox-360-Pro-wController.jpg?width=1280"
+    ],
+    "photoCredit": "Xbox 360 · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Xbox+360+espa%C3%B1ol",
+        "title": "Anuncios de Xbox 360 en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Xbox+360+TV+commercial",
+        "title": "Anuncios de Xbox 360 de otros países (búsqueda en YouTube)"
+      }
+    ]
+  }
 }

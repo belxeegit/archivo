@@ -888,6 +888,16 @@ ipcMain.handle('save-screenshot', async (_e, name) => {
 // Tráiler de YouTube a pantalla completa. Se cierra con Esc o con B del mando.
 ipcMain.handle('open-trailer', (_e, url) => new Promise((resolve) => {
   const id = (String(url).match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+  if (!id && /^https:\/\/www\.youtube\.com\/results\?/.test(String(url))) {
+    // Búsqueda de anuncios en YouTube: dentro de la app, a pantalla completa. B / Esc vuelve.
+    const s = new BrowserWindow({ parent: win, fullscreen: true, autoHideMenuBar: true, backgroundColor: '#000' });
+    s.loadURL(String(url));
+    s.webContents.on('before-input-event', (ev, input) => { if (input.type === 'keyDown' && input.key === 'Escape') s.close(); });
+    s.webContents.on('did-finish-load', () => s.webContents.executeJavaScript(`(function(){let was=false;(function poll(){for(const g of navigator.getGamepads()){if(!g)continue;
+      const b=g.buttons[1]&&g.buttons[1].pressed;if(b&&!was&&!/[?&]v=/.test(location.href)){window.close();return;}if(b&&!was&&/[?&]v=/.test(location.href)){history.back();}was=b;}requestAnimationFrame(poll)})();})()`).catch(() => {}));
+    s.on('closed', () => resolve(true));
+    return;
+  }
   if (!id) { shell.openExternal(url); return resolve(false); }
   const w = new BrowserWindow({ parent: win, fullscreen: true, autoHideMenuBar: true, backgroundColor: '#000' });
   // YouTube rechaza los vídeos insertados sin página de origen (error 152/153): se manda un Referer.
