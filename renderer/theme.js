@@ -65,6 +65,8 @@
     accept: [[880, 0, 0.07], [1318, 0.055, 0.09]],
     back: [[1046, 0, 0.06], [698, 0.05, 0.08]],
     error: [[220, 0, 0.12]],
+    // 1.0.2: al pulsar «entrar» en la pantalla de inicio. Un arpegio corto que sube (la-do#-mi-la) y se apaga despacio.
+    enter: [[880, 0, 0.16, 0.8], [1109, 0.06, 0.18, 0.7], [1318, 0.12, 0.22, 0.7], [1760, 0.18, 0.55, 0.6], [440, 0, 0.5, 0.35]],
   };
   function synth(name) {
     const notes = SYNTH[name];
@@ -74,11 +76,11 @@
       if (ctx.state === 'suspended') ctx.resume();
       const t0 = ctx.currentTime, vol = prefs.volume * (j.soundVolume ?? 0.6) * 0.09;
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(ctx.destination);
-      for (const [f, at, dur] of notes) {
+      for (const [f, at, dur, k = 1] of notes) {
         const o = ctx.createOscillator(), g = ctx.createGain();
         o.type = 'sine'; o.frequency.value = f;
         g.gain.setValueAtTime(0, t0 + at);
-        g.gain.linearRampToValueAtTime(vol, t0 + at + 0.006);
+        g.gain.linearRampToValueAtTime(vol * k, t0 + at + 0.006);
         g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
         o.connect(g).connect(lp); o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
       }
