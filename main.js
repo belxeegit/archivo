@@ -1002,6 +1002,9 @@ Pon aquí, en la carpeta de cada consola, los sonidos que quieras. Nombres:
   atras      al volver
 En .mp3, .wav, .ogg, .m4a o .flac (por ejemplo ps1/arranque.mp3). El que falte usa el sonido normal de relicario.
 Se activan o se quitan en Ajustes > Editor de tema > Sonido > «Sonidos de cada consola».
+
+Carpeta «entrar»: los sonidos que pongas ahí (con cualquier nombre) suenan al pulsar en la pantalla de inicio,
+uno al azar cada vez. Si está vacía, suena el de relicario. Se quita en Editor de tema > Sonido > «Sonido al entrar».
 Los cambios se ven al volver a abrir relicario.
 `;
 ipcMain.handle('console-sounds', () => {
@@ -1012,9 +1015,17 @@ ipcMain.handle('console-sounds', () => {
     if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, SOUND_LEEME);
     if (!platformDefaults) platformDefault('snes');
     for (const id of Object.keys(platformDefaults || {})) { const d = path.join(root, id); if (!fs.existsSync(d)) fs.mkdirSync(d); }
+    // 1.1.1: sonidos al entrar (pantalla de inicio): los de Relicario-datos/sonidos/entrar/ y los que trae la app.
+    const AUDIO = /\.(mp3|wav|ogg|m4a|flac|opus|webm)$/i;
+    const enterDir = path.join(root, 'entrar');
+    if (!fs.existsSync(enterDir)) fs.mkdirSync(enterDir);
+    const mine = fs.readdirSync(enterDir).filter((f) => AUDIO.test(f)).map((f) => fileUrl(enterDir, f));
+    const ownDir = path.join(__dirname, 'defaults', 'sonidos-entrar');
+    const builtIn = fs.existsSync(ownDir) ? fs.readdirSync(ownDir).filter((f) => AUDIO.test(f)).map((f) => fileUrl(ownDir, f)) : [];
+    out._enter = mine.length ? mine : builtIn;
     for (const id of fs.readdirSync(root)) {
       const d = path.join(root, id);
-      if (!fs.statSync(d).isDirectory()) continue;
+      if (id === 'entrar' || !fs.statSync(d).isDirectory()) continue;
       for (const f of fs.readdirSync(d)) {
         const m = /^(.+)\.(mp3|wav|ogg|m4a|flac|opus|webm)$/i.exec(f);
         const k = m && SOUND_NAMES[m[1].toLowerCase().normalize('NFC')];

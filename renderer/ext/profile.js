@@ -135,8 +135,12 @@
   }
 
   // Cifras de todo el tiempo (no solo de un año).
-  // strict: solo juegos detectados (para los logros). Sin strict, todo lo del diario (para las cifras del perfil).
+  // strict: solo juegos detectados. 1.1.1: los logros ya cuentan todo lo del diario (Juanjo: era muy difícil conseguir
+  // alguno). Quien quiera lo de antes lo vuelve a poner en Ajustes → «Logros: solo juegos detectados».
+  const STRICT_KEY = 'rel-logros-solo-detectados';
+  const strictOn = () => localStorage.getItem(STRICT_KEY) === 'si';
   function totals(strict) {
+    if (strict && !strictOn()) strict = false;
     const games = new Map((B.library.games || []).map((g) => [g.id, g]));
     const played = [];
     let comments = 0, rated = 0, favorites = 0, ratingSum = 0, dropped = 0, replays = 0, perfect = 0, halfStar = 0, longest = 0;
@@ -362,7 +366,7 @@
     const list = ACHIEVEMENTS.map((a) => ({ a, p: progressOf(a, t), ok: !!prof.unlocked[a.id] }))
       .sort((x, y) => (y.ok - x.ok) || (tierOf(y.a) - tierOf(x.a)) || ((!!x.a.secret) - (!!y.a.secret)) || (y.p / y.a.goal) - (x.p / x.a.goal));
     el.innerHTML = `<div class="ach">
-      <header class="ach-head"><h1>Logros y avatares</h1><span>${done} de ${ACHIEVEMENTS.length} desbloqueados · solo cuentan los juegos detectados ⚡</span></header>
+      <header class="ach-head"><h1>Logros y avatares</h1><span>${done} de ${ACHIEVEMENTS.length} desbloqueados · ${strictOn() ? 'solo cuentan los juegos detectados ⚡' : 'cuentan los juegos de tu diario'}</span></header>
       <div class="ach-grid">${list.map(({ a, p, ok }, i) => `
         <article class="ach-item ${ok ? 'ok' : 'locked'} ${ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : ''} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color};--i:${i}">
           ${avatarHtml(a.avatar.id, 'pf-avatar-md', !ok)}
@@ -408,6 +412,12 @@
     crumb: ['Mi perfil', 'Logros'],
   });
 
+  B.registerSetting({
+    label: 'Logros: solo juegos detectados',
+    value: () => (strictOn() ? 'Sí' : 'No'),
+    change: () => { localStorage.setItem(STRICT_KEY, strictOn() ? 'no' : 'si'); B.refresh(); },
+    accept: () => { localStorage.setItem(STRICT_KEY, strictOn() ? 'no' : 'si'); B.refresh(); },
+  });
   B.registerSetting({ label: 'Mi perfil', value: () => (prof.name || 'Jugador') + (avatarById(prof.avatar) ? ` · ${avatarById(prof.avatar).name}` : ''),
     accept: async () => { await loadImages(); B.openScreen('perfil'); } });
 
