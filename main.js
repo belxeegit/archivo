@@ -705,7 +705,7 @@ ipcMain.handle('igdb-characters', async (_e, g) => {
 // ---------- Creadores, estudios y sus fotos (Wikidata y Wikimedia Commons) ----------
 const wiki = require('./wiki').createWiki({ net, dataDir, version: app.getVersion(), log: logLine });
 const wikiCall = (what, fn) => fn().then((v) => ({ ok: true, v })).catch((err) => { logLine(what + ':', err.message); return { ok: false, error: err.message }; });
-ipcMain.handle('wiki-game', (_e, g) => wikiCall('Wikidata (juego)', () => wiki.game({ title: String(g && g.title || ''), year: +(g && g.year) || 0, platform: String(g && g.platform || '') })));
+ipcMain.handle('wiki-game', (_e, g) => wikiCall('Wikidata (juego)', () => wiki.game({ title: String(g && g.title || ''), year: +(g && g.year) || 0, platform: String(g && g.platform || ''), developer: String(g && g.developer || ''), publisher: String(g && g.publisher || '') })));
 ipcMain.handle('wiki-person', (_e, qid) => wikiCall('Wikidata (creador)', () => wiki.person(String(qid || ''))));
 ipcMain.handle('wiki-studio', (_e, name) => wikiCall('Wikidata (estudio)', () => wiki.studio(String(name || ''))));
 ipcMain.handle('wiki-photo', (_e, qid, file, name) => wikiCall('Foto de creador', async () => { const f = await wiki.photo(String(qid || ''), String(file || ''), String(name || '')); return f ? fileUrl('', f) : ''; }));
@@ -738,6 +738,13 @@ ipcMain.handle('papel-open', async (e, id) => {
   try { const f = await papel.openIa(id, (t) => { if (!e.sender.isDestroyed()) e.sender.send('papel-progress', t); }); return { ok: true, url: fileUrl('', f) }; }
   catch (err) { logLine('Papel:', err.message); return { ok: false, error: err.message }; }
 });
+// 1.1: Revistas de la época (revistas.js). Las pone el usuario en Relicario-datos/revistas/.
+const revistas = require('./revistas').createRevistas({ dataDir, fileUrl, log: logLine });
+ipcMain.handle('revistas-list', () => { try { return { ok: true, ...revistas.list() }; } catch (e) { logLine('Revistas:', e.message); return { ok: false, error: e.message, series: [] }; } });
+ipcMain.handle('revista-pages', (_e, id) => { try { return { ok: true, pages: revistas.pages(String(id)) }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('revista-page', (_e, id, i) => { try { return { ok: true, ...revistas.page(String(id), +i || 0) }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('revista-cover', (_e, id, dataUrl) => { try { return revistas.saveCover(String(id), dataUrl); } catch (e) { return ''; } });
+ipcMain.handle('revistas-open-dir', () => { fs.mkdirSync(revistas.root(), { recursive: true }); return shell.openPath(revistas.root()); });
 ipcMain.handle('open-external', (_e, url) => { if (/^https:\/\//i.test(String(url))) shell.openExternal(String(url)); });
 ipcMain.handle('ss-manual', async (e, g) => {
   try { const f = await papel.manual(papelGame(g), (t) => { if (!e.sender.isDestroyed()) e.sender.send('papel-progress', t); }); return { ok: true, url: fileUrl('', f) }; }
@@ -1007,6 +1014,78 @@ ipcMain.handle('open-trailer', (_e, url) => new Promise((resolve) => {
       was[g.index]=g.buttons[3]&&g.buttons[3].pressed;}requestAnimationFrame(poll)})();})()`).catch(() => {}));
   w.on('closed', () => resolve(true));
 }));
+// ---------- Escáner de carátulas con el móvil (1.1, ver escaner.js y android/) ----------
+// Solo se enciende si lo activas en Ajustes › Móvil; luego se queda encendido al abrir relicario
+// (se apunta en Relicario-datos/usuario/moviles.json, no en config.json).
+let escaner = null, rawById = null;
+function escanerGames() {
+  const { merged } = rawLibraries();
+  const names = new Map(merged.platforms.map((p) => [p.id, p.name || p.id]));
+  rawById = new Map();
+  return merged.games.filter((g) => g && g.id).map((g) => {
+    rawById.set(String(g.id), g);
+    const covers = [], dir = g.__dir;
+    // remote: la portada viene de una URL de los catálogos (ya tiene huella de serie, salvo juegos nuevos)
+    const local = (c, key, url) => { if (c && typeof c === 'string' && !/^[a-z]+:/i.test(c)) covers.push({ key, file: path.isAbsolute(c) ? c : fastResolve(dir, c), remote: !!url }); };
+    local(g.cover, g.id + '|', g.coverUrl);
+    for (const v of g.versions || []) if (v.cover && v.cover !== g.cover) local(v.cover, g.id + '|' + (v.id || ''), v.coverUrl);
+    return { id: String(g.id), title: g.title || '', platform: g.platform || '', platformName: names.get(g.platform) || g.platform || '',
+      year: g.year || '', region: g.region || '', versions: (g.versions || []).map((v) => ({ id: v.id || '', name: v.name || '', region: v.region || '' })), covers };
+  });
+}
+function escanerDecode(src) {
+  const { nativeImage } = require('electron');
+  const img = Buffer.isBuffer(src) ? nativeImage.createFromBuffer(src) : nativeImage.createFromPath(src);
+  if (img.isEmpty()) return null;
+  const { width, height } = img.getSize();
+  return { width, height, data: img.toBitmap(), bgra: true };
+}
+async function escanerThumb(id, vid) {
+  const g = rawById && rawById.get(String(id)); if (!g) return null;
+  const v = vid ? (g.versions || []).find((x) => x.id === vid) : null;
+  const pick = v && v.cover ? v : g, src = pick.cover, url = pick.coverUrl;
+  if (!src) return null;
+  const file = /^[a-z]+:/i.test(src) ? '' : path.isAbsolute(src) ? src : fastResolve(g.__dir, src);
+  if (!file) return null;
+  if (!fs.existsSync(file)) {
+    if (url && /^https:/i.test(url) && !remoteArt.has(file)) remoteArt.set(file, url);
+    if (!remoteArt.has(file) || !(await fetchArt(file))) return null;
+  }
+  const { nativeImage } = require('electron');
+  const img = nativeImage.createFromPath(file);
+  return img.isEmpty() ? null : img.resize({ width: 300, quality: 'good' }).toJPEG(82);
+}
+function getEscaner() {
+  if (escaner) return escaner;
+  escaner = require('./escaner').createEscaner({
+    dataDir, log: logLine,
+    packDirs: () => [path.join(__dirname, 'defaults', 'huellas'), path.join(dataDir(), 'huellas')],
+    games: escanerGames, decode: escanerDecode, thumb: escanerThumb,
+    signature: () => libraryDirs().map((d) => { try { const st = fs.statSync(path.join(d, 'games.json')); return d + ':' + st.size + ':' + st.mtimeMs; } catch (e) { return d; } }).join('|'),
+    onOpen: (o) => {
+      if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+      sendWin('escaner-abrir', o);
+    },
+    onChange: (st) => sendWin('escaner-estado', st),
+  });
+  return escaner;
+}
+ipcMain.handle('escaner', async (_e, method, ...args) => {
+  const esc = getEscaner();
+  if (method === 'status') return esc.status();
+  if (method === 'start') {
+    const st = await esc.start(true); esc.buildIndex(); return st;
+  }
+  if (method === 'stop') return esc.stop(true);
+  if (method === 'new-code') { esc.newCode(); return esc.status(); }
+  if (method === 'forget') return esc.forget(String(args[0] || ''));
+  if (method === 'library-changed') { esc.invalidate(); return true; }
+  return null;
+});
+app.whenReady().then(() => setTimeout(() => {
+  if (require('./escaner').wasEnabled(dataDir())) getEscaner().start().then(() => getEscaner().buildIndex()).catch((e) => logLine('Escáner:', e.message));
+}, 6000));
+
 ipcMain.handle('open-data-dir', () => shell.openPath(dataDir()));
 ipcMain.handle('toggle-fullscreen', () => { win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
 ipcMain.handle('quit', () => app.quit());

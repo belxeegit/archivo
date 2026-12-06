@@ -1,0 +1,35 @@
+/* relicario 1.1 — Escáner de carátulas con el móvil. Usa las variables del tema (--bs-color-*, --bs-font-*). */
+.screen.es-screen { padding: 7vw 6vw 5vw; overflow: hidden; }
+.es-page { flex: 1; min-height: 0; display: flex; align-items: center; gap: 4.5vw; }
+.es-qrcard { flex: none; background: #fff; padding: 1.6vw; border-radius: 1.4vw; box-shadow: 0 1.5vw 4vw rgba(0, 0, 0, .55); }
+.es-qr { width: 22vw; height: 22vw; }
+.es-qr svg { width: 100%; height: 100%; display: block; }
+.es-side { min-width: 0; display: flex; flex-direction: column; gap: 1.1vw; }
+.es-title { font: 700 clamp(28px, 3.2vw, 80px)/1.05 var(--bs-font-title, inherit); margin: 0; }
+.es-lead { margin: 0; font-size: 1.15em; line-height: 1.45; color: var(--bs-color-text-dim, #aab2c8); }
+.es-lead b, .es-note b { color: var(--bs-color-text, #fff); }
+.es-code { font: 700 clamp(30px, 3.6vw, 90px)/1 var(--bs-font-title, inherit); letter-spacing: .12em; color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
+.es-pills { display: flex; flex-wrap: wrap; gap: .6em; }
+.es-pill { display: inline-flex; align-items: center; gap: .55em; padding: .45em .95em; border-radius: 99px; background: rgba(255, 255, 255, .08); font-weight: 700; font-size: .9em; }
+.es-pill.es-dim { color: var(--bs-color-text-dim, #aab2c8); font-weight: 400; }
+.es-dot { width: .6em; height: .6em; border-radius: 50%; background: rgba(255, 255, 255, .3); flex: none; }
+.es-dot.ok { background: #4ade80; box-shadow: 0 0 .6em #4ade80; }
+.es-dot.wait { background: #fbbf24; box-shadow: 0 0 .6em #fbbf24; }
+.es-h { font-size: .72em; letter-spacing: .2em; text-transform: uppercase; color: var(--bs-color-text-dim, #aab); margin: .6em 0 0; font-weight: 700; }
+.es-phones { display: flex; flex-direction: column; gap: .45em; max-width: 34em; }
+.es-phone { display: flex; align-items: center; gap: .8em; padding: .6em .95em; border-radius: 14px; border: 0; font: inherit; text-align: left; cursor: pointer;
+  color: var(--bs-color-text, #fff); background: rgba(255, 255, 255, .05); }
+.es-phone em { font-style: normal; color: var(--bs-color-text-dim, #aab); font-size: .85em; }
+.es-phone span { margin-left: auto; font-size: .8em; color: var(--bs-color-text-dim, #aab); opacity: 0; }
+.es-phone.focused { background: rgba(255, 255, 255, .12); }
+.es-phone.focused span { opacity: 1; }
+.es-actions { display: flex; gap: .8em; margin-top: .4em; }
+.es-btn { font-family: inherit; font-weight: 700; font-size: 1em; line-height: 1; padding: .8em 1.5em; border-radius: 99px; border: 2px solid rgba(255, 255, 255, .2); background: transparent; color: var(--bs-color-text, #fff); cursor: pointer; }
+.es-btn.focused { background: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); border-color: transparent; color: var(--bs-color-on-accent, #0a0c14); }
+.es-note { margin: 0; font-size: .85em; color: var(--bs-color-text-dim, #aab2c8); line-height: 1.45; max-width: 46em; }
+/* Apagado */
+.es-off { flex-direction: column; justify-content: center; text-align: center; gap: 1.4vw; }
+.es-off .es-lead, .es-off .es-note { max-width: 44em; }
+.es-off .es-main { font-size: 1.15em; padding: .9em 2em; }
+.es-phone-ico { width: 5.5vw; height: 9vw; border-radius: 1.1vw; border: .35vw solid currentColor; position: relative; opacity: .85; }
+.es-phone-ico i { position: absolute; inset: 22% 14%; border: .25vw solid var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); border-radius: .4vw; }
