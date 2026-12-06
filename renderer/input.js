@@ -1,13 +1,13 @@
 // Entrada: mando (Gamepad API, funciona con Xbox, PlayStation, Switch Pro y la mayoría de mandos USB/Bluetooth)
 // y teclado. Todo se traduce a "acciones" con nombre, así la interfaz no sabe de botones.
 //
-// Acciones: up, down, left, right, accept, back, prev, next (LB/RB), pagePrev, pageNext (LT/RT), mark (X / □), menu, music
+// Acciones: up, down, left, right, accept, back, prev, next (LB/RB), pagePrev, pageNext (LT/RT), mark (X / □), menu, music, song (R3: otra canción siempre)
 (function () {
   const listeners = [];
   const emit = (action, source) => listeners.forEach((fn) => fn(action, source));
 
   // Botones del mapeo "standard" de la Gamepad API.
-  const PAD = { 0: 'accept', 1: 'back', 2: 'mark', 3: 'music', 4: 'prev', 5: 'next', 6: 'pagePrev', 7: 'pageNext', 9: 'menu', 8: 'profile',
+  const PAD = { 0: 'accept', 1: 'back', 2: 'mark', 3: 'music', 4: 'prev', 5: 'next', 6: 'pagePrev', 7: 'pageNext', 9: 'menu', 8: 'profile', 11: 'song',
                 12: 'up', 13: 'down', 14: 'left', 15: 'right' };
   const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
                  Enter: 'accept', ' ': 'accept', Escape: 'back', Backspace: 'back',

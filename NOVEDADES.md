@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.0.2
+
+- Sonido al pulsar «entrar» en la pantalla de inicio: un arpegio corto que sube, a juego con los demás sonidos.
+  Se quita en Editor de tema > Sonido > «Sonido al entrar (inicio)».
+- Los vídeos de la ficha y del visor se paran al salir de la ficha (o al cerrar el visor). Antes seguían sonando.
+- «Otra canción» (Y) sale y funciona en todas las pantallas donde Y no hace otra cosa. Donde Y ya tiene función
+  (teclado en pantalla, Ruleta, pestaña Música de la ficha), la canción se cambia pulsando el stick derecho (R3),
+  que vale en cualquier pantalla.
+
 ## 1.0.1
 
 GIF en la pantalla de inicio: uno al azar de `Relicario-datos/inicio/` en cada arranque, a pantalla completa y oscurecido.

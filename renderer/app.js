@@ -212,6 +212,7 @@
     if (name === 'timeline' && railT) { railT.refresh(); }
     if (name !== 'games' && name !== 'detail') stopBgTrailer();
     if (name !== 'museo' && museoBootOn) stopBoot();
+    stopVideosOutside(name); // 1.0.2: los vídeos se callan al salir de la ficha o del visor
     // Pantallas sin arte propio (buscar, estudios, ajustes, perfil…): el fondo rota con arte de todo el archivo.
     if (!['platforms', 'games', 'detail', 'viewer', 'timeline', 'linea', 'wrapped'].includes(name)) rotateArt('menu', lib.games, null);
     else if (name === 'linea' || name === 'wrapped') stopRotation();
@@ -1144,6 +1145,11 @@
   }
 
   // Al ver un tráiler con sonido, tu música y el ambiente se apagan; al pararlo, vuelven.
+  // 1.0.2: al salir de la ficha se para su vídeo; al cerrar el visor, el del visor.
+  function stopVideosOutside(name) {
+    if (name !== 'detail') { const v = $('#tab-body video'); if (v && !v.paused) { v.pause(); Music.duck(false); Ambient.duck(false); } }
+    if (name !== 'viewer') { const v = $('.viewer video'); if (v) { v.pause(); v.remove(); } }
+  }
   function stopTrailer() {
     const v = $('#tab-body video');
     if (v && !v.paused) v.pause();
@@ -1531,7 +1537,7 @@
     try { return typeof d.hints === 'function' ? d.hints() : d.hints; } catch (e) { return null; }
   }
   function renderHints() {
-    const h = {
+    let h = {
       platforms: [['A', 'Entrar'], ...(railP && lib.platforms[railP.sel] && (lib.platforms[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
       games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
       detail: (game && game.versions.length > 1 ? [['LT RT', 'Versión']] : []).concat(tab === 'manual' && game && (game.manualPages.length || game.manualUrl) ? [['LB RB', 'Pestaña'], ['▲ ▼', 'Página'], ['A', 'Ampliar'], ['B', 'Volver']]
@@ -1549,6 +1555,8 @@
       sagas: [['A', 'Ver juegos'], ['LT RT', 'Letra'], ['B', 'Volver']],
       people: [['A', 'Ver juegos'], ['LB RB', peopleKind === 'person' ? 'Estudios' : 'Compositores'], ['LT RT', 'Letra'], ['B', 'Volver']],
     }[current()] || extScreenHints() || [['B', 'Volver']];
+    // 1.0.2: «Otra canción» (Y) en todas las pantallas donde Y no hace otra cosa. Donde sí la hace, vale R3 (pulsar el stick derecho).
+    if (!h.some(([b]) => b.split(' ').includes('Y'))) h = [...h, ['Y', 'Otra canción']];
     // Cada ayuda es también un botón que hace esa acción (para pantallas táctiles y ratón).
     const touch = document.body.classList.contains('touch');
     $('#hints').innerHTML = h.map(([b, t]) => {
@@ -1574,6 +1582,7 @@
   Input.on(async (action) => {
     if (Saver.open) { Saver.close(); return; }
     Saver.arm();
+    if (action === 'song') { Music.next(); return; } // 1.0.2: R3 = otra canción, en cualquier pantalla
     if (splashOpen) { closeSplash(action === 'music' || action === 'mark' ? dailyGame : null); return; }
     await handleAction(action);
     renderHints(); // las ayudas pueden cambiar según lo enfocado
@@ -1826,6 +1835,7 @@
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
     { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
+    { group: 'Sonido', label: 'Sonido al entrar (inicio)', get: (j) => (j.enterSound !== false ? 'Sí' : 'No'), set: (j) => { j.enterSound = j.enterSound === false; if (j.enterSound) Theme.play('enter'); } },
     { group: 'Sonido', label: 'Sonidos de cada consola', get: (j) => (j.consoleSounds !== false ? 'Sí' : 'No'), set: (j) => { j.consoleSounds = j.consoleSounds === false; } },
   ];
   let edDraft = null, edDirty = false;
@@ -3445,7 +3455,7 @@
     splashOpen = false;
     const el = $('#splash');
     { const pb = el.querySelector('.splash-press'); if (pb) pb.classList.add('on'); } // borde de acento mientras se va
-    Theme.play('accept');
+    Theme.play(Theme.json.enterSound !== false ? 'enter' : 'accept'); // 1.0.2: sonido de «entrar» (Editor de tema > Sonido)
     el.classList.add('closing');
     document.body.classList.remove('splash-on');
     document.body.classList.add('app-enter');
