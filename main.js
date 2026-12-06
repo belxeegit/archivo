@@ -957,7 +957,7 @@ ipcMain.handle('splash-gifs', () => {
   try {
     fs.mkdirSync(root, { recursive: true });
     const leeme = path.join(root, 'LEEME.txt');
-    if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, 'Pon aquí GIF animados (también .webp, .png o .jpg) para la pantalla de inicio de relicario.\r\nEn cada arranque sale uno al azar, a pantalla completa y un poco oscurecido, con el nombre encima.\r\nLlama a cada archivo como el juego (por ejemplo «Super Mario 64.gif») y su nombre saldrá abajo a la izquierda.\r\nSe quita en Ajustes → Editor de tema → Animaciones → «Inicio: GIF de la carpeta inicio».\r\n');
+    if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, 'Pon aquí GIF animados (también .webp, .png o .jpg) para la pantalla de inicio de relicario.\r\nEn cada arranque sale uno al azar, a pantalla completa y un poco oscurecido, con el nombre encima.\r\nSe quita en Ajustes → Editor de tema → Animaciones → «Inicio: GIF de la carpeta inicio».\r\n');
     return fs.readdirSync(root).filter((f) => /\.(gif|webp|png|jpe?g)$/i.test(f)).map((f) => fileUrl(root, f));
   } catch (e) { logLine('GIF de inicio:', e.message); return []; }
 });
