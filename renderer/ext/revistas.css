@@ -1,0 +1,70 @@
+/* relicario 1.1 — Revistas de la época (quiosco y lector). Las variables --bs-* vienen del tema. */
+.rv-screen { overflow: hidden; }
+.rv { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.rv-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 2vw; flex-shrink: 0; }
+.rv-head .hero-title { font-size: 2.6vw; margin: .15em 0 .3em; }
+.rv-tools { display: flex; flex-wrap: wrap; gap: .6em; margin: .4em 0 1em; }
+.rv-rows { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: .6vw 0 3vw; }
+.rv-row { margin: 0 0 2.4vw; }
+.rv-row h2 { font-size: 1.15vw; letter-spacing: .04em; margin: 0 0 .7vw; font-weight: 700; }
+.rv-row h2 small { font-weight: 400; opacity: .6; margin-left: .6em; font-size: .85em; }
+.rv-covers { display: flex; gap: 1.3vw; overflow-x: auto; scrollbar-width: none; padding: 1.1vw 1vw 1.1vw .4vw; margin: -1.1vw -1vw -1.1vw -.4vw; scroll-padding: 0 8vw; }
+.rv-issue { all: unset; flex: 0 0 auto; width: 10.5vw; display: flex; flex-direction: column; gap: .25vw; cursor: pointer; border-radius: 6px;
+  transition: transform var(--bs-anim-focus-duration, 250ms) ease, opacity var(--bs-anim-focus-duration, 250ms) ease; opacity: .82; }
+.rv-issue b { font-size: .95vw; margin-top: .45vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-issue small { font-size: .78vw; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rv-cover { position: relative; aspect-ratio: 210 / 285; border-radius: 4px; overflow: hidden; background: linear-gradient(160deg, #2a241d, #120f0c);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.rv-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rv-cover img[src=""] { visibility: hidden; }
+.rv-cover.loading::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .07) 50%, transparent 70%);
+  background-size: 200% 100%; animation: rv-shimmer 1.4s linear infinite; }
+@keyframes rv-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+/* Lomo de revista: un brillo suave a la izquierda, como el canto grapado. */
+.rv-cover::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 7%; z-index: 1;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(255, 255, 255, .12) 45%, transparent); pointer-events: none; }
+.rv-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(0, 0, 0, .55); z-index: 2; }
+.rv-prog::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p) * 100%); background: var(--bs-color-accent, #e8b04a); }
+.rv-bad { position: absolute; inset: auto 0 0 0; background: rgba(120, 20, 20, .85); font-size: .7vw; padding: .3vw; text-align: center; z-index: 2; }
+.rv-issue.focused { transform: scale(var(--bs-anim-focus-scale, 1.12)); opacity: 1; box-shadow: none; z-index: 2; }
+.rv-issue.focused .rv-cover { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff), 0 18px 40px rgba(0, 0, 0, .6); }
+.rv-cont .rv-issue { width: 8.5vw; }
+.rv-empty { max-width: 60vw; margin: auto 0; font-size: 1.05vw; line-height: 1.55; }
+.rv-empty pre { background: rgba(0, 0, 0, .45); padding: .8em 1.1em; border-radius: 8px; font-size: .9em; white-space: pre-wrap; }
+.rv-help ol { padding-left: 1.3em; } .rv-help li { margin: .3em 0; }
+.rv-small { opacity: .65; font-size: .9em; }
+
+/* ---------- Lector ---------- */
+.screen.rv-reader-screen { padding: 0; background: radial-gradient(ellipse at 50% 40%, #1d1a17, #070605 75%); }
+body[data-screen="revista"] #topbar { opacity: 0; pointer-events: none; }
+.rv-reader { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.rv-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; perspective: 2200px; touch-action: none; padding: 2vh 0 9vh; }
+.rv-spread { display: flex; height: 86vh; align-items: stretch; transition: transform 220ms ease; transform-origin: center center; will-change: transform;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
+.rv-page { height: 100%; display: flex; position: relative; background: #f1ece2; }
+.rv-page img, .rv-page canvas { height: 100%; width: auto; max-width: 46vw; object-fit: contain; display: block; user-select: none; }
+.rv-spread.one .rv-page img, .rv-spread.one .rv-page canvas { max-width: 90vw; }
+.rv-page:empty { aspect-ratio: 210 / 285; }
+/* Doblez del centro de la revista abierta. */
+.rv-spread:not(.one) .rv-page:first-child::after, .rv-spread:not(.one) .rv-page:last-child::after { content: ''; position: absolute; top: 0; bottom: 0; width: 6%; pointer-events: none; }
+.rv-spread:not(.one) .rv-page:first-child::after { right: 0; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .28)); }
+.rv-spread:not(.one) .rv-page:last-child::after { left: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .3), transparent); }
+.rv-miss { margin: auto; padding: 2vw; color: #444; font-size: 1vw; width: 20vw; text-align: center; }
+.rv-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 2vw 4.2vw; display: flex; justify-content: space-between; font-size: .95vw;
+  transition: opacity .3s; pointer-events: none; }
+.rv-bar-pos { opacity: .75; font-variant-numeric: tabular-nums; }
+.rv-bar-prog { position: absolute; left: 2vw; right: 2vw; bottom: 3.6vw; height: 3px; background: rgba(255, 255, 255, .15); border-radius: 2px; }
+.rv-bar-prog::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); background: var(--bs-color-accent, #e8b04a); border-radius: 2px; transition: width .3s; }
+.rv-screen.zoomed .rv-bar { opacity: 0; }
+.rv-screen.zoomed .rv-spread { transition: none; cursor: grab; }
+
+/* Paso de página (Editor de tema > Animaciones > Revistas: paso de página). */
+.rv-spread.turn-hoja.fwd { animation: rv-turn-fwd 420ms cubic-bezier(.2, .7, .2, 1); }
+.rv-spread.turn-hoja.bwd { animation: rv-turn-bwd 420ms cubic-bezier(.2, .7, .2, 1); }
+@keyframes rv-turn-fwd { from { transform: rotateY(-28deg) translateX(4vw); opacity: .3; transform-origin: left center; } to { transform: none; opacity: 1; transform-origin: left center; } }
+@keyframes rv-turn-bwd { from { transform: rotateY(28deg) translateX(-4vw); opacity: .3; transform-origin: right center; } to { transform: none; opacity: 1; transform-origin: right center; } }
+.rv-spread.turn-slide.fwd { animation: rv-slide-fwd 300ms ease-out; }
+.rv-spread.turn-slide.bwd { animation: rv-slide-bwd 300ms ease-out; }
+@keyframes rv-slide-fwd { from { transform: translateX(8vw); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rv-slide-bwd { from { transform: translateX(-8vw); opacity: 0; } to { transform: none; opacity: 1; } }
+body.reduce-motion .rv-spread { animation: none !important; }

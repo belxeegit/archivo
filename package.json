@@ -35,7 +35,8 @@
       "papel.js",
       "ost.js",
       "wiki.js",
-      "rips.js"
+      "rips.js",
+      "revistas.js"
     ],
     "win": {
       "target": [
