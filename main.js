@@ -705,7 +705,7 @@ ipcMain.handle('igdb-characters', async (_e, g) => {
 // ---------- Creadores, estudios y sus fotos (Wikidata y Wikimedia Commons) ----------
 const wiki = require('./wiki').createWiki({ net, dataDir, version: app.getVersion(), log: logLine });
 const wikiCall = (what, fn) => fn().then((v) => ({ ok: true, v })).catch((err) => { logLine(what + ':', err.message); return { ok: false, error: err.message }; });
-ipcMain.handle('wiki-game', (_e, g) => wikiCall('Wikidata (juego)', () => wiki.game({ title: String(g && g.title || ''), year: +(g && g.year) || 0, platform: String(g && g.platform || '') })));
+ipcMain.handle('wiki-game', (_e, g) => wikiCall('Wikidata (juego)', () => wiki.game({ title: String(g && g.title || ''), year: +(g && g.year) || 0, platform: String(g && g.platform || ''), developer: String(g && g.developer || ''), publisher: String(g && g.publisher || '') })));
 ipcMain.handle('wiki-person', (_e, qid) => wikiCall('Wikidata (creador)', () => wiki.person(String(qid || ''))));
 ipcMain.handle('wiki-studio', (_e, name) => wikiCall('Wikidata (estudio)', () => wiki.studio(String(name || ''))));
 ipcMain.handle('wiki-photo', (_e, qid, file, name) => wikiCall('Foto de creador', async () => { const f = await wiki.photo(String(qid || ''), String(file || ''), String(name || '')); return f ? fileUrl('', f) : ''; }));
