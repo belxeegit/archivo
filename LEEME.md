@@ -1,4 +1,4 @@
-# relicario 1.0.2
+# relicario 1.1.0
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
@@ -99,6 +99,21 @@ En la ficha, la carátula es una caja con su grosor (según la consola: cartón 
 un poco girada para que se vea el lomo. Con el stick derecho, o arrastrando con el ratón, la giras y ves el lomo y la
 contraportada; al soltar vuelve sola. Si el juego no tiene lomo o contraportada (vienen de Skraper o ScreenScraper), se pintan
 con el color y el logo del juego.
+
+## Escáner de carátulas con el móvil (1.1)
+Hazle una foto a la caja de un juego con el móvil y su ficha se abre en relicario.
+1. En el PC: Ajustes → Móvil → **Escáner de carátulas** → **Encender el escáner**. La primera vez, Windows puede
+   preguntar si relicario puede usar la red: marca **Redes privadas** y **Permitir**.
+2. Instala en el móvil **relicario escáner** (el .apk de Android) y ábrelo: apunta al QR que sale en el PC (o pulsa
+   «escribe el código a mano», elige tu PC y escribe las 4 cifras). Solo hace falta la primera vez.
+3. Encuadra la portada en el hueco y pulsa el botón. Sale «¿Es este?» con el parecido y dos alternativas; «Abrir en
+   el PC» abre la ficha en esa versión (región). En el móvil queda la lista de los últimos escaneos.
+
+El PC reconoce la foto comparando su «huella» (un resumen diminuto de la imagen, ver `huella.js`) con la de todas las
+carátulas del archivo: las de los catálogos vienen de serie (`defaults/huellas/`, se generan con
+`tools/huellas/generar.js`) y las de tus carpetas (Skraper, bibliotecas .zip) se calculan en tu PC la primera vez y
+se guardan en `Relicario-datos/cache/huellas-locales.json`. Los móviles emparejados están en
+`Relicario-datos/usuario/moviles.json`. Todo va por el wifi de casa (puerto 47123 o siguientes).
 
 ## Ajustes
 

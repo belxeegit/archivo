@@ -37,8 +37,11 @@
   function matchWork(w) {
     const idx = index();
     let gs = [...new Set([w.title, w.alt].filter(Boolean).flatMap((t) => idx.get(normT(t)) || []))];
-    if (w.platforms && w.platforms.length) { const on = gs.filter((g) => w.platforms.includes(g.platform)); if (on.length) gs = on; }
-    return gs;
+    // Si Wikidata dice sus consolas, solo esas. Si no coincide ninguna, solo los del mismo año (±1): así el remake de
+    // 2010 de un estudio no se lleva el juego de 1997 que tiene el mismo nombre.
+    const on = (w.platforms || []).length ? gs.filter((g) => w.platforms.includes(g.platform)) : [];
+    if (on.length) return on;
+    return gs.filter((g) => !w.year || !g.year || Math.abs(g.year - w.year) <= 1);
   }
 
   // ---------- Fotos ----------
@@ -76,18 +79,40 @@
       const box = body.querySelector('.cr-tab');
       const info = await infoOf(g);
       if (!box.isConnected || B.game !== g) return;
-      if (!info || (!info.people.length && !info.studios.length)) {
+      // Si Wikidata no trae estudios, se ponen los que dice el archivo (y se busca su logo).
+      const own = [];
+      if (!info || !info.studios.length) {
+        for (const [field, role] of [['developer', 'developer'], ['publisher', 'publisher']]) {
+          for (const n of String(g[field] || '').split(/\s*(?:\/|;)\s*/).map((x) => x.replace(/[?？�]+/g, '').trim()).filter(Boolean)) {
+            const cur = own.find((x) => B.norm(x.name) === B.norm(n));
+            if (cur) { if (!cur.roles.includes(role)) cur.roles.push(role); } else own.push({ name: n, roles: [role], desc: '', local: true });
+          }
+        }
+      }
+      const studios = info && info.studios.length ? info.studios : own;
+      if (!(info && info.people.length) && !studios.length) {
         box.innerHTML = `<p class="hint-small">No hemos encontrado a sus creadores en Wikipedia${info ? '' : ' (o no hay internet)'}.</p>`;
         return;
       }
-      const people = info.people.slice().sort((a, b) => ROLE_ORDER.indexOf(a.roles[0]) - ROLE_ORDER.indexOf(b.roles[0]));
+      const people = info ? info.people.slice().sort((a, b) => ROLE_ORDER.indexOf(a.roles[0]) - ROLE_ORDER.indexOf(b.roles[0])) : [];
       box.innerHTML = `${people.length ? `<h3 class="cr-h">Personas</h3><div class="cr-grid">${people.map((x, i) => card(x, i, 'person')).join('')}</div>` : ''}
-        ${info.studios.length ? `<h3 class="cr-h">Estudios</h3><div class="cr-grid">${info.studios.map((x, i) => card(x, i, 'studio')).join('')}</div>` : ''}
-        <p class="cr-src">Datos de Wikidata · fotos de Wikimedia Commons</p>`;
+        ${studios.length ? `<h3 class="cr-h">Estudios</h3><div class="cr-grid">${studios.map((x, i) => card(x, i, 'studio')).join('')}</div>` : ''}
+        <p class="cr-src">${info ? 'Datos de Wikidata · fotos de Wikimedia Commons' : 'Estudios según el archivo · logos de Wikimedia Commons'}</p>`;
       box.querySelectorAll('.cr-card').forEach((c) => {
-        const x = (c.dataset.kind === 'person' ? people : info.studios)[+c.dataset.i];
-        paintPhoto(c.querySelector('.cr-photo'), x);
+        const x = (c.dataset.kind === 'person' ? people : studios)[+c.dataset.i];
         c.onclick = () => { B.play('accept'); openCreator({ ...x, kind: c.dataset.kind }); };
+        if (x.local) {
+          // Estudio que solo viene del archivo: se busca en Wikidata para el logo y la descripción.
+          studioOf(x.name).then((s) => {
+            if (!c.isConnected) return;
+            if (!s) { paintPhoto(c.querySelector('.cr-photo'), x); return; }
+            Object.assign(x, { qid: s.qid, logo: s.logo, image: s.logo ? '' : s.image, desc: s.desc });
+            const t = c.querySelector('.cr-text'); if (s.desc && t && !t.querySelector('em')) t.insertAdjacentHTML('beforeend', `<em>${esc(s.desc)}</em>`);
+            paintPhoto(c.querySelector('.cr-photo'), x);
+          });
+          return;
+        }
+        paintPhoto(c.querySelector('.cr-photo'), x);
       });
       if (document.querySelector('#tab-body') && B.focused && !B.focused.isConnected) B.focus(box.querySelector('[data-nav]'));
     },

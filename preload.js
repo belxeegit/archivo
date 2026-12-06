@@ -48,6 +48,11 @@ contextBridge.exposeInMainWorld('boxshelf', {
   papelFind: (g) => ipcRenderer.invoke('papel-find', g),
   papelOpen: (id) => ipcRenderer.invoke('papel-open', id),
   openExternal: (url) => ipcRenderer.invoke('open-external', url),
+  revistasList: () => ipcRenderer.invoke('revistas-list'),
+  revistaPages: (id) => ipcRenderer.invoke('revista-pages', id),
+  revistaPage: (id, i) => ipcRenderer.invoke('revista-page', id, i),
+  revistaCover: (id, dataUrl) => ipcRenderer.invoke('revista-cover', id, dataUrl),
+  revistasOpenDir: () => ipcRenderer.invoke('revistas-open-dir'),
   ssManual: (g) => ipcRenderer.invoke('ss-manual', g),
   ssBox: (g) => ipcRenderer.invoke('ss-box', g),
   ssReady: () => ipcRenderer.invoke('ss-ready'),
@@ -70,4 +75,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   openThemesDir: () => ipcRenderer.invoke('open-themes-dir'),
   importPortable: () => ipcRenderer.invoke('import-portable'),
   onThemeChanged: (cb) => ipcRenderer.on('theme-changed', (_e, t) => cb(t)),
+  // 1.1: escáner de carátulas con el móvil (escaner.js)
+  escaner: (method, ...args) => ipcRenderer.invoke('escaner', method, ...args),
+  onEscanerAbrir: (cb) => ipcRenderer.on('escaner-abrir', (_e, o) => cb(o)),
+  onEscanerEstado: (cb) => ipcRenderer.on('escaner-estado', (_e, st) => cb(st)),
 });

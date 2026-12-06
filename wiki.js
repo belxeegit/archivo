@@ -53,15 +53,17 @@ function createWiki({ net, dataDir, version, log }) {
   async function entities(ids) {
     const out = {};
     for (let i = 0; i < ids.length; i += 50) {
-      const r = await api({ action: 'wbgetentities', ids: ids.slice(i, i + 50).join('|'), props: 'labels|descriptions|claims|sitelinks', languages: 'es|en', sitefilter: 'eswiki|enwiki' });
+      const r = await api({ action: 'wbgetentities', ids: ids.slice(i, i + 50).join('|'), props: 'labels|descriptions|claims|sitelinks', languages: 'es|en|mul', languagefallback: '1', sitefilter: 'eswiki|enwiki' });
       Object.assign(out, r.entities || {});
     }
     return out;
   }
   const claims = (e, p) => ((e && e.claims && e.claims[p]) || []).filter((c) => c.rank !== 'deprecated').map((c) => c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value).filter(Boolean);
   const ids = (e, p) => claims(e, p).map((v) => v.id).filter(Boolean);
-  const label = (e) => (e && e.labels && ((e.labels.es || e.labels.en || {}).value)) || '';
-  const desc = (e) => (e && e.descriptions && ((e.descriptions.es || e.descriptions.en || {}).value)) || '';
+  // Desde 2024 Wikidata guarda muchos nombres (empresas, juegos) solo como «mul» (válido en todos los idiomas).
+  const anyOf = (m) => (m ? (m.es || m.en || m.mul || Object.values(m)[0] || {}).value || '' : '');
+  const label = (e) => anyOf(e && e.labels);
+  const desc = (e) => anyOf(e && e.descriptions);
   const year = (e, p = 'P577') => { const t = claims(e, p).map((v) => v.time).filter(Boolean).sort()[0]; return t ? +t.slice(1, 5) : 0; };
   const wiki = (e) => (e && e.sitelinks && (e.sitelinks.eswiki || e.sitelinks.enwiki)) ? `https://${e.sitelinks.eswiki ? 'es' : 'en'}.wikipedia.org/wiki/${encodeURIComponent((e.sitelinks.eswiki || e.sitelinks.enwiki).title.replace(/ /g, '_'))}` : '';
   const brief = (qid, e) => ({ qid, name: label(e), desc: desc(e), image: (claims(e, 'P18')[0] || ''), logo: (claims(e, 'P154')[0] || ''),
@@ -69,8 +71,17 @@ function createWiki({ net, dataDir, version, log }) {
 
   async function search(text, lang = 'en') {
     const r = await api({ action: 'wbsearchentities', search: text, language: lang, uselang: lang, type: 'item', limit: '12' });
-    return (r.search || []).map((s) => s.id);
+    // También el texto con el que coincidió (puede ser un alias: «Nintendo EAD», «Zelda: OoT»…).
+    const hits = (r.search || []); hits.forEach((x) => { matched[x.id] = (matched[x.id] || []).concat(x.match && x.match.text ? [x.match.text] : []); });
+    return hits.map((s) => s.id);
   }
+  const matched = {};
+  // ¿«b» es «a» con algo más? Si lo que sobra es un número (secuela: «Mario Party 2», «… II»), NO es el mismo juego.
+  const extends_ = (a, b) => { if (!a || !b || a === b || !b.startsWith(a + ' ')) return false; return !/^(\d+|[ivx]+)\b/.test(b.slice(a.length + 1)); };
+  // Estudios: «Eurocom Entertainment Software» = «Eurocom»; «Konami Computer Entertainment Tokyo» = «Konami».
+  const GENERIC = new Set(['entertainment', 'software', 'games', 'game', 'studio', 'studios', 'interactive', 'digital', 'productions', 'co', 'inc', 'ltd', 'corporation', 'corp', 'company', 'japan', 'america', 'europe', 'of', 'and', 'the', 'computer', 'media', 'group', 'division', 'team', 'development', 'design']);
+  const core = (n) => n.split(' ').filter((w) => w.length > 1 && !GENERIC.has(w));
+  const sameStudio = (a, b) => { if (!a || !b) return false; if (a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ')) return true; const x = core(a), y = core(b); return !!x.length && !!y.length && x[0] === y[0]; };
   // Variantes del título: «The Legend of Zelda - Ocarina of Time» → «The Legend of Zelda: Ocarina of Time».
   const variants = (t) => {
     const c = String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -78,9 +89,10 @@ function createWiki({ net, dataDir, version, log }) {
   };
 
   async function game(g) {
-    const key = 'g:' + norm(g.title) + '|' + (g.platform || '');
+    const key = 'g3:' + norm(g.title) + '|' + (g.platform || '') + '|' + (g.year || '');
     const c = cached(key); if (c) return c.v;
     let best = null, bestScore = -1, all = {};
+    const cands = [];
     for (const v of variants(g.title).slice(0, 2)) {
       const found = await search(v);
       if (!found.length) continue;
@@ -88,15 +100,37 @@ function createWiki({ net, dataDir, version, log }) {
       for (const id of found) {
         const e = es[id]; if (!e) continue;
         if (!ids(e, 'P31').some((x) => VIDEO_GAME.has(x))) continue;
-        const names = Object.values(e.labels || {}).map((l) => norm(l.value));
-        let s = names.includes(norm(v)) ? 10 : names.some((n) => n && (n.startsWith(norm(v)) || norm(v).startsWith(n))) ? 4 : 0;
-        if (PLATFORM_QID[g.platform] && ids(e, 'P400').includes(PLATFORM_QID[g.platform])) s += 5;
-        const y = year(e); if (g.year && y) s += y === +g.year ? 3 : Math.abs(y - g.year) <= 1 ? 2 : 0;
-        if (s > bestScore) { best = id; bestScore = s; }
+        const names = [...Object.values(e.labels || {}).map((l) => l.value), ...(matched[id] || [])].map(norm);
+        const nv = norm(v);
+        const s0 = names.includes(nv) ? 10 : names.some((n) => extends_(nv, n) || extends_(n, nv)) ? 4 : 0;
+        let s = s0;
+        const pls = ids(e, 'P400');
+        let pl = '?';
+        if (PLATFORM_QID[g.platform] && pls.includes(PLATFORM_QID[g.platform])) { s += 6; pl = 'yes'; }
+        else if (PLATFORM_QID[g.platform] && pls.length) { s -= 4; pl = 'no'; } // es de otras consolas (p. ej. el remake)
+        const y = year(e); if (g.year && y) s += y === +g.year ? 3 : Math.abs(y - g.year) <= 1 ? 2 : Math.abs(y - g.year) > 3 ? -6 : 0;
+        if (!cands.some((c) => c.id === id)) cands.push({ id, s, pl, hit: null, named: s0 > 0 });
       }
-      if (bestScore >= 10) break;
+      // Se comprueba con el estudio que trae el archivo (desarrolla/distribuye): si coincide, es ese juego.
+      cands.sort((a, b) => b.s - a.s);
+      const top = cands.slice(0, 4);
+      const studioIds = [...new Set(top.flatMap((c) => [...ids(all[c.id], 'P178'), ...ids(all[c.id], 'P123')]))];
+      const known = [g.developer, g.publisher].join(' / ').split(/\s*(?:\/|,|;| & )\s*/).map(norm).filter(Boolean);
+      if (studioIds.length && known.length) {
+        const st = await entities(studioIds);
+        for (const c of top) {
+          if (c.checked) continue; c.checked = true;
+          const mine = [...ids(all[c.id], 'P178'), ...ids(all[c.id], 'P123')].map((q) => norm(label(st[q]))).filter(Boolean);
+          if (!mine.length) continue;
+          const hit = mine.some((m) => known.some((k) => sameStudio(k, m)));
+          c.hit = hit; c.s += hit ? 6 : -3;
+        }
+      }
+      // Solo vale si el nombre coincide y, si Wikidata dice que es de otras consolas, el estudio lo confirma.
+      for (const c of cands) if (c.named && c.s > bestScore && (c.pl !== 'no' || c.hit)) { best = c.id; bestScore = c.s; }
+      if (bestScore >= 16) break;
     }
-    if (!best || bestScore < 4) return put(key, null);
+    if (!best || bestScore < 8) return put(key, null);
     const e = all[best];
     const roles = new Map();
     const add = (qid, role, kind) => { const r = roles.get(qid) || { kind, roles: [] }; if (!r.roles.includes(role)) r.roles.push(role); roles.set(qid, r); };
@@ -119,7 +153,7 @@ function createWiki({ net, dataDir, version, log }) {
   // La persona (o el estudio) y todos sus juegos, con una consulta SPARQL.
   async function person(qid) {
     if (!/^Q\d+$/.test(qid)) throw new Error('qid no válido');
-    const key = 'p:' + qid;
+    const key = 'p2:' + qid;
     const c = cached(key); if (c) return c.v;
     const es = await entities([qid]);
     const me = brief(qid, es[qid]);
@@ -129,14 +163,15 @@ function createWiki({ net, dataDir, version, log }) {
       ?g ?prop wd:${qid} . ?g wdt:P31 ?t . VALUES ?t { wd:Q7889 wd:Q21125433 wd:Q4393107 wd:Q865493 }
       OPTIONAL { ?g wdt:P577 ?d } OPTIONAL { ?g wdt:P400 ?pl }
       OPTIONAL { ?g rdfs:label ?en FILTER(LANG(?en) = "en") } OPTIONAL { ?g rdfs:label ?es FILTER(LANG(?es) = "es") }
-    } GROUP BY ?g ?en ?es ?prop LIMIT 3000`;
+      OPTIONAL { ?g rdfs:label ?mul FILTER(LANG(?mul) = "mul") }
+    } GROUP BY ?g ?en ?es ?mul ?prop LIMIT 3000`;
     const r = await get(WDQS + '?' + new URLSearchParams({ query: q, format: 'json' }));
     const P = Object.fromEntries([...Object.entries(PEOPLE), ...Object.entries(STUDIOS)]);
     const QP = Object.fromEntries(Object.entries(PLATFORM_QID).map(([k, v]) => [v, k]));
     const works = new Map();
     for (const b of (r.results && r.results.bindings) || []) {
       const g = b.g.value.split('/').pop();
-      const w = works.get(g) || { qid: g, title: (b.en || b.es || {}).value || '', alt: (b.es || {}).value || '', year: b.date ? +b.date.value.slice(0, 4) : 0,
+      const w = works.get(g) || { qid: g, title: (b.en || b.mul || b.es || {}).value || '', alt: (b.es || {}).value || '', year: b.date ? +b.date.value.slice(0, 4) : 0,
         platforms: ((b.pls || {}).value || '').split('|').map((u) => QP[u.split('/').pop()]).filter(Boolean), roles: [] };
       const role = P[b.prop.value.split('/').pop()];
       if (role && !w.roles.includes(role)) w.roles.push(role);
@@ -147,17 +182,18 @@ function createWiki({ net, dataDir, version, log }) {
 
   // Estudio por su nombre: el primero que sea una empresa (o tenga logo) y hable de videojuegos.
   async function studio(name) {
-    const key = 's:' + norm(name);
+    const key = 's3:' + norm(name);
     const c = cached(key); if (c) return c.v;
-    const clean = String(name || '').replace(/\b(co|corp|corporation|inc|ltd|limited|llc|k\.?k|gmbh|s\.?a|plc)\b\.?,?/gi, ' ').replace(/\s+/g, ' ').trim();
+    const clean = String(name || '').replace(/[?？�]+/g, ' ').replace(/\b(co|corp|corporation|inc|ltd|limited|llc|k\.?k|gmbh|s\.?a|plc)\b\.?,?/gi, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return put(key, null);
     const found = await search(clean);
     if (!found.length) return put(key, null);
     const es = await entities(found.slice(0, 8));
     for (const id of found.slice(0, 8)) {
       const e = es[id]; if (!e) continue;
       const d = norm((e.descriptions && ((e.descriptions.en || {}).value || '') + ' ' + ((e.descriptions.es || {}).value || '')) || '');
-      const names = Object.values(e.labels || {}).map((l) => norm(l.value));
-      if (!names.some((n) => n === norm(clean) || n.startsWith(norm(clean)))) continue;
+      const names = [...Object.values(e.labels || {}).map((l) => l.value), ...(matched[id] || [])].map(norm);
+      if (!names.some((n) => n === norm(clean) || n.startsWith(norm(clean) + ' '))) continue;
       if (!/video ?game|videojuego|game|juego|company|empresa|developer|publisher|desarroll|distribu|studio|estudio/.test(d) && !claims(e, 'P154').length) continue;
       if (ids(e, 'P31').includes('Q5')) continue;
       return put(key, brief(id, e));

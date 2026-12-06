@@ -1,0 +1,328 @@
+// relicario 1.1 — Revistas de la época: tarjeta de Explorar con el kiosko (portadas por revista) y un lector para
+// hojearlas con el mando. Las revistas no vienen con la app: son tus escaneos (PDF, CBZ o carpetas de imágenes)
+// en Relicario-datos/revistas/<Revista>/ (ver revistas.js). Lo leído se guarda en usuario/revistas.json.
+// Lector: ◀ ▶ o LT RT pasan página · LB RB otro número · A zoom (x2, x3) y con zoom las flechas o el stick mueven ·
+// X una o dos páginas · B quita el zoom o vuelve. Animación del paso de página: Editor de tema > Animaciones.
+(() => {
+  const B = window.Boxshelf, api = window.boxshelf;
+  if (!B || !api || !api.revistasList) return;
+  const esc = (s) => B.esc(s);
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const MES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const IA_LINKS = [['Hobby Consolas', 'hobby consolas'], ['Nintendo Acción', 'nintendo accion'], ['Superjuegos', 'superjuegos'],
+    ['Micromanía', 'micromania'], ['Revista Oficial PlayStation', 'revista oficial playstation'], ['Todas en español', 'revista videojuegos español']];
+
+  let data = { series: [], count: 0, dir: '' }, loaded = null;
+  let read = {}; // clave → {page, count, at}
+  Promise.resolve(B.store.get('revistas')).then((d) => { if (d && typeof d === 'object') read = d; }).catch(() => {});
+  const load = () => (loaded = api.revistasList().then((r) => { data = r && r.ok ? r : { series: [], count: 0, dir: '' }; return data; }).catch(() => data));
+  load();
+  const keyOf = (it) => it.series + '|' + it.title;
+  const label = (it) => (it.num != null ? `Nº ${it.num}` : it.title);
+  const when = (it, long) => (it.year ? `${it.month ? (long ? MES_L : MES)[it.month - 1] + ' ' : ''}${it.year}` : '');
+  const allIssues = () => data.series.flatMap((s) => s.issues);
+  const byId = (id) => allIssues().find((i) => i.id === id);
+
+  // ---------- pdf.js (el mismo que usan los manuales) ----------
+  let pdfjs = null;
+  const pdfDocs = new Map(); // solo el número abierto y las portadas en curso; se cierran al salir
+  async function pdfDoc(url) {
+    if (!pdfjs) { pdfjs = await import(new URL('vendor/pdf.min.mjs', document.baseURI).href); pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', document.baseURI).href; }
+    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url }).promise);
+    return pdfDocs.get(url);
+  }
+  function pdfClose(url) { const p = pdfDocs.get(url); pdfDocs.delete(url); if (p) p.then((d) => d.destroy()).catch(() => {}); }
+  async function pdfPage(url, n, canvas, maxW, maxH) {
+    const doc = await pdfDoc(url);
+    const page = await doc.getPage(Math.min(n, doc.numPages));
+    const base = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: Math.min(maxW / base.width, maxH / base.height) });
+    canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    await page.render({ canvas, canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    return doc.numPages;
+  }
+
+  // ---------- Portadas que faltan (PDF y CBZ): se dibujan de una en una y se guardan ----------
+  const coverQueue = [], coverBusy = new Set();
+  let coverRunning = false;
+  function wantCover(it, img) {
+    if (it.cover || coverBusy.has(it.id) || it.kind === 'rar') return;
+    coverBusy.add(it.id); coverQueue.push([it, img]);
+    if (!coverRunning) runCovers();
+  }
+  async function runCovers() {
+    coverRunning = true;
+    while (coverQueue.length) {
+      const [it, img] = coverQueue.shift();
+      try {
+        const cv = document.createElement('canvas');
+        if (it.kind === 'pdf') {
+          it.pages = await pdfPage(it.url, 1, cv, 420, 560);
+          pdfClose(it.url);
+        } else {
+          const src = await pageSrc(it, 0, null);
+          const im = await new Promise((res, rej) => { const x = new Image(); x.onload = () => res(x); x.onerror = rej; x.src = src; });
+          const k = Math.min(420 / im.naturalWidth, 560 / im.naturalHeight, 1);
+          cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+        }
+        const url = await api.revistaCover(it.id, cv.toDataURL('image/jpeg', 0.86));
+        it.cover = url || cv.toDataURL('image/jpeg', 0.86);
+        document.querySelectorAll(`[data-rv="${it.id}"] img`).forEach((x) => { x.src = it.cover; x.closest('.rv-cover').classList.remove('loading'); });
+      } catch (e) { console.warn('Revistas: portada', it.title, e); }
+      coverBusy.delete(it.id);
+    }
+    coverRunning = false;
+  }
+  const io = new IntersectionObserver((ents) => ents.forEach((en) => {
+    if (!en.isIntersecting) return;
+    io.unobserve(en.target);
+    const it = byId(en.target.dataset.rv); if (it) wantCover(it, en.target.querySelector('img'));
+  }), { rootMargin: '0px 600px 300px 600px' });
+
+  // ---------- Kiosko ----------
+  let root = null, lastFocus = null;
+  function issueHtml(it, cont) {
+    const r = read[keyOf(it)], p = r && r.count ? Math.min(1, (r.page + 1) / r.count) : 0;
+    return `<button type="button" class="rv-issue${it.kind === 'rar' ? ' rar' : ''}" data-nav data-rv="${esc(it.id)}">
+      <div class="rv-cover${it.cover ? '' : ' loading'}"><img src="${esc(it.cover || '')}" alt="" loading="lazy">${it.kind === 'rar' ? '<span class="rv-bad">RAR: pásalo a CBZ</span>' : ''}
+        ${p ? `<i class="rv-prog" style="--p:${p.toFixed(3)}"></i>` : ''}</div>
+      <b>${esc(cont ? it.series : label(it))}</b><small>${esc(cont ? label(it) + (r ? ` · pág. ${r.page + 1}` : '') : when(it) || ' ')}</small></button>`;
+  }
+  function paint() {
+    const el = root; if (!el) return;
+    el.classList.add('rv-screen');
+    if (!data.count) {
+      el.innerHTML = `<div class="rv-empty">
+        <div class="hero-kicker">Revistas de la época</div><h1 class="hero-title">Tu kiosko está vacío</h1>
+        <p>Aquí salen las revistas de videojuegos que tengas escaneadas (Hobby Consolas, Nintendo Acción, Superjuegos…) para hojearlas con el mando.</p>
+        <p>Pon cada revista en su carpeta dentro de <b>Relicario-datos\\revistas</b>. Valen <b>PDF</b>, <b>CBZ</b> y carpetas con las páginas en imágenes:</p>
+        <pre>revistas\\Hobby Consolas\\Hobby Consolas 025 (1993-10).pdf
+revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
+        <div class="rv-tools"><button type="button" class="btn" data-nav data-act="dir">Abrir la carpeta de revistas</button>
+          <button type="button" class="btn" data-nav data-act="help">¿Dónde las encuentro?</button><button type="button" class="btn" data-nav data-act="reload">Volver a mirar</button></div></div>`;
+    } else {
+      const cont = Object.entries(read).filter(([, r]) => r && r.count && r.page > 0 && r.page + 1 < r.count)
+        .sort((a, b) => b[1].at - a[1].at).map(([k]) => allIssues().find((i) => keyOf(i) === k)).filter(Boolean).slice(0, 12);
+      el.innerHTML = `<div class="rv">
+        <header class="rv-head"><div><div class="hero-kicker">Revistas de la época · ${data.count.toLocaleString('es')} ${data.count === 1 ? 'número' : 'números'} · ${data.series.length} ${data.series.length === 1 ? 'revista' : 'revistas'}</div>
+          <h1 class="hero-title">El kiosko</h1></div>
+          <div class="rv-tools"><button type="button" class="museo-chip" data-nav data-act="dir">Abrir carpeta</button><button type="button" class="museo-chip" data-nav data-act="help">¿Dónde las encuentro?</button></div></header>
+        <div class="rv-rows">
+        ${cont.length ? `<section class="rv-row rv-cont"><h2>Seguir leyendo</h2><div class="rv-covers">${cont.map((it) => issueHtml(it, true)).join('')}</div></section>` : ''}
+        ${data.series.map((s) => `<section class="rv-row"><h2>${esc(s.name)} <small>${s.issues.length} ${s.issues.length === 1 ? 'número' : 'números'}${s.from ? ` · ${s.from}${s.to !== s.from ? '–' + s.to : ''}` : ''}</small></h2>
+          <div class="rv-covers">${s.issues.map((it) => issueHtml(it)).join('')}</div></section>`).join('')}
+        </div></div>`;
+    }
+    el.querySelectorAll('[data-rv]').forEach((b) => {
+      const it = byId(b.dataset.rv);
+      if (it && !it.cover) io.observe(b);
+      b.onclick = () => openIssue(it);
+      b.addEventListener('bs-focus', () => {
+        lastFocus = b.dataset.rv;
+        // Que se vea la fila entera, con su título (el foco solo asomaría la portada).
+        const row = b.closest('.rv-row'), rows = b.closest('.rv-rows');
+        if (row && rows) setTimeout(() => {
+          const top = row.offsetTop - 8, bottom = row.offsetTop + row.offsetHeight - rows.clientHeight;
+          if (rows.scrollTop > top) rows.scrollTo({ top, behavior: 'smooth' });
+          else if (rows.scrollTop < bottom) rows.scrollTo({ top: Math.min(top, bottom), behavior: 'smooth' });
+        });
+        if (it && it.cover) B.setBackground('rv-' + it.id, it.cover, '#3a2e22');
+      });
+    });
+    el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => act(b.dataset.act)));
+  }
+  function focusBack() {
+    const el = root; if (!el) return;
+    const t = (lastFocus && el.querySelector(`[data-rv="${lastFocus}"]`)) || el.querySelector('[data-rv]') || el.querySelector('[data-nav]');
+    if (t) B.focus(t);
+  }
+  async function act(a) {
+    if (a === 'dir') { B.play('accept'); api.revistasOpenDir(); B.toast('Pon tus revistas ahí y pulsa «Volver a mirar»'); }
+    if (a === 'reload') { B.play('accept'); await load(); paint(); focusBack(); B.toast(data.count ? `${data.count} números encontrados` : 'Todavía no hay revistas en la carpeta'); }
+    if (a === 'help') { B.play('accept'); B.openScreen('revistas-ayuda'); }
+    if (a && a.startsWith('ia:')) B.openExternal('https://archive.org/search?query=' + encodeURIComponent(a.slice(3)) + '&sin=TXT');
+  }
+
+  B.registerScreen('revistas', {
+    render: (el) => { root = el; paint(); setTimeout(focusBack); const n = data.count; load().then(() => { if (root === el && B.screen === 'revistas' && data.count !== n) { paint(); focusBack(); } }); },
+    onShow: () => { if (root && B.screen === 'revistas') { paint(); focusBack(); } },
+    get crumb() { return ['Explorar', 'Revistas']; },
+    hints: () => (data.count ? [['A', 'Leer'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']]),
+  });
+
+  // ---------- ¿Dónde las encuentro? ----------
+  B.registerScreen('revistas-ayuda', {
+    render: (el) => {
+      el.classList.add('rv-screen');
+      el.innerHTML = `<div class="rv-empty rv-help"><div class="hero-kicker">Revistas de la época</div><h1 class="hero-title">¿Dónde las encuentro?</h1>
+        <p>relicario no trae revistas: son escaneos con derechos de autor, así que cada uno pone los suyos. Muchos aficionados han escaneado las revistas españolas de los 90 y están en <b>Internet Archive</b> (archive.org).</p>
+        <ol><li>Abre una búsqueda de abajo (se abre en el navegador).</li><li>Entra en un número y, a la derecha, en <b>Opciones de descarga</b>, baja el <b>PDF</b> o el <b>CBZ</b> (si solo hay CBR, pásalo a CBZ).</li>
+        <li>Guárdalo en <b>Relicario-datos\\revistas\\&lt;nombre de la revista&gt;\\</b>. Si el nombre del archivo lleva el número y el año (por ejemplo «Hobby Consolas 025 (1993-10)»), se ordenan solas.</li></ol>
+        <div class="rv-tools">${IA_LINKS.map(([n, q]) => `<button type="button" class="btn ext-link" data-nav data-act="ia:${esc(q)}">${esc(n)} ↗</button>`).join('')}</div>
+        <p class="rv-small">Para revistas en inglés (Nintendo Power, EGM…) también está Retromags.org.</p>
+        <div class="rv-tools"><button type="button" class="btn" data-nav data-act="dir">Abrir la carpeta de revistas</button></div></div>`;
+      el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => act(b.dataset.act)));
+      setTimeout(() => B.focus(el.querySelector('[data-nav]')));
+    },
+    get crumb() { return ['Explorar', 'Revistas', 'Dónde encontrarlas']; },
+    hints: [['A', 'Abrir'], ['B', 'Volver']],
+  });
+
+  // ---------- Lector ----------
+  const R = { it: null, list: [], pages: null, pdf: '', count: 0, page: 0, spread: true, zoom: 1, x: 0, y: 0, tok: 0, blobs: new Map(), el: null };
+  const turnStyle = () => (window.Theme && Theme.json && Theme.json.magazineTurn) || 'hoja';
+  async function pageSrc(it, i, R2) {
+    const pages = R2 ? R2.pages : (await api.revistaPages(it.id)).pages;
+    const p = pages && pages[i];
+    if (!p) throw new Error('sin página');
+    if (!String(p).startsWith('cbz:')) return p;
+    if (R2 && R2.blobs.has(i)) return R2.blobs.get(i);
+    const r = await api.revistaPage(it.id, i);
+    if (!r || !r.ok) throw new Error((r && r.error) || 'no se pudo leer');
+    const url = URL.createObjectURL(new Blob([r.data], { type: r.mime }));
+    if (R2) R2.blobs.set(i, url);
+    return url;
+  }
+  function closeIssue() {
+    R.blobs.forEach((u) => URL.revokeObjectURL(u)); R.blobs.clear();
+    if (R.pdf) pdfClose(R.pdf);
+    R.pdf = ''; R.pages = null;
+  }
+  async function openIssue(it, keepScreen) {
+    if (!it) return;
+    if (it.kind === 'rar') { B.toast('Es un .cbr en formato RAR: pásalo a .cbz y vuelve a mirar'); return; }
+    B.play('accept');
+    closeIssue();
+    const s = data.series.find((x) => x.name === it.series);
+    R.it = it; R.list = s ? s.issues.filter((x) => x.kind !== 'rar') : [it];
+    R.zoom = 1; R.x = R.y = 0; R.count = 0;
+    const r = await api.revistaPages(it.id);
+    if (!r || !r.ok) { B.toast((r && r.error) || 'No se ha podido abrir'); return; }
+    if (r.pages && r.pages.pdf) { R.pdf = r.pages.pdf; R.pages = null; R.count = (await pdfDoc(R.pdf)).numPages; }
+    else { R.pages = r.pages; R.count = r.pages.length; }
+    const saved = read[keyOf(it)];
+    R.page = saved && saved.page < R.count ? saved.page : 0;
+    R.page = firstOf(R.page);
+    if (keepScreen && B.screen === 'revista') paintReader(0); else B.openScreen('revista');
+  }
+  // Con dos páginas: la portada va sola y luego 2-3, 4-5… (como una revista abierta). Con una, de una en una.
+  const firstOf = (p) => (!R.spread || p === 0 ? p : p - ((p + 1) % 2));
+  const shown = () => (!R.spread || R.page === 0 ? [R.page] : [R.page, R.page + 1].filter((p) => p < R.count));
+  function saveRead() {
+    read[keyOf(R.it)] = { page: R.page, count: R.count, at: Date.now() };
+    B.store.set('revistas', read);
+  }
+  function paintReader(dir) {
+    const el = R.el; if (!el || !R.it) return;
+    const tok = ++R.tok, pp = shown();
+    const st = el.querySelector('.rv-spread');
+    st.className = 'rv-spread' + (pp.length === 1 ? ' one' : '') + (pp[0] === 0 && R.spread ? ' cover' : '');
+    st.innerHTML = pp.map((p) => `<div class="rv-page" data-p="${p}"></div>`).join('');
+    const H = window.innerHeight * 0.86, W = window.innerWidth * (pp.length === 2 ? 0.46 : 0.9), dpr = window.devicePixelRatio || 1;
+    pp.forEach(async (p) => {
+      const box = st.querySelector(`[data-p="${p}"]`);
+      try {
+        if (R.pdf) {
+          const cv = document.createElement('canvas'); box.appendChild(cv);
+          await pdfPage(R.pdf, p + 1, cv, W * dpr * 2, H * dpr * 2); // al doble, para que el zoom se vea nítido
+        } else {
+          const src = await pageSrc(R.it, p, R);
+          if (tok !== R.tok) return;
+          box.innerHTML = `<img src="${esc(src)}" alt="" draggable="false">`;
+        }
+      } catch (e) { box.innerHTML = '<span class="rv-miss">No se ha podido leer esta página</span>'; }
+    });
+    // Precarga de lo siguiente (CBZ y carpetas).
+    if (R.pages) shownAfter().forEach((p) => pageSrc(R.it, p, R).then((u) => { const im = new Image(); im.src = u; }).catch(() => {}));
+    const style = turnStyle();
+    if (dir && style !== 'none') { st.classList.add('turn-' + style, dir > 0 ? 'fwd' : 'bwd'); }
+    const it = R.it;
+    el.querySelector('.rv-bar-title').innerHTML = `<b>${esc(it.series)}</b> · ${esc(label(it))}${it.year ? ' · ' + esc(when(it, true)) : ''}`;
+    el.querySelector('.rv-bar-pos').textContent = `${pp.length === 2 ? 'Páginas' : 'Página'} ${pp.map((p) => p + 1).join('-')} de ${R.count}`;
+    el.querySelector('.rv-bar-prog').style.setProperty('--p', ((pp[pp.length - 1] + 1) / R.count).toFixed(4));
+    applyZoom();
+    saveRead();
+  }
+  function shownAfter() { const last = shown().slice(-1)[0]; return [last + 1, last + 2].filter((p) => p < R.count); }
+  function turn(d) {
+    let np;
+    if (d > 0) { np = shown().slice(-1)[0] + 1; if (np >= R.count) { B.toast('Última página'); return; } }
+    else { if (R.page === 0) { B.toast('Es la portada'); return; } np = firstOf(R.page - 1); }
+    R.page = np; R.zoom = 1; R.x = R.y = 0;
+    B.play('move'); paintReader(d);
+  }
+  function otherIssue(d) {
+    const i = R.list.indexOf(R.it), n = R.list[i + d];
+    if (!n) { B.toast(d > 0 ? 'No hay un número siguiente' : 'No hay un número anterior'); return; }
+    openIssue(n, true).then(() => B.toast(`${n.series} · ${label(n)}`));
+  }
+  function applyZoom() {
+    const st = R.el && R.el.querySelector('.rv-spread'); if (!st) return;
+    const w = st.offsetWidth, h = st.offsetHeight;
+    const mx = Math.max(0, (w * R.zoom - window.innerWidth) / 2 + 40), my = Math.max(0, (h * R.zoom - window.innerHeight) / 2 + 40);
+    R.x = Math.max(-mx, Math.min(mx, R.x)); R.y = Math.max(-my, Math.min(my, R.y));
+    st.style.transform = R.zoom > 1 ? `translate(${R.x}px, ${R.y}px) scale(${R.zoom})` : '';
+    R.el.classList.toggle('zoomed', R.zoom > 1);
+  }
+  function setZoom(z) { const k = z / R.zoom; R.x *= k; R.y *= k; R.zoom = z; if (z === 1) R.x = R.y = 0; applyZoom(); }
+  // Stick derecho (o izquierdo con zoom): mover la página ampliada sin soltar el botón.
+  let stickRaf = 0;
+  function stickLoop() {
+    stickRaf = 0;
+    if (B.screen !== 'revista') return;
+    if (R.zoom > 1 && window.Input && Input.rightStick) {
+      const s = Input.rightStick();
+      if (s.x || s.y) { R.x -= s.x * 22; R.y -= s.y * 22; applyZoom(); }
+    }
+    stickRaf = requestAnimationFrame(stickLoop);
+  }
+
+  B.registerScreen('revista', {
+    render: (el) => {
+      R.el = el; el.classList.add('rv-screen', 'rv-reader-screen');
+      el.innerHTML = `<div class="rv-reader"><div class="rv-stage"><div class="rv-spread"></div></div>
+        <div class="rv-bar"><span class="rv-bar-title"></span><span class="rv-bar-pos"></span><i class="rv-bar-prog"></i></div></div>`;
+      const st = el.querySelector('.rv-stage');
+      st.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(Math.max(1, Math.min(4, +(R.zoom * (e.deltaY < 0 ? 1.25 : 0.8)).toFixed(2)))); }, { passive: false });
+      let drag = null;
+      st.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, R.x, R.y, false]; });
+      st.addEventListener('pointermove', (e) => { if (!drag || R.zoom <= 1) return; drag[4] = true; R.x = drag[2] + e.clientX - drag[0]; R.y = drag[3] + e.clientY - drag[1]; applyZoom(); });
+      st.addEventListener('pointerup', (e) => {
+        const moved = drag && drag[4]; drag = null; if (moved) return;
+        if (R.zoom > 1) return setZoom(1);
+        turn(e.clientX > window.innerWidth / 2 ? 1 : -1);
+      });
+      el.querySelector('.rv-spread').addEventListener('animationend', (e) => e.currentTarget.classList.remove('turn-hoja', 'turn-slide', 'fwd', 'bwd'));
+      setTimeout(() => { paintReader(0); if (!stickRaf) stickRaf = requestAnimationFrame(stickLoop); });
+    },
+    onShow: () => { if (!stickRaf) stickRaf = requestAnimationFrame(stickLoop); },
+    get crumb() { return R.it ? ['Revistas', R.it.series, label(R.it)] : ['Revistas']; },
+    hints: () => (R.zoom > 1 ? [['✥', 'Mover'], ['A', 'Más zoom'], ['B', 'Quitar zoom']]
+      : [['◀ ▶', 'Pasar página'], ['LB RB', 'Otro número'], ['A', 'Zoom'], ['X', R.spread ? 'Una página' : 'Dos páginas'], ['B', 'Volver']]),
+    onAction(a) {
+      const PAN = 90;
+      if (R.zoom > 1) {
+        if (a === 'left') { R.x += PAN; applyZoom(); return true; }
+        if (a === 'right') { R.x -= PAN; applyZoom(); return true; }
+        if (a === 'up') { R.y += PAN; applyZoom(); return true; }
+        if (a === 'down') { R.y -= PAN; applyZoom(); return true; }
+        if (a === 'back') { setZoom(1); B.play('back'); return true; }
+      }
+      if (a === 'accept') { setZoom(R.zoom >= 3 ? 1 : R.zoom + 1); B.play('move'); return true; }
+      if (a === 'right' || a === 'pageNext') { turn(1); return true; }
+      if (a === 'left' || a === 'pagePrev') { turn(-1); return true; }
+      if (a === 'up' || a === 'down') return true;
+      if (a === 'prev' || a === 'next') { otherIssue(a === 'next' ? 1 : -1); return true; }
+      if (a === 'mark') { R.spread = !R.spread; R.page = firstOf(R.page); B.play('move'); paintReader(0); return true; }
+      if (a === 'back') { closeIssue(); cancelAnimationFrame(stickRaf); stickRaf = 0; return false; }
+      return false;
+    },
+  });
+
+  // ---------- Tarjeta de Explorar ----------
+  B.registerExplore({ id: 'revistas', icon: '▥', name: 'Revistas de la época', color: '#7a5a2e', open: () => B.openScreen('revistas'),
+    meta: () => (data.count ? `${data.count.toLocaleString('es')} ${data.count === 1 ? 'número' : 'números'}` : 'Tus revistas escaneadas'),
+    text: () => 'Hobby Consolas, Nintendo Acción, Superjuegos… Tus revistas en PDF o CBZ, para hojearlas con el mando.' });
+})();

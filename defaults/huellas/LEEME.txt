@@ -1,0 +1,4 @@
+Huellas de las carátulas de los catálogos, para el escáner del móvil (relicario 1.1).
+Cada .huellas es un resumen diminuto de cada portada (no la imagen): sirve para reconocer una foto de la caja.
+Se generan con tools/huellas/generar.js a partir de los catálogos de la rama «catalogos».
+Las portadas de tus propias carpetas (Skraper, bibliotecas .zip…) se calculan en tu PC la primera vez.
