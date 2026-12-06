@@ -1551,7 +1551,7 @@
   }
   function renderHints() {
     let h = {
-      platforms: [['A', 'Entrar'], ...(railP && lib.platforms[railP.sel] && (lib.platforms[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
+      platforms: [['A', 'Entrar'], ...(window.Relic && window.Relic.enabled() ? [['▲', 'Relic']] : []), ...(railP && lib.platforms[railP.sel] && (lib.platforms[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
       games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
       detail: (game && game.versions.length > 1 ? [['LT RT', 'Versión']] : []).concat(tab === 'manual' && game && (game.manualPages.length || game.manualUrl) ? [['LB RB', 'Pestaña'], ['▲ ▼', 'Página'], ['A', 'Ampliar'], ['B', 'Volver']]
         : tab === 'musica' ? [['LB RB', 'Pestaña'], ['A', 'Escuchar'], ['Y', 'Siguiente pista'], ['B', 'Volver']]
@@ -3087,9 +3087,6 @@
   const EXPLORE_ALL = [
     { id: 'buscar', icon: '⌕', name: 'Buscar', color: '#2b4c7e', open: () => openSearch(),
       meta: () => 'Título, año, género, región…', text: () => 'Busca por título, estudio o compositor y filtra por consola, década, año, género o región.' },
-    // Asistente de IA (renderer/ext/asistente.js); no sale si está apagado en Ajustes.
-    { id: 'asistente', icon: '✦', name: 'Asistente', color: '#2c5d73', open: () => window.Boxshelf.openScreen('asistente'), show: () => localStorage.getItem('relicario.asistente') !== 'no',
-      meta: () => 'Pregúntale al archivo', text: () => 'Pídele recomendaciones o que te cuente la historia de un juego, una saga o un estudio. Responde con fichas de tu archivo.' },
     { id: 'tiempo', hidden: true, icon: '◷', name: 'Línea del tiempo', color: '#7a4b1f', open: () => openTimeline(),
       meta: () => { const ys = lib.games.map((g) => g.year).filter(Boolean); return ys.length ? `${Math.min(...ys)} – ${Math.max(...ys)}` : ''; },
       text: () => 'Recorre el archivo año a año, desde el primer juego hasta el último.' },

@@ -1,9 +1,10 @@
-// relicario — Asistente de IA: «Pregúntale al archivo».
-// Usa la API de Claude con la clave de Juanjo (Ajustes → Asistente de IA; se guarda cifrada en cuentas.json y la
+// relicario — Relic, el asistente de IA. Se abre con el circulito del globo en el menú de consolas (▲ desde la fila,
+// o con el ratón). Es un chat: escribes y Relic te responde con lo que hay en tu archivo.
+// Usa la API de Claude con la clave de Juanjo (Ajustes → Relic; se guarda cifrada en cuentas.json y la
 // llamada se hace en main.js, así la ventana nunca ve la clave). Claude busca en el archivo con dos herramientas
 // (buscar_juegos y ficha_juego) que se ejecutan aquí con la biblioteca cargada, y responde con mostrar_respuesta:
 // un texto corto, fichas del archivo (ids) con el porqué de cada una y preguntas para seguir.
-// Dónde sale: tarjeta «Asistente» en Explorar y pestaña «Preguntar» en la ficha. Se apaga en Ajustes.
+// Se apaga en Ajustes → Relic.
 // El gasto del mes va en Relicario-datos/usuario/asistente.json.
 (() => {
   const B = window.Boxshelf, api = window.boxshelf;
@@ -117,8 +118,8 @@
     const count = {}; games().forEach((g) => (count[g.platform] = (count[g.platform] || 0) + 1));
     const genres = {}; games().forEach((g) => g.genre && (genres[g.genre] = (genres[g.genre] || 0) + 1));
     const diary = await diaryLines();
-    return `Eres el asistente de «relicario», un archivo o enciclopedia de videojuegos de consola que se maneja con mando en la tele. No sirve para jugar: guarda fichas, arte, manuales y bandas sonoras.
-Hablas con Juanjo, en español de España, sencillo y cercano. Respuestas cortas: se leen en una tele desde el sofá.
+    return `Te llamas Relic y eres el asistente de «relicario», un archivo o enciclopedia de videojuegos de consola que se maneja con mando en la tele. No sirve para jugar: guarda fichas, arte, manuales y bandas sonoras.
+Hablas con Juanjo, en español de España, sencillo y cercano. Respuestas cortas: se leen en una tele desde el sofá. Si te saludan o charlan, contesta con naturalidad (juegos vacío).
 Reglas:
 - Para recomendar o enseñar juegos, búscalos antes con buscar_juegos y usa solo ids que te haya devuelto. No inventes juegos ni ids.
 - Si te preguntan algo de un juego concreto, mira su ficha con ficha_juego si hace falta.
@@ -134,7 +135,7 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
   // Una pregunta: bucle de herramientas hasta que Claude llama a mostrar_respuesta (máx. 8 vueltas).
   async function run(conv, question, onStep) {
     const p = prefs();
-    if (p.limit && spend.month === month() && spend.dollars >= p.limit) return { error: 'tope', message: `Ya has gastado ${money(spend.dollars)} este mes, el máximo que pusiste. Cámbialo en Ajustes → Asistente de IA.` };
+    if (p.limit && spend.month === month() && spend.dollars >= p.limit) return { error: 'tope', message: `Ya has gastado ${money(spend.dollars)} este mes, el máximo que pusiste. Cámbialo en Ajustes → Relic.` };
     const system = await systemPrompt();
     conv.push({ role: 'user', content: question });
     let cost = 0;
@@ -172,174 +173,135 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
     return 'Pensando…';
   };
 
-  // ---------- Pantalla «Asistente» ----------
-  const QUICK = [
-    ['✦', '¿Qué RPG de Super Nintendo me recomiendas si me gustó Chrono Trigger?'],
-    ['◈', 'Sorpréndeme con una joya poco conocida del archivo'],
-    ['♪', '¿Qué juegos tienen las mejores bandas sonoras?'],
-    ['◷', 'Algo para una tarde corta, de menos de 5 horas'],
-    ['≈', 'Recomiéndame algo parecido a lo último que he jugado'],
-    ['❏', 'Cuéntame la historia de Square en los años 90'],
-  ];
+  // ---------- Chat de Relic ----------
+  // El icono (renderer/ext/relic.png) se carga como blob: la ventana solo deja mostrar imágenes boxshelf:, data: y blob:.
+  let ICON = '';
+  fetch('ext/relic.png').then((r) => r.blob()).then((b) => { ICON = URL.createObjectURL(b); document.querySelectorAll('img[data-ri]').forEach((i) => (i.src = ICON)); }).catch(() => {});
+  const SUGGEST = ['¿Qué RPG de Super Nintendo me recomiendas si me gustó Chrono Trigger?', 'Sorpréndeme con una joya poco conocida', '¿Qué juegos tienen las mejores bandas sonoras?', 'Algo parecido a lo último que he jugado'];
   const OSK = "1234567890qwertyuiopasdfghjklñzxcvbnm¿?.".split('');
-  let root = null, state = 'inicio', typed = '', conv = [], answer = null, lastQ = '', status = '', err = null, busy = 0;
-
-  function head() {
-    return `<header class="ia-head"><div class="ia-orb"><i>✦</i></div><div><div class="ia-kick">Asistente · ${esc(modelOf(prefs().model).name)}</div>
-      <h1 class="ia-title">Pregúntale al archivo</h1><p class="ia-sub">Te recomiendo juegos de tu archivo y te cuento su historia. Elige una pregunta o escribe la tuya.</p></div></header>`;
+  // Mensajes: {who: 'yo'|'relic', text, juegos?, seguir?, cost?, pending?, status?, error?}
+  let root = null, log = [], conv = [], typed = '', typing = true, busy = 0;
+  const pad = () => !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean));
+  const hints = () => { if (B.hints && B.screen === 'relic') B.hints(); };
+  function msgHtml(m, i, last) {
+    if (m.who === 'yo') return `<div class="rl-msg rl-yo"><p>${esc(m.text)}</p></div>`;
+    const picks = (m.juegos || []).map((x) => ({ g: gameById(x.id), why: x.por_que })).filter((x) => x.g).slice(0, 8);
+    return `<div class="rl-msg rl-relic${m.error ? ' rl-error' : ''}"><img class="rl-av${m.pending ? ' rl-pulse' : ''}" src="${ICON}" data-ri alt="">
+      <div class="rl-body">${m.pending ? `<p class="rl-status">${esc(m.status || 'Pensando…')}</p>` : `<p>${esc(m.text)}</p>`}
+      ${picks.length ? `<div class="rl-games">${picks.map((x, k) => `<button type="button" class="rl-game" data-nav data-m="${i}" data-g="${k}"><span class="rl-cover">${x.g.cover ? `<img src="${esc(x.g.cover)}" alt="">` : `<i>${esc(x.g.title)}</i>`}</span>
+        <b>${esc(x.g.title)}</b><em>${esc([x.g.year, platName(x.g.platform)].filter(Boolean).join(' · '))}</em></button>`).join('')}</div>` : ''}
+      ${last && (m.seguir || []).length ? `<div class="rl-chips">${m.seguir.slice(0, 3).map((f, k) => `<button type="button" class="rl-chip" data-nav data-f="${k}">${esc(f)}</button>`).join('')}</div>` : ''}
+      ${m.cost ? `<small class="rl-cost">${cents(m.cost)}</small>` : ''}</div></div>`;
   }
-  function render(el) { root = el; el.classList.add('ia-screen'); paint(); }
-  const hints = () => { if (B.hints && B.screen === 'asistente') B.hints(); };
-  function paint() {
+  function paint(focusSel) {
     if (!root || !root.isConnected) return;
-    if (state === 'respuesta') { paintAnswer(); return hints(); }
-    if (state === 'pensando') { paintThinking(); return hints(); }
-    const writing = state === 'escribiendo';
-    root.innerHTML = `<div class="ia-page${writing ? ' ia-writing' : ''}">${head()}
-      ${err ? `<div class="ia-err"><b>${esc(err.message)}</b>${err.error === 'sinclave' || err.error === 'clave' ? '<button type="button" class="ia-btn" data-nav data-act="settings">Ir a Ajustes → Asistente de IA</button>' : ''}</div>` : ''}
-      ${writing ? `<div class="ia-field"><span class="ia-field-ic">✎</span><input class="ia-input" autocomplete="off" spellcheck="false" placeholder="Escribe tu pregunta…" value="${esc(typed)}"></div>`
-        : `<div class="ia-quick">${QUICK.map(([ic, t], i) => `<button type="button" class="ia-q" data-nav data-q="${i}"><span class="ia-q-ic">${ic}</span><span>${esc(t)}</span></button>`).join('')}</div>
-      <div class="ia-actions"><button type="button" class="ia-btn" data-nav data-act="write"><kbd>X</kbd> Escribir mi pregunta</button></div>`}
-      <p class="ia-note">Usa tu clave de la API de Claude · este mes: ${money(spend.month === month() ? spend.dollars : 0)}</p>
-      ${writing ? `<div class="osk-mini ia-osk"><div class="osk-sug">${QUICK.slice(0, 3).map(([, t], i) => `<button type="button" data-nav data-sug="${i}"><b>${esc(t)}</b><small>Pregunta rápida</small></button>`).join('')}</div>
-        ${OSK.map((k) => `<button type="button" data-nav data-k="${esc(k)}">${esc(k)}</button>`).join('')}
-        <button type="button" data-nav data-k=" " class="wide">Espacio <kbd>Y</kbd></button><button type="button" data-nav data-k="del" class="wide">⌫ <kbd>X</kbd></button><button type="button" data-nav data-k="ok" class="wide ok">Preguntar</button></div>` : ''}
+    const lastRelic = log.map((m) => m.who).lastIndexOf('relic');
+    const sp = spend.month === month() ? spend.dollars : 0;
+    root.innerHTML = `<div class="rl-page${typing ? ' rl-typing' : ''}">
+      <header class="rl-head"><img class="rl-icon" src="${ICON}" data-ri alt=""><div><h1 class="rl-title">Relic</h1><p class="rl-sub">${esc(modelOf(prefs().model).name)} · este mes ${money(sp)}</p></div></header>
+      <div class="rl-log">${log.length ? log.map((m, i) => msgHtml(m, i, i === lastRelic)).join('')
+        : `<div class="rl-msg rl-relic"><img class="rl-av" src="${ICON}" data-ri alt=""><div class="rl-body"><p>¡Hola! Soy Relic. Pregúntame lo que quieras de tu archivo: qué jugar, quién hizo un juego, la historia de una saga…</p>
+          <div class="rl-chips">${SUGGEST.map((q, k) => `<button type="button" class="rl-chip" data-nav data-s="${k}">${esc(q)}</button>`).join('')}</div></div></div>`}</div>
+      <div class="rl-bar"><div class="rl-field" data-nav data-act="type"><input class="rl-input" autocomplete="off" spellcheck="false" placeholder="Escribe tu mensaje para Relic…" value="${esc(typed)}"></div>
+        <button type="button" class="rl-send" data-nav data-act="send">Enviar</button></div>
+      ${typing && pad() ? `<div class="osk-mini rl-osk">${OSK.map((k) => `<button type="button" data-nav data-k="${esc(k)}">${esc(k)}</button>`).join('')}
+        <button type="button" data-nav data-k=" " class="wide">Espacio <kbd>Y</kbd></button><button type="button" data-nav data-k="del" class="wide">⌫ <kbd>X</kbd></button><button type="button" data-nav data-k="ok" class="wide ok">Enviar <kbd>Start</kbd></button></div>` : ''}
     </div>`;
-    root.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { B.play('accept'); conv = []; ask(QUICK[+b.dataset.q][1]); }));
-    const w = root.querySelector('[data-act="write"]'); if (w) w.onclick = () => { B.play('accept'); write(); };
-    const s = root.querySelector('[data-act="settings"]'); if (s) s.onclick = () => { B.play('accept'); B.openScreen('asistente-ajustes'); };
-    const inp = root.querySelector('.ia-input');
-    if (inp) {
-      inp.oninput = () => { typed = inp.value; };
-      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
-    }
+    const inp = root.querySelector('.rl-input');
+    inp.oninput = () => { typed = inp.value; };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } };
+    root.querySelector('[data-act="type"]').onclick = () => { if (!typing) { typing = true; paint(); } };
+    root.querySelector('[data-act="send"]').onclick = () => send();
     root.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => key(b.dataset.k)));
-    root.querySelectorAll('[data-sug]').forEach((b) => (b.onclick = () => { B.play('accept'); conv = []; ask(QUICK[+b.dataset.sug][1]); }));
-    const bg = games().find((g) => g.cover && B.backdropOf(g)); if (bg && state === 'inicio') { const bd = B.backdropOf(bg); B.setBackground('ia-inicio', bd.src); }
-    if (B.screen === 'asistente') {
-      const pad = navigator.getGamepads && [...navigator.getGamepads()].some(Boolean);
-      if (writing && !pad && inp) inp.focus(); else B.focus(root.querySelector(writing ? '[data-k="q"]' : err ? '.ia-err [data-nav], [data-q]' : '[data-q]'));
+    root.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => send(SUGGEST[+b.dataset.s])));
+    root.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => send(log[lastRelic].seguir[+b.dataset.f])));
+    root.querySelectorAll('.rl-game').forEach((b) => {
+      const m = log[+b.dataset.m], x = (m.juegos || []).map((j) => ({ g: gameById(j.id), why: j.por_que })).filter((j) => j.g)[+b.dataset.g];
+      b.onclick = () => { B.play('accept'); B.openGame(x.g); };
+      b.addEventListener('bs-focus', () => { b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); const bd = B.backdropOf(x.g); if (bd && bd.src) B.setBackground('rl-' + x.g.id, bd.src); });
+    });
+    const lg = root.querySelector('.rl-log'); lg.scrollTop = lg.scrollHeight;
+    if (B.screen === 'relic') {
+      if (focusSel) B.focus(root.querySelector(focusSel));
+      else if (typing && pad()) B.focus(root.querySelector('[data-k="q"]'));
+      else if (typing) { B.focus(root.querySelector('[data-act="type"]')); inp.focus(); setTimeout(() => inp.isConnected && inp.focus(), 60); setTimeout(() => inp.isConnected && inp.focus(), 450); }
+      else B.focus([...root.querySelectorAll('.rl-msg:last-child [data-nav]')][0] || root.querySelector('[data-act="type"]'));
     }
     hints();
   }
   function key(k) {
-    if (k === 'ok') return submit();
+    if (k === 'ok') return send();
     typed = k === 'del' ? typed.slice(0, -1) : (k === ' ' && (!typed || typed.endsWith(' '))) ? typed : typed + k;
-    const inp = root.querySelector('.ia-input'); if (inp) inp.value = typed;
+    const inp = root.querySelector('.rl-input'); if (inp) inp.value = typed;
     B.play('move');
   }
-  function submit() { const q = typed.trim(); if (q.length < 3) { B.toast('Escribe una pregunta'); return; } B.play('accept'); conv = []; ask(q); }
-  function write() { state = 'escribiendo'; typed = ''; err = null; paint(); }
-  async function ask(q) {
-    lastQ = q; state = 'pensando'; status = 'Pensando…'; err = null; const my = ++busy; paint();
-    const r = await run(conv, q, (b) => { if (my !== busy) return; status = stepText(b); const st = root && root.querySelector('.ia-status'); if (st) st.textContent = status; });
+  async function send(text) {
+    const q = String(text != null ? text : typed).trim();
+    if (q.length < 2) { B.toast('Escribe tu mensaje'); return; }
+    if (log.some((m) => m.pending)) return;
+    B.play('accept');
+    typed = ''; typing = false;
+    log.push({ who: 'yo', text: q });
+    const m = { who: 'relic', pending: true, status: 'Pensando…' }; log.push(m);
+    const my = ++busy; paint();
+    const r = await run(conv, q, (b) => { m.status = stepText(b); const st = root && root.querySelector('.rl-msg:last-child .rl-status'); if (st) st.textContent = m.status; });
     if (my !== busy) return;
-    if (r.error) { err = r; state = 'inicio'; conv = []; B.play('back'); paint(); return; }
-    answer = { q, ...r }; state = 'respuesta'; B.play('accept'); paint();
+    m.pending = false;
+    if (r.error) { m.error = true; m.text = r.message; if (r.error === 'sinclave' || r.error === 'clave') m.text += ' Ponla en Ajustes → Relic.'; }
+    else Object.assign(m, { text: r.texto, juegos: r.juegos, seguir: r.seguir, cost: r.cost });
+    if (B.screen === 'relic') B.play(r.error ? 'back' : 'accept');
+    paint();
   }
-  function paintThinking() {
-    root.innerHTML = `<div class="ia-page ia-ans"><div class="ia-you"><span>Tú</span>${esc(lastQ)}</div>
-      <div class="ia-think"><div class="ia-orb ia-pulse"><i>✦</i></div><p class="ia-status">${esc(status)}</p></div></div>`;
-  }
-  function paintAnswer() {
-    const picks = (answer.juegos || []).map((x) => ({ g: gameById(x.id), why: x.por_que })).filter((x) => x.g).slice(0, 8);
-    root.innerHTML = `<div class="ia-page ia-ans${picks.length ? '' : ' ia-noart'}">
-      <div class="ia-you"><span>Tú</span>${esc(answer.q)}</div>
-      <div class="ia-reply"><div class="ia-orb sm"><i>✦</i></div><p>${esc(answer.texto)}</p></div>
-      ${picks.length ? `<div class="ia-rail">${picks.map((x, i) => `<button type="button" class="ia-game" data-nav data-i="${i}"><span class="ia-n">${i + 1}</span><span class="ia-cover">${x.g.cover ? `<img src="${esc(x.g.cover)}" alt="">` : `<i>${esc(x.g.title)}</i>`}</span>
-        <em>${esc([x.g.year, platName(x.g.platform)].filter(Boolean).join(' · '))}</em></button>`).join('')}</div>
-      <footer class="ia-foot"><div class="ia-logo"></div><div class="ia-foot-txt"><b class="ia-gt"></b><p class="ia-why"></p></div></footer>` : '<div class="ia-spacer"></div>'}
-      <div class="ia-follow"><small>Seguir preguntando</small>${(answer.seguir || []).slice(0, 3).map((f, i) => `<button type="button" class="ia-chip" data-nav data-f="${i}">${esc(f)}</button>`).join('')}
-        <button type="button" class="ia-chip" data-nav data-act="write">✎ Otra pregunta</button><span class="ia-cost">${esc(modelOf(prefs().model).name)} · ${cents(answer.cost || 0)}</span></div>
-    </div>`;
-    root.querySelectorAll('.ia-game').forEach((b) => {
-      const x = picks[+b.dataset.i];
-      b.onclick = () => { B.play('accept'); B.openGame(x.g); };
-      b.addEventListener('bs-focus', () => { foot(x); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); });
-    });
-    root.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => { B.play('accept'); ask(answer.seguir[+b.dataset.f]); }));
-    root.querySelector('[data-act="write"]').onclick = () => { B.play('accept'); write(); };
-    if (B.screen === 'asistente') B.focus(root.querySelector('.ia-game') || root.querySelector('.ia-chip'));
-  }
-  function foot(x) {
-    const lg = B.logoOf(x.g);
-    root.querySelector('.ia-logo').innerHTML = lg ? `<img src="${esc(lg)}" alt="">` : '';
-    root.querySelector('.ia-gt').textContent = x.g.title;
-    root.querySelector('.ia-why').textContent = x.why || '';
-    const bd = B.backdropOf(x.g);
-    if (bd && bd.src) B.setBackground('ia-' + x.g.id, bd.src);
-  }
-
-  B.registerScreen('asistente', {
-    render,
-    get crumb() { return ['Explorar', 'Asistente']; },
+  B.registerScreen('relic', {
+    render: (el) => { root = el; el.classList.add('rl-screen'); typing = true; paint(); setTimeout(() => { if (B.screen === 'relic') paint(); }, 0); },
+    crumb: ['Relic'],
     get hints() {
-      if (state === 'respuesta') return [['◀ ▶', 'Juegos'], ['A', 'Ver ficha'], ['X', 'Otra pregunta'], ['B', 'Volver']];
-      if (state === 'escribiendo') return [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Preguntar'], ['B', 'Cerrar teclado']];
-      if (state === 'pensando') return [['B', 'Cancelar']];
-      return [['A', 'Preguntar'], ['X', 'Escribir'], ['B', 'Volver']];
+      if (typing && pad()) return [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Enviar'], ['B', 'Cerrar teclado']];
+      return [['A', 'Elegir'], ['X', 'Escribir'], ['LB', 'Nueva charla'], ['B', 'Volver']];
     },
     onAction(a) {
-      if (state === 'escribiendo') {
+      if (typing && pad()) {
         if (a === 'mark') { key('del'); return true; }
         if (a === 'music') { key(' '); return true; }
-        if (a === 'menu') { submit(); return true; }
+        if (a === 'menu') { send(); return true; }
+        if (a === 'back' && log.length) { typing = false; B.play('back'); paint(); return true; }
       }
-      if (a === 'back' && state !== 'inicio') { busy++; state = 'inicio'; err = null; B.play('back'); paint(); return true; }
-      if (a === 'mark' && state !== 'pensando') { B.play('accept'); write(); return true; }
+      if (!typing && a === 'mark') { typing = true; B.play('accept'); paint(); return true; }
+      if (a === 'prev') { busy++; log = []; conv = []; typed = ''; typing = true; B.play('back'); paint(); B.toast('Charla nueva'); return true; }
       return false;
     },
   });
 
-  // ---------- Pestaña «Preguntar» en la ficha ----------
-  const GAME_Q = ['¿Por qué es tan conocido?', 'Recomiéndame juegos parecidos a este', '¿Qué versión es la mejor y por qué?', 'Cuéntame una curiosidad'];
-  const tabCache = new Map(); // id del juego → {q, r | pending | error}
-  function tabHtml(g) {
-    const c = tabCache.get(g.id);
-    const picks = c && c.r ? (c.r.juegos || []).map((x) => ({ g: gameById(x.id), why: x.por_que })).filter((x) => x.g && x.g.id !== g.id).slice(0, 6) : [];
-    return `<div class="ia-tab">
-      <p class="ia-tab-help">Pregúntale a Claude sobre este juego.</p>
-      <div class="ia-tab-qs">${GAME_Q.map((q, i) => `<button type="button" class="ia-tq${c && c.q === q ? ' on' : ''}" data-nav data-tq="${i}"><span>✦</span>${esc(q)}</button>`).join('')}</div>
-      ${!c ? '' : c.pending ? `<div class="ia-tab-ans"><small>Claude</small><p class="ia-status">${esc(c.status || 'Pensando…')}</p></div>`
-        : c.error ? `<div class="ia-tab-ans ia-tab-err"><p>${esc(c.error.message)}</p></div>`
-        : `<div class="ia-tab-ans" data-nav><small>Claude · ${cents(c.r.cost || 0)}</small><p>${esc(c.r.texto)}</p>
-          ${picks.length ? `<div class="ia-tab-games">${picks.map((x, i) => `<button type="button" class="ia-tg" data-nav data-tg="${i}" title="${esc(x.why)}">${x.g.cover ? `<img src="${esc(x.g.cover)}" alt="">` : ''}<b>${esc(x.g.title)}</b><em>${esc([x.g.year, platName(x.g.platform)].filter(Boolean).join(' · '))}</em></button>`).join('')}</div>` : ''}</div>`}
-    </div>`;
+  // ---------- El circulito de Relic en el menú de consolas ----------
+  let orb = null, orbOn = false;
+  function placeOrb() {
+    const scr = document.querySelector('.screen[data-screen="platforms"]');
+    if (!scr || orb) return;
+    orb = document.createElement('button');
+    orb.type = 'button'; orb.className = 'rl-orb'; orb.title = 'Relic';
+    orb.innerHTML = `<img src="${ICON}" data-ri alt=""><span>Relic</span>`;
+    orb.onclick = () => openRelic();
+    scr.appendChild(orb);
   }
-  function tabWire(body, g) {
-    body.querySelectorAll('[data-tq]').forEach((b) => (b.onclick = () => tabAsk(body, g, GAME_Q[+b.dataset.tq])));
-    const c = tabCache.get(g.id);
-    body.querySelectorAll('[data-tg]').forEach((b) => (b.onclick = () => {
-      const x = (c.r.juegos || []).map((j) => gameById(j.id)).filter((x) => x && x.id !== g.id)[+b.dataset.tg];
-      if (x) { B.play('accept'); B.openGame(x); }
-    }));
+  const showOrb = () => { placeOrb(); if (orb) orb.hidden = !enabled() || !hasApi; };
+  function orbFocus(on) {
+    orbOn = on; if (!orb) return;
+    if (on) B.focus(orb); else { orb.classList.remove('focused'); if (B.focused === orb) B.focus(null); }
+    if (B.hints) B.hints();
   }
-  function tabRepaint(body, g, focusSel) {
-    const box = body.querySelector('.ia-tab'); if (!box || !box.isConnected || !B.game || B.game.id !== g.id) return;
-    box.outerHTML = tabHtml(g); tabWire(body, g);
-    if (focusSel) B.focus(body.querySelector(focusSel));
-  }
-  async function tabAsk(body, g, q) {
-    const c0 = tabCache.get(g.id); if (c0 && c0.pending) return;
-    B.play('accept');
-    const c = { q, pending: true, status: 'Pensando…' }; tabCache.set(g.id, c);
-    const qi = GAME_Q.indexOf(q);
-    tabRepaint(body, g, `[data-tq="${qi}"]`);
-    const ctx = `Estoy viendo la ficha de «${g.title}» (id ${g.id}, ${platName(g.platform)}${g.year ? ', ' + g.year : ''}). ${q}`;
-    const r = await run([], ctx, (b) => { c.status = stepText(b); const st = body.querySelector('.ia-tab .ia-status'); if (st) st.textContent = c.status; });
-    c.pending = false;
-    if (r.error) c.error = r; else c.r = r;
-    tabRepaint(body, g, body.contains(B.focused) ? null : `[data-tq="${qi}"]`);
-  }
-  B.registerTab({
-    id: 'preguntar', label: 'Preguntar',
-    show: () => enabled() && hasApi,
-    render: (g) => tabHtml(g),
-    wire: tabWire,
-    hints: [['A', 'Preguntar'], ['LB RB', 'Pestaña'], ['B', 'Volver']],
+  function openRelic() { orbFocus(false); B.play('accept'); B.openScreen('relic'); }
+  B.on('action', (a, scr) => {
+    if (scr !== 'platforms' || !enabled() || !hasApi) return false;
+    showOrb();
+    if (!orbOn) { if (a === 'up') { B.play('move'); orbFocus(true); return true; } return false; }
+    if (a === 'accept') { openRelic(); return true; }
+    if (a === 'down' || a === 'back') { B.play('move'); orbFocus(false); return true; }
+    if (a === 'left' || a === 'right') { orbFocus(false); return false; }
+    return true;
   });
+  setTimeout(showOrb, 0); setTimeout(showOrb, 1500);
 
-  // ---------- Ajustes → Asistente de IA ----------
+  // ---------- Ajustes → Relic ----------
   let keyState = { ready: false, tail: '' }, testMsg = '', setEl = null;
   async function renderSettings(el) {
     setEl = el;
@@ -354,13 +316,13 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
       ['limit', 'Gasto máximo al mes', p.limit ? p.limit + ' $' : 'Sin límite'],
       ['test', 'Probar la clave', testMsg],
     ];
-    el.innerHTML = `<h1 class="settings-title">Asistente de IA</h1>
-      <p class="acc-help">Usa la API de Claude con tu propia clave (la creas en console.anthropic.com → API keys). Va aparte de tu plan de Claude: se paga por uso, unos céntimos por pregunta. La clave se guarda cifrada en este PC.</p>
+    el.innerHTML = `<h1 class="settings-title">Relic</h1>
+      <p class="acc-help">Relic es tu asistente de IA. Usa la API de Claude con tu propia clave (la creas en console.anthropic.com → API keys). Va aparte de tu plan de Claude: se paga por uso, unos céntimos por pregunta. La clave se guarda cifrada en este PC.</p>
       <div class="acc-list">${rows.map(([k, l, v]) => `<button type="button" class="setting" data-nav data-ia="${k}"><span class="setting-label">${esc(l)}</span><span class="setting-value">${esc(v)}</span></button>`).join('')}</div>
       <div class="ia-key-edit" hidden><input class="acc-input ia-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"><p class="acc-edit-help">Pega o escribe la clave y pulsa Intro. Esc para cancelar.</p></div>
       <div class="ia-spend"><div><b>${money(sp.dollars)}</b><span>Este mes</span></div><div><b>${sp.questions}</b><span>Preguntas</span></div>${p.limit ? `<div><b>${money(Math.max(0, p.limit - sp.dollars))}</b><span>Te quedan</span></div>` : ''}</div>`;
     const on = (k, fn) => { const b = el.querySelector(`[data-ia="${k}"]`); b.onclick = async () => { B.play('accept'); await fn(); await renderSettings(el); B.focus(el.querySelector(`[data-ia="${k}"]`)); }; };
-    on('on', () => { localStorage.setItem(KEY, enabled() ? 'no' : 'si'); B.toast(enabled() ? 'Asistente activado' : 'Asistente apagado'); });
+    on('on', () => { localStorage.setItem(KEY, enabled() ? 'no' : 'si'); B.toast(enabled() ? 'Relic activado' : 'Relic apagado'); showOrb(); });
     on('paste', async () => { const r = await api.iaKeyPaste(); if (r && r.ok) { keyState.tail = r.tail; testMsg = ''; B.toast('Clave guardada'); } else B.toast('En el portapapeles no hay una clave (empieza por sk-ant-)'); });
     on('model', () => { const i = MODELS.findIndex((x) => x.id === prefs().model); setPrefs({ model: MODELS[(i + 1) % MODELS.length].id }); });
     on('limit', () => { const i = LIMITS.indexOf(prefs().limit); setPrefs({ limit: LIMITS[(i + 1) % LIMITS.length] }); });
@@ -382,9 +344,9 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
     if (!el.contains(B.focused)) B.focus(el.querySelector('[data-ia]'));
   }
   if (hasApi) {
-    B.registerScreen('asistente-ajustes', { crumb: ['Ajustes', 'Asistente de IA'], render: (el) => { renderSettings(el); }, hints: [['A', 'Cambiar'], ['B', 'Volver']] });
-    B.registerSetting({ label: 'Asistente de IA', value: () => (enabled() ? modelOf(prefs().model).name : 'Apagado'), accept: () => B.openScreen('asistente-ajustes') });
+    B.registerScreen('asistente-ajustes', { crumb: ['Ajustes', 'Relic'], render: (el) => { renderSettings(el); }, hints: [['A', 'Cambiar'], ['B', 'Volver']] });
+    B.registerSetting({ label: 'Relic (asistente de IA)', value: () => (enabled() ? modelOf(prefs().model).name : 'Apagado'), accept: () => B.openScreen('asistente-ajustes') });
   }
 
-  window.Asistente = { enabled, ask: (q) => { conv = []; return ask(q); }, tools: RUN };
+  window.Relic = { enabled, open: openRelic, send, tools: RUN };
 })();
