@@ -995,3 +995,5 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
   mask-image: linear-gradient(to bottom, transparent 0, transparent 98px, #000 108px, #000 calc(100% - 100px), transparent calc(100% - 68px)); }
 /* 0.28.8: la caja 3D de Skraper (PNG con fondo transparente): sombra que sigue su forma, no un rectángulo */
 #detail-cover img.dc-render3d { box-shadow: none !important; border-radius: 0 !important; background: none !important; filter: drop-shadow(0 2vh 3vh rgba(0, 0, 0, .55)); }
+/* 0.28.10: lomo apaisado de Skraper, girado para que quede de pie en el canto */
+.b3-spine img.b3-rot { position: absolute; left: 50%; top: 50%; width: var(--bh) !important; height: var(--bd) !important; max-width: none !important; max-height: none !important; object-fit: fill; transform: translate(-50%, -50%) rotate(90deg); }

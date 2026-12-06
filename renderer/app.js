@@ -963,6 +963,9 @@
       + (borrowed && g.versions.length > 1 ? `<p class="cover-note">Sin carátula propia: se muestra la de ${esc(from)}</p>` : '')
       ;
     if (cover) fillBoxFromFull(cover);
+    // 0.28.10: si el lomo que trae Skraper es apaisado (texto en horizontal), se gira para que quepa en el canto.
+    const spImg = $('#detail-cover .b3-spine > img');
+    if (spImg) { const chk = () => { if (spImg.naturalWidth > spImg.naturalHeight * 1.2) spImg.classList.add('b3-rot'); }; if (spImg.complete) chk(); else spImg.addEventListener('load', chk, { once: true }); }
     loadBoxFaces(g);
     const ci = $('#detail-cover .dc-cover');
     if (ci) {
