@@ -45,6 +45,16 @@
     saveScreenshot: (name) => api.saveScreenshot(name),
     openGame: (g) => openGame(g),
     get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
+    // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
+    sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
+    openCollection: (col) => openCollection(col),
+    studios: () => entityList('company'), studioOf: (name) => entByName.get(entKey(name)) || null, openEntity: (e) => openEntity(e),
+    wiki: { game: (g) => (api.wikiGame ? api.wikiGame({ title: g.title, year: g.year, platform: g.platform }) : Promise.resolve({ ok: false })),
+      person: (q) => (api.wikiPerson ? api.wikiPerson(q) : Promise.resolve({ ok: false })),
+      studio: (n) => (api.wikiStudio ? api.wikiStudio(n) : Promise.resolve({ ok: false })),
+      photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
+    setBackground: (key, src, color) => setBackground(key, src, color), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
+    norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
   };
 
   setTimeout(() => { const b = document.getElementById('boot'); if (b) b.remove(); }, 30000); // por si algo falla al arrancar
@@ -672,7 +682,8 @@
   // ---------- Ficha ----------
   const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['papel', 'Papel'], ['musica', 'Música'], ['personajes', 'Personajes']];
   let TABS = BASE_TABS;
-  const tabsFor = (g) => [...BASE_TABS, ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
+  // 1.0.3: la pestaña Personajes se puede esconder (Ajustes → Pestaña Personajes); de serie, escondida.
+  const tabsFor = (g) => [...BASE_TABS.filter(([id]) => id !== 'personajes' || config.ui.showCharacters), ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
     ...ext.tabs.filter((t) => !t.show || t.show(g)).map((t) => [t.id, t.label])];
   let game = null, tab = 'info', manualPage = 0, manualCount = 0, viewerList = [], viewerIndex = 0;
 
@@ -1405,6 +1416,7 @@
         config.ui.volume = Math.max(0.05, Math.min(1, Math.round((config.ui.volume + d * 0.05) * 100) / 100));
         Theme.setPrefs(config.ui);
       } },
+    { label: 'Pestaña Personajes en la ficha', value: () => (config.ui.showCharacters ? 'Sí' : 'No'), change: () => { config.ui.showCharacters = !config.ui.showCharacters; } },
     { label: 'Reducir animaciones', value: () => (config.ui.reduceMotion ? 'Sí' : 'No'), change: () => { config.ui.reduceMotion = !config.ui.reduceMotion; applyAccess(); } },
     { label: 'Foco más visible', value: () => (config.ui.strongFocus ? 'Sí' : 'No'), change: () => { config.ui.strongFocus = !config.ui.strongFocus; applyAccess(); } },
     { label: 'Texto de las fichas', value: () => TEXT_SIZES[config.ui.textSize || 0][0], change: (d) => {
@@ -1552,7 +1564,7 @@
         : focused && focused.dataset.k != null ? [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Listo'], ['B', 'Cerrar teclado']]
         : [['A', focused && focused.dataset.act === 'type' ? 'Escribir' : 'Elegir'], ['B', 'Volver']],
       timeline: [['A', 'Ver juegos'], ['LB RB', 'Década'], ['B', 'Volver']],
-      sagas: [['A', 'Ver juegos'], ['LT RT', 'Letra'], ['B', 'Volver']],
+      sagas: [['A', 'Ver juegos'], ...(ext.screens['saga-arbol'] ? [['X', 'Árbol']] : []), ['LT RT', 'Letra'], ['B', 'Volver']],
       people: [['A', 'Ver juegos'], ['LB RB', peopleKind === 'person' ? 'Estudios' : 'Compositores'], ['LT RT', 'Letra'], ['B', 'Volver']],
     }[current()] || extScreenHints() || [['B', 'Volver']];
     // 1.0.2: «Otra canción» (Y) en todas las pantallas donde Y no hace otra cosa. Donde sí la hace, vale R3 (pulsar el stick derecho).

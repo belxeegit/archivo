@@ -581,7 +581,7 @@ app.whenReady().then(() => {
     width: 1280, height: 720, backgroundColor: '#000000',
     fullscreen: cfg.fullscreen && !process.env.BOXSHELF_WINDOWED && !process.argv.includes('--ventana'),
     autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, autoplayPolicy: 'no-user-gesture-required' },
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   watchTheme(cfg.theme);
@@ -702,6 +702,13 @@ ipcMain.handle('igdb-characters', async (_e, g) => {
   try { return { ok: true, list: await igdb.characters(gameArg(g)) }; }
   catch (err) { logLine('Personajes:', err.message); return { ok: false, error: err.message }; }
 });
+// ---------- Creadores, estudios y sus fotos (Wikidata y Wikimedia Commons) ----------
+const wiki = require('./wiki').createWiki({ net, dataDir, version: app.getVersion(), log: logLine });
+const wikiCall = (what, fn) => fn().then((v) => ({ ok: true, v })).catch((err) => { logLine(what + ':', err.message); return { ok: false, error: err.message }; });
+ipcMain.handle('wiki-game', (_e, g) => wikiCall('Wikidata (juego)', () => wiki.game({ title: String(g && g.title || ''), year: +(g && g.year) || 0, platform: String(g && g.platform || '') })));
+ipcMain.handle('wiki-person', (_e, qid) => wikiCall('Wikidata (creador)', () => wiki.person(String(qid || ''))));
+ipcMain.handle('wiki-studio', (_e, name) => wikiCall('Wikidata (estudio)', () => wiki.studio(String(name || ''))));
+ipcMain.handle('wiki-photo', (_e, qid, file, name) => wikiCall('Foto de creador', async () => { const f = await wiki.photo(String(qid || ''), String(file || ''), String(name || '')); return f ? fileUrl('', f) : ''; }));
 // ---------- Música original del juego: colocar lo que bajes (Descargas o arrastrar) ----------
 const rips = require('./rips').createRips({ app, dataDir, log: logLine });
 const localAlbums = (g) => { const x = { id: g.id, title: g.title, platform: g.platform, versions: [], soundtracks: [] }; attachLocalSoundtracks({ games: [x] }); return x.soundtracks; };

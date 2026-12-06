@@ -1,0 +1,19 @@
+/* relicario 1.0.3 — Curiosidades. Usa las variables del tema (--bs-color-*, --bs-font-*). */
+.cu-tab { display: flex; flex-direction: column; gap: .6em; }
+.cu-filters { display: flex; flex-wrap: wrap; gap: .45em; margin-bottom: .3em; }
+.cu-f { font: inherit; font-size: .78em; font-weight: 700; padding: .35em .9em; border-radius: 99px; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .07); color: var(--bs-color-text-dim, #c9cfdd); }
+.cu-f.on { background: color-mix(in srgb, var(--bs-dyn, var(--bs-color-accent, #7cc4ff)) 22%, transparent); color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
+.cu-card { display: flex; gap: .9em; align-items: flex-start; padding: .8em .95em; border-radius: 14px; background: rgba(255, 255, 255, .04); }
+.cu-card.focused { background: rgba(255, 255, 255, .1); }
+.cu-ic { flex: none; width: 2.2em; height: 2.2em; border-radius: .6em; display: grid; place-items: center; font-size: 1.05em; color: #fff; }
+.cu-card small { font-size: .64em; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.cu-card h4 { font-size: 1.02em; margin: .15em 0 .25em; }
+.cu-card p { font-size: .84em; line-height: 1.45; color: var(--bs-color-text-dim, #b9c0d2); }
+.cu-card.focused p { color: var(--bs-color-text, #e3e7f0); }
+.cu-truco .cu-ic { background: #2b6b3d; } .cu-truco small { color: #7fe39a; }
+.cu-cortado .cu-ic { background: #6b2b2b; } .cu-cortado small { color: #ff8a7a; }
+.cu-anecdota .cu-ic { background: #2b4a6b; } .cu-anecdota small { color: #8cc8ff; }
+.cu-secreto .cu-ic { background: #5a2b6b; } .cu-secreto small { color: #d79bff; }
+.cu-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; margin-top: .4em; }
+.cu-links small { font-size: .72em; letter-spacing: .16em; text-transform: uppercase; color: var(--bs-color-text-dim, #aab); margin-right: .2em; }

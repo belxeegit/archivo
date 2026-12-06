@@ -68,11 +68,22 @@
     // 1.0.2: al pulsar «entrar» en la pantalla de inicio. Un arpegio corto que sube (la-do#-mi-la) y se apaga despacio.
     enter: [[880, 0, 0.16, 0.8], [1109, 0.06, 0.18, 0.7], [1318, 0.12, 0.22, 0.7], [1760, 0.18, 0.55, 0.6], [440, 0, 0.5, 0.35]],
   };
+  // 1.0.3: el AudioContext se abre al arrancar (no al primer sonido). Abrir la salida de audio en Windows
+  // tarda un poco, y por eso el sonido de «entrar» llegaba con retraso: era el primer sonido de la sesión.
+  function warmAudio() {
+    try {
+      ctx = ctx || new AudioContext({ latencyHint: 'interactive' });
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+      src.buffer = b; src.connect(ctx.destination); src.start();
+    } catch (e) { /* sin audio */ }
+  }
+  setTimeout(warmAudio, 0);
   function synth(name) {
     const notes = SYNTH[name];
     if (!notes) return;
     try {
-      ctx = ctx || new AudioContext();
+      ctx = ctx || new AudioContext({ latencyHint: 'interactive' });
       if (ctx.state === 'suspended') ctx.resume();
       const t0 = ctx.currentTime, vol = prefs.volume * (j.soundVolume ?? 0.6) * 0.09;
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(ctx.destination);
@@ -162,7 +173,7 @@
 
   let current = null;
   window.Theme = {
-    apply: (t) => { current = t; apply(t); }, play, tint,
+    apply: (t) => { current = t; apply(t); }, play, tint, warmAudio,
     setSoundResolver: (fn) => { resolver = fn; },
     setPrefs: (p) => Object.assign(prefs, p),
     get json() { return current ? current.json : {}; }, get base() { return current ? current.base : ''; },
