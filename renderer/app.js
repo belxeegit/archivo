@@ -49,7 +49,7 @@
     sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
     openCollection: (col) => openCollection(col),
     studios: () => entityList('company'), studioOf: (name) => entByName.get(entKey(name)) || null, openEntity: (e) => openEntity(e),
-    wiki: { game: (g) => (api.wikiGame ? api.wikiGame({ title: g.title, year: g.year, platform: g.platform }) : Promise.resolve({ ok: false })),
+    wiki: { game: (g) => (api.wikiGame ? api.wikiGame({ title: g.title, year: g.year, platform: g.platform, developer: g.developer, publisher: g.publisher }) : Promise.resolve({ ok: false })),
       person: (q) => (api.wikiPerson ? api.wikiPerson(q) : Promise.resolve({ ok: false })),
       studio: (n) => (api.wikiStudio ? api.wikiStudio(n) : Promise.resolve({ ok: false })),
       photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
