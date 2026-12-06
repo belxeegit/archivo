@@ -1853,7 +1853,7 @@
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
     { group: 'Animaciones', label: 'Revistas: paso de página', get: (j) => ({ hoja: 'Hoja que gira', slide: 'Deslizar', none: 'Sin animación' })[j.magazineTurn || 'hoja'],
       set: (j, d) => { j.magazineTurn = cycle(['hoja', 'slide', 'none'], j.magazineTurn || 'hoja', d); } },
-    { group: 'Sonido', label: 'Sonido al entrar (inicio)', get: (j) => (j.enterSound !== false ? 'Sí' : 'No'), set: (j) => { j.enterSound = j.enterSound === false; if (j.enterSound) Theme.play('enter'); } },
+    { group: 'Sonido', label: 'Sonido al entrar (inicio)', get: (j) => (j.enterSound !== false ? 'Sí' : 'No'), set: (j) => { j.enterSound = j.enterSound === false; if (j.enterSound && !playEnterSound()) Theme.play('enter'); } },
     { group: 'Sonido', label: 'Sonidos de cada consola', get: (j) => (j.consoleSounds !== false ? 'Sí' : 'No'), set: (j) => { j.consoleSounds = j.consoleSounds === false; } },
   ];
   let edDraft = null, edDirty = false;
@@ -2559,7 +2559,21 @@
   // consola (en el menú sobre ella, en su lista, en la ficha de uno de sus juegos o en su Museo) suenan los suyos; el
   // que falte usa el sonido normal. Al entrar en la consola suena su arranque. Editor de tema → Sonido (consoleSounds).
   let conSounds = {}, bootAudio = null, bootTimer = null;
-  if (api.consoleSounds) api.consoleSounds().then((m) => { conSounds = m || {}; }).catch(() => {});
+  // 1.1.1: sonido al entrar, uno al azar de Relicario-datos/sonidos/entrar/. Se deja cargado antes para que suene al instante.
+  let enterNext = null;
+  const pickEnter = () => {
+    const list = conSounds._enter || [];
+    if (!list.length) { enterNext = null; return; }
+    enterNext = new Audio(list[Math.floor(Math.random() * list.length)]); enterNext.preload = 'auto'; enterNext.load();
+  };
+  function playEnterSound() {
+    if (!enterNext || config.ui.sounds === false) return false;
+    const a = enterNext; a.volume = Math.min(1, (config.ui.volume ?? 0.5) * (Theme.json.soundVolume ?? 0.6) * 1.6);
+    a.play().catch(() => Theme.play('enter'));
+    pickEnter();
+    return true;
+  }
+  if (api.consoleSounds) api.consoleSounds().then((m) => { conSounds = m || {}; pickEnter(); }).catch(() => {});
   const conSoundsOn = () => Theme.json.consoleSounds !== false && config.ui.sounds !== false;
   function activePid() {
     const sc = current();
@@ -3473,7 +3487,9 @@
     splashOpen = false;
     const el = $('#splash');
     { const pb = el.querySelector('.splash-press'); if (pb) pb.classList.add('on'); } // borde de acento mientras se va
-    Theme.play(Theme.json.enterSound !== false ? 'enter' : 'accept'); // 1.0.2: sonido de «entrar» (Editor de tema > Sonido)
+    // 1.0.2: sonido de «entrar» (Editor de tema > Sonido). 1.1.1: si hay sonidos en sonidos/entrar/, uno al azar.
+    if (Theme.json.enterSound === false) Theme.play('accept');
+    else if (!playEnterSound()) Theme.play('enter');
     el.classList.add('closing');
     document.body.classList.remove('splash-on');
     document.body.classList.add('app-enter');
