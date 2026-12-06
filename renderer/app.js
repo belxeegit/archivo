@@ -854,7 +854,8 @@
     ci.style.width = Math.round(w) + 'px'; ci.style.height = Math.round(w / r) + 'px';
     const b3 = $('#detail-cover .box3d');
     if (b3) {
-      const h = w / r, d = Math.max(6, h * boxDepth(b3.dataset.plat));
+      // 0.28.13: si hay lomo de verdad, el grosor sale de su proporción (cajas japonesas verticales, apaisadas…)
+      const h = w / r, d = Math.max(6, b3.dataset.dh ? h * +b3.dataset.dh : b3.dataset.dw ? w * +b3.dataset.dw : h * boxDepth(b3.dataset.plat));
       b3.style.setProperty('--bw', w + 'px'); b3.style.setProperty('--bh', h + 'px'); b3.style.setProperty('--bd', d + 'px');
     }
     const lg = $('#detail-cover .dc-logo');
@@ -925,6 +926,7 @@
           backF.innerHTML = `<div class="b3-full b3-rotin b3-rot-cw" style="background-image:${esc(bg)};background-size:${(W / rw * 100).toFixed(3)}% 100%;background-position:0 0"></div>`;
         }
         if (topF && !topF.querySelector(':scope > img, :scope > div')) {
+          box.dataset.dw = Math.max(0.05, Math.min(0.5, rs / H)).toFixed(4); fitDetailCover();
           topF.innerHTML = `<div class="b3-full b3-rotin b3-rot-ccw b3-rotin-top" style="background-image:${esc(bg)};background-size:${(W / rs * 100).toFixed(3)}% 100%;background-position:${(rw / (W - rs) * 100).toFixed(3)}% 0"></div>`;
           box.classList.add('has-top-spine');
         }
@@ -936,6 +938,7 @@
         backF.innerHTML = `<div class="b3-full" style="background-image:${esc(bg)};background-size:${(W / fw * 100).toFixed(3)}% 100%;background-position:0 0"></div>`;
       }
       if (spineF && !spineF.querySelector(':scope > img')) {
+        box.dataset.dh = Math.max(0.05, Math.min(0.5, sw / H)).toFixed(4); fitDetailCover();
         spineF.innerHTML = `<div class="b3-full" style="background-image:${esc(bg)};background-size:${(W / sw * 100).toFixed(3)}% 100%;background-position:${(fw / (W - sw) * 100).toFixed(3)}% 0"></div>`;
       }
     };
@@ -1008,11 +1011,14 @@
       const ciw = new Image(); ciw.src = cover;
       const chk = () => {
         if (!spImg.naturalWidth || !ciw.naturalWidth || !spImg.isConnected) return;
-        const landscapeSpine = spImg.naturalWidth > spImg.naturalHeight * 1.2, wide = ciw.naturalWidth > ciw.naturalHeight * 1.1;
+        const sw = spImg.naturalWidth, sh = spImg.naturalHeight, landscapeSpine = sw > sh * 1.2, wide = ciw.naturalWidth > ciw.naturalHeight * 1.1;
+        const box = spImg.closest('.box3d'), clamp = (v) => Math.max(0.05, Math.min(0.5, v)).toFixed(4);
         if (landscapeSpine && wide) {
-          const box = spImg.closest('.box3d'), top = box && box.querySelector('.b3-top');
-          if (top) { top.innerHTML = `<img class="b3-topimg" src="${esc(spImg.src)}" alt="">`; box.classList.add('has-top-spine'); spImg.remove(); }
-        } else if (landscapeSpine) spImg.classList.add('b3-rot');
+          const top = box && box.querySelector('.b3-top');
+          if (top) { top.innerHTML = `<img class="b3-topimg" src="${esc(spImg.src)}" alt="">`; box.classList.add('has-top-spine'); spImg.remove(); box.dataset.dw = clamp(sh / sw); }
+        } else if (landscapeSpine) { spImg.classList.add('b3-rot'); if (box) box.dataset.dh = clamp(sh / sw); }
+        else if (box) box.dataset.dh = clamp(sw / sh);
+        fitDetailCover();
       };
       spImg.addEventListener('load', chk); ciw.addEventListener('load', chk); if (spImg.complete && ciw.complete) chk();
     }

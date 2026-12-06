@@ -1,6 +1,12 @@
-# relicario 0.28.12
+# relicario 0.28.13
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28.13: grosor real de la caja
+
+Cuando el juego trae su lomo de verdad, el grosor de la caja 3D sale de las medidas de ese lomo. Así el lomo se ve entero,
+sin recortar ni aplastar, tanto en las cajas verticales (las japonesas de N64) como en las apaisadas (las europeas y las
+americanas de N64).
 
 ## Novedad de la 0.28.12: cantos del color de la caja
 
@@ -103,8 +109,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.12.zip` y abre
-`Relicario-0.28.12-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.13.zip` y abre
+`Relicario-0.28.13-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
