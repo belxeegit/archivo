@@ -1,5 +1,19 @@
 # Novedades de relicario
 
+## 1.0.3
+
+- **Creadores**: pestaña nueva en la ficha con quién dirigió, produjo, diseñó, escribió y puso música, y qué estudios
+  lo hicieron, con foto o logo (Wikidata y Wikimedia Commons; se bajan una vez y se guardan en
+  `Relicario-datos/fotos-creadores/`, donde también puedes dejar tus fotos). Al pulsar a alguien, su página con todos
+  sus juegos del archivo y su papel en cada uno (LB/RB filtran por papel). En Explorar → Estudios, cada estudio con su
+  logo. Se apaga en Ajustes → «Creadores y fotos de Wikipedia».
+- **Árbol de la saga**: la línea principal arriba y las portátiles y derivados colgando. X en Explorar → Sagas, o la
+  pestaña «Saga» de la ficha.
+- **Curiosidades**: pestaña con trucos, contenido cortado, anécdotas y secretos de 180 juegos, y enlaces a The Cutting
+  Room Floor y Wikipedia en todos. Las tuyas, en `Relicario-datos/usuario/curiosidades.json`.
+- La pestaña Personajes queda escondida; se enciende en Ajustes → «Pestaña Personajes en la ficha».
+- El sonido de «entrar» suena al instante (el audio se prepara al arrancar).
+
 ## 1.0.2
 
 - Sonido al pulsar «entrar» en la pantalla de inicio: un arpegio corto que sube, a juego con los demás sonidos.
