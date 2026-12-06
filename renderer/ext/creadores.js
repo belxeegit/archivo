@@ -224,5 +224,5 @@
     accept: () => { localStorage.setItem(KEY, enabled() ? 'no' : 'si'); B.refresh(); },
   });
 
-  window.Creadores = { open: openCreator, normT, index };
+  window.Creadores = { open: openCreator, normT, index, infoOf };
 })();
