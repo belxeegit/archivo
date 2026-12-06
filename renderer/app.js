@@ -13,7 +13,7 @@
 
   // ---------- Extensiones ----------
   // Otros módulos (renderer/ext/*.js) añaden pestañas, ajustes, pantallas y marcas sin tocar este archivo.
-  const ext = { tabs: [], settings: [], screens: {}, badges: [], events: {} };
+  const ext = { tabs: [], settings: [], screens: {}, badges: [], events: {}, explore: [] };
   // Devuelve true si algún oyente dice que ha usado el evento.
   const emitAny = (ev, ...a) => (ext.events[ev] || []).some((fn) => { try { return fn(...a) === true; } catch (e) { console.error(e); return false; } });
   const emit = (ev, ...a) => (ext.events[ev] || []).forEach((fn) => { try { fn(...a); } catch (e) { console.error(e); } });
@@ -22,6 +22,7 @@
     registerSetting: (s) => ext.settings.push(s),    // {label, value(), change(d)?, accept()?}
     registerBadge: (fn) => ext.badges.push(fn),      // fn(g) -> html que se pinta sobre la carátula
     registerScreen: (name, def) => { ext.screens[name] = def; }, // {render(el), onAction(a)?, hints?, crumb?}
+    registerExplore: (x) => ext.explore.push(x),     // 1.1: tarjeta de Explorar {id, icon, name, color, open(), meta(), text(), show()?}
     openScreen: (name) => openExtScreen(name),
     back: () => pop(),
     on: (ev, fn) => (ext.events[ev] = ext.events[ev] || []).push(fn), // 'action' (devuelve true para quedársela), 'platform-select', 'game-select', 'game-open', 'tab'
@@ -43,7 +44,7 @@
     get screen() { return current(); },
     toast: (text) => toast(text),
     saveScreenshot: (name) => api.saveScreenshot(name),
-    openGame: (g) => openGame(g),
+    openGame: (g, versionId) => openGame(g, versionId), // 1.1: con versionId abre esa versión (escáner del móvil)
     get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
     // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
     sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
@@ -1054,10 +1055,11 @@
     return true;
   }
 
-  function openGame(g) {
+  function openGame(g, versionId) {
     game = g; tab = 'info'; manualPage = 0; manualCount = g.manualPages.length;
     boxRot = config.ui.reduceMotion ? { ...REST } : { y: REST.y + 50, x: REST.x }; boxIdle = 0; // entra girando hasta su postura
     verIdx = Math.max(0, g.versions.findIndex((v) => v.preferred));
+    if (versionId) { const vi = g.versions.findIndex((v) => v.id === versionId); if (vi >= 0) verIdx = vi; }
     $('#detail-kicker').textContent = [platformOf(g).name, g.year, g.developer].filter(Boolean).join(' · ');
     paintVersion();
     $('#detail-version').onclick = () => stepVersion(1);
@@ -1474,6 +1476,7 @@
     ['accesibilidad', 'Accesibilidad', 'animaciones, foco y tamaño del texto'],
     ['diario', 'Diario', 'detectar a qué juegas, Steam y RetroArch'],
     ['cuentas', 'Cuentas y datos', 'IGDB, ScreenScraper, actualizaciones y tus datos'],
+    ['movil', 'Móvil', 'escáner de carátulas con el móvil'],
   ];
   const SECTION_OF = {
     'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca',
@@ -1848,6 +1851,8 @@
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
     { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
+    { group: 'Animaciones', label: 'Revistas: paso de página', get: (j) => ({ hoja: 'Hoja que gira', slide: 'Deslizar', none: 'Sin animación' })[j.magazineTurn || 'hoja'],
+      set: (j, d) => { j.magazineTurn = cycle(['hoja', 'slide', 'none'], j.magazineTurn || 'hoja', d); } },
     { group: 'Sonido', label: 'Sonido al entrar (inicio)', get: (j) => (j.enterSound !== false ? 'Sí' : 'No'), set: (j) => { j.enterSound = j.enterSound === false; if (j.enterSound) Theme.play('enter'); } },
     { group: 'Sonido', label: 'Sonidos de cada consola', get: (j) => (j.consoleSounds !== false ? 'Sí' : 'No'), set: (j) => { j.consoleSounds = j.consoleSounds === false; } },
   ];
@@ -3493,6 +3498,7 @@
       const sc = document.createElement('script'); sc.src = f; sc.onload = sc.onerror = res; document.body.appendChild(sc);
     });
   }
+  for (const x of ext.explore) if (!x.show || x.show()) EXPLORE.push(x); // 1.1: tarjetas de Explorar de las extensiones (Revistas)
   Ambient.load(await api.scanAmbient());
   await useTheme(config.theme);
   buildPlatformRail(0);
