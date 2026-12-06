@@ -1606,7 +1606,8 @@
       if (pk && !pk.hidden) {
         if (action === 'back') { closePicker(); Theme.play('back'); return; }
         if (['prev', 'next', 'pagePrev', 'pageNext'].includes(action)) return pickJump(action);
-        if (action === 'mark' || action === 'music' || action === 'left' || action === 'right') return;
+        if (action === 'music') { Music.next(); return; } // 1.0.2: Y = otra canción también con la lista abierta
+        if (action === 'mark' || action === 'left' || action === 'right') return;
       } else if (osk && !osk.hidden) {
         if (action === 'mark') return oskKey('del');
         if (action === 'music') return oskKey(' ');
