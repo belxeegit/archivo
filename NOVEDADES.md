@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 1.1.1
+
+- **Relic, tu asistente de IA**: el circulito del angelito, arriba a la derecha del menú de consolas (▲ desde la fila,
+  o con el ratón). Le escribes y te contesta con lo que hay en tu archivo; cuando te recomienda juegos salen sus
+  carátulas y con A abres la ficha. LB empieza una charla nueva. Usa la API de Claude con tu propia clave (se crea en
+  console.anthropic.com → API keys, va aparte del plan de Claude y se paga por uso, unos céntimos por pregunta).
+  Ajustes → Relic: pegar la clave, elegir modelo (Claude Opus 5.5 o Claude Haiku 5.5, más barato), gasto máximo al mes
+  y lo gastado. Ahí también se apaga.
+- **Estudios**: los logos de Wikipedia ya se ven (se quedaban invisibles y dejaban el hueco vacío).
+- **Sonido al entrar al azar**: si pones varios sonidos en `Relicario-datos/sonidos/entrar/`, cada vez suena uno.
+- **Logros**: ahora cuentan todos los juegos que apuntas en el diario (antes solo los detectados; lo de antes se puede
+  volver a poner en Ajustes → «Logros: solo juegos detectados»).
+
 ## 1.1.0
 
 - **Escáner de carátulas con el móvil**: le haces una foto a la caja de un juego con el móvil y su ficha se abre en

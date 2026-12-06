@@ -229,7 +229,8 @@
         photoUrl({ ...s, name, image: s.logo ? '' : s.image }).then((u) => {
           if (!u || !p.isConnected || p.querySelector('img')) return;
           const im = new Image(); im.className = 'cr-studio-logo';
-          im.onload = () => { const ini = p.querySelector('.person-initial'); if (ini) ini.replaceWith(im); };
+          // «ld»: sin esa clase, las imágenes de .person se quedan invisibles (base.css) y el hueco salía vacío.
+          im.onload = () => { im.classList.add('ld'); const ini = p.querySelector('.person-initial'); if (ini) ini.replaceWith(im); };
           im.src = u;
         });
       });

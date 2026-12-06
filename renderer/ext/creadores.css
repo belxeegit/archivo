@@ -56,4 +56,4 @@
 .cr-sub { color: var(--bs-color-text-dim, #c3c9d8); font-size: .9em; margin-top: .2em; }
 
 /* Logos en la pantalla de Estudios */
-.person img.cr-studio-logo { object-fit: contain; background: #f4f5f8; padding: .35em; border-radius: 22%; }
+.person img.cr-studio-logo { object-fit: contain; background: #f4f5f8; padding: .35em; border-radius: 22%; width: 3.3em; height: 3.3em; box-sizing: border-box; }
