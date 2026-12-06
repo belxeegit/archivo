@@ -997,3 +997,10 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 #detail-cover img.dc-render3d { box-shadow: none !important; border-radius: 0 !important; background: none !important; filter: drop-shadow(0 2vh 3vh rgba(0, 0, 0, .55)); }
 /* 0.28.10: lomo apaisado de Skraper, girado para que quede de pie en el canto */
 .b3-spine img.b3-rot { position: absolute; left: 50%; top: 50%; width: var(--bh) !important; height: var(--bd) !important; max-width: none !important; max-height: none !important; object-fit: fill; transform: translate(-50%, -50%) rotate(90deg); }
+/* 0.28.11: cajas apaisadas (N64): el lomo va en la cara de arriba; los recortes girados de la caja desplegada */
+.b3-top img.b3-topimg { width: 100%; height: 100%; object-fit: fill; box-shadow: none; animation: none; border-radius: 0; max-width: none; max-height: none; display: block; }
+.box3d.has-top-spine .b3-top { background: #0b0b0b; }
+.b3-full.b3-rotin { position: absolute; left: 50%; top: 50%; width: var(--bh); height: var(--bw); }
+.b3-full.b3-rotin-top { width: var(--bd); height: var(--bw); }
+.b3-full.b3-rot-cw { transform: translate(-50%, -50%) rotate(90deg); }
+.b3-full.b3-rot-ccw { transform: translate(-50%, -50%) rotate(-90deg); }

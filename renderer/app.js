@@ -894,8 +894,22 @@
     const done = () => {
       if (++n < 2 || !box.isConnected || !fi.naturalWidth || !ci.naturalWidth) return;
       const W = fi.naturalWidth, H = fi.naturalHeight, fw = H * ci.naturalWidth / ci.naturalHeight, sw = W - 2 * fw;
-      if (W < H || sw < fw * 0.02 || sw > fw * 0.5) return; // no es una caja desplegada con la forma esperada
       const bg = `url("${url}")`;
+      // 0.28.11: caja apaisada (N64…): Skraper la despliega girada. Dorso (girado a la izquierda) | lomo | portada
+      // (girada a la derecha), todo a lo alto. El lomo va en la cara de arriba.
+      const cr = ci.naturalWidth / ci.naturalHeight, rw = H / cr, rs = W - 2 * rw;
+      if (cr > 1.1 && W > H && rs > rw * 0.02 && rs < rw * 0.5) {
+        const backF = box.querySelector('.b3-back'), topF = box.querySelector('.b3-top');
+        if (backF && !backF.querySelector(':scope > img:not(.b3-back-logo)')) {
+          backF.innerHTML = `<div class="b3-full b3-rotin b3-rot-cw" style="background-image:${esc(bg)};background-size:${(W / rw * 100).toFixed(3)}% 100%;background-position:0 0"></div>`;
+        }
+        if (topF && !topF.querySelector(':scope > img, :scope > div')) {
+          topF.innerHTML = `<div class="b3-full b3-rotin b3-rot-ccw b3-rotin-top" style="background-image:${esc(bg)};background-size:${(W / rs * 100).toFixed(3)}% 100%;background-position:${(rw / (W - rs) * 100).toFixed(3)}% 0"></div>`;
+          box.classList.add('has-top-spine');
+        }
+        return;
+      }
+      if (W < H || sw < fw * 0.02 || sw > fw * 0.5) return; // no es una caja desplegada con la forma esperada
       const backF = box.querySelector('.b3-back'), spineF = box.querySelector('.b3-spine');
       if (backF && !backF.querySelector(':scope > img:not(.b3-back-logo)')) {
         backF.innerHTML = `<div class="b3-full" style="background-image:${esc(bg)};background-size:${(W / fw * 100).toFixed(3)}% 100%;background-position:0 0"></div>`;
@@ -907,7 +921,7 @@
     fi.onload = fi.onerror = ci.onload = ci.onerror = done;
     fi.src = url; ci.src = cover;
   }
-  const REST = { y: 24, x: -3 };
+  const REST = { y: 24, x: -3 }, REST_SIDE = REST, REST_TOP = { y: 14, x: -20 }; // con el lomo arriba se mira un poco desde arriba
   let boxRot = { ...REST }, boxIdle = 0, boxDrag = null;
   function boxLoop(t) {
     const rot = current() === 'detail' && $('#detail-cover .box3d-rot');
@@ -915,6 +929,7 @@
       const s = Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
       if (s.x || s.y) { boxRot.y += s.x * 3.2; boxRot.x = Math.max(-35, Math.min(35, boxRot.x - s.y * 2.2)); boxIdle = t; if (Saver && Saver.arm) Saver.arm(); }
       else if (!boxDrag && t - boxIdle > 1600) {
+        const REST = rot.parentElement.classList.contains('has-top-spine') ? REST_TOP : REST_SIDE; // 0.28.11
         // Vuelve a la postura de reposo por el camino corto.
         let dy = ((REST.y - boxRot.y) % 360 + 540) % 360 - 180;
         boxRot.y += dy * 0.08; boxRot.x += (REST.x - boxRot.x) * 0.08;
@@ -964,8 +979,20 @@
       ;
     if (cover) fillBoxFromFull(cover);
     // 0.28.10: si el lomo que trae Skraper es apaisado (texto en horizontal), se gira para que quepa en el canto.
+    // En las cajas apaisadas (N64…) ese lomo es el canto largo: va en la cara de arriba, sin girar.
     const spImg = $('#detail-cover .b3-spine > img');
-    if (spImg) { const chk = () => { if (spImg.naturalWidth > spImg.naturalHeight * 1.2) spImg.classList.add('b3-rot'); }; if (spImg.complete) chk(); else spImg.addEventListener('load', chk, { once: true }); }
+    if (spImg) {
+      const ciw = new Image(); ciw.src = cover;
+      const chk = () => {
+        if (!spImg.naturalWidth || !ciw.naturalWidth || !spImg.isConnected) return;
+        const landscapeSpine = spImg.naturalWidth > spImg.naturalHeight * 1.2, wide = ciw.naturalWidth > ciw.naturalHeight * 1.1;
+        if (landscapeSpine && wide) {
+          const box = spImg.closest('.box3d'), top = box && box.querySelector('.b3-top');
+          if (top) { top.innerHTML = `<img class="b3-topimg" src="${esc(spImg.src)}" alt="">`; box.classList.add('has-top-spine'); spImg.remove(); }
+        } else if (landscapeSpine) spImg.classList.add('b3-rot');
+      };
+      spImg.addEventListener('load', chk); ciw.addEventListener('load', chk); if (spImg.complete && ciw.complete) chk();
+    }
     loadBoxFaces(g);
     const ci = $('#detail-cover .dc-cover');
     if (ci) {

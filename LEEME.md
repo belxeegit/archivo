@@ -1,6 +1,12 @@
-# relicario 0.28.10
+# relicario 0.28.11
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
+
+## Novedad de la 0.28.11: cajas apaisadas (N64)
+
+En las cajas que son más anchas que altas, como las de N64, el lomo de Skraper va ahora en el canto de arriba, que es el
+largo, y la caja se ve un poco desde arriba para que se lea. Si solo hay caja desplegada (`boxtexture`), que en estas cajas
+Skraper guarda girada, el dorso y el lomo se recortan y se giran solos.
 
 ## Novedad de la 0.28.10: el canto de Skraper, bien puesto
 
@@ -91,8 +97,8 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.10.zip` y abre
-`Relicario-0.28.10-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.11.zip` y abre
+`Relicario-0.28.11-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
