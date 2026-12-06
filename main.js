@@ -676,6 +676,7 @@ const ACCOUNT_FIELDS = {
   'screenscraper.devpassword': { env: 'SCREENSCRAPER_DEVPASSWORD', secret: true },
   'igdb.clientId': { env: 'IGDB_CLIENT_ID' },
   'igdb.clientSecret': { env: 'IGDB_CLIENT_SECRET', secret: true },
+  'anthropic.apiKey': { env: 'RELICARIO_CLAUDE_KEY', secret: true }, // asistente de IA (renderer/ext/asistente.js)
 };
 const accountsFile = () => path.join(dataDir(), 'cuentas.json');
 function readSecret(v) {
@@ -797,6 +798,71 @@ ipcMain.handle('accounts-set', (_e, key, value) => {
   const tmp = accountsFile() + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(a, null, 2)); fs.renameSync(tmp, accountsFile());
   return true;
+});
+// ---------- Asistente de IA (API de Claude) ----------
+// La clave de Juanjo está cifrada en cuentas.json y nunca llega a la ventana: la ventana manda la conversación
+// y las herramientas, y aquí se hace la llamada. Opus 5.5 lleva «fallbacks» (si se niega por un filtro, otro modelo
+// lo intenta en la misma llamada).
+const IA_MODELS = ['claude-opus-5-5', 'claude-haiku-5-5'];
+let iaClient = null, iaKey = '';
+function claudeClient() {
+  const key = readSecret(readJSON(accountsFile(), {})['anthropic.apiKey']);
+  if (!key) return null;
+  if (key !== iaKey || !iaClient) {
+    const A = require('@anthropic-ai/sdk');
+    iaClient = new (A.default || A)({ apiKey: key, timeout: 120000, maxRetries: 2 });
+    iaKey = key;
+  }
+  return iaClient;
+}
+function iaError(err) {
+  const st = err && err.status;
+  const msg = String((err && err.message) || err || '');
+  if (st === 401) return { error: 'clave', message: 'La clave de la API no es válida.' };
+  if (st === 403) return { error: 'permiso', message: 'La clave no tiene permiso para este modelo.' };
+  if (st === 429) return { error: 'limite', message: 'Demasiadas preguntas seguidas. Espera un momento.' };
+  if (st === 400 && /credit|balance|billing/i.test(msg)) return { error: 'saldo', message: 'Tu cuenta de la API no tiene saldo. Añade crédito en console.anthropic.com.' };
+  if (st === 529 || st >= 500) return { error: 'servidor', message: 'Los servidores de Claude están ocupados. Prueba en un rato.' };
+  if (!st) return { error: 'red', message: 'No hay conexión con la API de Claude.' };
+  return { error: 'otro', message: msg.slice(0, 300) };
+}
+ipcMain.handle('ia-ready', () => !!readSecret(readJSON(accountsFile(), {})['anthropic.apiKey']));
+ipcMain.handle('ia-ask', async (_e, req) => {
+  const client = claudeClient();
+  if (!client) return { ok: false, error: 'sinclave', message: 'Falta la clave de la API de Claude.' };
+  const model = IA_MODELS.includes(req && req.model) ? req.model : IA_MODELS[0];
+  const params = {
+    model, max_tokens: 16000,
+    system: [{ type: 'text', text: String(req.system || ''), cache_control: { type: 'ephemeral' } }],
+    messages: req.messages, tools: req.tools,
+    output_config: { effort: 'low' },
+  };
+  if (model === 'claude-opus-5-5') { params.betas = ['server-side-fallback-2026-07-01']; params.fallbacks = 'default'; }
+  try {
+    const r = await client.beta.messages.create(params);
+    return { ok: true, content: r.content, stop_reason: r.stop_reason, usage: r.usage, model: r.model };
+  } catch (err) {
+    logLine('Asistente:', err && err.status, err && err.message);
+    return { ok: false, ...iaError(err) };
+  }
+});
+// Probar la clave sin gastar: pedir los datos del modelo.
+ipcMain.handle('ia-test', async (_e, model) => {
+  const client = claudeClient();
+  if (!client) return { ok: false, error: 'sinclave', message: 'Falta la clave.' };
+  try { const m = await client.models.retrieve(IA_MODELS.includes(model) ? model : IA_MODELS[0]); return { ok: true, name: m.display_name || m.id }; }
+  catch (err) { return { ok: false, ...iaError(err) }; }
+});
+// Pegar la clave desde el portapapeles (con el mando no se puede escribir una clave tan larga).
+ipcMain.handle('ia-key-paste', () => {
+  const { clipboard } = require('electron');
+  const v = String(clipboard.readText() || '').trim();
+  if (!/^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v)) return { ok: false };
+  const a = readJSON(accountsFile(), {});
+  a['anthropic.apiKey'] = safeStorage.isEncryptionAvailable() ? { enc: safeStorage.encryptString(v).toString('base64') } : { plain: v };
+  const tmp = accountsFile() + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(a, null, 2)); fs.renameSync(tmp, accountsFile());
+  return { ok: true, tail: v.slice(-4) };
 });
 // Editor de temas: guarda theme.json. Un tema de serie se copia antes a "mi-<tema>" (los de serie se actualizan con la app).
 const DEFAULT_THEMES = ['cine', 'orbita', 'provisional'];
