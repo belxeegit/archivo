@@ -34,6 +34,7 @@
       "catalogos.js",
       "papel.js",
       "ost.js",
+      "wiki.js",
       "rips.js"
     ],
     "win": {

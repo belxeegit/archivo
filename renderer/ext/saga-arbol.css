@@ -1,0 +1,52 @@
+/* relicario 1.0.3 — Árbol de la saga. Usa las variables del tema (--bs-color-*, --bs-font-*). */
+.screen.sa-screen { padding: 6.5vw 0 4.5vw; overflow: hidden; }
+.sa-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sa-head { position: relative; padding: 0 6vw; }
+.sa-kick { font-size: .8em; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
+.sa-name { font-family: var(--bs-font-title, inherit); font-size: 3vw; line-height: 1.08; margin: .15em 0 .15em; text-shadow: 0 .1em 1em rgba(0, 0, 0, .5); }
+.sa-sub { color: var(--bs-color-text-dim, #c3c9d8); }
+.sa-legend { position: absolute; right: 6vw; top: 1.2vw; display: flex; gap: 1.4vw; font-size: .8em; font-weight: 700; color: var(--bs-color-text-dim, #c9cfdd); }
+.sa-legend i { display: inline-block; width: 1.6vw; border-top: 3px solid var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); vertical-align: middle; margin-right: .5em; }
+.sa-legend i.d { border-top-style: dashed; border-color: rgba(200, 212, 235, .8); }
+
+.sa-tree { --row: 12.5vw; position: relative; flex: 1; min-height: 0; display: flex; align-items: flex-start; gap: 3vw; padding: 1.5vw 6vw 1vw;
+  overflow-x: auto; overflow-y: auto; scrollbar-width: none; }
+.sa-tree::-webkit-scrollbar { display: none; }
+.sa-col { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; }
+/* Línea principal: un tramo de cada nudo al siguiente */
+.sa-col::before { content: ''; position: absolute; top: calc(var(--row) * .5); left: 0; width: calc(100% + 3vw); border-top: 3px solid var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); opacity: .85; z-index: 0; }
+.sa-col:first-child::before { left: 50%; width: calc(50% + 3vw); }
+.sa-col:last-child::before { width: 50%; }
+.sa-col:only-child::before { display: none; }
+.sa-gap { position: absolute; z-index: 2; top: calc(var(--row) * .5); left: -1.5vw; transform: translate(-50%, -50%); font-size: .66em; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; background: rgba(10, 12, 20, .8); padding: .3em .7em; border-radius: 99px; white-space: nowrap; }
+.sa-node { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: .15em; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+.sa-node.focused { box-shadow: none; }
+.sa-img { height: var(--row); display: flex; align-items: center; justify-content: center; }
+.sa-img img { max-height: 100%; max-width: 20vw; border-radius: 6px; display: block; box-shadow: 0 1vw 2vw rgba(0, 0, 0, .6); transition: transform .3s var(--ease, ease); }
+.sa-img i { width: 10vw; height: 100%; display: grid; place-items: center; padding: 1em; border-radius: 8px; background: rgba(255, 255, 255, .08); font-style: normal; text-align: center; font-size: .85em; }
+.sa-node b { margin-top: .6em; letter-spacing: .12em; }
+.sa-node small { font-size: .66em; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--bs-color-text-dim, #9aa3b8); }
+.sa-node.focused .sa-img img, .sa-node.focused .sa-img i { transform: scale(1.06); box-shadow: 0 0 0 var(--bs-layout-focus-ring, 4px) var(--bs-dyn, var(--bs-color-focus, #fff)), 0 0 3vw color-mix(in srgb, var(--bs-dyn, #fff) 40%, transparent), 0 1vw 2.5vw rgba(0, 0, 0, .7); }
+.sa-node.focused b { color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
+/* Ramas: colgando de su entrega con una línea discontinua */
+.sa-kids { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1vw; margin-top: .8vw; padding-top: .8vw; }
+.sa-kids::before { content: ''; position: absolute; top: -.8vw; bottom: 3vw; left: 50%; border-left: 3px dashed rgba(200, 212, 235, .7); }
+.sa-kid { position: relative; display: flex; flex-direction: column; align-items: center; gap: .4em; }
+.sa-branch { --row: 7.5vw; }
+.sa-branch .sa-img img { max-width: 13vw; }
+.sa-tag { position: relative; z-index: 2; font-size: .62em; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; background: rgba(10, 12, 20, .85); padding: .3em .8em; border-radius: 99px; }
+.sa-foot { display: flex; align-items: center; gap: 1.5vw; min-height: 5vw; padding: 0 6vw; }
+.sa-logo img { max-height: 4.5vw; max-width: 9vw; display: block; }
+.sa-title { font: 700 1.5vw/1.2 var(--bs-font-title, inherit); }
+.sa-info { color: var(--bs-color-text-dim, #c3c9d8); font-size: .9em; margin-top: .2em; }
+
+/* Pestaña «Saga» de la ficha */
+.sa-tabbox { display: flex; flex-direction: column; gap: 1em; align-items: flex-start; }
+.sa-tabtext b { font-weight: 700; }
+.sa-strip { display: flex; gap: .7em; align-items: flex-end; flex-wrap: wrap; }
+.sa-mini { display: flex; flex-direction: column; align-items: center; gap: .2em; opacity: .65; }
+.sa-mini img { height: 5.5em; max-width: 8em; border-radius: 4px; display: block; }
+.sa-mini small { font-size: .7em; font-weight: 700; color: var(--bs-color-text-dim, #aab); }
+.sa-mini.on { opacity: 1; }
+.sa-mini.on img { box-shadow: 0 0 0 3px var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }

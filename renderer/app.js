@@ -45,6 +45,16 @@
     saveScreenshot: (name) => api.saveScreenshot(name),
     openGame: (g) => openGame(g),
     get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
+    // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
+    sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
+    openCollection: (col) => openCollection(col),
+    studios: () => entityList('company'), studioOf: (name) => entByName.get(entKey(name)) || null, openEntity: (e) => openEntity(e),
+    wiki: { game: (g) => (api.wikiGame ? api.wikiGame({ title: g.title, year: g.year, platform: g.platform }) : Promise.resolve({ ok: false })),
+      person: (q) => (api.wikiPerson ? api.wikiPerson(q) : Promise.resolve({ ok: false })),
+      studio: (n) => (api.wikiStudio ? api.wikiStudio(n) : Promise.resolve({ ok: false })),
+      photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
+    setBackground: (key, src, color) => setBackground(key, src, color), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
+    norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
   };
 
   setTimeout(() => { const b = document.getElementById('boot'); if (b) b.remove(); }, 30000); // por si algo falla al arrancar
@@ -1552,7 +1562,7 @@
         : focused && focused.dataset.k != null ? [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Listo'], ['B', 'Cerrar teclado']]
         : [['A', focused && focused.dataset.act === 'type' ? 'Escribir' : 'Elegir'], ['B', 'Volver']],
       timeline: [['A', 'Ver juegos'], ['LB RB', 'Década'], ['B', 'Volver']],
-      sagas: [['A', 'Ver juegos'], ['LT RT', 'Letra'], ['B', 'Volver']],
+      sagas: [['A', 'Ver juegos'], ...(ext.screens['saga-arbol'] ? [['X', 'Árbol']] : []), ['LT RT', 'Letra'], ['B', 'Volver']],
       people: [['A', 'Ver juegos'], ['LB RB', peopleKind === 'person' ? 'Estudios' : 'Compositores'], ['LT RT', 'Letra'], ['B', 'Volver']],
     }[current()] || extScreenHints() || [['B', 'Volver']];
     // 1.0.2: «Otra canción» (Y) en todas las pantallas donde Y no hace otra cosa. Donde sí la hace, vale R3 (pulsar el stick derecho).
