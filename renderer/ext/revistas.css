@@ -1,4 +1,4 @@
-/* relicario 1.1 — Revistas de la época (quiosco y lector). Las variables --bs-* vienen del tema. */
+/* relicario 1.1 — Revistas de la época (kiosko y lector). Las variables --bs-* vienen del tema. */
 .rv-screen { overflow: hidden; }
 .rv { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .rv-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 2vw; flex-shrink: 0; }

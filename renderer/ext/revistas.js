@@ -1,4 +1,4 @@
-// relicario 1.1 — Revistas de la época: tarjeta de Explorar con el quiosco (portadas por revista) y un lector para
+// relicario 1.1 — Revistas de la época: tarjeta de Explorar con el kiosko (portadas por revista) y un lector para
 // hojearlas con el mando. Las revistas no vienen con la app: son tus escaneos (PDF, CBZ o carpetas de imágenes)
 // en Relicario-datos/revistas/<Revista>/ (ver revistas.js). Lo leído se guarda en usuario/revistas.json.
 // Lector: ◀ ▶ o LT RT pasan página · LB RB otro número · A zoom (x2, x3) y con zoom las flechas o el stick mueven ·
@@ -81,7 +81,7 @@
     const it = byId(en.target.dataset.rv); if (it) wantCover(it, en.target.querySelector('img'));
   }), { rootMargin: '0px 600px 300px 600px' });
 
-  // ---------- Quiosco ----------
+  // ---------- Kiosko ----------
   let root = null, lastFocus = null;
   function issueHtml(it, cont) {
     const r = read[keyOf(it)], p = r && r.count ? Math.min(1, (r.page + 1) / r.count) : 0;
@@ -95,7 +95,7 @@
     el.classList.add('rv-screen');
     if (!data.count) {
       el.innerHTML = `<div class="rv-empty">
-        <div class="hero-kicker">Revistas de la época</div><h1 class="hero-title">Tu quiosco está vacío</h1>
+        <div class="hero-kicker">Revistas de la época</div><h1 class="hero-title">Tu kiosko está vacío</h1>
         <p>Aquí salen las revistas de videojuegos que tengas escaneadas (Hobby Consolas, Nintendo Acción, Superjuegos…) para hojearlas con el mando.</p>
         <p>Pon cada revista en su carpeta dentro de <b>Relicario-datos\\revistas</b>. Valen <b>PDF</b>, <b>CBZ</b> y carpetas con las páginas en imágenes:</p>
         <pre>revistas\\Hobby Consolas\\Hobby Consolas 025 (1993-10).pdf
@@ -107,7 +107,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
         .sort((a, b) => b[1].at - a[1].at).map(([k]) => allIssues().find((i) => keyOf(i) === k)).filter(Boolean).slice(0, 12);
       el.innerHTML = `<div class="rv">
         <header class="rv-head"><div><div class="hero-kicker">Revistas de la época · ${data.count.toLocaleString('es')} ${data.count === 1 ? 'número' : 'números'} · ${data.series.length} ${data.series.length === 1 ? 'revista' : 'revistas'}</div>
-          <h1 class="hero-title">El quiosco</h1></div>
+          <h1 class="hero-title">El kiosko</h1></div>
           <div class="rv-tools"><button type="button" class="museo-chip" data-nav data-act="dir">Abrir carpeta</button><button type="button" class="museo-chip" data-nav data-act="help">¿Dónde las encuentro?</button></div></header>
         <div class="rv-rows">
         ${cont.length ? `<section class="rv-row rv-cont"><h2>Seguir leyendo</h2><div class="rv-covers">${cont.map((it) => issueHtml(it, true)).join('')}</div></section>` : ''}
