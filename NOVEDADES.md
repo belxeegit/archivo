@@ -8,6 +8,11 @@
   «¿Es este?» con el parecido y dos alternativas, y se guarda un historial de lo escaneado.
   En el PC: Ajustes → Móvil → «Escáner de carátulas» → Encender. Sale un QR (y un código de 4 cifras) para emparejar
   el móvil una sola vez. Todo va por el wifi de casa (puerto 47123); no sale nada a internet.
+- **Revistas de la época** («kiosko»): las portadas de tus revistas en una tarjeta de Explorar y un lector con mando
+  (PDF, CBZ y carpetas de imágenes). Se ponen en `Relicario-datos/revistas/`. El paso de página se elige en el Editor
+  de tema (hoja que gira, deslizar o sin animación).
+- **Creadores**: elige mejor el juego en Wikidata (nombre, consola, año y estudio; las secuelas ya no cuentan) y, si
+  Wikidata no trae los estudios, se usan los del archivo.
 - **La app de Android pasa a ser solo el escáner** («relicario escáner»): ya no es un navegador del archivo, solo
   cámara, «¿Es este?» e historial. Se instala encima de la anterior.
 

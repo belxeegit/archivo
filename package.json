@@ -37,7 +37,8 @@
       "wiki.js",
       "rips.js",
       "escaner.js",
-      "huella.js"
+      "huella.js",
+      "revistas.js"
     ],
     "win": {
       "target": [
