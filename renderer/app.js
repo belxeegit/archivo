@@ -886,6 +886,27 @@
   }
   // Caja desplegada (la «texture» de Skraper: contraportada | lomo | portada en una sola imagen). Si el juego no trae
   // contraportada o lomo sueltos, se recortan de ahí. El ancho de cada cara sale de la proporción de la portada.
+  const PLASTIC = ['ps2', 'gc', 'ps3', 'ps4', 'x360', 'wii', 'switch', 'nds', '3ds', 'dc', 'ps1'];
+  function tintBoxEdges(cover) {
+    const box = $('#detail-cover .box3d');
+    if (!box || PLASTIC.includes(box.dataset.plat)) return;
+    const im = new Image();
+    im.onload = () => {
+      if (!box.isConnected) return;
+      let c = null;
+      try {
+        const N = 48, cv = document.createElement('canvas'); cv.width = cv.height = N;
+        const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N);
+        const d = x.getImageData(0, 0, N, N).data, k = 3;
+        const avg = (x0, y0, x1, y1) => { let r = 0, g = 0, b = 0, n = 0; for (let y = y0; y < y1; y++) for (let xx = x0; xx < x1; xx++) { const i = (y * N + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } return `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`; };
+        c = { top: avg(0, 0, N, k), bottom: avg(0, N - k, N, N), left: avg(0, 0, k, N), right: avg(N - k, 0, N, N) };
+      } catch (e) { c = null; }
+      const black = '#0b0b0b';
+      for (const [side, val] of Object.entries(c || { top: black, bottom: black, left: black, right: black })) box.style.setProperty('--e-' + side, val);
+      box.classList.add('edge-tinted');
+    };
+    im.src = cover;
+  }
   function fillBoxFromFull(cover) {
     const box = $('#detail-cover .box3d[data-full]');
     if (!box) return;
@@ -979,6 +1000,8 @@
       ;
     if (cover) fillBoxFromFull(cover);
     // 0.28.10: si el lomo que trae Skraper es apaisado (texto en horizontal), se gira para que quepa en el canto.
+    // 0.28.12: los cantos sin imagen toman el color del borde de la portada que tienen al lado (cajas de cartón).
+    if (cover) tintBoxEdges(cover);
     // En las cajas apaisadas (N64…) ese lomo es el canto largo: va en la cara de arriba, sin girar.
     const spImg = $('#detail-cover .b3-spine > img');
     if (spImg) {

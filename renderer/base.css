@@ -1004,3 +1004,8 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .b3-full.b3-rotin-top { width: var(--bd); height: var(--bw); }
 .b3-full.b3-rot-cw { transform: translate(-50%, -50%) rotate(90deg); }
 .b3-full.b3-rot-ccw { transform: translate(-50%, -50%) rotate(-90deg); }
+/* 0.28.12: cantos sin imagen del color del borde de la portada, con un leve sombreado */
+.box3d.edge-tinted .b3-top { background: linear-gradient(color-mix(in srgb, var(--e-top) 92%, #fff), color-mix(in srgb, var(--e-top) 78%, #000)); }
+.box3d.edge-tinted .b3-bottom { background: linear-gradient(color-mix(in srgb, var(--e-bottom) 85%, #000), color-mix(in srgb, var(--e-bottom) 65%, #000)); }
+.box3d.edge-tinted .b3-side { background: linear-gradient(90deg, color-mix(in srgb, var(--e-right) 80%, #000), var(--e-right) 45%, color-mix(in srgb, var(--e-right) 72%, #000)); }
+.box3d.edge-tinted .b3-spine:has(> .b3-spine-gen), .box3d.edge-tinted.has-top-spine .b3-spine { background: linear-gradient(90deg, color-mix(in srgb, var(--e-left) 72%, #000), var(--e-left) 55%, color-mix(in srgb, var(--e-left) 80%, #000)); }
