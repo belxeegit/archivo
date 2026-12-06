@@ -346,4 +346,280 @@ window.RELICARIO_CURIOSIDADES = [
   { titles: ['Tomb Raider'], platforms: ['ps1'], items: [
     ['anecdota', 'Lara iba a ser otra', 'Al principio el protagonista iba a ser un hombre. Luego fue Laura Cruz, y al final Lara Croft.'],
   ] },
+  // ---------- Tandas 2 y 3 (1.0.3) ----------
+  { titles: ['Castlevania'], platforms: ['nes'], items: [
+    ['secreto', 'Créditos de película de miedo', 'Los nombres del final parodian a actores de terror: «Christopher Bee», «Belo Lugosi», «Boris Karloffice»…'],
+  ] },
+  { titles: ['Ninja Gaiden'], platforms: ['nes'], items: [
+    ['anecdota', 'Como una película', 'Fue de los primeros juegos con escenas de cine entre nivel y nivel para contar la historia.'],
+  ] },
+  { titles: ['Excitebike'], platforms: ['nes'], items: [
+    ['secreto', 'Tus propias pistas', 'Tiene un editor para diseñar circuitos. En la NES sin accesorios no se podían guardar.'],
+  ] },
+  { titles: ['Ice Climber'], platforms: ['nes'], items: [
+    ['anecdota', 'Las focas cambiaron', 'En la versión japonesa los enemigos eran focas. Fuera de Japón se cambiaron por unos yetis.'],
+  ] },
+  { titles: ['Balloon Fight'], platforms: ['nes'], items: [
+    ['anecdota', 'Programado por Iwata', 'La física de los globos la programó Satoru Iwata, que años después fue presidente de Nintendo.'],
+  ] },
+  { titles: ['DuckTales'], platforms: ['nes'], items: [
+    ['anecdota', 'La música de la Luna', 'El tema de la fase de la Luna es una de las melodías más queridas de la NES.'],
+  ] },
+  { titles: ['Gradius'], platforms: ['nes'], items: [
+    ['anecdota', 'Aquí nació el código Konami', 'Kazuhisa Hashimoto se inventó ↑↑↓↓←→←→BA para pasarse el juego mientras lo probaba, y se le olvidó quitarlo.'],
+  ] },
+  { titles: ['Mega Man 3'], items: [
+    ['anecdota', 'Estrenos', 'Aquí aparecen por primera vez el deslizamiento, el perro Rush y Proto Man.'],
+  ] },
+  { titles: ['StarTropics'], items: [
+    ['secreto', 'Moja la carta', 'El juego te pide un código que está en una carta de papel que venía en la caja: solo se ve si la mojas.'],
+  ] },
+  { titles: ['Pilotwings'], platforms: ['snes'], items: [
+    ['secreto', 'La misión del helicóptero', 'Si lo haces muy bien, hay misiones secretas en helicóptero de combate.'],
+  ] },
+  { titles: ['Super Castlevania IV'], items: [
+    ['anecdota', 'Látigo en todas direcciones', 'Es el primero en el que Simon puede azotar en ocho direcciones y colgarse con el látigo.'],
+  ] },
+  { titles: ['ActRaiser'], platforms: ['snes'], items: [
+    ['anecdota', 'Acción y ciudades', 'Mezcla fases de acción con partes en las que haces de dios y construyes ciudades. La música es de Yuzo Koshiro.'],
+  ] },
+  { titles: ['Kirby Super Star'], items: [
+    ['anecdota', 'Muchos juegos en uno', 'Es un cartucho con varios juegos de Kirby distintos dentro. Lo dirigió Masahiro Sakurai.'],
+  ] },
+  { titles: ['Terranigma'], items: [
+    ['anecdota', 'No salió en EE. UU.', 'Solo salió en Japón y en Europa, aquí traducido al español.'],
+  ] },
+  { titles: ['Illusion of Gaia'], items: [
+    ['anecdota', 'Una trilogía sin nombre', 'Con Soul Blazer y Terranigma forma una trilogía no oficial del estudio Quintet.'],
+  ] },
+  { titles: ['Mega Man X'], platforms: ['snes'], items: [
+    ['secreto', 'El Hadoken de Street Fighter', 'Con todas las mejoras y la vida llena, una cápsula escondida en la fase de Armored Armadillo te da el Hadoken.'],
+  ] },
+  { titles: ['Killer Instinct'], platforms: ['snes'], items: [
+    ['anecdota', 'Cartucho negro', 'En EE. UU. venía en un cartucho negro, no gris como los demás.'],
+  ] },
+  { titles: ['Uniracers'], items: [
+    ['anecdota', 'Pixar se quejó', 'Pixar demandó porque los monociclos se parecían a su corto «Red’s Dream», y se fabricaron muy pocas copias.'],
+  ] },
+  { titles: ['Harvest Moon'], platforms: ['snes'], items: [
+    ['anecdota', 'Echar de menos el campo', 'Su creador, Yasuhiro Wada, lo hizo pensando en el pueblo donde creció antes de irse a Tokio.'],
+  ] },
+  { titles: ['Tetris Attack'], items: [
+    ['anecdota', 'Era Panel de Pon', 'En Japón era Panel de Pon, con hadas. Fuera se cambiaron por Yoshi y sus amigos.'],
+  ] },
+  { titles: ['Mario Paint'], items: [
+    ['anecdota', 'Venía con ratón', 'La caja traía un ratón y una alfombrilla para la Super Nintendo.'],
+    ['secreto', 'El matamoscas', 'Tiene un minijuego de matar moscas que mucha gente recuerda más que el propio programa de dibujo.'],
+  ] },
+  { titles: ['Out of This World', 'Another World'], platforms: ['snes'], items: [
+    ['anecdota', 'Hecho por una sola persona', 'Éric Chahi lo creó casi solo, en unos dos años, en su casa.'],
+  ] },
+  { titles: ['Flashback', 'Flashback - The Quest for Identity'], platforms: ['snes'], items: [
+    ['anecdota', 'Movimientos de verdad', 'Las animaciones se calcaron de personas reales grabadas en vídeo (rotoscopia).'],
+  ] },
+  { titles: ['SimCity'], platforms: ['snes'], items: [
+    ['secreto', 'Bowser ataca', 'En lugar del monstruo de la versión de PC, aquí es Bowser quien arrasa tu ciudad.'],
+  ] },
+  { titles: ['Doom'], platforms: ['snes'], items: [
+    ['anecdota', 'Un chip para Doom', 'Funciona gracias al chip Super FX 2 del cartucho.'],
+  ] },
+  { titles: ['Wolfenstein 3D'], platforms: ['snes'], items: [
+    ['anecdota', 'Perros convertidos en ratas', 'Nintendo pidió quitar la sangre y los símbolos nazis, y los perros se cambiaron por ratas gigantes.'],
+  ] },
+  { titles: ['Earthworm Jim'], platforms: ['snes'], items: [
+    ['secreto', 'La vaca', 'Al principio del primer nivel puedes lanzar una vaca por los aires. Al final del juego vuelve a aparecer.'],
+  ] },
+  { titles: ['Prince of Persia'], platforms: ['snes'], items: [
+    ['anecdota', 'Su hermano era el príncipe', 'Jordan Mechner grabó a su hermano corriendo y saltando para animar al príncipe del original.'],
+  ] },
+  { titles: ['Wave Race 64 - Kawasaki Jet Ski', 'Wave Race 64'], items: [
+    ['anecdota', 'Agua que se mueve', 'Sus olas fueron de lo más impresionante de N64. En Japón se reeditó con vibración.'],
+  ] },
+  { titles: ['Pilotwings 64'], items: [
+    ['secreto', 'La montaña de Mario', 'Hay una cara de Mario tallada en una montaña. Si le disparas, se convierte en Wario.'],
+  ] },
+  { titles: ['Mario Party'], platforms: ['n64'], items: [
+    ['anecdota', 'Guantes de regalo', 'Algunos minijuegos se jugaban girando el stick con la palma y hacían ampollas. Nintendo acabó regalando guantes.'],
+  ] },
+  { titles: ['Mario Tennis'], platforms: ['n64'], items: [
+    ['anecdota', 'Llega Waluigi', 'Es el primer juego en el que aparece Waluigi.'],
+  ] },
+  { titles: ['F-Zero X'], items: [
+    ['anecdota', 'Velocidad antes que gráficos', 'Corren 30 naves a la vez y siempre va a 60 imágenes por segundo. A cambio, los escenarios son muy sencillos.'],
+  ] },
+  { titles: ['Pokemon Stadium'], items: [
+    ['anecdota', 'Tus Pokémon en la tele', 'Con el Transfer Pak podías pasar tus Pokémon de la Game Boy y verlos pelear en 3D.'],
+  ] },
+  { titles: ['Turok - Dinosaur Hunter'], items: [
+    ['anecdota', 'La niebla de Turok', 'Usa mucha niebla para no dibujar lo que está lejos. Se hizo tan famosa como el juego.'],
+  ] },
+  { titles: ['Mystical Ninja Starring Goemon'], platforms: ['n64'], items: [
+    ['anecdota', 'Un robot que canta', 'Goemon tiene un robot gigante, Impact, con su propia canción de presentación.'],
+  ] },
+  { titles: ['Body Harvest'], items: [
+    ['anecdota', 'Antes de GTA', 'Lo hizo DMA Design, el estudio que luego creó Grand Theft Auto.'],
+  ] },
+  { titles: ['Doom 64'], items: [
+    ['anecdota', 'Un Doom nuevo', 'No es una adaptación: tiene niveles, monstruos y sonidos nuevos.'],
+  ] },
+  { titles: ['Tsumi to Batsu - Hoshi no Keishousha', 'Sin and Punishment'], items: [
+    ['anecdota', 'Solo en Japón, pero en inglés', 'Lo hizo Treasure y solo salió en Japón, pero las voces están en inglés.'],
+  ] },
+  { titles: ['Super Mario Land 2 - 6 Golden Coins', 'Super Mario Land 2 - 6-tsu no Kinka'], items: [
+    ['anecdota', 'Nace Wario', 'Aquí aparece Wario por primera vez, como el malo que le ha robado el castillo a Mario.'],
+  ] },
+  { titles: ['Wario Land - Super Mario Land 3'], items: [
+    ['anecdota', 'Wario de protagonista', 'Es el primer juego en el que Wario es el protagonista.'],
+  ] },
+  { titles: ['Metroid II - Return of Samus'], items: [
+    ['anecdota', 'Volvió en 2017', 'Se rehízo para 3DS como «Metroid: Samus Returns».'],
+  ] },
+  { titles: ['The Final Fantasy Legend'], items: [
+    ['anecdota', 'No es un Final Fantasy', 'En Japón se llamaba SaGa. Se le puso el nombre de Final Fantasy para venderlo fuera.'],
+    ['secreto', 'La motosierra', 'Al final puedes acabar con el creador del mundo de un golpe de motosierra.'],
+  ] },
+  { titles: ['Final Fantasy Tactics'], platforms: ['ps1'], items: [
+    ['secreto', 'Cloud se une', 'Haciendo unas misiones secundarias, Cloud, de Final Fantasy VII, se une a tu grupo.'],
+    ['anecdota', 'Del creador de Tactics Ogre', 'Lo dirigió Yasumi Matsuno, que antes había hecho Tactics Ogre.'],
+  ] },
+  { titles: ['CTR - Crash Team Racing'], items: [
+    ['anecdota', 'Despedida de Naughty Dog', 'Fue el último Crash que hizo Naughty Dog.'],
+  ] },
+  { titles: ["Oddworld - Abe's Oddysee"], items: [
+    ['anecdota', 'Hablar con los demás', 'Abe puede saludar, pedir que le sigan o silbar a los mudokons para rescatarlos.'],
+  ] },
+  { titles: ['MediEvil'], platforms: ['ps1'], items: [
+    ['anecdota', 'Un héroe sin mandíbula', 'Sir Daniel Fortesque murió en la primera flecha de la batalla y la leyenda lo convirtió en héroe.'],
+  ] },
+  { titles: ['The Legend of Dragoon'], items: [
+    ['anecdota', 'Cuatro discos', 'Ocupa cuatro CD.'],
+  ] },
+  { titles: ['Suikoden II'], items: [
+    ['secreto', 'Trae tu partida del I', 'Si cargas una partida del primer Suikoden, reconoces a viejos personajes y cambian algunas cosas.'],
+  ] },
+  { titles: ['Dino Crisis'], platforms: ['ps1'], items: [
+    ['anecdota', 'Del padre de Resident Evil', 'Lo dirigió Shinji Mikami, creador de Resident Evil.'],
+  ] },
+  { titles: ['Vib-Ribbon'], items: [
+    ['secreto', 'Tus propios CD', 'Puedes cambiar el disco por cualquier CD de música y el juego crea niveles a partir de las canciones.'],
+  ] },
+  { titles: ['Jumping Flash!'], items: [
+    ['anecdota', 'Plataformas 3D antes que Mario', 'Salió en 1995, antes que Super Mario 64, y fue de los primeros juegos de plataformas en 3D.'],
+  ] },
+  { titles: ['Bushido Blade'], platforms: ['ps1'], items: [
+    ['anecdota', 'Sin barra de vida', 'Un golpe bien dado mata. Uno en el brazo o en la pierna te deja herido el resto del combate.'],
+  ] },
+  { titles: ['Dragon Warrior VII'], items: [
+    ['anecdota', 'Un éxito enorme en Japón', 'Fue el juego más vendido de PlayStation en Japón.'],
+  ] },
+  { titles: ['Final Fantasy X'], platforms: ['ps2'], items: [
+    ['anecdota', 'Por fin con voces', 'Es el primer Final Fantasy con voces en los personajes.'],
+    ['secreto', 'La risa', 'Hay una escena en la que Tidus se ríe a la fuerza. Es una de las más comentadas de la saga.'],
+  ] },
+  { titles: ['Silent Hill 2'], items: [
+    ['secreto', 'El final del perro', 'Hay un final de broma en el que se descubre que un perro lo controlaba todo.'],
+  ] },
+  { titles: ['Devil May Cry'], platforms: ['ps2'], items: [
+    ['anecdota', 'Iba a ser Resident Evil 4', 'Empezó como Resident Evil 4. Era tan distinto que se convirtió en otro juego.'],
+  ] },
+  { titles: ['Resident Evil 4'], items: [
+    ['cortado', 'Varios Resident Evil 4 tirados', 'Antes del definitivo hubo versiones con fantasmas y alucinaciones que Capcom desechó.'],
+    ['anecdota', 'Iba a ser solo de GameCube', 'Se anunció como exclusivo de GameCube, pero al año salió también en PS2.'],
+  ] },
+  { titles: ['Jak and Daxter - The Precursor Legacy'], items: [
+    ['anecdota', 'Sin pantallas de carga', 'El mundo se carga mientras juegas, así que casi nunca ves una pantalla de carga.'],
+  ] },
+  { titles: ['Katamari Damacy'], platforms: ['ps2'], items: [
+    ['anecdota', 'Idea de un escultor', 'Keita Takahashi había estudiado escultura. Lo hizo con poco presupuesto y fue un éxito de culto.'],
+  ] },
+  { titles: ['Beyond Good & Evil'], items: [
+    ['anecdota', 'Del creador de Rayman', 'Lo dirigió Michel Ancel, el creador de Rayman.'],
+  ] },
+  { titles: ['Prince of Persia - The Sands of Time'], platforms: ['ps2', 'gc'], items: [
+    ['secreto', 'El original escondido', 'Dentro del juego se puede desbloquear el Prince of Persia original de 1989.'],
+  ] },
+  { titles: ['Rez'], items: [
+    ['anecdota', 'Inspirado en Kandinsky', 'Su creador, Tetsuya Mizuguchi, se inspiró en el pintor Kandinsky, que relacionaba colores y sonidos.'],
+  ] },
+  { titles: ['Dragon Quest VIII - Journey of the Cursed King'], items: [
+    ['anecdota', 'El primero en Europa', 'Fue el primer Dragon Quest que salió en Europa.'],
+  ] },
+  { titles: ['The Legend of Zelda - Twilight Princess'], platforms: ['gc'], items: [
+    ['anecdota', 'Link zurdo', 'En GameCube Link es zurdo. En Wii todo el mundo está dado la vuelta para que sea diestro.'],
+  ] },
+  { titles: ['F-Zero GX'], items: [
+    ['anecdota', 'Hecho por Sega', 'Lo hizo Amusement Vision, un estudio de Sega, para Nintendo.'],
+  ] },
+  { titles: ['Mario Kart - Double Dash!!'], items: [
+    ['anecdota', 'Dos por kart', 'Cada kart lleva dos pilotos. Conectando 8 GameCube en red podían jugar 16 personas.'],
+  ] },
+  { titles: ['Star Fox Adventures'], items: [
+    ['anecdota', 'Era otro juego', 'Empezó como «Dinosaur Planet», de Rare para N64. Nintendo pidió cambiarlo por Fox.'],
+    ['anecdota', 'Adiós a Rare', 'Fue el último juego que Rare hizo para Nintendo antes de que la comprara Microsoft.'],
+  ] },
+  { titles: ['Ikaruga'], items: [
+    ['anecdota', 'Blanco y negro', 'Cambias la nave de color para absorber las balas del mismo color. Lo hizo Treasure.'],
+  ] },
+  { titles: ['Kirby Air Ride'], items: [
+    ['anecdota', 'Un solo botón', 'Todo se juega con el stick y un botón. Lo dirigió Sakurai.'],
+  ] },
+  { titles: ['Donkey Konga'], items: [
+    ['anecdota', 'Bongos de verdad', 'Se jugaba con unos bongos de plástico que también servían para Donkey Kong Jungle Beat.'],
+  ] },
+  { titles: ['Metal Gear Solid - The Twin Snakes'], items: [
+    ['anecdota', 'Hecho en Canadá', 'Esta versión de GameCube la hizo Silicon Knights, el estudio de Eternal Darkness.'],
+  ] },
+  { titles: ['Sonic Adventure 2'], platforms: ['dc'], items: [
+    ['anecdota', 'El último Sonic de una consola Sega', 'Fue el último Sonic que salió en una consola de Sega.'],
+  ] },
+  { titles: ['Phantasy Star Online'], platforms: ['dc'], items: [
+    ['anecdota', 'Online en la tele', 'Fue el primer juego de rol online de consola que triunfó, gracias al módem de la Dreamcast.'],
+  ] },
+  { titles: ['Space Channel 5'], platforms: ['dc'], items: [
+    ['secreto', 'Michael Jackson', 'Michael Jackson sale como «Space Michael».'],
+  ] },
+  { titles: ['Seaman'], platforms: ['dc'], items: [
+    ['anecdota', 'Un pez que te habla', 'Se juega hablando por un micrófono. En inglés lo narra Leonard Nimoy, el Spock de Star Trek.'],
+  ] },
+  { titles: ['ChuChu Rocket!'], platforms: ['dc'], items: [
+    ['anecdota', 'Online de regalo', 'En Europa se regalaba, y fue de los primeros juegos de consola para jugar por internet.'],
+  ] },
+  { titles: ['Resident Evil - Code - Veronica', 'Biohazard - Code - Veronica'], platforms: ['dc'], items: [
+    ['anecdota', 'Exclusivo de Dreamcast', 'Salió primero solo en Dreamcast. Más tarde llegó a PS2 y GameCube.'],
+  ] },
+  { titles: ['Samba de Amigo'], platforms: ['dc'], items: [
+    ['anecdota', 'Con maracas', 'Se jugaba con unas maracas que detectaban la altura a la que las agitabas.'],
+  ] },
+  { titles: ['The Typing of the Dead'], items: [
+    ['anecdota', 'Zombis a teclazos', 'Es The House of the Dead 2, pero en vez de disparar escribes palabras con un teclado.'],
+  ] },
+  { titles: ['Metroid - Zero Mission'], items: [
+    ['secreto', 'El Metroid de NES', 'Al terminarlo puedes jugar el Metroid original.'],
+    ['anecdota', 'Samus sin armadura', 'Hay una parte en la que Samus pierde la armadura y tiene que escapar con una pistola.'],
+  ] },
+  { titles: ['Mario Kart - Super Circuit'], items: [
+    ['secreto', 'Circuitos de Super Nintendo', 'Se pueden desbloquear todos los circuitos de Super Mario Kart.'],
+  ] },
+  { titles: ['Castlevania - Aria of Sorrow'], items: [
+    ['anecdota', 'Castlevania del futuro', 'Pasa en el año 2035.'],
+  ] },
+  { titles: ['Mother 3'], items: [
+    ['cortado', 'Iba a ser de Nintendo 64', 'Se empezó para N64 y el 64DD, se canceló y años después salió en Game Boy Advance.'],
+    ['anecdota', 'Solo en Japón', 'Nunca salió fuera. Los fans lo tradujeron al inglés.'],
+  ] },
+  { titles: ['Super Mario Advance 4 - Super Mario Bros. 3'], items: [
+    ['secreto', 'Niveles en tarjetas', 'Con el lector e-Reader se podían añadir niveles nuevos con tarjetas.'],
+  ] },
+  { titles: ['Mario & Luigi - Superstar Saga'], items: [
+    ['anecdota', 'Un botón por hermano', 'Mario se maneja con A y Luigi con B, también en los combates.'],
+  ] },
+  { titles: ['Boktai - The Sun Is in Your Hand'], items: [
+    ['anecdota', 'Hay que jugar al sol', 'El cartucho lleva un sensor de luz: tu arma se carga con el sol de verdad. Es idea de Kojima.'],
+  ] },
+  { titles: ['Drill Dozer'], items: [
+    ['anecdota', 'Cartucho que vibra', 'El cartucho lleva un motor para vibrar. Lo hizo Game Freak, la de Pokémon.'],
+  ] },
+  { titles: ['Rhythm Tengoku'], items: [
+    ['anecdota', 'Solo en Japón', 'Solo salió en Japón. La música la produjo Tsunku, un productor de pop japonés.'],
+  ] },
 ];
