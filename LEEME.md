@@ -1,116 +1,32 @@
-# relicario 0.28.13
+# relicario 1.0.0
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
-## Novedad de la 0.28.13: grosor real de la caja
+## relicario 1.0
 
-Cuando el juego trae su lomo de verdad, el grosor de la caja 3D sale de las medidas de ese lomo. Así el lomo se ve entero,
-sin recortar ni aplastar, tanto en las cajas verticales (las japonesas de N64) como en las apaisadas (las europeas y las
-americanas de N64).
+La primera versión completa. Es un archivo de juegos de consola, no un lanzador: tiene la información, todo el arte posible
+(portada, dorso, lomo, caja 3D, cartucho o disco, capturas, fondos), los manuales, las guías y revistas y las bandas
+sonoras, y se maneja con mando a pantalla completa.
 
-## Novedad de la 0.28.12: cantos del color de la caja
+- **14 consolas** con su catálogo, que se descarga desde la app (Ajustes → Biblioteca → Catálogos de consolas).
+- **Ficha de cada juego** con la caja en 3D, que se gira con el stick derecho, y pestañas de Info, Arte, Manual, Papel,
+  Música, Personajes, Tráilers, Estanterías y Diario.
+- **Explorar**: Buscar, Estudios, Compositores, Sagas, Un día como hoy, Mis estanterías, Museo de consolas, Ruleta y
+  Galería de manuales.
+- **Tu perfil**, en el círculo de arriba a la izquierda (o con Select): Mi perfil con avatares y logros, Tarjeta de
+  jugador, Mi año, Mi mes, Mi historia y Tu vida jugona.
+- **Skraper**: importa todo lo que descargue (ver «Importar lo que descargue Skraper»).
+- **Música y sonidos**: tu música de fondo, las bandas sonoras de cada juego y los sonidos originales de cada consola.
+- **Editor de tema**: colores, fuentes, tamaños, animaciones y efectos, todo activable o desactivable.
+- **Instalador con actualizaciones**, o versión portable.
 
-Los cantos de la caja 3D que no tienen imagen ya no son blancos. Cada uno toma el color del borde de la portada que tiene
-al lado, con un poco de sombra. Por ejemplo, el Zelda los tiene negros y una caja amarilla los tendría amarillos. Las cajas
-de plástico (PS2, GameCube, Wii…) siguen con su color de siempre.
-
-## Novedad de la 0.28.11: cajas apaisadas (N64)
-
-En las cajas que son más anchas que altas, como las de N64, el lomo de Skraper va ahora en el canto de arriba, que es el
-largo, y la caja se ve un poco desde arriba para que se lea. Si solo hay caja desplegada (`boxtexture`), que en estas cajas
-Skraper guarda girada, el dorso y el lomo se recortan y se giran solos.
-
-## Novedad de la 0.28.10: el canto de Skraper, bien puesto
-
-Skraper guarda el canto en horizontal, como una tira con el texto tumbado. Ahora relicario lo gira para que quede de pie
-en el canto de la caja, en vez de estirarlo.
-
-## Novedad de la 0.28.9: reimportar Skraper sin repetidos
-
-Al volver a importar una carpeta de Skraper, lo que trajo antes para ese juego se sustituye por lo nuevo, así que ya no se
-acumula. Además, las imágenes que son exactamente iguales entran una sola vez.
-
-## Novedad de la 0.28.8: la caja 3D de Skraper en la ficha
-
-Si Skraper guarda la portada y la caja 3D en la misma carpeta (`media/boxes`), la segunda lleva un código largo al
-final del nombre. Ahora relicario la reconoce. Distingue la caja 3D porque tiene el fondo transparente. Si el juego no
-tiene dorso ni canto propios, en la ficha se ve esa caja 3D en lugar de la caja con el dorso y el canto de relleno.
-Vuelve a importar la carpeta de Skraper.
-
-## Novedad de la 0.28.7: Skraper con todo en una carpeta
-
-Cuando Skraper guarda todo junto en `media/images` con un sufijo en el nombre (`Juego-box2dback.png`,
-`Juego-box2dside.png`, `Juego-boxtexture.png`, `Juego-support.png`…), ahora cada imagen entra con su tipo: dorso, canto,
-caja desplegada, soporte… Antes entraban todas como «Captura» y la caja 3D se quedaba con el dorso y el canto genéricos.
-Vuelve a importar la carpeta de Skraper y se corrige solo.
-
-## Novedad de la 0.28.6: «Relicario» con mayúscula en Windows
-
-El acceso directo del menú Inicio y del escritorio y el título de la ventana se llaman ahora «Relicario». Dentro de la
-app el nombre sigue igual, «relicario». Tus datos y las actualizaciones no cambian.
-
-## Novedad de la 0.28.3: el arranque de cada consola suena en el Museo
-
-En el Museo de consolas suena el sonido de arranque de la consola que estás viendo (el `arranque` de
-`Relicario-datos/sonidos/<consola>/`), con la música bajada. Al cambiar de consola con LB RB se corta y suena el de la
-nueva; al salir del Museo se corta. Se quita con el mismo interruptor: Editor de tema → Sonido → «Sonidos de cada consola».
-
-## Novedad de la 0.28.2: soporte, carátula del soporte y Steam Grid desde Skraper
-
-Si en Skraper marcas «Soporte», «Carátula de soporte» o «Steam Grid», al importar la carpeta salen en la pestaña Arte de
-la ficha como «Cartucho / disco», «Carátula del soporte» y «Steam Grid».
-
-## Novedad de la 0.28: tu perfil, en el circulito de arriba
-
-Arriba a la izquierda, junto a «relicario», sale tu avatar en un círculo. Púlsalo, o pulsa **Select** en el mando (P en el
-teclado), y se abre «Mi perfil»: Mi perfil, Tarjeta de jugador, Mi año, Mi mes, Mi historia y Tu vida jugona. Ya no
-están en Ajustes; allí, en «Diario», solo quedan las opciones para detectar a qué juegas. Start sigue abriendo Ajustes.
-Además, «Estudios» en Explorar ya tiene icono y el Museo de consolas ya no enseña anuncios.
-
-## Novedad de la 0.27.2: ruleta más rápida, sin anuncio de fondo en el Museo
-
-- **Ruleta**: antes de girar se cargan las carátulas (las que no cargan se cambian por otras) y mientras gira se prepara
-  la tirada siguiente, así que ya no salen huecos ni carátulas a medio cargar.
-- **Museo de consolas**: ya no sale el anuncio de fondo.
-
-## Novedad de la 0.27.1: dorso y canto desde Skraper
-
-Al importar una carpeta de Skraper, el lomo (`box2dside`) entraba como portada y no se veía el canto. Ya se reconoce bien:
-`box2dback` es el dorso, `box2dside` el canto y `boxtexture` la caja desplegada. Si ya importaste la carpeta, vuelve a
-importarla y se corrigen solos. En Skraper conviene marcar *Box 2D (back)*, *Box 2D (side)* y *Box texture*.
-
-## Novedad de la 0.27: sonidos originales de cada consola
-
-relicario crea la carpeta `Relicario-datos/sonidos/`, con una subcarpeta por consola (snes, ps1, gc…). Pon en cada una
-los sonidos que quieras, con estos nombres (en .mp3, .wav, .ogg, .m4a o .flac):
-
-- `arranque`: suena al entrar en la consola (el logo de la PlayStation, el de la GameCube…).
-- `mover`: al moverte por sus juegos.
-- `aceptar`: al elegir.
-- `atras`: al volver.
-
-Por ejemplo `sonidos/ps1/arranque.mp3`. Suenan mientras estás en esa consola: en el menú sobre ella, en su lista, en la
-ficha de sus juegos y en su Museo. El que falte usa el sonido normal. Se ven al volver a abrir relicario y se quitan en
-Ajustes → Editor de tema → Sonido → «Sonidos de cada consola». No vienen con la app porque son de sus dueños.
-
-## Novedades de la 0.25: estanterías, museo, ruleta y manuales
-
-En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas nuevas:
-
-- **Mis estanterías**: tus propias colecciones («RPG de mi infancia», «Joyas raras»…). Crea una con «Nueva estantería»
-  y añade juegos desde la ficha de cada uno, en la pestaña **Estanterías**. X sobre un juego lo quita; X sobre una
-  estantería la renombra o la borra. Se guardan en `Relicario-datos/usuario/estanterias.json`.
-- **Museo de consolas**: la historia de cada consola, sus cifras, sus modelos, los anuncios de la época y sus juegos clave,
-  con la foto de la consola. LB RB cambian de consola; X abre todos sus juegos.
-- **Ruleta**: un juego al azar. Arriba eliges consola, década, género o «Solo de Japón». X vuelve a girar; Y abre la ficha.
-- **Galería de manuales**: todos los manuales que tengas de una consola, para hojearlos seguidos. LB RB: otro manual;
-  LT RT: pasar página; A: ampliar.
+La lista de cambios versión a versión está en `NOVEDADES.md`.
 
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-0.28.13.zip` y abre
-`Relicario-0.28.13-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-1.0.0.zip` y abre
+`Relicario-1.0.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
@@ -227,6 +143,55 @@ que es el de la ROM (también con sufijos como `-image`, `-thumb` o `-marquee`).
 la descripción y lo que falte. Copia todo a la biblioteca (`Archivo-biblioteca/media/`) y antes guarda una copia de
 `games.json` como `games.json.antes-de-skraper`. Al acabar dice cuántos juegos ha reconocido y la app se recarga.
 Las carátulas y logos de Skraper pasan a ser los principales de cada versión, porque suelen tener más resolución.
+Si vuelves a importar, lo que trajo Skraper antes para cada juego se sustituye por lo nuevo, y las imágenes repetidas
+entran una sola vez.
+
+### Cómo configurar Skraper
+
+Para que la caja 3D tenga su dorso y su lomo de verdad, en Skraper → la consola → **MEDIA**, añade con ⊕ estos tipos y dale
+a cada uno **su propia carpeta de destino**. Si comparten carpeta, Skraper los pisa unos con otros.
+
+| Tipo de media en Skraper | Carpeta de destino                      | En relicario            |
+|--------------------------|-----------------------------------------|-------------------------|
+| Box 2D (portada)         | `%ROMROOTFOLDER%\media\box2dfront`    | Portada                 |
+| Box 2D back              | `%ROMROOTFOLDER%\media\box2dback`     | Dorso                   |
+| Box 2D side              | `%ROMROOTFOLDER%\media\box2dside`     | Lomo                    |
+| Box texture              | `%ROMROOTFOLDER%\media\boxtexture`    | Caja desplegada         |
+| Box 3D                   | `%ROMROOTFOLDER%\media\box3d`         | Caja 3D                 |
+| Support / Support texture| `media\support`, `media\supporttexture` | Cartucho o disco, y su carátula |
+| Steam Grid               | `%ROMROOTFOLDER%\media\steamgrid`     | Steam Grid              |
+
+Las imágenes se reconocen por el nombre de la carpeta o por el sufijo del archivo (`Juego-box2dback.png`). Si solo hay caja
+desplegada, el dorso y el lomo se recortan de ella. Si solo hay caja 3D, la ficha enseña esa caja 3D. Las cajas apaisadas
+(las europeas y americanas de N64) llevan el lomo en el canto de arriba, y las verticales en el lateral. El grosor sale del
+propio lomo.
+
+## Sonidos de cada consola
+
+relicario crea la carpeta `Relicario-datos/sonidos/`, con una subcarpeta por consola (snes, ps1, gc…). Pon en cada una
+los sonidos que quieras, con estos nombres (en .mp3, .wav, .ogg, .m4a o .flac):
+
+- `arranque`: suena al entrar en la consola (el logo de la PlayStation, el de la GameCube…).
+- `mover`: al moverte por sus juegos.
+- `aceptar`: al elegir.
+- `atras`: al volver.
+
+Por ejemplo `sonidos/ps1/arranque.mp3`. Suenan mientras estás en esa consola: en el menú sobre ella, en su lista, en la
+ficha de sus juegos y en su Museo. En el Museo, además, suena su arranque al verla. El que falte usa el sonido normal. Se ven al volver a abrir relicario y se quitan en
+Ajustes → Editor de tema → Sonido → «Sonidos de cada consola». No vienen con la app porque son de sus dueños.
+
+## Estanterías, Museo, Ruleta y Galería de manuales
+
+En el menú principal, junto a Buscar, Estudios, Sagas…, están también estas cuatro tarjetas:
+
+- **Mis estanterías**: tus propias colecciones («RPG de mi infancia», «Joyas raras»…). Crea una con «Nueva estantería»
+  y añade juegos desde la ficha de cada uno, en la pestaña **Estanterías**. X sobre un juego lo quita; X sobre una
+  estantería la renombra o la borra. Se guardan en `Relicario-datos/usuario/estanterias.json`.
+- **Museo de consolas**: la historia de cada consola, sus cifras, sus modelos y sus juegos clave,
+  con la foto de la consola. LB RB cambian de consola; X abre todos sus juegos.
+- **Ruleta**: un juego al azar. Arriba eliges consola, década, género o «Solo de Japón». X vuelve a girar; Y abre la ficha.
+- **Galería de manuales**: todos los manuales que tengas de una consola, para hojearlos seguidos. LB RB: otro manual;
+  LT RT: pasar página; A: ampliar.
 
 ## Cuentas
 
