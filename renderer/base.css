@@ -1017,3 +1017,10 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 #splash.has-gif::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, .55)); }
 #splash.has-gif .splash-content { z-index: 1; }
 #splash.has-gif .splash-daily { z-index: 2; }
+/* 1.0.3: nombre del juego del GIF de inicio, abajo a la izquierda y discreto */
+#splash .splash-gif-name { position: absolute; left: 4vw; bottom: 3.4vw; z-index: 3; display: flex; flex-direction: column; gap: .2em; opacity: 0;
+  transition: opacity 1.2s ease .6s; text-shadow: 0 .15em .8em rgba(0, 0, 0, .8); pointer-events: none; }
+#splash.has-gif .splash-gif-name { opacity: .9; }
+#splash .splash-gif-name b { font: 700 1.15vw/1.2 var(--bs-font-title, inherit); color: #fff; }
+#splash .splash-gif-name small { font-size: .7vw; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: rgba(255, 255, 255, .7); }
+#splash .splash-gif-name::before { content: '▶ AHORA EN PANTALLA'; font-size: .6vw; font-weight: 700; letter-spacing: .25em; color: var(--bs-color-accent, #7cc4ff); margin-bottom: .2em; }

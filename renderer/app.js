@@ -1843,6 +1843,7 @@
     { group: 'Fondo', label: 'Fondo desenfocado en la ficha', get: (j) => ((j.background || {}).detailBlur !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.detailBlur = j.background.detailBlur === false; } },
     { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
     { group: 'Animaciones', label: 'Inicio: GIF de la carpeta inicio', get: (j) => ((j.splash || {}).gifs !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifs = j.splash.gifs === false; } },
+    { group: 'Animaciones', label: 'Inicio: nombre del juego del GIF', get: (j) => ((j.splash || {}).gifName !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifName = j.splash.gifName === false; } },
     { group: 'Animaciones', label: 'Inicio: brillo en el nombre', get: (j) => ((j.splash || {}).shine !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.shine = j.splash.shine === false; } },
     { group: 'Animaciones', label: 'Luz de vitrina en la caja', get: (j) => (j.boxShine === false || (j.boxShine && j.boxShine.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.boxShine === false || (j.boxShine && j.boxShine.enabled === false); j.boxShine = { ...(typeof j.boxShine === 'object' ? j.boxShine : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
@@ -3343,6 +3344,20 @@
       im.onload = () => { if (splashOpen) el.classList.add('has-gif'); };
       im.src = list[Math.floor(Math.random() * list.length)];
       el.querySelector('.splash-bg').after(im);
+      // 1.0.3: el nombre del juego, sacado del nombre del archivo («Super Mario 64.gif» → Super Mario 64). Si está en el
+      // archivo, también su consola y su año. Se quita en Editor de tema → Animaciones → «Inicio: nombre del juego del GIF».
+      el.querySelector('.splash-gif-name')?.remove();
+      if (sp.gifName !== false) {
+        const name = decodeURIComponent(im.src).split(/[\\/]/).pop().replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').replace(/\s*\(\d+\)$/, '').replace(/\s+/g, ' ').trim();
+        if (name) {
+          const k = gifNorm(name);
+          const g = lib.games.find((x) => gifNorm(x.title) === k);
+          const p = g && lib.platforms.find((x) => x.id === g.platform);
+          const cap = document.createElement('div'); cap.className = 'splash-gif-name';
+          cap.innerHTML = `<b>${esc(g ? g.title : name)}</b>${g ? `<small>${esc([p && p.name, g.year].filter(Boolean).join(' · '))}</small>` : ''}`;
+          im.after(cap);
+        }
+      }
     }).catch(() => {});
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
     el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
@@ -3463,6 +3478,7 @@
     for (const ms of [3500, 5000, 7000]) setTimeout(fill, ms);
     setTimeout(remember, 8000);
   }
+  function gifNorm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/\bthe\b/g, ' ').replace(/\s+/g, ' ').trim(); }
   function closeSplash(openThis) {
     if (!splashOpen) return;
     splashOpen = false;
