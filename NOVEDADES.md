@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 1.1.0
+
+- **Escáner de carátulas con el móvil**: le haces una foto a la caja de un juego con el móvil y su ficha se abre en
+  relicario. El PC la reconoce comparándola con las carátulas del archivo (unas 46.000 «huellas» de serie, en
+  `defaults/huellas/`, más las portadas de tus carpetas, que se preparan solas la primera vez). En el móvil sale
+  «¿Es este?» con el parecido y dos alternativas, y se guarda un historial de lo escaneado.
+  En el PC: Ajustes → Móvil → «Escáner de carátulas» → Encender. Sale un QR (y un código de 4 cifras) para emparejar
+  el móvil una sola vez. Todo va por el wifi de casa (puerto 47123); no sale nada a internet.
+- **La app de Android pasa a ser solo el escáner** («relicario escáner»): ya no es un navegador del archivo, solo
+  cámara, «¿Es este?» e historial. Se instala encima de la anterior.
+
 ## 1.0.3
 
 - **Creadores**: pestaña nueva en la ficha con quién dirigió, produjo, diseñó, escribió y puso música, y qué estudios

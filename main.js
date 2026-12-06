@@ -1007,6 +1007,78 @@ ipcMain.handle('open-trailer', (_e, url) => new Promise((resolve) => {
       was[g.index]=g.buttons[3]&&g.buttons[3].pressed;}requestAnimationFrame(poll)})();})()`).catch(() => {}));
   w.on('closed', () => resolve(true));
 }));
+// ---------- Escáner de carátulas con el móvil (1.1, ver escaner.js y android/) ----------
+// Solo se enciende si lo activas en Ajustes › Móvil; luego se queda encendido al abrir relicario
+// (se apunta en Relicario-datos/usuario/moviles.json, no en config.json).
+let escaner = null, rawById = null;
+function escanerGames() {
+  const { merged } = rawLibraries();
+  const names = new Map(merged.platforms.map((p) => [p.id, p.name || p.id]));
+  rawById = new Map();
+  return merged.games.filter((g) => g && g.id).map((g) => {
+    rawById.set(String(g.id), g);
+    const covers = [], dir = g.__dir;
+    // remote: la portada viene de una URL de los catálogos (ya tiene huella de serie, salvo juegos nuevos)
+    const local = (c, key, url) => { if (c && typeof c === 'string' && !/^[a-z]+:/i.test(c)) covers.push({ key, file: path.isAbsolute(c) ? c : fastResolve(dir, c), remote: !!url }); };
+    local(g.cover, g.id + '|', g.coverUrl);
+    for (const v of g.versions || []) if (v.cover && v.cover !== g.cover) local(v.cover, g.id + '|' + (v.id || ''), v.coverUrl);
+    return { id: String(g.id), title: g.title || '', platform: g.platform || '', platformName: names.get(g.platform) || g.platform || '',
+      year: g.year || '', region: g.region || '', versions: (g.versions || []).map((v) => ({ id: v.id || '', name: v.name || '', region: v.region || '' })), covers };
+  });
+}
+function escanerDecode(src) {
+  const { nativeImage } = require('electron');
+  const img = Buffer.isBuffer(src) ? nativeImage.createFromBuffer(src) : nativeImage.createFromPath(src);
+  if (img.isEmpty()) return null;
+  const { width, height } = img.getSize();
+  return { width, height, data: img.toBitmap(), bgra: true };
+}
+async function escanerThumb(id, vid) {
+  const g = rawById && rawById.get(String(id)); if (!g) return null;
+  const v = vid ? (g.versions || []).find((x) => x.id === vid) : null;
+  const pick = v && v.cover ? v : g, src = pick.cover, url = pick.coverUrl;
+  if (!src) return null;
+  const file = /^[a-z]+:/i.test(src) ? '' : path.isAbsolute(src) ? src : fastResolve(g.__dir, src);
+  if (!file) return null;
+  if (!fs.existsSync(file)) {
+    if (url && /^https:/i.test(url) && !remoteArt.has(file)) remoteArt.set(file, url);
+    if (!remoteArt.has(file) || !(await fetchArt(file))) return null;
+  }
+  const { nativeImage } = require('electron');
+  const img = nativeImage.createFromPath(file);
+  return img.isEmpty() ? null : img.resize({ width: 300, quality: 'good' }).toJPEG(82);
+}
+function getEscaner() {
+  if (escaner) return escaner;
+  escaner = require('./escaner').createEscaner({
+    dataDir, log: logLine,
+    packDirs: () => [path.join(__dirname, 'defaults', 'huellas'), path.join(dataDir(), 'huellas')],
+    games: escanerGames, decode: escanerDecode, thumb: escanerThumb,
+    signature: () => libraryDirs().map((d) => { try { const st = fs.statSync(path.join(d, 'games.json')); return d + ':' + st.size + ':' + st.mtimeMs; } catch (e) { return d; } }).join('|'),
+    onOpen: (o) => {
+      if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+      sendWin('escaner-abrir', o);
+    },
+    onChange: (st) => sendWin('escaner-estado', st),
+  });
+  return escaner;
+}
+ipcMain.handle('escaner', async (_e, method, ...args) => {
+  const esc = getEscaner();
+  if (method === 'status') return esc.status();
+  if (method === 'start') {
+    const st = await esc.start(true); esc.buildIndex(); return st;
+  }
+  if (method === 'stop') return esc.stop(true);
+  if (method === 'new-code') { esc.newCode(); return esc.status(); }
+  if (method === 'forget') return esc.forget(String(args[0] || ''));
+  if (method === 'library-changed') { esc.invalidate(); return true; }
+  return null;
+});
+app.whenReady().then(() => setTimeout(() => {
+  if (require('./escaner').wasEnabled(dataDir())) getEscaner().start().then(() => getEscaner().buildIndex()).catch((e) => logLine('Escáner:', e.message));
+}, 6000));
+
 ipcMain.handle('open-data-dir', () => shell.openPath(dataDir()));
 ipcMain.handle('toggle-fullscreen', () => { win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
 ipcMain.handle('quit', () => app.quit());

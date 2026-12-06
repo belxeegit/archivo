@@ -43,7 +43,7 @@
     get screen() { return current(); },
     toast: (text) => toast(text),
     saveScreenshot: (name) => api.saveScreenshot(name),
-    openGame: (g) => openGame(g),
+    openGame: (g, versionId) => openGame(g, versionId), // 1.1: con versionId abre esa versión (escáner del móvil)
     get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
     // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
     sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
@@ -1054,10 +1054,11 @@
     return true;
   }
 
-  function openGame(g) {
+  function openGame(g, versionId) {
     game = g; tab = 'info'; manualPage = 0; manualCount = g.manualPages.length;
     boxRot = config.ui.reduceMotion ? { ...REST } : { y: REST.y + 50, x: REST.x }; boxIdle = 0; // entra girando hasta su postura
     verIdx = Math.max(0, g.versions.findIndex((v) => v.preferred));
+    if (versionId) { const vi = g.versions.findIndex((v) => v.id === versionId); if (vi >= 0) verIdx = vi; }
     $('#detail-kicker').textContent = [platformOf(g).name, g.year, g.developer].filter(Boolean).join(' · ');
     paintVersion();
     $('#detail-version').onclick = () => stepVersion(1);
@@ -1474,6 +1475,7 @@
     ['accesibilidad', 'Accesibilidad', 'animaciones, foco y tamaño del texto'],
     ['diario', 'Diario', 'detectar a qué juegas, Steam y RetroArch'],
     ['cuentas', 'Cuentas y datos', 'IGDB, ScreenScraper, actualizaciones y tus datos'],
+    ['movil', 'Móvil', 'escáner de carátulas con el móvil'],
   ];
   const SECTION_OF = {
     'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca',
