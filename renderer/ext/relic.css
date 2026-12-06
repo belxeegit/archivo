@@ -1,12 +1,12 @@
 /* relicario — Relic, el asistente de IA. Usa las variables del tema (--bs-color-*, --bs-font-*). */
 
 /* Circulito en el menú de consolas */
-.rl-orb { position: absolute; z-index: 4; top: 9.5vw; right: 6vw; display: flex; flex-direction: column; align-items: center; gap: .6vw; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.rl-orb { position: absolute; z-index: 4; top: 10vw; right: 6vw; display: flex; flex-direction: column; align-items: center; gap: .6vw; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .rl-orb[hidden] { display: none; }
 .rl-orb img, .rl-icon, .rl-av { visibility: visible !important; }
-.rl-orb img { width: 6.4vw; height: 6.4vw; border-radius: 50%; display: block; background: #fff; box-shadow: 0 .8vw 2vw rgba(0, 0, 0, .55), 0 0 0 .2vw rgba(255, 255, 255, .25);
+.rl-orb img { width: 4.2vw; height: 4.2vw; border-radius: 50%; display: block; background: #fff; box-shadow: 0 .8vw 2vw rgba(0, 0, 0, .55), 0 0 0 .2vw rgba(255, 255, 255, .25);
   transition: transform .3s var(--ease, ease), box-shadow .3s; }
-.rl-orb span { font-size: .72em; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--bs-color-text-dim, #c3c9d8); }
+.rl-orb span { font-size: .62em; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--bs-color-text-dim, #c3c9d8); }
 .rl-orb.focused { box-shadow: none; }
 .rl-orb.focused img { transform: scale(1.1); box-shadow: 0 0 0 var(--bs-layout-focus-ring, 4px) var(--bs-dyn, var(--bs-color-focus, #fff)), 0 0 3vw color-mix(in srgb, var(--bs-dyn, #7cc4ff) 50%, transparent); }
 .rl-orb.focused span { color: var(--bs-color-text, #fff); }
