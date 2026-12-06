@@ -1820,6 +1820,7 @@
     { group: 'Fondo', label: 'Cambiar de imagen cada', get: (j) => ((j.background || {}).rotate || 0) ? (j.background.rotate + ' s') : 'Nunca', set: (j, d) => step(j, 'background', 'rotate', d, { min: 0, max: 60, by: 3, def: 9 }) },
     { group: 'Fondo', label: 'Fondo desenfocado en la ficha', get: (j) => ((j.background || {}).detailBlur !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.detailBlur = j.background.detailBlur === false; } },
     { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
+    { group: 'Animaciones', label: 'Inicio: GIF de la carpeta inicio', get: (j) => ((j.splash || {}).gifs !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifs = j.splash.gifs === false; } },
     { group: 'Animaciones', label: 'Inicio: brillo en el nombre', get: (j) => ((j.splash || {}).shine !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.shine = j.splash.shine === false; } },
     { group: 'Animaciones', label: 'Luz de vitrina en la caja', get: (j) => (j.boxShine === false || (j.boxShine && j.boxShine.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.boxShine === false || (j.boxShine && j.boxShine.enabled === false); j.boxShine = { ...(typeof j.boxShine === 'object' ? j.boxShine : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
@@ -3311,6 +3312,15 @@
     }
     el.querySelector('.splash-sub').textContent = (!sp.subtitle || /^el archivo de videojuegos$/i.test(sp.subtitle)) ? 'el gran archivo de los videojuegos' : sp.subtitle;
     splashMotion(el, sp);
+    // 1.0.1: si hay GIF en Relicario-datos/inicio/, uno al azar de fondo, a pantalla completa (en vez del mosaico).
+    el.classList.remove('has-gif'); el.querySelector('.splash-gif')?.remove();
+    if (sp.gifs !== false && api.splashGifs) api.splashGifs().then((list) => {
+      if (!splashOpen || !list || !list.length) return;
+      const im = document.createElement('img'); im.className = 'splash-gif'; im.alt = '';
+      im.onload = () => { if (splashOpen) el.classList.add('has-gif'); };
+      im.src = list[Math.floor(Math.random() * list.length)];
+      el.querySelector('.splash-bg').after(im);
+    }).catch(() => {});
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
     el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
     el.hidden = false;

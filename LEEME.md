@@ -1,4 +1,4 @@
-# relicario 1.0.0
+# relicario 1.0.1
 
 *EL GRAN ARCHIVO DE LOS VIDEOJUEGOS.* Archivo de juegos de consola (info, arte, manuales y bandas sonoras) a pantalla completa, para usar con mando.
 
@@ -25,8 +25,8 @@ La lista de cambios versión a versión está en `NOVEDADES.md`.
 ## Cómo usarla
 
 Lo más cómodo es el instalador de [Releases](https://github.com/belxeegit/archivo/releases): crea los accesos directos y se
-actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-1.0.0.zip` y abre
-`Relicario-1.0.0-portable.exe`. No hace falta instalar nada. La primera vez crea,
+actualiza solo (Ajustes → Actualizaciones). También está la portable: descomprime `Relicario-1.0.1.zip` y abre
+`Relicario-1.0.1-portable.exe`. No hace falta instalar nada. La primera vez crea,
 junto al .exe, una carpeta `Relicario-datos` con todo lo tuyo:
 
 ```
@@ -165,6 +165,12 @@ Las imágenes se reconocen por el nombre de la carpeta o por el sufijo del archi
 desplegada, el dorso y el lomo se recortan de ella. Si solo hay caja 3D, la ficha enseña esa caja 3D. Las cajas apaisadas
 (las europeas y americanas de N64) llevan el lomo en el canto de arriba, y las verticales en el lateral. El grosor sale del
 propio lomo.
+
+## GIF en la pantalla de inicio
+
+Pon GIF animados (o .webp, .png, .jpg) en `Relicario-datos/inicio/`. En cada arranque sale uno al azar a pantalla
+completa, un poco oscurecido, con el nombre encima. Si no hay ninguno, sale el mosaico de carátulas de siempre. Se quita en
+Editor de tema → Animaciones → «Inicio: GIF de la carpeta inicio».
 
 ## Sonidos de cada consola
 

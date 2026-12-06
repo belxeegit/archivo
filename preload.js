@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   listExt: () => ipcRenderer.invoke('list-ext'),
   scanAmbient: () => ipcRenderer.invoke('scan-ambient'),
   consoleSounds: () => ipcRenderer.invoke('console-sounds'),
+  splashGifs: () => ipcRenderer.invoke('splash-gifs'),
   saveScreenshot: (name) => ipcRenderer.invoke('save-screenshot', name),
   openTrailer: (url) => ipcRenderer.invoke('open-trailer', url),
   onPlatformPhoto: (cb) => ipcRenderer.on('platform-photo', (_e, d) => cb(d)),

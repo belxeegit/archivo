@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.0.1
+
+GIF en la pantalla de inicio: uno al azar de `Relicario-datos/inicio/` en cada arranque, a pantalla completa y oscurecido.
+Se puede quitar en el Editor de tema.
+
 ## 1.0.0
 
 Primera versión completa (ver LEEME.md). Reúne todo lo de las versiones anteriores.

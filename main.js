@@ -944,6 +944,16 @@ ipcMain.handle('console-sounds', () => {
   } catch (e) { logLine('Sonidos de consola:', e.message); }
   return out;
 });
+// 1.0.1: GIF de la pantalla de inicio. El usuario los pone en Relicario-datos/inicio/ y sale uno al azar en cada arranque.
+ipcMain.handle('splash-gifs', () => {
+  const root = path.join(dataDir(), 'inicio');
+  try {
+    fs.mkdirSync(root, { recursive: true });
+    const leeme = path.join(root, 'LEEME.txt');
+    if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, 'Pon aquí GIF animados (también .webp, .png o .jpg) para la pantalla de inicio de relicario.\r\nEn cada arranque sale uno al azar, a pantalla completa y un poco oscurecido, con el nombre encima.\r\nSe quita en Ajustes → Editor de tema → Animaciones → «Inicio: GIF de la carpeta inicio».\r\n');
+    return fs.readdirSync(root).filter((f) => /\.(gif|webp|png|jpe?g)$/i.test(f)).map((f) => fileUrl(root, f));
+  } catch (e) { logLine('GIF de inicio:', e.message); return []; }
+});
 ipcMain.handle('save-screenshot', async (_e, name) => {
   const img = await win.webContents.capturePage();
   const f = path.join(dataDir(), 'usuario', String(name).replace(/[^\w-]/g, '_') + '.png');
