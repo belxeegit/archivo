@@ -682,7 +682,8 @@
   // ---------- Ficha ----------
   const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['papel', 'Papel'], ['musica', 'Música'], ['personajes', 'Personajes']];
   let TABS = BASE_TABS;
-  const tabsFor = (g) => [...BASE_TABS, ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
+  // 1.0.3: la pestaña Personajes se puede esconder (Ajustes → Pestaña Personajes); de serie, escondida.
+  const tabsFor = (g) => [...BASE_TABS.filter(([id]) => id !== 'personajes' || config.ui.showCharacters), ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
     ...ext.tabs.filter((t) => !t.show || t.show(g)).map((t) => [t.id, t.label])];
   let game = null, tab = 'info', manualPage = 0, manualCount = 0, viewerList = [], viewerIndex = 0;
 
@@ -1415,6 +1416,7 @@
         config.ui.volume = Math.max(0.05, Math.min(1, Math.round((config.ui.volume + d * 0.05) * 100) / 100));
         Theme.setPrefs(config.ui);
       } },
+    { label: 'Pestaña Personajes en la ficha', value: () => (config.ui.showCharacters ? 'Sí' : 'No'), change: () => { config.ui.showCharacters = !config.ui.showCharacters; } },
     { label: 'Reducir animaciones', value: () => (config.ui.reduceMotion ? 'Sí' : 'No'), change: () => { config.ui.reduceMotion = !config.ui.reduceMotion; applyAccess(); } },
     { label: 'Foco más visible', value: () => (config.ui.strongFocus ? 'Sí' : 'No'), change: () => { config.ui.strongFocus = !config.ui.strongFocus; applyAccess(); } },
     { label: 'Texto de las fichas', value: () => TEXT_SIZES[config.ui.textSize || 0][0], change: (d) => {
