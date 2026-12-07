@@ -276,3 +276,13 @@ img.bs-cov.bs-wide { inset: 50% 0 auto; height: auto; transform: translateY(-50%
 /* Que ningún valor largo ensanche la columna de filas (y mueva la caja de "Sin detectar") */
 .diary-row, .diary-value { min-width: 0; }
 .diary-v { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Carátula entera con su propio fondo desenfocado (Tarjeta de Mi año/Mi mes y Mi historia) ----------
+   Cada consola tiene una proporción (DS casi cuadrada, PS2/Wii altas, N64 apaisada): en vez de recortarlas,
+   se ven enteras dentro de la cajita y el hueco se rellena con la misma carátula desenfocada. */
+.wr-card-covers .wr-cover img.bs-cov, .hi-cover img.bs-cov { object-fit: contain; filter: drop-shadow(0 .3vw .6vw rgba(0, 0, 0, .5)); }
+.wr-card-covers .wr-cover .bs-ph:has(+ img.bs-cov:not([style*="none"])), .hi-cover .bs-ph:has(+ img.bs-cov:not([style*="none"])) {
+  inset: -12%; background: #0b0d14 var(--cov) center / cover no-repeat; filter: blur(12px) saturate(1.2) brightness(.6); }
+.wr-card-covers .wr-cover .bs-ph:has(+ img.bs-cov:not([style*="none"])) *, .hi-cover .bs-ph:has(+ img.bs-cov:not([style*="none"])) *,
+.wr-card-covers .wr-cover .bs-ph:has(+ img.bs-cov:not([style*="none"]))::before, .hi-cover .bs-ph:has(+ img.bs-cov:not([style*="none"]))::before,
+.wr-card-covers .wr-cover .bs-ph:has(+ img.bs-cov:not([style*="none"]))::after, .hi-cover .bs-ph:has(+ img.bs-cov:not([style*="none"]))::after { display: none; }
