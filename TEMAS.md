@@ -211,3 +211,10 @@ Cada diapositiva tiene un fondo líquido (`.wr-slide::before` y `::after`) hecho
 y grano de película por encima (`.screen.wrapped::after`, quítalo con `display: none`).
 En `theme.css` puedes tocar `.wr-slide[data-slide="…"]`, `.diary-row`, `.osk-key` y el resto de clases de `renderer/ext/diary.css`.
 Los avisos breves salen en `#toast` (`.show`).
+
+## Logos pequeños igualados (1.1.6)
+
+`layout.logoEqualize` en `theme.json`: `false` lo apaga; un número de 0.3 a 1 (0.55 de serie) es la parte de la caja
+del logo que debe llenar un logo pequeño. Se recorta el margen transparente y solo crecen los que se ven por debajo de
+eso. El logo igualado lleva la clase `.logo-eq`; si un logo casi cuadrado no cabe a lo alto, el bloque lleva
+`.logo-side` y el nombre va a la derecha del logo.

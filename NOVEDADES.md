@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.1.6
+
+- **Logos pequeños al tamaño de los demás** en la lista de juegos. Algunos logos traen mucho margen transparente o son
+  casi cuadrados (Ocarina of Time, Conker's Bad Fur Day, Mario Party…) y se veían diminutos. Ahora se recorta el margen
+  y, solo si el logo se ve más pequeño de lo normal, crece hasta ocupar lo mismo que un logo típico. Los que ya se
+  veían bien (Super Mario 64, GoldenEye…) no cambian.
+- Si un logo casi cuadrado no cabe a lo alto, el nombre del juego pasa a su derecha para dejarle sitio.
+- Se apaga o se ajusta en Editor de tema → Tamaños → «Igualar logos pequeños» (No, 45 %, 50 %, 55 % de serie, 62 %, 70 %).
+
 ## 1.1.5
 
 - Skraper: si un juego está en dos bibliotecas a la vez (por ejemplo, la del zip y el catálogo bajado desde la app),

@@ -464,15 +464,73 @@
     h.classList.remove('swap'); void h.offsetWidth; h.classList.add('swap');
     fitHero(h);
   }
+  // 1.1.6 — Logos pequeños al tamaño de los demás. Muchos logos traen mucho margen transparente (Ocarina of Time es
+  // casi cuadrado dentro de un lienzo 2:1) y en la caja del logo se ven diminutos. Se mira dónde está el dibujo de
+  // verdad (sin el margen) y, solo si se ve más pequeño de lo normal, crece hasta ocupar la misma superficie que un
+  // logo típico, con un tope de ancho y alto. Los que ya se ven bien no cambian. Editor de tema → «Igualar logos
+  // pequeños» (layout.logoEqualize: false lo apaga; un número de 0.3 a 1 es la parte de la caja que debe llenar, 0.55 de serie).
+  const logoTrims = new Map(); // src → { l, t, r, b } en fracciones del lienzo (null si no se pudo leer)
+  function logoTrim(src) {
+    if (logoTrims.has(src)) return Promise.resolve(logoTrims.get(src));
+    return new Promise((res) => {
+      const im = new Image(); im.crossOrigin = 'anonymous';
+      const done = (v) => { if (logoTrims.size > 3000) logoTrims.clear(); logoTrims.set(src, v); res(v); };
+      im.onload = () => {
+        try {
+          const k = Math.min(1, 256 / Math.max(im.naturalWidth, im.naturalHeight));
+          const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          const cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0, w, h);
+          const px = cx.getImageData(0, 0, w, h).data;
+          let l = w, t = h, r = -1, b = -1;
+          for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 24) { if (x < l) l = x; if (x > r) r = x; if (y < t) t = y; if (y > b) b = y; }
+          done(r < 0 ? null : { l: l / w, t: t / h, r: (w - 1 - r) / w, b: (h - 1 - b) / h, nw: im.naturalWidth, nh: im.naturalHeight });
+        } catch (e) { done(null); }
+      };
+      im.onerror = () => done(null);
+      im.src = src;
+    });
+  }
+  const logoEqTarget = () => { const v = L().logoEqualize; return v === false ? 0 : Math.min(1, Math.max(0.3, parseFloat(v) || 0.55)); };
+  // Ajusta un <img> con object-fit: contain dentro de su caja (W×H, en px). Devuelve true si lo ha cambiado.
+  function sizeLogo(img, redo) {
+    img.style.width = ''; img.style.height = ''; img.style.objectViewBox = ''; img.classList.remove('logo-eq');
+    const k = logoEqTarget(), src = img.getAttribute('src');
+    if (!k || !src || img.hidden) return false;
+    if (!logoTrims.has(src)) { logoTrim(src).then(() => { if (img.getAttribute('src') === src && redo) redo(); }); return false; }
+    const t = logoTrims.get(src);
+    const W = img.clientWidth, H = img.clientHeight;
+    if (!t || !W || !H) return false;
+    const tw = t.nw * (1 - t.l - t.r), th = t.nh * (1 - t.t - t.b);
+    if (tw < 2 || th < 2) return false;
+    const s = Math.min(W / t.nw, H / t.nh), area0 = tw * s * th * s, target = k * W * H;
+    if (area0 >= target) return false; // ya se ve de buen tamaño: no se toca
+    const a = tw / th, maxW = W, maxH = H * 1.3; // a lo ancho, nunca más que la caja de siempre
+    let h = Math.sqrt(target / a), w = h * a;
+    if (w > maxW) { w = maxW; h = w / a; }
+    if (h > maxH) { h = maxH; w = h * a; }
+    if (w * h < area0 * 1.2) return false; // si solo ganaría un poco (GoldenEye), se queda como estaba
+    const pc = (v) => (v * 100).toFixed(2) + '%';
+    img.style.objectViewBox = `inset(${pc(t.t)} ${pc(t.r)} ${pc(t.b)} ${pc(t.l)})`;
+    img.style.width = Math.round(w) + 'px'; img.style.height = Math.round(h) + 'px';
+    img.classList.add('logo-eq');
+    return true;
+  }
   // Si en pantallas bajas el bloque del título no cabe encima de la fila, se compacta (logo más pequeño, sin la línea
   // de texto) en vez de cortarse a media línea.
   function fitHero(h) {
-    h.classList.remove('tight', 'tighter', 'one-line', 'no-kicker');
+    h.classList.remove('tight', 'tighter', 'one-line', 'no-kicker', 'logo-side');
     const li = h.querySelector('.hero-logo');
     if (li) li.style.height = '';
+    // 1.1.6: logos pequeños al tamaño de los demás (solo en la lista de juegos); se recalcula si el bloque se compacta.
+    const eq = () => li && !li.hidden && h.classList.contains('has-logo') && h.closest('.screen[data-screen="games"]') ? sizeLogo(li, () => fitHero(h)) : false;
+    eq();
     const over = () => h.scrollHeight - h.clientHeight;
-    if (over() > 1) h.classList.add('tight');
-    if (over() > 1) h.classList.add('tighter');
+    if (over() > 1) { h.classList.add('tight'); eq(); }
+    if (over() > 1) { h.classList.add('tighter'); eq(); }
+    // 1.1.6: un logo igualado casi cuadrado (Ocarina of Time) no cabe a lo alto: el nombre pasa a su derecha y el logo
+    // gana la altura de esa línea.
+    if (over() > 1 && li && li.classList.contains('logo-eq') && li.offsetWidth < h.clientWidth * 0.5) { h.classList.add('logo-side'); eq(); }
     // Aún no cabe (ventanas bajas, escalado de Windows): el logo encoge lo justo y el nombre se queda en una línea.
     if (over() > 1 && li && !li.hidden && h.classList.contains('has-logo')) li.style.height = Math.max(36, li.offsetHeight - over() - 2) + 'px';
     if (over() > 1) h.classList.add('one-line');
@@ -1861,6 +1919,9 @@
     { group: 'Tamaños', label: 'Margen de la pantalla', get: (j) => (j.layout || {}).padding || '6vw', set: (j, d) => step(j, 'layout', 'padding', d, { min: 2, max: 12, by: 0.5, unit: 'vw', dec: 1, def: 6 }) },
     { group: 'Tamaños', label: 'Grosor del borde', get: (j) => (j.layout || {}).focusRing || '3px', set: (j, d) => step(j, 'layout', 'focusRing', d, { min: 0, max: 12, by: 1, unit: 'px', def: 3 }) },
     { group: 'Tamaños', label: 'Brillo de lo no elegido', get: (j) => Math.round(((j.layout || {}).dimOpacity ?? 0.55) * 100) + '%', set: (j, d) => step(j, 'layout', 'dimOpacity', d, { min: 0.1, max: 1, by: 0.05, dec: 2, def: 0.55 }) },
+    { group: 'Tamaños', label: 'Igualar logos pequeños', get: (j) => { const v = (j.layout || {}).logoEqualize; return v === false ? 'No' : Math.round((parseFloat(v) || 0.55) * 100) + '%'; },
+      set: (j, d) => { j.layout = j.layout || {}; const steps = [false, 0.45, 0.5, 0.55, 0.62, 0.7]; const cur = j.layout.logoEqualize === false ? 0 : Math.max(1, steps.findIndex((x) => x && Math.abs(x - (parseFloat(j.layout.logoEqualize) || 0.55)) < 0.01));
+        j.layout.logoEqualize = steps[(cur + (d || 1) + steps.length) % steps.length]; } },
     { group: 'Tamaños', label: 'Logos en lugar de títulos', get: (j) => ((j.layout || {}).useLogos !== false ? 'Sí' : 'No'), set: (j) => { j.layout = j.layout || {}; j.layout.useLogos = j.layout.useLogos === false; } },
     { group: 'Animaciones', label: 'Cuánto crece lo elegido', get: (j) => Math.round((num((j.animation || {}).focusScale) || 1.12) * 100 - 100) + '%', set: (j, d) => step(j, 'animation', 'focusScale', d, { min: 1, max: 1.4, by: 0.02, dec: 2, def: 1.12 }) },
     { group: 'Animaciones', label: 'Velocidad al moverse', get: (j) => (j.animation || {}).focusDuration || '250ms', set: (j, d) => step(j, 'animation', 'focusDuration', d, { min: 0, max: 1200, by: 50, unit: 'ms', def: 250 }) },

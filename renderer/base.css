@@ -1031,3 +1031,8 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 #splash.has-gif::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, .55)); }
 #splash.has-gif .splash-content { z-index: 1; }
 #splash.has-gif .splash-daily { z-index: 2; }
+
+/* 1.1.6 — Logos pequeños igualados: si un logo casi cuadrado no cabe a lo alto, el nombre del juego va a su derecha. */
+.screen[data-screen="games"] .hero.has-logo.logo-side { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "k k" "l t" "x x";
+  align-items: end; column-gap: 1.8vw; }
+.screen[data-screen="games"] .hero.has-logo.logo-side .hero-title { align-self: end; margin-bottom: 1vw; }
