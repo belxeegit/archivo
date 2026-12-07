@@ -28,7 +28,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
 
   // Acepta 7656119…, https://steamcommunity.com/profiles/7656119…, https://steamcommunity.com/id/nombre o «nombre».
   async function resolveId(key, who) {
-    const s = String(who || '').trim().replace(/\/+$/, '');
+    const s = String(who || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '');
     let m = s.match(/(?:^|\/profiles\/)(7656\d{13})$/);
     if (m) return m[1];
     m = s.match(/\/id\/([^/?#]+)$/);
@@ -133,7 +133,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
       for (const id of stale) if (got.has(id)) cache[id] = { at: Date.now(), it: got.get(id) };
       let n = 0;
       await pool(stale, 8, async (id) => {
-        const c = cache[id] || (cache[id] = { at: Date.now() }), a = (c.it && c.it.assets) || {};
+        const c = cache[id] || (cache[id] = { at: 0 }), a = (c.it && c.it.assets) || {};
         c.lg = { logo: await exists(legacy(id, 'logo.png')) };
         if (!(a.library_capsule_2x || a.library_capsule)) c.lg.cover600 = await exists(legacy(id, 'library_600x900_2x.jpg'));
         if (++n % 25 === 0) progress(`Steam: arte ${n} de ${stale.length}…`);
@@ -144,7 +144,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
     const tags = await tagNames();
     const games = owned.map((o) => gameFrom(o, cache[o.appid] && cache[o.appid].it, tags, cache[o.appid] && cache[o.appid].lg))
       .sort((x, y) => x.title.localeCompare(y.title, 'es'));
-    const lib = { source: 'steam', steamid, synced: new Date().toISOString(), platforms: [PLATFORM], games };
+    const lib = { source: 'steam', steamid, who: String(accounts.who), synced: new Date().toISOString(), platforms: [PLATFORM], games };
     fs.mkdirSync(libDir(), { recursive: true });
     fs.writeFileSync(libFile() + '.part', JSON.stringify(lib));
     fs.renameSync(libFile() + '.part', libFile());
@@ -152,7 +152,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
     return { ok: true, games: games.length, played: games.filter((g) => g.steam.minutes > 0).length };
   }
 
-  const info = () => { const l = read(libFile(), null); return l ? { games: (l.games || []).length, synced: l.synced || '' } : null; };
+  const info = () => { const l = read(libFile(), null); return l ? { games: (l.games || []).length, synced: l.synced || '', who: l.who || '' } : null; };
   return { sync, info, root: () => path.join(dataDir(), 'steam'), _test: { gameFrom, resolveId } };
 }
 

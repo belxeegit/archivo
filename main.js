@@ -640,6 +640,7 @@ ipcMain.handle('import-skraper', async (_e, folder) => {
   try {
     const res = await require('./skraper').importSkraper(folder, merged, libs[0].dir, send);
     if (res.ok && res.matched) for (const { dir, file, lib } of libs) {
+      if (path.resolve(dir) === path.resolve(steam.root(), 'Archivo-biblioteca-steam')) continue; // la de Steam la escribe solo steam.js
       const bak = path.join(dir, 'games.json.antes-de-skraper');
       if (!fs.existsSync(bak)) fs.copyFileSync(file, bak);
       fs.writeFileSync(file + '.tmp', JSON.stringify(lib, null, 1)); fs.renameSync(file + '.tmp', file);
@@ -699,21 +700,24 @@ function accountsEnv() {
 }
 // ---------- Steam (1.4): tus juegos de Steam como una consola más ----------
 const steam = require('./steam').createSteam({ net, dataDir, log: logLine, version: app.getVersion() });
-let steamBusy = null;
+let steamBusy = null, steamBusyWho = '';
 function steamSync() {
-  if (steamBusy) return steamBusy;
-  const e = accountsEnv();
-  steamBusy = steam.sync({ key: e.RELICARIO_STEAM_KEY, who: e.RELICARIO_STEAM_ID }, (t) => sendWin('steam-progress', t))
+  const e = accountsEnv(), who = (e.RELICARIO_STEAM_KEY || '') + '|' + (e.RELICARIO_STEAM_ID || '');
+  if (steamBusy && steamBusyWho === who) return steamBusy;
+  // Si cambiaste la clave o el perfil mientras sincronizaba, se repite con los nuevos al terminar.
+  const before = steamBusy || Promise.resolve();
+  const p = before.catch(() => {}).then(() => steam.sync({ key: e.RELICARIO_STEAM_KEY, who: e.RELICARIO_STEAM_ID }, (t) => sendWin('steam-progress', t)))
     .catch((err) => { logLine('Steam:', err.message); return { ok: false, error: err.message }; })
-    .finally(() => { steamBusy = null; });
-  return steamBusy;
+    .finally(() => { if (steamBusy === p) steamBusy = null; });
+  steamBusy = p; steamBusyWho = who;
+  return p;
 }
 ipcMain.handle('steam-sync', () => steamSync());
 ipcMain.handle('steam-info', () => { const e = accountsEnv(); return { ready: !!(e.RELICARIO_STEAM_KEY && e.RELICARIO_STEAM_ID), ...(steam.info() || {}) }; });
 // Al abrir: si hay claves y la última vez fue hace más de 12 h, se pone al día en segundo plano (se ve al volver a abrir).
 setTimeout(async () => {
   const e = accountsEnv(), i = steam.info();
-  if (!e.RELICARIO_STEAM_KEY || !e.RELICARIO_STEAM_ID || (i && Date.now() - Date.parse(i.synced) < 12 * 3600e3)) return;
+  if (!e.RELICARIO_STEAM_KEY || !e.RELICARIO_STEAM_ID || (i && i.who === e.RELICARIO_STEAM_ID && Date.now() - Date.parse(i.synced) < 12 * 3600e3)) return;
   const r = await steamSync();
   if (r && r.ok) sendWin('steam-synced', { ...r, first: !i });
 }, 25000);
