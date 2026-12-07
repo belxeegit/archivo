@@ -867,6 +867,7 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 @keyframes boot-dot { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
 @keyframes boot-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 :root.reduce-motion #boot * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #boot * { animation: none !important; } } /* 1.1.2: el angelito no tiembla */
 
 /* 0.24.3: contraportada y lomo recortados de la caja desplegada (Skraper texture) */
 .b3-full { width: 100%; height: 100%; background-repeat: no-repeat; }

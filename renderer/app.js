@@ -67,6 +67,7 @@
     let still = false; try { still = localStorage.getItem('rel-boot-fill') === '0'; } catch (e) { /* nada */ }
     if (!el) return { to() {}, done: () => Promise.resolve() };
     if (still) el.classList.add('still');
+    try { if (localStorage.getItem('rel-reduce-motion') === '1') document.documentElement.classList.add('reduce-motion'); } catch (e) { /* nada */ }
     let p = 0, floor = 0;
     const set = (v) => { p = Math.min(1, v); el.style.setProperty('--boot-p', p.toFixed(3)); };
     const tick = setInterval(() => { if (p < Math.min(floor + 0.14, 0.94)) set(p + 0.012); }, 220);
@@ -87,6 +88,7 @@
   function applyAccess() {
     const r = document.documentElement;
     r.classList.toggle('reduce-motion', !!config.ui.reduceMotion);
+    try { localStorage.setItem('rel-reduce-motion', config.ui.reduceMotion ? '1' : '0'); } catch (e) { /* para la pantalla de carga */ }
     r.classList.toggle('strong-focus', !!config.ui.strongFocus);
     r.style.setProperty('--bs-access-text', (TEXT_SIZES[config.ui.textSize || 0] || TEXT_SIZES[0])[1]);
   }
