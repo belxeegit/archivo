@@ -11,6 +11,10 @@ const path = require('path');
 
 const API = process.env.RELICARIO_STEAM_API || 'https://api.steampowered.com';
 const CDN = process.env.RELICARIO_STEAM_CDN || 'https://shared.akamai.steamstatic.com/store_item_assets/';
+// 1.4.1: vídeos de la tienda. Los tráilers completos ya solo van en DASH (no se pueden poner de fondo), así que se usa
+// el «microtráiler» de cada juego: unos segundos en bucle, en webm o mp4, que es justo lo que hace falta de fondo.
+const VIDEO_HOSTS = (process.env.RELICARIO_STEAM_VIDEO || 'https://video.akamai.steamstatic.com/,https://video.fastly.steamstatic.com/,https://cdn.akamai.steamstatic.com/').split(',');
+const CACHE_V = 2; // sube si cambia lo que se pide a la tienda (2: con tráilers)
 const PLATFORM = { id: 'steam', name: 'Steam', fullName: 'Steam (PC)', color: '#1b2838', maker: 'Valve', media: 'digital' };
 
 function createSteam({ net, dataDir, log = () => {}, version = '' }) {
@@ -52,7 +56,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
     for (let i = 0; i < appids.length; i += 50) {
       progress(`Steam: fichas ${Math.min(i + 50, appids.length)} de ${appids.length}…`);
       const input = { ids: appids.slice(i, i + 50).map((appid) => ({ appid })), context: { language: 'spanish', country_code: 'ES' },
-        data_request: { include_assets: true, include_basic_info: true, include_release: true, include_tag_count: 6 } };
+        data_request: { include_assets: true, include_basic_info: true, include_release: true, include_tag_count: 6, include_trailers: true } };
       try {
         const j = await getJSON(`${API}/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
         for (const it of (j && j.response && j.response.store_items) || []) if (it && it.appid) out.set(it.appid, it);
@@ -78,6 +82,16 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
 
   const assetUrl = (a, file) => (a && a.asset_url_format && file && a.asset_url_format.includes('${FILENAME}')
     ? CDN + a.asset_url_format.replace(/^\//, '').replace('${FILENAME}', file) : '');
+  // Direcciones posibles del microtráiler (mp4 primero), en orden; se comprueba cuál existe al sincronizar.
+  function videoCandidates(it) {
+    const tr = (it && it.trailers) || {};
+    const t = [...(tr.highlights || []), ...(tr.other_trailers || [])].find((x) => x && x.trailer_url_format && (x.microtrailer || []).length);
+    if (!t || !t.trailer_url_format.includes('${FILENAME}')) return [];
+    const files = [...t.microtrailer].filter((m) => m && m.filename).sort((a, b) => (/mp4/.test(b.type) ? 1 : 0) - (/mp4/.test(a.type) ? 1 : 0));
+    const out = [];
+    for (const f of files) for (const h of VIDEO_HOSTS) out.push(h + t.trailer_url_format.replace(/^\//, '').replace('${FILENAME}', f.filename));
+    return out;
+  }
   const legacy = (appid, file) => `${CDN}steam/apps/${appid}/${file}`;
   const yearOf = (it) => { const r = (it && it.release) || {}; const t = r.original_release_date || r.steam_release_date || 0; return t ? new Date(t * 1000).getUTCFullYear() : 0; };
   const names = (l) => (l || []).map((x) => x && x.name).filter(Boolean).join(', ');
@@ -105,6 +119,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
       genre: genre || undefined, description: b.short_description || undefined,
       cover: `art/${id}/portada${ext(cover)}`, coverUrl: cover,
       ...(lg.logo ? { logo: `art/${id}/logo.png`, logoUrl: legacy(id, 'logo.png') } : {}),
+      ...(lg.video ? { video: `art/${id}/video${/\.mp4(\?|$)/i.test(lg.video) ? '.mp4' : '.webm'}`, videoUrl: lg.video } : {}),
       art: [
         { type: 'box_front', src: `art/${id}/portada${ext(cover)}`, url: cover, label: 'Steam' },
         { type: 'fanart', src: `art/${id}/fondo${ext(hero)}`, url: hero, label: 'Steam' },
@@ -127,15 +142,16 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
     // La ficha de tienda se pide solo para los juegos nuevos o si tiene más de 30 días.
     const cacheF = path.join(dataDir(), 'steam', 'tienda.json');
     const cache = read(cacheF, {});
-    const stale = owned.map((o) => o.appid).filter((id) => !cache[id] || Date.now() - (cache[id].at || 0) > 30 * 864e5);
+    const stale = owned.map((o) => o.appid).filter((id) => !cache[id] || cache[id].v !== CACHE_V || Date.now() - (cache[id].at || 0) > 30 * 864e5);
     if (stale.length) {
       const got = await storeItems(stale, progress);
-      for (const id of stale) if (got.has(id)) cache[id] = { at: Date.now(), it: got.get(id) };
+      for (const id of stale) if (got.has(id)) cache[id] = { at: Date.now(), v: CACHE_V, it: got.get(id) };
       let n = 0;
       await pool(stale, 8, async (id) => {
         const c = cache[id] || (cache[id] = { at: 0 }), a = (c.it && c.it.assets) || {};
         c.lg = { logo: await exists(legacy(id, 'logo.png')) };
         if (!(a.library_capsule_2x || a.library_capsule)) c.lg.cover600 = await exists(legacy(id, 'library_600x900_2x.jpg'));
+        for (const u of videoCandidates(c.it)) if (await exists(u)) { c.lg.video = u; break; }
         if (++n % 25 === 0) progress(`Steam: arte ${n} de ${stale.length}…`);
       });
       fs.mkdirSync(path.dirname(cacheF), { recursive: true });

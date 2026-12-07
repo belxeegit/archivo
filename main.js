@@ -257,6 +257,8 @@ function artFree() { const n = artQueue.shift(); if (n) n(); else artActive--; }
 const isImageBuf = (b) => b && b.length > 8 && (
   (b[0] === 0x89 && b[1] === 0x50) || (b[0] === 0xff && b[1] === 0xd8) || b.slice(0, 3).toString() === 'GIF'
   || (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') || /^\s*<(\?xml|svg)/.test(b.slice(0, 100).toString()));
+// mp4 («ftyp» en el byte 4) o webm (cabecera EBML).
+const isVideoBuf = (b) => b && b.length > 12 && (b.slice(4, 8).toString() === 'ftyp' || (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3));
 function fetchArt(file) {
   if (artInflight.has(file)) return artInflight.get(file);
   const url = remoteArt.get(file);
@@ -270,7 +272,7 @@ function fetchArt(file) {
         const res = await net.fetch(u, { headers: { 'User-Agent': 'Relicario/' + app.getVersion() } });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         buf = Buffer.from(await res.arrayBuffer());
-        if (isImageBuf(buf)) break;
+        if (isImageBuf(buf) || (/\.(mp4|webm)$/i.test(file) && isVideoBuf(buf))) break; // 1.4.1: vídeos de Steam
         const t = buf.length < 400 ? buf.toString('utf8').trim() : '';
         if (!t || /[\r\n<>]/.test(t) || hop === 3) throw new Error('no es una imagen');
         u = new URL(t.split('/').map(encodeURIComponent).join('/'), u).href;
@@ -358,7 +360,7 @@ function loadOne(libDir) {
       ...al, cover: fileUrl(libDir, al.cover),
       tracks: (al.tracks || []).map((t) => ({ ...t, url: t.src ? fileUrl(libDir, t.src) : '' })),
     }));
-    g.video = fileUrl(libDir, g.video);
+    g.video = g.videoUrl ? ru(g.video, g.videoUrl) : fileUrl(libDir, g.video); delete g.videoUrl; // videoUrl: se baja la 1.ª vez (Steam)
     igdb.merge(g);
   }
   return lib;
