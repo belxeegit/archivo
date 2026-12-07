@@ -259,6 +259,20 @@ const isImageBuf = (b) => b && b.length > 8 && (
   || (b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP') || /^\s*<(\?xml|svg)/.test(b.slice(0, 100).toString()));
 // mp4 («ftyp» en el byte 4) o webm (cabecera EBML).
 const isVideoBuf = (b) => b && b.length > 12 && (b.slice(4, 8).toString() === 'ftyp' || (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3));
+// Baja una imagen (o un vídeo si video) siguiendo los enlaces simbólicos de libretro. Devuelve el Buffer o lanza error.
+async function fetchArtBuf(url, video) {
+  let u = url, buf = null;
+  for (let hop = 0; hop < 4; hop++) {
+    const res = await net.fetch(u, { headers: { 'User-Agent': 'Relicario/' + app.getVersion() } });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    buf = Buffer.from(await res.arrayBuffer());
+    if (isImageBuf(buf) || (video && isVideoBuf(buf))) return buf;
+    const t = buf.length < 400 ? buf.toString('utf8').trim() : '';
+    if (!t || /[\r\n<>]/.test(t) || hop === 3) throw new Error('no es una imagen');
+    u = new URL(t.split('/').map(encodeURIComponent).join('/'), u).href;
+  }
+  throw new Error('no es una imagen');
+}
 function fetchArt(file) {
   if (artInflight.has(file)) return artInflight.get(file);
   const url = remoteArt.get(file);
@@ -267,16 +281,7 @@ function fetchArt(file) {
     try {
       // libretro-thumbnails tiene enlaces simbólicos: en raw.githubusercontent llegan como un texto corto con el nombre
       // de la imagen buena. Se sigue el enlace (hasta 3 saltos) y nunca se guarda algo que no sea una imagen.
-      let u = url, buf = null;
-      for (let hop = 0; hop < 4; hop++) {
-        const res = await net.fetch(u, { headers: { 'User-Agent': 'Relicario/' + app.getVersion() } });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        buf = Buffer.from(await res.arrayBuffer());
-        if (isImageBuf(buf) || (/\.(mp4|webm)$/i.test(file) && isVideoBuf(buf))) break; // 1.4.1: vídeos de Steam
-        const t = buf.length < 400 ? buf.toString('utf8').trim() : '';
-        if (!t || /[\r\n<>]/.test(t) || hop === 3) throw new Error('no es una imagen');
-        u = new URL(t.split('/').map(encodeURIComponent).join('/'), u).href;
-      }
+      const buf = await fetchArtBuf(url, /\.(mp4|webm)$/i.test(file)); // 1.4.1: vídeos de Steam
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const tmp = file + '.part';
       fs.writeFileSync(tmp, buf); fs.renameSync(tmp, file);
@@ -1170,9 +1175,43 @@ async function escanerThumb(id, vid) {
   const img = nativeImage.createFromPath(file);
   return img.isEmpty() ? null : img.resize({ width: 300, quality: 'good' }).toJPEG(82);
 }
+// Copia ligera para el móvil (1.5, ver copia.js): el móvil se baja una versión pequeña de cada consola.
+let copia = null;
+function getCopia() {
+  if (copia) return copia;
+  const { nativeImage } = require('electron');
+  copia = require('./copia').createCopia({
+    dataDir, log: logLine,
+    source: () => {
+      const { libs, merged } = rawLibraries(), entities = new Map();
+      for (const { lib } of libs) for (const e of lib.entities || []) if (e && e.id && e.name && !entities.has(e.id)) entities.set(e.id, e.name);
+      return { platforms: merged.platforms, games: merged.games, entities };
+    },
+    // Del disco si está; si no, se baja a memoria (no se guarda: el PC lo bajará a tamaño completo cuando lo mires).
+    image: async (dir, src, url) => {
+      if (src && typeof src === 'string' && !/^[a-z]+:/i.test(src)) {
+        const f = path.isAbsolute(src) ? src : fastResolve(dir || '', src);
+        try { return fs.readFileSync(f); } catch (e) { /* no está */ }
+      }
+      if (!url || !/^https:/i.test(url)) return null;
+      await artSlot();
+      try { return await fetchArtBuf(url); } catch (e) { return null; } finally { artFree(); }
+    },
+    resize: (buf, width, quality) => {
+      const img = nativeImage.createFromBuffer(buf);
+      if (img.isEmpty()) return null;
+      const { width: w } = img.getSize();
+      return (w > width ? img.resize({ width, quality: 'good' }) : img).toJPEG(quality);
+    },
+    huellas: (ids) => getEscaner().huellasDe(ids),
+    onChange: () => { if (escaner) escaner.changed(); },
+  });
+  return copia;
+}
 function getEscaner() {
   if (escaner) return escaner;
   escaner = require('./escaner').createEscaner({
+    copia: getCopia(),
     dataDir, log: logLine,
     packDirs: () => [path.join(__dirname, 'defaults', 'huellas'), path.join(dataDir(), 'huellas')],
     games: escanerGames, decode: escanerDecode, thumb: escanerThumb,

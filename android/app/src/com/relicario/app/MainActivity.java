@@ -29,6 +29,10 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -84,6 +88,7 @@ public class MainActivity extends Activity {
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " RelicarioEscaner/" + versionName());
         web.addJavascriptInterface(new Bridge(), "RelicarioAndroid");
+        web.addJavascriptInterface(new CopyBridge(), "RelicarioCopia");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -219,6 +224,71 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- Copia ligera (1.5): archivos de cada consola en el almacenamiento de la app ----------
+    File copyDir() { File d = new File(getFilesDir(), "copia"); if (!d.exists()) d.mkdirs(); return d; }
+    static boolean safeName(String n) { return n != null && n.matches("[\\w.-]+") && !n.startsWith("."); }
+
+    class CopyBridge {
+        /** Baja un archivo del PC a la copia (nombre.part → nombre). Avisa con __dlProgress(id, bytes, total) y __dlDone(id, ok, bytes). */
+        @JavascriptInterface public void download(final String id, final String url, final String headersJson, final String name) {
+            net.execute(new Runnable() { public void run() {
+                boolean ok = false; long n = 0;
+                HttpURLConnection c = null;
+                File part = new File(copyDir(), name + ".part");
+                try {
+                    if (!safeName(name)) throw new IOException("nombre");
+                    URL u = new URL(url);
+                    if (!"http".equals(u.getProtocol()) || !isLocal(u.getHost())) throw new IOException("solo red de casa");
+                    c = (HttpURLConnection) u.openConnection();
+                    c.setConnectTimeout(6000); c.setReadTimeout(60000);
+                    JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson);
+                    for (Iterator<String> it = h.keys(); it.hasNext(); ) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
+                    if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+                    long total = c.getContentLength();
+                    InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part);
+                    byte[] buf = new byte[65536]; int r; long last = 0;
+                    while ((r = in.read(buf)) > 0) {
+                        out.write(buf, 0, r); n += r;
+                        long now = System.currentTimeMillis();
+                        if (now - last > 300) { last = now; js("window.__dlProgress&&__dlProgress(" + JSONObject.quote(id) + "," + n + "," + total + ")"); }
+                    }
+                    out.close(); in.close();
+                    if (total > 0 && n != total) throw new IOException("incompleto");
+                    File f = new File(copyDir(), name); f.delete();
+                    ok = part.renameTo(f);
+                } catch (Exception e) {
+                    part.delete();
+                } finally { if (c != null) c.disconnect(); }
+                js("window.__dlDone&&__dlDone(" + JSONObject.quote(id) + "," + ok + "," + n + ")");
+            } });
+        }
+        /** Cambia de golpe los archivos nuevos de una consola (x.json.gz.new → x.json.gz…). */
+        @JavascriptInterface public boolean commit(String platform) {
+            if (!safeName(platform)) return false;
+            boolean ok = true;
+            for (String ext : new String[] { ".json.gz", ".pack", ".huellas" }) {
+                File nw = new File(copyDir(), platform + ext + ".new"), f = new File(copyDir(), platform + ext);
+                if (!nw.exists()) continue;
+                f.delete(); ok &= nw.renameTo(f);
+            }
+            return ok;
+        }
+        /** Borra una consola de la copia. */
+        @JavascriptInterface public void remove(String platform) {
+            if (!safeName(platform)) return;
+            File[] all = copyDir().listFiles();
+            if (all != null) for (File f : all) if (f.getName().startsWith(platform + ".")) f.delete();
+        }
+        /** Archivos de la copia: [[nombre, bytes], …] */
+        @JavascriptInterface public String files() {
+            JSONArray a = new JSONArray();
+            File[] all = copyDir().listFiles();
+            if (all != null) for (File f : all) { JSONArray e = new JSONArray(); e.put(f.getName()); e.put(f.length()); a.put(e); }
+            return a.toString();
+        }
+        @JavascriptInterface public long freeSpace() { return copyDir().getUsableSpace(); }
+    }
+
     static boolean isLocal(String host) {
         try {
             InetAddress a = InetAddress.getByName(host);
@@ -241,6 +311,7 @@ public class MainActivity extends Activity {
             Uri u = req.getUrl();
             if (!HOST.equals(u.getHost())) return null;
             String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath();
+            if (p.startsWith("/copia/")) return copyFile(p.substring(7));
             try {
                 InputStream in = getAssets().open("www" + Uri.decode(p));
                 Map<String, String> h = new HashMap<>();
@@ -254,6 +325,31 @@ public class MainActivity extends Activity {
         // (API 24+; sin @Override porque se compila contra la API 23)
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
             return !HOST.equals(req.getUrl().getHost());
+        }
+    }
+
+    // /copia/img/<consola>/<desde>/<largo> → un JPEG dentro del .pack; /copia/<archivo> → el archivo tal cual.
+    WebResourceResponse copyFile(String rest) {
+        Map<String, String> h = new HashMap<>();
+        h.put("Cache-Control", "max-age=86400");
+        try {
+            if (rest.startsWith("img/")) {
+                String[] a = rest.split("/");
+                if (a.length != 4 || !safeName(a[1])) throw new IOException("ruta");
+                long off = Long.parseLong(a[2]); int len = Integer.parseInt(a[3]);
+                if (len <= 0 || len > 4 * 1024 * 1024) throw new IOException("largo");
+                RandomAccessFile f = new RandomAccessFile(new File(copyDir(), a[1] + ".pack"), "r");
+                byte[] b = new byte[len];
+                try { f.seek(off); f.readFully(b); } finally { f.close(); }
+                return new WebResourceResponse("image/jpeg", null, 200, "OK", h, new ByteArrayInputStream(b));
+            }
+            if (!safeName(rest)) throw new IOException("nombre");
+            File f = new File(copyDir(), rest);
+            if (!f.exists()) throw new IOException("no está");
+            h.put("Cache-Control", "no-cache");
+            return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, new FileInputStream(f));
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", null, 404, "Not Found", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
         }
     }
 

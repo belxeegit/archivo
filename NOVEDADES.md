@@ -1,5 +1,19 @@
 # Novedades de relicario
 
+## 1.5.0
+
+- **Copia en el móvil.** La app del móvil (relicario escáner) se puede bajar una copia ligera de tu archivo y
+  funciona sola, con el PC apagado y sin internet: en la app, botón «Copia», eliges consolas y pulsas «Bajar las
+  elegidas» (en casa, con relicario abierto y el escáner encendido). El PC la prepara (Ajustes → Móvil enseña cómo va)
+  y el móvil se la baja.
+- En el móvil, la ficha tiene Info, Arte (carátula, contraportada y capturas en pequeño), Creadores, Curiosidades y
+  Saga. Manual y Música se quedan en el PC. «Abrir en el PC» sigue ahí cuando el PC está cerca.
+- El escáner reconoce la caja en el propio móvil si el PC no está; si está, busca en todo el archivo del PC como antes.
+- «Buscar en el móvil» para encontrar cualquier juego de la copia.
+- La copia se pone al día sola cuando el móvil está en casa (como mucho cada 12 horas).
+- Ocupa unos 40 KB por juego (N64 entera, unos 19 MB).
+- El icono de la app del móvil es el angelito, como en el PC.
+
 ## 1.4.1
 
 - Los juegos de Steam también tienen **vídeo de fondo** en la ficha (y en la lista y el salvapantallas), como el resto

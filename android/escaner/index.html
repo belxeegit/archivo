@@ -3,17 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' http: https:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' http: https:; worker-src 'self' blob:">
   <title>relicario escáner</title>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <!-- relicario escáner (1.1): la app del móvil solo hace fotos a carátulas; el PC las reconoce y abre la ficha. -->
+  <!-- relicario escáner (1.1): fotos a carátulas que reconoce el PC; desde la 1.5, también una copia ligera del archivo en el móvil. -->
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="still" hidden></canvas>
   <main id="app"></main>
   <div id="toast" hidden></div>
   <script src="jsQR.js"></script>
+  <script src="curiosidades-datos.js"></script>
+  <script src="copia.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

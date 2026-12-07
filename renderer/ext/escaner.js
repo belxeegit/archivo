@@ -33,6 +33,13 @@
     return ix.count ? `${fmt(ix.count)} carátulas listas para reconocer` : 'Preparando las carátulas…';
   }
 
+  // 1.5: el móvil está bajándose la copia ligera de alguna consola
+  function copiaText(c) {
+    if (!c || !c.job) return '';
+    const q = c.queued && c.queued.length ? ` · faltan ${c.queued.length}` : '';
+    return `Preparando la copia del móvil: ${c.job.name} ${fmt(c.job.done)} de ${fmt(c.job.total)}${q}`;
+  }
+
   function render(el) {
     el.classList.add('es-screen');
     if (!st || !st.running) {
@@ -56,6 +63,7 @@
         <div class="es-code">${esc(code)}</div>
         <div class="es-pills">
           <span class="es-pill"><i class="es-dot ${st.index && st.index.ready ? 'ok' : 'wait'}"></i>${esc(indexText(st.index))}</span>
+          <span class="es-pill es-copia" ${copiaText(st.copia) ? '' : 'hidden'}><i class="es-dot wait"></i>${esc(copiaText(st.copia))}</span>
           <span class="es-pill es-dim">${esc(st.pc)} · ${esc((st.addresses || [])[0] || 'sin red')}${st.port ? ':' + st.port : ''}</span>
         </div>
         ${phones.length ? `<h2 class="es-h">Móviles emparejados</h2>
@@ -99,6 +107,7 @@
     repaint = setTimeout(() => {
       const el = document.querySelector('.screen[data-screen="movil"]'); if (!el) return;
       if (bigPending) { bigPending = false; B.refresh(); return; }
+      const cp = el.querySelector('.es-copia'); if (cp) { cp.hidden = !copiaText(s.copia); cp.innerHTML = `<i class="es-dot wait"></i>${esc(copiaText(s.copia))}`; }
       const pill = el.querySelector('.es-pill'); if (pill) pill.innerHTML = `<i class="es-dot ${s.index && s.index.ready ? 'ok' : 'wait'}"></i>${esc(indexText(s.index))}`;
     }, bigPending ? 50 : 2000);
   });
