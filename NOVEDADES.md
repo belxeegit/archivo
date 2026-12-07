@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.4.1
+
+- Los juegos de Steam también tienen **vídeo de fondo** en la ficha (y en la lista y el salvapantallas), como el resto
+  de consolas: el microtráiler de la tienda de Steam, que se baja la primera vez y se queda guardado.
+
 ## 1.4.0
 
 - **Steam como una consola más.** Pon tu clave de API de Steam y tu perfil en Ajustes → Cuentas → Steam y pulsa
