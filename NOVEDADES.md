@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.1.4
+
+- Relic: los bocadillos de Relic vuelven a ser oscuros como antes; tus mensajes y los botones dejan el lila opaco y
+  pasan a blanco translúcido, tipo cristal.
+
 ## 1.1.3
 
 - **Relic hace cosas por ti**, siempre con un botón que confirmas con A (nada cambia hasta que lo pulsas):
