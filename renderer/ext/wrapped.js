@@ -96,6 +96,29 @@
   const bars = (items, max) => `<ol class="wr-bars">${items.map((it, i) => `
       <li style="--i:${i};--w:${Math.max(6, (it.n / max) * 100)}%;${it.color ? `--c:${it.color}` : ''}">
         <span class="wr-bar-label">${esc(it.label)}</span><span class="wr-bar"><i></i></span><b class="wr-bar-n">${it.n}</b></li>`).join('')}</ol>`;
+  // Colores de consola muy oscuros (PS3 #212121, PS2 azul marino…) no se leen sobre el fondo gris oscuro:
+  // se aclaran mezclándolos con blanco hasta que se lean. Los claros se quedan como están.
+  const legibleCache = new Map();
+  function legible(c) {
+    if (!c) return c;
+    if (legibleCache.has(c)) return legibleCache.get(c);
+    let out = c;
+    try {
+      const cx = document.createElement('canvas').getContext('2d');
+      cx.fillStyle = '#000'; cx.fillStyle = c;
+      const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(cx.fillStyle);
+      if (m) {
+        const rgb = m.slice(1).map((h) => parseInt(h, 16));
+        const lum = (v) => v.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); })
+          .reduce((a, x, i) => a + x * [0.2126, 0.7152, 0.0722][i], 0);
+        let t = 0, mix = rgb;
+        while (lum(mix) < 0.36 && t < 0.9) { t += 0.05; mix = rgb.map((x) => Math.round(x + (255 - x) * t)); }
+        if (t) out = '#' + mix.map((x) => x.toString(16).padStart(2, '0')).join('');
+      }
+    } catch (e) {}
+    legibleCache.set(c, out);
+    return out;
+  }
   const decadeLabel = (d) => (d < 2000 ? `Los ${String(d).slice(2)}` : `Los ${d}`);
 
   function slides(s) {
@@ -123,14 +146,14 @@
       </div>` });
     if (s.platforms.length) {
       const p = s.platforms[0];
-      out.push({ id: 'consola', style: `--pc:${p.color}`, html: `
+      out.push({ id: 'consola', style: `--pc:${legible(p.color)}`, html: `
         <div class="wr-split">
           <div>
             <div class="wr-kicker">Tu consola del año</div>
             <div class="wr-title wr-xl">${esc(p.name)}</div>
             <p class="wr-sub">${p.n} ${p.n === 1 ? 'juego' : 'juegos'}${n > 1 ? `, el ${Math.round((p.n / n) * 100)}% de tu año` : ''}.</p>
           </div>
-          ${s.platforms.length > 1 ? bars(s.platforms.slice(0, 6).map((x) => ({ label: x.name, n: x.n, color: x.color })), p.n) : ''}
+          ${s.platforms.length > 1 ? bars(s.platforms.slice(0, 6).map((x) => ({ label: x.name, n: x.n, color: legible(x.color) })), p.n) : ''}
         </div>` });
     }
     if (s.genres.length) {
