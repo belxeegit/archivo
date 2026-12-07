@@ -433,9 +433,7 @@
     // Letra más pequeña si hay una palabra larga, para que no se parta a la mitad ("DELTARU-NE").
     const longest = Math.max(4, ...String(x.title || '').split(/\s+/).map((w) => w.length));
     const fs = Math.min(12.5, 78 / longest).toFixed(1);
-    // --cov: la propia carátula, para rellenar con ella desenfocada el hueco donde se enseña entera (Mi año, Mi historia).
-    const cov = x.cover ? `;--cov:url(&quot;${esc(String(x.cover).replace(/["\\]/g, (c) => '\\' + c))}&quot;)` : '';
-    return `<div class="bs-ph" style="--c:${esc(p.color)};--fs:${fs}cqw${cov}"><div class="bs-ph-in"><small>${esc(p.name)}</small><b>${esc(x.title || '')}</b></div></div>`
+    return `<div class="bs-ph" style="--c:${esc(p.color)};--fs:${fs}cqw"><div class="bs-ph-in"><small>${esc(p.name)}</small><b>${esc(x.title || '')}</b></div></div>`
       + (x.cover ? `<img class="bs-cov" src="${esc(x.cover)}" alt="" loading="lazy">` : '');
   }
   // Si la carátula vertical de Steam no existe (juegos antiguos), se usa la cabecera; si tampoco, queda el marcador.
