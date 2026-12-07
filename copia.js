@@ -31,6 +31,7 @@ const sagaKeyOf = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ').s
  *   image(dir, src, url)            → Promise<Buffer|null>  (archivo del disco o, si no está, bajado a memoria; no se guarda)
  *   resize(buf, width, quality)     → Buffer jpeg | null
  *   huellas(gameIds: Set)           → Promise<{ keys, ar, body: Buffer }>  (las del escáner, de serie + las de tus carpetas)
+ *   describe(buf)                   → { h: Int8Array, ar } | null  (huella de una portada que no tenía)
  *   onChange(), log(...)
  */
 function createCopia(opts) {
@@ -44,21 +45,36 @@ function createCopia(opts) {
   const queue = [];
   let job = null; // { platform, name, done, total }
   const changed = () => { try { opts.onChange && opts.onChange(); } catch (e) { /* nada */ } };
+  const errors = new Map(); // consola → por qué falló la última preparación
+
+  // Juegos por consola (sin repetir id). Se guarda unos segundos: el móvil pregunta a menudo mientras prepara.
+  let counted = null;
+  function counts() {
+    if (counted && Date.now() - counted.at < 15000) return counted;
+    const src = opts.source(), ids = new Map();
+    for (const g of src.games) if (g && g.id && g.platform) (ids.get(g.platform) || ids.set(g.platform, new Set()).get(g.platform)).add(String(g.id));
+    counted = { at: Date.now(), platforms: src.platforms, count: new Map([...ids].map(([k, v]) => [k, v.size])) };
+    return counted;
+  }
 
   function list() {
-    const src = opts.source(), m = getMeta(), count = new Map();
-    for (const g of src.games) if (g && g.id && g.platform) count.set(g.platform, (count.get(g.platform) || 0) + 1);
-    return src.platforms.filter((p) => count.get(p.id)).map((p) => {
+    const m = getMeta(), { platforms, count } = counts();
+    return platforms.filter((p) => count.get(p.id)).map((p) => {
       const b = m[p.id] && fs.existsSync(file(p.id, '.pack')) ? m[p.id] : null;
       return { id: p.id, name: p.name || p.id, count: count.get(p.id), estimate: count.get(p.id) * EST_PER_GAME,
         built: b ? { rev: b.rev, at: b.at, count: b.count, size: b.size.json + b.size.pack + b.size.huellas, files: b.size } : null,
-        queued: queue.includes(p.id) || !!(job && job.platform === p.id) };
+        queued: queue.includes(p.id) || !!(job && job.platform === p.id), error: errors.get(p.id) || '' };
     });
   }
   const status = () => ({ job: job ? { ...job } : null, queued: [...queue] });
 
   function prepare(ids) {
-    for (const id of ids || []) if (id && !queue.includes(id) && !(job && job.platform === id)) queue.push(String(id));
+    // Solo consolas que existen en el archivo (y nombres sin rutas raras)
+    const known = new Set(counts().platforms.map((p) => String(p.id)));
+    for (const id of (ids || []).map(String)) {
+      if (!/^[\w.-]+$/.test(id) || id.startsWith('.') || !known.has(id)) continue;
+      if (!queue.includes(id) && !(job && job.platform === id)) { errors.delete(id); queue.push(id); }
+    }
     if (!job) run();
     changed();
     return status();
@@ -66,7 +82,7 @@ function createCopia(opts) {
   async function run() {
     while (queue.length) {
       const id = queue.shift();
-      try { await build(id); } catch (e) { log('Copia del móvil:', id, e.message); }
+      try { await build(id); } catch (e) { errors.set(id, e.message || 'error'); log('Copia del móvil:', id, e.message); }
     }
     job = null; changed();
   }
@@ -94,14 +110,24 @@ function createCopia(opts) {
     let off = 0, fetched = 0, reused = 0, lastPing = 0;
     const put = (key, buf, type) => { const e = [type, off, buf.length, key]; parts.push(buf); off += buf.length; return e; };
     // Una imagen: del .pack anterior, del disco o de internet; reducida a JPEG pequeño.
-    async function img(g, s, url, w, q) {
+    // Huellas que ya hay (de serie y de tus carpetas) para saber qué portadas no tienen
+    const ids = new Set(games.map((g) => String(g.id)));
+    const pre = await opts.huellas(ids);
+    const hasHuella = new Set(pre.keys.map((k) => k.split('|')[0]));
+    const extra = []; // [clave, { h, ar }]
+    async function img(g, s, url, w, q, cover) {
       if (!s && !url) return null;
-      const key = w + '|' + (s || '') + '|' + (url || ''); // con el ancho: si cambia el tamaño, se rehace
-      if (old.has(key)) { reused++; return { key, buf: old.get(key) }; }
+      // Con el ancho (si cambia el tamaño, se rehace) y, si está en tu disco, su tamaño y fecha (si cambias la imagen, también).
+      let stamp = '';
+      if (s && !/^[a-z]+:/i.test(s)) { try { const st = fs.statSync(path.isAbsolute(s) ? s : path.join(g.__dir || '', s)); stamp = st.size + ':' + Math.round(st.mtimeMs); } catch (e) { /* no está */ } }
+      const key = w + '|' + (s || '') + '|' + (url || '') + '|' + stamp;
+      if (old.has(key) && !(cover && opts.describe && !hasHuella.has(g.id))) { reused++; return { key, buf: old.get(key) }; }
       try {
         const raw = await opts.image(g.__dir, s, url);
         if (!raw) return null;
-        const j = opts.resize(raw, w, q);
+        // Portada sin huella (ni de serie ni de tus carpetas): se calcula aquí, para que el móvil también la reconozca.
+        if (cover && opts.describe && !hasHuella.has(g.id)) { const d = opts.describe(raw); if (d) extra.push([String(g.id) + '|', d]); }
+        const j = old.get(key) || opts.resize(raw, w, q);
         if (j) { fetched++; return { key, buf: j }; }
       } catch (e) { /* imagen rota */ }
       return null;
@@ -126,7 +152,7 @@ function createCopia(opts) {
     async function worker() {
       while (next < games.length) {
         const i = next++, g = games[i];
-        const cov = await img(g, g.cover, g.coverUrl, COVER_W, COVER_Q);
+        const cov = await img(g, g.cover, g.coverUrl, COVER_W, COVER_Q, true);
         const art = [];
         for (const a of pickArt(g)) { const r = await img(g, a.src, a.url, ART_W, ART_Q); if (r) art.push({ type: a.type, ...r }); }
         recs[i] = { g, cov, art };
@@ -156,12 +182,15 @@ function createCopia(opts) {
     }
     out.sort((a, b) => a.t.localeCompare(b.t, 'es', { sensitivity: 'base' }));
     // Huellas de sus carátulas (las mismas que usa el escáner en el PC).
-    const hu = await opts.huellas(new Set(out.map((r) => r.id)));
+    const hu = pre;
+    for (const [k, d] of extra) { hu.keys.push(k); hu.ar.push(+d.ar.toFixed(4)); }
+    if (extra.length) hu.body = Buffer.concat([hu.body, ...extra.map(([, d]) => Buffer.from(d.h.buffer, d.h.byteOffset, d.h.length))]);
     const head = Buffer.from(JSON.stringify({ v: 1, platform: id, count: hu.keys.length, keys: hu.keys, ar: hu.ar }));
     const n = Buffer.alloc(4); n.writeUInt32LE(head.length);
     const huellas = zlib.gzipSync(Buffer.concat([Buffer.from('RELH1\n'), n, head, hu.body]), { level: 9 });
     const pack = Buffer.concat(parts);
-    const rev = crypto.createHash('sha1').update(JSON.stringify(out.map((r) => [r.id, r.t, r.c && r.c[3]]))).update(String(pack.length)).update(String(hu.keys.length)).digest('hex').slice(0, 12);
+    // La revisión cambia con cualquier dato, imagen o huella (así el móvil sabe que hay algo nuevo)
+    const rev = crypto.createHash('sha1').update(JSON.stringify(out)).update(pack).update(huellas).digest('hex').slice(0, 12);
     const json = zlib.gzipSync(Buffer.from(JSON.stringify({ v: 1, rev, at: Date.now(), platform: { id, name: plat.name || id, maker: plat.maker || '', year: plat.year || '' }, games: out })), { level: 9 });
     fs.mkdirSync(dir(), { recursive: true });
     const write = (ext, b) => { const f = file(id, ext); fs.writeFileSync(f + '.tmp', b); fs.renameSync(f + '.tmp', f); };

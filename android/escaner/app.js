@@ -539,6 +539,8 @@
         ui({ phase: 'prep', text: job ? `Preparando ${job.name} en el PC… ${Math.round((job.done / Math.max(1, job.total)) * 100)} %` : 'Preparando en el PC…',
           p: 0.02 + 0.28 * (job ? (ids.length - left + job.done / Math.max(1, job.total)) / ids.length : 0) });
       }
+      const failed = ids.map((id) => list.find((x) => x.id === id)).filter((p) => p && (p.error || !p.built));
+      if (failed.length && failed.length === ids.length) throw new Error('El PC no pudo preparar ' + failed.map((p) => p.name).join(', ') + (failed[0].error ? ': ' + failed[0].error : ''));
       const have = new Map(C.plats().map((p) => [p.id, p]));
       const todo = ids.map((id) => list.find((x) => x.id === id)).filter((p) => p && p.built && (!have.has(p.id) || have.get(p.id).rev !== p.built.rev));
       const total = todo.reduce((n, p) => n + p.built.size, 0);
@@ -548,7 +550,7 @@
         done += p.built.size;
       }
       C.setMeta('sync', Date.now());
-      ui({ phase: 'ok', text: todo.length ? 'Listo: ya puedes verlo sin el PC' : 'Ya estaba al día', p: 1, size: 0 });
+      ui({ phase: failed.length ? 'err' : 'ok', text: failed.length ? 'No se pudo preparar ' + failed.map((p) => p.name).join(', ') + '; el resto, listo' : todo.length ? 'Listo: ya puedes verlo sin el PC' : 'Ya estaba al día', p: 1, size: 0 });
       if (screen === 'camera') { const h = $('.hint'); if (h) h.textContent = 'Encuadra la portada de la caja'; paintPill(); }
       if (todo.length && screen !== 'copia') toast('Copia del móvil al día');
     } catch (e) {

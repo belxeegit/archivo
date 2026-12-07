@@ -245,14 +245,19 @@ public class MainActivity extends Activity {
                     for (Iterator<String> it = h.keys(); it.hasNext(); ) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
                     if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
                     long total = c.getContentLength();
+                    long max = total > 0 ? total : 1536L * 1024 * 1024; // nunca más de lo anunciado (ni de 1,5 GB sin anunciar)
+                    if (total > copyDir().getUsableSpace()) throw new IOException("sin sitio");
                     InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(part);
-                    byte[] buf = new byte[65536]; int r; long last = 0;
-                    while ((r = in.read(buf)) > 0) {
-                        out.write(buf, 0, r); n += r;
-                        long now = System.currentTimeMillis();
-                        if (now - last > 300) { last = now; js("window.__dlProgress&&__dlProgress(" + JSONObject.quote(id) + "," + n + "," + total + ")"); }
-                    }
-                    out.close(); in.close();
+                    try {
+                        byte[] buf = new byte[65536]; int r; long last = 0;
+                        while ((r = in.read(buf)) > 0) {
+                            n += r;
+                            if (n > max) throw new IOException("demasiado grande");
+                            out.write(buf, 0, r);
+                            long now = System.currentTimeMillis();
+                            if (now - last > 300) { last = now; js("window.__dlProgress&&__dlProgress(" + JSONObject.quote(id) + "," + n + "," + total + ")"); }
+                        }
+                    } finally { out.close(); in.close(); }
                     if (total > 0 && n != total) throw new IOException("incompleto");
                     File f = new File(copyDir(), name); f.delete();
                     ok = part.renameTo(f);

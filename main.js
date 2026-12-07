@@ -1177,6 +1177,7 @@ async function escanerThumb(id, vid) {
 }
 // Copia ligera para el móvil (1.5, ver copia.js): el móvil se baja una versión pequeña de cada consola.
 let copia = null;
+const copiaFailed = new Set();
 function getCopia() {
   if (copia) return copia;
   const { nativeImage } = require('electron');
@@ -1193,10 +1194,11 @@ function getCopia() {
         const f = path.isAbsolute(src) ? src : fastResolve(dir || '', src);
         try { return fs.readFileSync(f); } catch (e) { /* no está */ }
       }
-      if (!url || !/^https:/i.test(url)) return null;
+      if (!url || !/^https:/i.test(url) || copiaFailed.has(url)) return null;
       await artSlot();
-      try { return await fetchArtBuf(url); } catch (e) { return null; } finally { artFree(); }
+      try { return await fetchArtBuf(url); } catch (e) { copiaFailed.add(url); return null; } finally { artFree(); } // no se reintenta hasta reabrir relicario
     },
+    describe: (buf) => { const img = escanerDecode(buf); return img && img.width > 16 && img.height > 16 ? require('./huella').describe(img) : null; },
     resize: (buf, width, quality) => {
       const img = nativeImage.createFromBuffer(buf);
       if (img.isEmpty()) return null;

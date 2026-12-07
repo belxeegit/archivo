@@ -30,7 +30,8 @@
 
   // ---------- Datos de los juegos ----------
   let data = null, loading = null;
-  const img = (p, e) => (e ? `/copia/img/${encodeURIComponent(p)}/${e[1]}/${e[2]}` : '');
+  // Con la revisión en la dirección: si la copia cambia, el móvil no enseña una imagen vieja guardada
+  const img = (p, e, rev) => (e ? `/copia/img/${encodeURIComponent(p)}/${e[1]}/${e[2]}?r=${encodeURIComponent(rev || '')}` : '');
   function load() {
     if (data) return Promise.resolve(data);
     if (loading) return loading;
@@ -41,8 +42,8 @@
           const j = JSON.parse(new TextDecoder().decode(await gunzip(`/copia/${p.id}.json.gz`)));
           for (const g of j.games || []) {
             g.p = p.id; g.pn = (j.platform && j.platform.name) || p.name;
-            g.cover = img(p.id, g.c);
-            g.art = [g.c ? { type: 'box_front', src: g.cover } : null, ...(g.a || []).map((a) => ({ type: a[0], src: img(p.id, a) }))].filter(Boolean);
+            g.cover = img(p.id, g.c, p.rev);
+            g.art = [g.c ? { type: 'box_front', src: g.cover } : null, ...(g.a || []).map((a) => ({ type: a[0], src: img(p.id, a, p.rev) }))].filter(Boolean);
             byId.set(g.id, g); list.push(g);
           }
         } catch (e) { console.log('copia: no se pudo leer', p.id, e.message); }
@@ -104,7 +105,7 @@ onmessage = (e) => {
   function ensureWorker() {
     const sig = plats().map((p) => p.id + ':' + p.rev).join(',');
     if (worker && sig === workerSig) return workerReady;
-    if (worker) worker.terminate();
+    if (worker) { worker.terminate(); for (const r of waits.values()) r({ results: [] }); waits.clear(); } // lo pendiente no se queda colgado
     workerSig = sig;
     workerReady = (async () => {
       const code = await (await fetch('huella.js')).text();
