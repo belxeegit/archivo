@@ -19,7 +19,9 @@
   // Cada logro es un guiño a un juego mítico: title es la frase o el momento, ref de dónde sale.
   // Racha más larga de días seguidos con algo anotado en el diario (para el secreto de la Luna).
   function streakDays(t) {
-    const days = [...new Set(t.played.flatMap((x) => (x.e.history || []).map((h) => String(h.date || '').slice(0, 10))).filter(Boolean))].sort();
+    const all = Object.values(D.data.games || {});
+    const days = [...new Set(all.flatMap((e) => [e.date, ...(e.history || []).map((h) => h.date), ...(e.comments || []).map((k) => k.date)])
+      .map((d) => String(d || '').slice(0, 10)).filter(Boolean))].sort();
     let best = 0, run = 0, prev = 0;
     for (const d of days) { const n = Date.parse(d + 'T12:00:00Z'); if (isNaN(n)) continue; run = prev && n - prev === 86400000 ? run + 1 : 1; prev = n; best = Math.max(best, run); }
     return best;
@@ -131,7 +133,7 @@
     { id: 'hoteldusk', title: 'Habitación 215', ref: 'Hotel Dusk: Room 215 (2007)', desc: 'Juega a Hotel Dusk', saga: /hotel dusk|last window/i, goal: 1, avatar: A('kylehyde', 'Kyle Hyde', 'Hotel Dusk', '#7a6a58') },
     { id: 'zeroescape', title: 'Mi nombre es Zero', ref: '999: Nine Hours, Nine Persons, Nine Doors (2009)', desc: 'Juega a 999 o a un Zero Escape', saga: /\b999\b|nine hours|zero escape|virtue'?s last reward|zero time dilemma/i, goal: 1, avatar: A('zero', 'Zero', 'Zero Escape', '#2f2f2f') },
     { id: 'ff9', title: '¿Cómo demuestras que existes?', ref: 'Final Fantasy IX (2000)', desc: 'Juega a Final Fantasy IX', saga: /final fantasy (ix|9)\b/i, goal: 1, avatar: A('vivi', 'Vivi', 'Final Fantasy IX', '#3b4a8c') },
-    { id: 'ff10', title: 'Escucha mi historia', ref: 'Final Fantasy X (2001)', desc: 'Juega a Final Fantasy X', saga: /final fantasy (x|10)\b/i, goal: 1, avatar: A('tidus', 'Tidus', 'Final Fantasy X', '#e8c25a') },
+    { id: 'ff10', title: 'Escucha mi historia', ref: 'Final Fantasy X (2001)', desc: 'Juega a Final Fantasy X', saga: /final fantasy (x|10)(?![\w-])/i, goal: 1, avatar: A('tidus', 'Tidus', 'Final Fantasy X', '#e8c25a') },
     { id: 'ff12', title: 'Soy el protagonista', ref: 'Final Fantasy XII (2006)', desc: 'Juega a Final Fantasy XII', saga: /final fantasy (xii|12)\b/i, goal: 1, avatar: A('balthier', 'Balthier', 'Final Fantasy XII', '#a8743c') },
     { id: 'ff7r', title: 'Nunca seré un recuerdo', ref: 'Final Fantasy VII Remake (2020)', desc: 'Juega a FF VII Remake o Rebirth', saga: /final fantasy vii (remake|rebirth)|ff ?vii ?r/i, goal: 1, avatar: A('sephiroth', 'Sephiroth', 'Final Fantasy VII', '#c9ccd6') },
     { id: 'p3', title: 'Baby baby baby, oh!', ref: 'Persona 3 (2006)', desc: 'Juega a Persona 3', saga: /persona 3/i, goal: 1, avatar: A('aigis', 'Aigis', 'Persona 3', '#4f8fd8') },
@@ -149,7 +151,7 @@
     { id: 'galaxy', title: 'Cuentos para dormir', ref: 'Super Mario Galaxy (2007)', desc: 'Juega a Super Mario Galaxy', saga: /mario galaxy/i, goal: 1, avatar: A('estela', 'Estela', 'Super Mario Galaxy', '#7fd0e8') },
     { id: 'marioluigi', title: '¡Tengo furia!', ref: 'Mario & Luigi: Viaje al centro de Bowser (2009)', desc: 'Juega a un Mario & Luigi', saga: /mario (&|and|y) luigi/i, goal: 1, avatar: A('fawful', 'Fawful', 'Mario & Luigi', '#6fae3c') },
     { id: 'inazuma', title: '¡Mano Celestial!', ref: 'Inazuma Eleven (2008)', desc: 'Juega 2 Inazuma Eleven', saga: /inazuma/i, goal: 2, avatar: A('markevans', 'Mark Evans', 'Inazuma Eleven', '#f28c1e') },
-    { id: 'pmd', title: '¡Te has convertido en un Pokémon!', ref: 'Pokémon Mundo Misterioso (2005)', desc: 'Juega a un Pokémon Mundo Misterioso', saga: /mundo misterioso|mystery dungeon/i, goal: 1, avatar: A('chikorita', 'Chikorita', 'Pokémon Mundo Misterioso', '#a5d36b') },
+    { id: 'pmd', title: '¡Te has convertido en un Pokémon!', ref: 'Pokémon Mundo Misterioso (2005)', desc: 'Juega a un Pokémon Mundo Misterioso', saga: /pok[eé]mon.*(mundo misterioso|mystery dungeon)/i, goal: 1, avatar: A('chikorita', 'Chikorita', 'Pokémon Mundo Misterioso', '#a5d36b') },
     { id: 'shovel', title: '¡Por la Pala!', ref: 'Shovel Knight (2014)', desc: 'Juega a Shovel Knight', saga: /shovel knight/i, goal: 1, avatar: A('shovelknight', 'Shovel Knight', 'Shovel Knight', '#3a7bd5') },
     { id: 'deltarune', title: '¡[[BIG SHOT]]!', ref: 'Deltarune (2018)', desc: 'Juega a Deltarune', saga: /deltarune/i, goal: 1, avatar: A('spamton', 'Spamton', 'Deltarune', '#f2e14c') },
     { id: 'goose', title: '¡HONK!', ref: 'Untitled Goose Game (2019)', desc: 'Juega a Untitled Goose Game', saga: /goose game/i, goal: 1, avatar: A('oca', 'La Oca', 'Untitled Goose Game', '#f5f5f5') },
