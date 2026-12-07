@@ -110,14 +110,19 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
   const byPlat = new Map();
   for (const g of lib.games) for (const v of g.versions || []) {
     if (!byPlat.has(g.platform)) byPlat.set(g.platform, new Map());
-    byPlat.get(g.platform).set(norm(v.name), [g, v]);
+    // 1.1.5: el mismo juego puede estar en dos bibliotecas (p. ej. la del zip y el catálogo bajado de GitHub). Antes
+    // solo se rellenaba una copia y a veces no era la que enseña la app; ahora se rellenan todas.
+    const m = byPlat.get(g.platform), k = norm(v.name);
+    (m.get(k) || m.set(k, []).get(k)).push([g, v]);
   }
   const all = new Map(); for (const m of byPlat.values()) for (const [k, x] of m) if (!all.has(k)) all.set(k, x);
   const bases = findBases(root, new Set(byPlat.keys()));
   let matched = 0, files = 0, seenGames = 0;
   const unmatched = [];
   const seen = new Set();
+  const perBase = []; // 1.1.5: cuántos juegos reconoce en cada carpeta de consola, para el aviso final
   for (const base of bases) {
+    const before = matched;
     const plat = ALIAS[norm(path.basename(base))] || (byPlat.has(norm(path.basename(base))) ? norm(path.basename(base)) : null);
     const index = (plat && byPlat.get(plat)) || all;
     progress(`Leyendo ${path.basename(base)}…`);
@@ -149,10 +154,10 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
     }
     for (const { gx, stem, key, extra } of entries) {
       seenGames++;
-      const hit = index.get(key || norm(stem));
-      if (!hit) { if (gx) unmatched.push(stem); continue; }
-      const [g, v] = hit;
-      if (!seen.has(v)) { seen.add(v); matched++; }
+      const hits = index.get(key || norm(stem));
+      if (!hits) { if (gx) unmatched.push(stem); continue; }
+      if (!seen.has(hits[0][1])) { seen.add(hits[0][1]); matched++; }
+      for (const [g, v] of hits) {
       // Datos: la descripción de Skraper se usa si no había; el resto solo rellena huecos.
       if (gx) {
         const desc = tag1(gx, 'desc');
@@ -217,11 +222,13 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       }
       if (!v.cover) { const a = v.art.find((x) => x.type === 'box_front'); if (a) v.cover = a.src; }
       if (!g.cover) { const a = (g.versions || []).find((x) => x.cover) || g.art.find((x) => x.type === 'box_front'); if (a) g.cover = a.cover || a.src; }
+      }
       if (matched % 50 === 0) progress(`${matched} juegos reconocidos, ${files} archivos copiados…`);
     }
+    perBase.push(`${path.basename(base)} ${matched - before}`);
   }
   if (!seenGames) return { ok: false, error: 'No encontré imágenes de Skraper con nombres de juegos en esa carpeta (ni gamelist.xml). Elige la carpeta donde Skraper guardó las imágenes.' };
-  return { ok: true, matched, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames };
+  return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames };
 }
 
 module.exports = { importSkraper, _test: { norm, kindOf, decode } };

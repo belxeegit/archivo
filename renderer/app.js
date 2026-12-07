@@ -1399,7 +1399,7 @@
         toast('Importando de Skraper… puede tardar unos minutos');
         const r = await api.importSkraper(f);
         if (!r || !r.ok) { toast((r && r.error) || 'No se pudo importar'); return; }
-        toast(`Skraper: ${r.matched.toLocaleString('es')} juegos reconocidos, ${r.unmatched.toLocaleString('es')} sin reconocer, ${r.files.toLocaleString('es')} archivos`);
+        toast(`Skraper: ${r.matched.toLocaleString('es')} juegos reconocidos, ${r.unmatched.toLocaleString('es')} sin reconocer, ${r.files.toLocaleString('es')} archivos${r.perBase && r.perBase.length > 1 ? ' (' + r.perBase.join(', ') + ')' : ''}`);
         if (r.matched) setTimeout(() => location.reload(), 4500);
       } }] : []),
     { label: 'Bandas sonoras de fondo', value: () => (config.music.contextual !== false ? 'Según dónde estés' : 'Solo mi música'), change: () => {
