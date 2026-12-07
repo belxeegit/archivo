@@ -1,7 +1,7 @@
 // Entrada: mando (Gamepad API, funciona con Xbox, PlayStation, Switch Pro y la mayoría de mandos USB/Bluetooth)
 // y teclado. Todo se traduce a "acciones" con nombre, así la interfaz no sabe de botones.
 //
-// Acciones: up, down, left, right, accept, back, prev, next (LB/RB), pagePrev, pageNext (LT/RT), mark (X / □), menu, music, song (R3: otra canción siempre)
+// Acciones: up, down, left, right, accept, back, prev, next (LB/RB), pagePrev, pageNext (LT/RT), mark (X / □), menu, music, song (R3: otra canción siempre), musicHold (mantener Y: pantalla Música)
 (function () {
   const listeners = [];
   const emit = (action, source) => listeners.forEach((fn) => fn(action, source));
@@ -12,9 +12,9 @@
   const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
                  Enter: 'accept', ' ': 'accept', Escape: 'back', Backspace: 'back',
                  q: 'prev', e: 'next', PageUp: 'pagePrev', PageDown: 'pageNext', z: 'pagePrev', c: 'pageNext',
-                 m: 'menu', F1: 'menu', n: 'music', j: 'mark', p: 'profile' };
+                 m: 'menu', F1: 'menu', n: 'music', N: 'musicHold', j: 'mark', p: 'profile' };
   const REPEATABLE = new Set(['up', 'down', 'left', 'right', 'prev', 'next', 'pagePrev', 'pageNext']);
-  const FIRST_DELAY = 380, REPEAT_EVERY = 95, DEADZONE = 0.5;
+  const HOLD_MS = 650, FIRST_DELAY = 380, REPEAT_EVERY = 95, DEADZONE = 0.5;
 
   window.addEventListener('keydown', (ev) => {
     const a = KEYS[ev.key] || KEYS[ev.key.toLowerCase?.()];
@@ -41,12 +41,21 @@
     }
     for (const a of pressed) {
       const h = held[a];
+      // 1.3: Y («Otra canción») suena al soltar; si se mantiene, abre la pantalla Música (acción musicHold).
+      if (a === 'music') {
+        if (!h) held[a] = { since: now, last: now };
+        else if (!h.fired && now - h.since > HOLD_MS) { h.fired = true; emit('musicHold', 'gamepad'); }
+        continue;
+      }
       if (!h) { held[a] = { since: now, last: now }; emit(a, 'gamepad'); }
       else if (REPEATABLE.has(a) && now - h.since > FIRST_DELAY && now - h.last > REPEAT_EVERY) {
         h.last = now; emit(a, 'gamepad');
       }
     }
-    for (const a of Object.keys(held)) if (!pressed.has(a)) delete held[a];
+    for (const a of Object.keys(held)) if (!pressed.has(a)) {
+      if (a === 'music' && !held[a].fired) emit('music', 'gamepad');
+      delete held[a];
+    }
     requestAnimationFrame(poll);
   }
   requestAnimationFrame(poll);

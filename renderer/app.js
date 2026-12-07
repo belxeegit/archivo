@@ -47,6 +47,7 @@
     saveScreenshot: (name) => api.saveScreenshot(name),
     openGame: (g, versionId) => openGame(g, versionId), // 1.1: con versionId abre esa versión (escáner del móvil)
     get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
+    get config() { try { return config; } catch (e) { return {}; } }, // 1.3: config, para la pantalla Música
     // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
     sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
     openCollection: (col) => openCollection(col),
@@ -1893,6 +1894,9 @@
     { group: 'Fondo', label: 'Oscurecer el fondo', get: (j) => Math.round(((j.background || {}).dim ?? 0.3) * 100) + '%', set: (j, d) => step(j, 'background', 'dim', d, { min: 0, max: 0.9, by: 0.05, dec: 2, def: 0.3 }) },
     { group: 'Fondo', label: 'Cambiar de imagen cada', get: (j) => ((j.background || {}).rotate || 0) ? (j.background.rotate + ' s') : 'Nunca', set: (j, d) => step(j, 'background', 'rotate', d, { min: 0, max: 60, by: 3, def: 9 }) },
     { group: 'Fondo', label: 'Fondo desenfocado en la ficha', get: (j) => ((j.background || {}).detailBlur !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.detailBlur = j.background.detailBlur === false; } },
+    { group: 'Animaciones', label: 'Música: fondo animado', get: (j) => ({ barras: 'Barras', aura: 'Aura', luces: 'Luces', no: 'No' })[j.musicViz || 'barras'] || 'Barras',
+      set: (j, d) => { const l = ['barras', 'aura', 'luces', 'no']; j.musicViz = l[(Math.max(0, l.indexOf(j.musicViz || 'barras')) + d + l.length) % l.length]; } }, // 1.3.1
+    { group: 'Animaciones', label: 'Música: vídeo del juego de fondo', get: (j) => (j.musicVideo !== false ? 'Sí' : 'No'), set: (j) => { j.musicVideo = j.musicVideo === false; } }, // 1.3.1
     { group: 'Animaciones', label: 'Carga: el angelito se rellena', get: (j) => (j.bootFill !== false ? 'Sí' : 'No'), set: (j) => { j.bootFill = j.bootFill === false; } },
     { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
     { group: 'Animaciones', label: 'Inicio: GIF de la carpeta inicio', get: (j) => ((j.splash || {}).gifs !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifs = j.splash.gifs === false; } },
