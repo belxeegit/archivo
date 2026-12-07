@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.2.3
+
+- Mi año, «Tu consola del año»: el nombre de la consola, el «X juegos, el N % de tu año» y los nombres de las barras
+  ya se leen aunque la consola tenga un color muy oscuro (PS3, PS2…): esos colores se aclaran solos.
+- Tarjeta de Mi año / Mi mes y Mi historia: las carátulas ya no se recortan. Cada una se ve entera, con su forma real
+  (DS casi cuadrada, PS2/Wii altas, N64 apaisada), y todas apoyadas por abajo, como en una estantería.
+
 ## 1.2.1
 
 - Ficha: el vídeo borroso de fondo sale siempre que el juego tenga vídeo, en todas las consolas, aunque entres en la
