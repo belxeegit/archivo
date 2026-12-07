@@ -5,6 +5,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' boxshelf: data: blob:; style-src 'self' 'unsafe-inline' boxshelf:; font-src 'self' boxshelf: data:; img-src boxshelf: data: blob: https:; media-src boxshelf:">
   <title>Relicario</title>
   <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="angelito.css">
   <style id="theme-vars"></style>
   <style id="theme-css"></style>
 </head>
@@ -65,14 +66,11 @@
   <section class="screen" data-screen="people"></section>
   <section class="screen" data-screen="sagas"></section>
 
-  <!-- Mientras carga el archivo (0.24.2): la joya en blanco y «cargando relicario…», con una línea de luz. -->
+  <!-- Mientras carga el archivo (1.1.2): el angelito en línea que se va rellenando de abajo arriba y «Cargando Relicario…».
+       Antes (0.24.2) era la joya. Editor de tema › Animaciones › «Carga: el angelito se rellena» lo deja quieto y relleno. -->
   <div id="boot" aria-hidden="true">
-    <svg class="boot-gem" viewBox="-42 -60 84 120"><g fill="#fff" stroke="#050507" stroke-width="2.6" stroke-linejoin="round">
-      <polygon points="0,-58 40,-34 40,34 0,58 -40,34 -40,-34"/>
-      <polygon points="0,-34 20,-21 20,21 0,34 -20,21 -20,-21"/>
-      <path d="M0,-58V-34M40,-34L20,-21M40,34L20,21M0,58V34M-40,34L-20,21M-40,-34L-20,-21" fill="none"/></g></svg>
-    <p class="boot-text">cargando relicario<span class="boot-dots"><i>.</i><i>.</i><i>.</i></span></p>
-    <div class="boot-line"></div>
+    <div class="boot-angel"><i class="boot-ghost"></i><i class="boot-fill"></i></div>
+    <p class="boot-text">Cargando Relicario<span class="boot-dots"><i>.</i><i>.</i><i>.</i></span></p>
   </div>
   <!-- Pantalla de inicio -->
   <div id="splash" hidden>

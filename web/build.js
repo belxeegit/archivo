@@ -82,6 +82,7 @@ html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Manrope:wght@400;600;700;800&family=Unbounded:wght@700&display=swap">`)
   .replace('<link rel="stylesheet" href="base.css">', `<style>${rd('renderer/base.css')}</style>`)
+  .replace('<link rel="stylesheet" href="angelito.css">', `<style>${rd('renderer/angelito.css')}</style>`)
   .replace('<style id="theme-css"></style>', `<style id="theme-css"></style>\n  <style id="web-mobile">${rd('web/mobile.css')}</style>`);
 const inline = (f) => `<script>${rd('renderer/' + f).replace(/<\/script/g, '<\\/script')}</script>`;
 html = html.replace(/  <script src="input.js"><\/script>[\s\S]*<script src="app.js"><\/script>/,
