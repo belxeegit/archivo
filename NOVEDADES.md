@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.1.5
+
+- Skraper: si un juego está en dos bibliotecas a la vez (por ejemplo, la del zip y el catálogo bajado desde la app),
+  la importación ahora rellena las dos. Antes solo rellenaba una, y a veces no era la que se ve, así que la ficha se
+  quedaba sin contraportada, lomo, manual, vídeo ni descripción (pasó con Game Boy Advance).
+- Al terminar de importar, el aviso dice cuántos juegos ha reconocido en cada consola (gba 1.234, n64 …).
+
 ## 1.1.4
 
 - Relic: los bocadillos de Relic vuelven a ser oscuros como antes; tus mensajes y los botones dejan el lila opaco y
