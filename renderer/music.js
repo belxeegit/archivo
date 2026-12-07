@@ -1,6 +1,7 @@
 // Música: dos fuentes.
 //  - "bg": tu música de fondo (carpeta elegida en Ajustes), con aleatorio y volumen.
 //  - "ost": la banda sonora de un juego, que se escucha desde su ficha. Al acabar, vuelve tu música.
+//  - "lib" (1.3): lo que pones desde la pantalla Música, con su cola, aleatorio y repetir. Manda hasta que vuelves a tu música.
 // Fundido suave al cambiar de canción.
 (function () {
   const audio = new Audio();
@@ -60,7 +61,25 @@
     fadeTo(volume, 700);
     notify();
   }
-  function onEnded() { mode === 'ost' ? playOst(ostPos + 1) : mode === 'ctx' ? playCtx(ctxPos + 1) : playBg(pos + 1); }
+  function onEnded() { mode === 'lib' ? playLib(libPos + (libRepeat === 'one' ? 0 : 1), true) : mode === 'ost' ? playOst(ostPos + 1) : mode === 'ctx' ? playCtx(ctxPos + 1) : playBg(pos + 1); }
+
+  // 1.3: cola de la pantalla Música. libItems = [{title, url, ...lo que quiera la pantalla}], libOrder = orden de escucha.
+  let libItems = [], libOrder = [], libPos = -1, libShuffle = false, libRepeat = 'all';
+  const shuffled = (n, first) => {
+    const o = Array.from({ length: n }, (_, i) => i).filter((i) => i !== first);
+    for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+    return first >= 0 ? [first, ...o] : o;
+  };
+  function playLib(p, auto) {
+    if (!libOrder.length) return playBg(pos + 1);
+    if (p >= libOrder.length) {
+      if (auto && libRepeat === 'off') { libPos = libOrder.length - 1; audio.pause(); if (chipOn && window.Chip) window.Chip.stop(); notify(); return; }
+      p = 0;
+    }
+    if (p < 0) p = libOrder.length - 1;
+    mode = 'lib'; libPos = p; ostGame = null; ctxKey = null;
+    playUrl(libItems[libOrder[p]]);
+  }
 
   // Música según dónde estés: bandas sonoras de la consola enfocada o del juego abierto, en orden aleatorio.
   // Sin pistas para ese sitio, vuelve tu música. Lo que pongas tú a mano (mode 'ost') manda.
@@ -94,15 +113,15 @@
       volume = cfg.volume; enabled = cfg.enabled;
       if (shuffle !== cfg.shuffle) { shuffle = cfg.shuffle; makeOrder(); }
       if (!isPaused()) setVol(volume);
-      if (!enabled && mode !== 'ost') { audio.pause(); if (chipOn && window.Chip) window.Chip.stop(); }
+      if (!enabled && mode !== 'ost' && mode !== 'lib') { audio.pause(); if (chipOn && window.Chip) window.Chip.stop(); }
     },
     start() { if (mode === 'bg' && isPaused() && list.length && enabled) playBg(pos + 1); },
-    next() { mode === 'ost' ? playOst(ostPos + 1) : mode === 'ctx' ? playCtx(ctxPos + 1) : playBg(pos + 1); },
+    next() { if (mode === 'lib') return playLib(libPos + 1); mode === 'ost' ? playOst(ostPos + 1) : mode === 'ctx' ? playCtx(ctxPos + 1) : playBg(pos + 1); },
     // Banda sonora de un juego: tracks = [{title, url}], game = id del juego.
     playSoundtrack(tracks, i, game) { ost = tracks; ostGame = game; playOst(i); },
     backToMine() { ostGame = null; ctxKey = null; playBg(pos + 1); },
     setContext(key, tracks) {
-      if (key === ctxKey || mode === 'ost' || !enabled) return;
+      if (key === ctxKey || mode === 'ost' || mode === 'lib' || !enabled) return;
       ctxKey = key;
       if (tracks && tracks.length) {
         ctx = tracks.slice();
@@ -112,9 +131,10 @@
     },
     current() {
       const playing = !isPaused();
+      if (mode === 'lib' && libItems[libOrder[libPos]]) return { source: 'lib', ...libItems[libOrder[libPos]], index: libOrder[libPos], playing };
       if (mode === 'ost' && ost[ostPos]) return { source: 'ost', game: ostGame, index: ostPos, title: ost[ostPos].title, playing };
       if (mode === 'ctx' && ctx[ctxPos]) return { source: 'ctx', title: ctx[ctxPos].title, playing };
-      if (pos >= 0 && list.length) return { source: 'bg', title: list[order[pos]].title, playing };
+      if (pos >= 0 && list.length) return { source: 'bg', title: list[order[pos]].title, url: list[order[pos]].url, playing };
       return null;
     },
     count() { return list.length; },
@@ -133,6 +153,54 @@
       fadeTo(volume * (1 - level), 220).then(() => { if (my === token && !ducked && !isPaused()) fadeTo(volume, 900); });
     },
     onChange(fn) { changeListeners.push(fn); },
+
+    // ---------- 1.3: pantalla Música ----------
+    // Pone una lista (items = [{title, url, ...}]) empezando por start. shuffle: orden aleatorio (start va primero).
+    playQueue(items, start = 0, opts = {}) {
+      libItems = items.slice(); if (!libItems.length) return false;
+      if (opts.shuffle !== undefined) libShuffle = !!opts.shuffle;
+      const first = start == null || start < 0 ? (libShuffle ? Math.floor(Math.random() * libItems.length) : 0) : Math.min(start, libItems.length - 1);
+      libOrder = libShuffle ? shuffled(libItems.length, first) : libItems.map((_, i) => i);
+      playLib(libShuffle ? 0 : first); return true;
+    },
+    // Añade al final de la cola (si no hay cola, empieza a sonar).
+    enqueue(items) {
+      if (mode !== 'lib' || !libItems.length) return api.playQueue(items, 0);
+      const base = libItems.length; libItems.push(...items);
+      libOrder.push(...items.map((_, i) => base + i)); notify(); return true;
+    },
+    // Suena justo después de la actual.
+    playNext(items) {
+      if (mode !== 'lib' || !libItems.length) return api.playQueue(items, 0);
+      const base = libItems.length; libItems.push(...items);
+      libOrder.splice(libPos + 1, 0, ...items.map((_, i) => base + i)); notify(); return true;
+    },
+    prev() {
+      if (mode !== 'lib') return;
+      if (!chipOn && audio.currentTime > 4) { audio.currentTime = 0; return; }
+      playLib(libPos - 1);
+    },
+    // Salta a una canción de la cola (posición dentro de upcoming() + libPos + 1, o índice absoluto con abs).
+    jump(p) { if (mode === 'lib' && libOrder[p] != null) playLib(p); },
+    toggle() {
+      if (chipOn && window.Chip) { window.Chip.playing ? window.Chip.pause() : window.Chip.resume(); notify(); return; }
+      if (!audio.getAttribute('src')) { if (list.length) playBg(pos + 1); return; }
+      if (audio.paused) audio.play().then(() => fadeTo(volume, 300)).catch(() => {}); else audio.pause();
+    },
+    get libMode() { return mode === 'lib'; },
+    queue() { return { items: libOrder.map((i) => libItems[i]), pos: libPos, shuffle: libShuffle, repeat: libRepeat, active: mode === 'lib' }; },
+    setShuffle(on) {
+      libShuffle = !!on;
+      if (mode === 'lib' && libOrder.length) {
+        const cur = libOrder[libPos];
+        libOrder = libShuffle ? shuffled(libItems.length, cur) : libItems.map((_, i) => i);
+        libPos = libOrder.indexOf(cur);
+      }
+      notify(); return libShuffle;
+    },
+    cycleRepeat() { libRepeat = libRepeat === 'all' ? 'one' : libRepeat === 'one' ? 'off' : 'all'; notify(); return libRepeat; },
+    time() { return chipOn ? { t: 0, d: 0 } : { t: audio.currentTime || 0, d: isFinite(audio.duration) ? audio.duration : 0 }; },
+    seek(sec) { if (!chipOn && isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, sec)); },
   };
   window.Music = api;
 })();

@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   loadTheme: (name) => ipcRenderer.invoke('load-theme', name),
   saveConfig: (cfg) => ipcRenderer.invoke('save-config', cfg),
   scanMusic: (folder) => ipcRenderer.invoke('scan-music', folder),
+  musicTags: (folder) => ipcRenderer.invoke('music-tags', folder),
   pickFolder: () => ipcRenderer.invoke('pick-folder'),
   setLibraryFolder: (f) => ipcRenderer.invoke('set-library-folder', f),
   accountsGet: () => ipcRenderer.invoke('accounts-get'),

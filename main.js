@@ -928,6 +928,11 @@ ipcMain.handle('save-config', (_e, cfg) => {
   return true;
 });
 ipcMain.handle('scan-music', (_e, folder) => scanMusic(folder || path.join(dataDir(), 'music')));
+// 1.3: pantalla Música. Tus canciones con sus etiquetas (título, artista, álbum) y la carátula que traen dentro.
+ipcMain.handle('music-tags', (_e, folder) => {
+  try { return require('./musica-tags').tagAll(scanMusic(folder || path.join(dataDir(), 'music')), dataDir()); }
+  catch (e) { logLine('Etiquetas de música', e.message); return []; }
+});
 // Elegir canciones sueltas: se copian a la carpeta de música (la elegida o Relicario-datos/music). Devuelve cuántas.
 ipcMain.handle('add-music-files', async (_e, folder) => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], title: 'Canciones para el menú',

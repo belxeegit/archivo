@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 1.3.0
+
+- Pantalla **Música** nueva, tipo Spotify: tus canciones agrupadas por juego, con su portada, por consola y por
+  compositor. Inicio con lo último que has escuchado, radios por consola (todas sus canciones en aleatorio), compositor
+  del día y todos tus juegos. Cola, aleatorio, repetir (todo / esta) y Favoritas (X en una canción).
+- Cada canción se coloca sola por su nombre «Tema - Juego»: lo de después del « - » es el juego. Si el juego está en el
+  archivo, coge su portada y su consola; si no, sale con la carátula que trae el mp3, en «Otros juegos». El compositor
+  sale de las etiquetas (artista). Tus archivos no se mueven ni se renombran.
+- «Ahora suena»: carátula grande, barra de tiempo, controles y lo que viene después.
+- Se entra por la tarjeta «Música» de Explorar, pulsando el reproductor de arriba (ahora con la carátula) o
+  **manteniendo Y** en cualquier pantalla (con teclado, Mayúsculas+N). Pulsar Y sigue siendo «Otra canción».
+- En Música: A escuchar, X favorita, Y pausa, LB/RB canción anterior/siguiente, B volver.
+
 ## 1.2.3
 
 - Mi año, «Tu consola del año»: el nombre de la consola, el «X juegos, el N % de tu año» y los nombres de las barras
