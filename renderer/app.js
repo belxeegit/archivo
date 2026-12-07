@@ -376,8 +376,8 @@
   const isLocalVideo = (u) => u && !/youtu\.?be/.test(u);
   function stopBgTrailer() {
     clearTimeout(trailerTimer);
-    const v = $('#bg .bg-video');
-    if (v) { v.classList.remove('act'); setTimeout(() => v.remove(), 800); }
+    const v = $('#bg .bg-video:not(.out)');
+    if (v) { v.classList.remove('act'); v.classList.add('out'); setTimeout(() => v.remove(), 800); }
   }
   // Tras unos segundos con un juego seleccionado, su tráiler (sin sonido) aparece de fondo.
   function scheduleBgTrailer(g) {
@@ -389,9 +389,17 @@
       const v = document.createElement('video');
       Object.assign(v, { src: g.video, muted: true, loop: true, autoplay: true, playsInline: true });
       v.className = 'bg-video';
+      v.dataset.gid = g.id;
       v.addEventListener('playing', () => v.classList.add('act'), { once: true });
       $('#bg').appendChild(v);
     }, +(bgj.trailerDelay ?? 2500));
+  }
+  // 1.2.1: en la ficha también sale el tráiler de fondo aunque se haya entrado sin esperar en la lista (búsqueda,
+  // estanterías, ruleta…) o al volver de la pestaña Tráilers. Si ya está sonando el de ese juego, se deja.
+  function ensureBgTrailer(g) {
+    const v = $('#bg .bg-video:not(.out)');
+    if (v && v.dataset.gid === String(g.id)) return;
+    scheduleBgTrailer(g);
   }
   // ---------- Fondo que rota con arte de juegos (consolas, explorar, menús) ----------
   // theme.json -> background.rotate: segundos entre imágenes (0 o false para no rotar).
@@ -1111,6 +1119,7 @@
   function setTab(id, instant) {
     stopTrailer();
     if (id === 'trailer') stopBgTrailer();
+    else if (game && current() === 'detail') ensureBgTrailer(game);
     tab = id;
     $('#tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
     const body = $('#tab-body');

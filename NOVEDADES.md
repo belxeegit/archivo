@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 1.2.1
+
+- Ficha: el vídeo borroso de fondo sale siempre que el juego tenga vídeo, en todas las consolas, aunque entres en la
+  ficha sin esperar en la lista (desde la búsqueda, una estantería, la ruleta…). Al salir de la pestaña Tráilers
+  vuelve a aparecer.
+
 ## 1.2.0
 
 - Salvapantallas nuevo: pone de fondo los vídeos de los juegos (los de Skraper) a pantalla completa, con el logo del
