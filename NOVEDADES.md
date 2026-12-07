@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 1.3.4
+
+- Música reconoce mejor de qué juego es cada canción aunque el nombre no sea igual igual que en el archivo: da igual
+  «:» o «-», tildes, mayúsculas y signos, «Heart Gold» o «HeartGold», «VII» o «7», «FF7» o «Final Fantasy 7», y basta
+  con parte del título («Zelda Ocarina of Time» → The Legend of Zelda: Ocarina of Time).
+- En Música todos los juegos se escriben igual, con dos puntos: «Animal Crossing: Wild World» en vez de
+  «Animal Crossing - Wild World».
+
 ## 1.3.3
 
 - En Música y «Ahora suena», de fondo sale el **vídeo del juego** de la canción que suena (el de Skraper), mudo y
