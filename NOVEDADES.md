@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 1.3.1
+## 1.3.2
 
 - 49 logros nuevos con su personaje-avatar, todos guiños a juegos: Zelda (Fi, Skull Kid, Tingle, Midna, Marin, Tri),
   Ace Attorney y misterio (Edgeworth, Apollo, Monokuma, Missile, Kyle Hyde, Zero), Final Fantasy y Persona (Vivi, Tidus,
@@ -8,6 +8,26 @@
   (El Buhonero, Mr. X, Lady Dimitrescu, Isaac Clarke, Alan Wake), Nintendo (Olimar, Estela, Fawful, Mark Evans, Chikorita),
   indies y más (Shovel Knight, Spamton, La Oca, El Inspector, El gato, Delilah, Isaac, Kim, Dr. Hakim, Mercy, Quiet,
   Felyne, Agro, 2B, Amaterasu) y dos secretos nuevos. Ya son 140. Lista de imágenes en AVATARES.md.
+
+## 1.3.1
+
+- Música y «Ahora suena» tienen fondo animado que se mueve con la canción y coge los colores de la carátula del juego
+  que suena. Tres estilos: **Barras**, **Aura** (un aro alrededor de la carátula) y **Luces** (manchas de color que
+  laten con los graves). Se elige o se apaga en Editor de tema → Animaciones → «Música: fondo animado».
+- Arreglos: Favoritas quita al momento la canción que desmarcas; aleatorio a mitad de cola solo baraja lo que falta.
+
+## 1.3.0
+
+- Pantalla **Música** nueva, tipo Spotify: tus canciones agrupadas por juego, con su portada, por consola y por
+  compositor. Inicio con lo último que has escuchado, radios por consola (todas sus canciones en aleatorio), compositor
+  del día y todos tus juegos. Cola, aleatorio, repetir (todo / esta) y Favoritas (X en una canción).
+- Cada canción se coloca sola por su nombre «Tema - Juego»: lo de después del « - » es el juego. Si el juego está en el
+  archivo, coge su portada y su consola; si no, sale con la carátula que trae el mp3, en «Otros juegos». El compositor
+  sale de las etiquetas (artista). Tus archivos no se mueven ni se renombran.
+- «Ahora suena»: carátula grande, barra de tiempo, controles y lo que viene después.
+- Se entra por la tarjeta «Música» de Explorar, pulsando el reproductor de arriba (ahora con la carátula) o
+  **manteniendo Y** en cualquier pantalla (con teclado, Mayúsculas+N). Pulsar Y sigue siendo «Otra canción».
+- En Música: A escuchar, X favorita, Y pausa, LB/RB canción anterior/siguiente, B volver.
 
 ## 1.2.3
 

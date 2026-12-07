@@ -1,0 +1,514 @@
+// relicario 1.3 — Pantalla Música (tipo Spotify): tus canciones agrupadas por juego, consola y compositor, con cola,
+// aleatorio, repetir y favoritas. Las canciones son las de tu carpeta de música (Ajustes, o Relicario-datos/music).
+// Cada canción se coloca sola por su nombre «Tema - Juego» (lo de después del « - » es el juego); el álbum de las
+// etiquetas sirve de apoyo. Si el juego está en el archivo coge su portada y su consola; si no, sale con la carátula
+// que trae el mp3, en «Otros juegos». Tus archivos no se tocan. Favoritas y escuchas en usuario/musica.json.
+// Se entra por la tarjeta «Música» de Explorar, pulsando el reproductor de arriba o manteniendo Y.
+// Mando: A escuchar/entrar · X favorita (en una canción) o aleatorio · Y pausa · LB RB canción anterior/siguiente ·
+// mantener Y «Ahora suena» · B volver.
+(() => {
+  const B = window.Boxshelf, api = window.boxshelf, M = window.Music;
+  if (!B || !api || !api.musicTags || !M || !M.playQueue) return;
+  const esc = (s) => B.esc(s);
+
+  // ---------- Datos ----------
+  let songs = [], albums = [], byFile = new Map(), byUrl = new Map(), loaded = null, folder = '';
+  let user = { fav: [], recent: [], plays: {} };
+  // Lo guardado se junta con lo que haya cambiado mientras se leía (no se pisa).
+  Promise.resolve(B.store.get('musica')).then((d) => {
+    if (!d || typeof d !== 'object') return;
+    const plays = { ...(d.plays || {}) };
+    for (const [k, v] of Object.entries(user.plays)) plays[k] = (plays[k] || 0) + v;
+    user = { ...d, fav: [...new Set([...(d.fav || []), ...user.fav])], recent: [...new Set([...user.recent, ...(d.recent || [])])].slice(0, 12), plays };
+  }).catch(() => {});
+  window.addEventListener('beforeunload', () => { if (saveT) { clearTimeout(saveT); B.store.set('musica', user); } });
+  let saveT = 0;
+  const save = () => { clearTimeout(saveT); saveT = setTimeout(() => B.store.set('musica', user), 400); };
+  let profName = '';
+  Promise.resolve(B.store.get('perfil')).then((p) => { profName = (p && p.name) || ''; }).catch(() => {});
+
+  const normT = (t) => B.norm(t).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\b(the|version)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const OST_WORDS = /\b(original|game|video ?game|sound ?track|soundtrack|ost|music|musica|bgm|sound selection|sound version|complete|collection|the best of|disc \d+|cd ?\d+|ost)\b/g;
+  let index = null;
+  function gameIndex() {
+    if (index && index.n === (B.library.games || []).length) return index;
+    const m = new Map();
+    for (const g of B.library.games || []) {
+      const k = normT(g.title); if (!k) continue;
+      (m.get(k) || m.set(k, []).get(k)).push(g);
+    }
+    index = { m, n: (B.library.games || []).length, keys: [...m.keys()].sort((a, b) => b.length - a.length) };
+    return index;
+  }
+  // El mejor de varios juegos con el mismo nombre: con portada y el más antiguo.
+  const best = (list) => list.slice().sort((a, b) => (!!b.cover - !!a.cover) || ((a.year || 9999) - (b.year || 9999)))[0];
+  function findGame(name, album) {
+    const ix = gameIndex(), k = normT(name);
+    if (k && ix.m.has(k)) return best(ix.m.get(k));
+    const al = normT(String(album || '').replace(OST_WORDS, ' ')).replace(OST_WORDS, ' ').replace(/\s+/g, ' ').trim();
+    if (al && ix.m.has(al)) return best(ix.m.get(al));
+    // El álbum empieza por el nombre de un juego («Donkey Kong Country Original Soundtrack…»): el más largo que encaje.
+    const alFull = normT(album || '');
+    if (alFull && k) for (const t of ix.keys) if (t.length >= 6 && alFull.startsWith(t + ' ') && k.startsWith(t)) return best(ix.m.get(t));
+    return null;
+  }
+  // «Tema - Juego»: el juego es lo de después del primer « - », salvo que otro corte encaje con un juego del archivo.
+  function splitName(base) {
+    const parts = String(base).split(/\s+[-–—]\s+/);
+    if (parts.length < 2) return { theme: base, game: '' };
+    for (let i = 1; i < parts.length; i++) {
+      const game = parts.slice(i).join(' - ');
+      if (gameIndex().m.has(normT(game))) return { theme: parts.slice(0, i).join(' - '), game };
+    }
+    return { theme: parts[0], game: parts.slice(1).join(' - ') };
+  }
+  // Mismo compositor escrito de otra forma (en japonés, o abreviado): se juntan con su nombre más conocido.
+  const ALIAS = { '近藤浩治': 'Koji Kondo', '植松伸夫': 'Nobuo Uematsu', '光田康典': 'Yasunori Mitsuda', '下村陽子': 'Yoko Shimomura', '桜庭統': 'Motoi Sakuraba',
+    '山岡晃': 'Akira Yamaoka', '増田順一': 'Junichi Masuda', '目黒将司': 'Shoji Meguro', '戸高一生': 'Kazumi Totaka', '峰岸透': 'Toru Minegishi', '浜野美奈子': 'Minako Hamano',
+    '山本健誌': 'Kenji Yamamoto', '伊藤賢治': 'Kenji Ito', '古代祐三': 'Yuzo Koshiro', '菊田裕樹': 'Hiroki Kikuta', '崎元仁': 'Hitoshi Sakimoto', '岩田匡治': 'Masaharu Iwata',
+    '大谷智哉': 'Tomoya Ohtani', '中村正人': 'Masato Nakamura', '一之瀬剛': 'Go Ichinose', '佐藤仁美': 'Hitomi Sato', '横田真人': 'Mahito Yokota',
+    '永松亮': 'Ryo Nagamatsu', '山根ミチル': 'Michiru Yamane', '細江慎治': 'Shinji Hosoe', '久石譲': 'Joe Hisaishi',
+    'Dave Wise': 'David Wise', 'Koji Kondoh': 'Koji Kondo', 'Kōji Kondō': 'Koji Kondo', 'Nobuo Uemetsu': 'Nobuo Uematsu' };
+  const ALIAS_N = new Map(Object.entries(ALIAS).map(([k, v]) => [B.norm(k), v]));
+  const splitPeople = (s) => String(s || '').split(/\s*(?:;|\/|,|&|・|、|\bfeat\.?|\bft\.?|\by\b|\band\b)\s*/i).map((x) => x.trim()).filter((x) => x && x.length > 1).map((x) => ALIAS_N.get(B.norm(x)) || x);
+  const platName = (id) => ((B.library.platforms || []).find((p) => p.id === id) || {}).name || id;
+  const platOf = (id) => (B.library.platforms || []).find((p) => p.id === id) || null;
+
+  function build(items) {
+    songs = items.map((it) => {
+      const t = it.tags || {};
+      const { theme, game: gname } = splitName(it.title);
+      const g = findGame(gname || t.album || '', t.album);
+      const gameName = g ? g.title : (gname || cleanAlbum(t.album) || 'Sin juego');
+      const composers = splitPeople(t.composer || t.artist || t.albumArtist);
+      return { id: it.file || it.url, url: it.url, file: it.file, title: theme || t.title || it.title, tagTitle: t.title || '',
+        game: g, gameName, platform: g ? g.platform : '', composers, album: t.album || '', track: parseInt(t.track, 10) || 0,
+        art: it.cover || '', cover: (g && g.cover) || it.cover || '', year: (g && g.year) || parseInt(t.year, 10) || 0 };
+    });
+    const map = new Map();
+    for (const s of songs) {
+      const key = s.game ? 'g:' + s.game.id : 'n:' + normT(s.gameName);
+      if (!map.has(key)) map.set(key, { key, title: s.gameName, game: s.game, platform: s.platform, cover: s.cover, art: s.art, year: s.year, songs: [] });
+      const a = map.get(key); a.songs.push(s); if (!a.art && s.art) a.art = s.art; if (!a.cover && s.cover) a.cover = s.cover;
+      s.albumKey = key;
+    }
+    albums = [...map.values()];
+    for (const a of albums) {
+      a.songs.sort((x, y) => (x.track || 999) - (y.track || 999) || x.title.localeCompare(y.title, 'es'));
+      a.composers = [...new Set(a.songs.flatMap((s) => s.composers))];
+    }
+    albums.sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true }));
+    byFile = new Map(songs.map((s) => [s.id, s])); byUrl = new Map(songs.map((s) => [s.url, s]));
+  }
+  const cleanAlbum = (a) => String(a || '').replace(/\s*[([].*?[)\]]\s*/g, ' ').trim();
+  function load(force) {
+    if (loaded && !force) return loaded;
+    const cfg = B.config || {};
+    folder = (cfg.music && cfg.music.folder) || '';
+    loaded = api.musicTags(folder || undefined).then((items) => { raw = Array.isArray(items) ? items : []; builtFor = -1; ensure(); return songs; }).catch(() => songs);
+    return loaded;
+  }
+  // Se vuelve a colocar todo si el archivo ha cambiado (p. ej. la biblioteca terminó de cargar después).
+  let raw = [], builtFor = -1;
+  function ensure() { const n = (B.library.games || []).length; if (builtFor !== n) { builtFor = n; index = null; build(raw); } }
+  setTimeout(() => load(), 1500); // con calma, cuando ya ha arrancado todo
+
+  const consoles = () => {
+    const m = new Map();
+    for (const a of albums) { const k = a.platform || 'otros'; (m.get(k) || m.set(k, []).get(k)).push(a); }
+    const order = (B.library.platforms || []).map((p) => p.id);
+    return [...m.entries()].sort((a, b) => (a[0] === 'otros') - (b[0] === 'otros') || order.indexOf(a[0]) - order.indexOf(b[0]))
+      .map(([id, als]) => ({ id, name: id === 'otros' ? 'Otros juegos' : platName(id), albums: als, songs: als.flatMap((a) => a.songs), color: id === 'otros' ? '#4a4f63' : ((platOf(id) || {}).color || '') }));
+  };
+  const composers = () => {
+    const m = new Map();
+    for (const s of songs) for (const c of s.composers) { const k = B.norm(c); if (!m.has(k)) m.set(k, { name: c, songs: [] }); m.get(k).songs.push(s); }
+    return [...m.values()].sort((a, b) => b.songs.length - a.songs.length || a.name.localeCompare(b.name, 'es'));
+  };
+  const isFav = (s) => user.fav.includes(s.id);
+  const favSongs = () => user.fav.map((id) => byFile.get(id)).filter(Boolean);
+  const albumOf = (k) => albums.find((a) => a.key === k);
+
+  // Duraciones: se leen de una en una (solo los metadatos) la primera vez que se ve la lista.
+  const dur = new Map(); let durQ = [], durBusy = false;
+  function wantDur(list) { for (const s of list) if (!dur.has(s.url) && !durQ.includes(s)) durQ.push(s); if (!durBusy) runDur(); }
+  function runDur() {
+    const s = durQ.shift(); if (!s) { durBusy = false; return; }
+    durBusy = true;
+    const a = new Audio(); a.preload = 'metadata';
+    let fin = false; const done = (v) => { if (fin) return; fin = true; a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); a.load(); dur.set(s.url, v); document.querySelectorAll(`[data-dur="${CSS.escape(s.url)}"]`).forEach((e) => (e.textContent = fmt(v))); setTimeout(runDur, 10); };
+    a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(0);
+    a.src = s.url;
+  }
+  const fmt = (t) => (t > 0 && isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}` : '');
+
+  // ---------- Sonar ----------
+  const item = (s) => ({ title: s.title, url: s.url, sid: s.id });
+  function playList(list, start = 0, shuffle) {
+    if (!list.length) { B.toast('No hay canciones aquí'); return; }
+    B.play('accept');
+    M.playQueue(list.map(item), shuffle ? -1 : start, { shuffle: !!shuffle });
+    if (shuffle !== undefined && M.queue().shuffle !== !!shuffle) M.setShuffle(!!shuffle);
+  }
+  const nowSong = () => { const c = M.current(); return c ? (c.sid && byFile.get(c.sid)) || (c.url && byUrl.get(c.url)) || null : null; };
+  let lastSid = '';
+  M.onChange((c) => {
+    const s = nowSong();
+    if (s && c.playing && s.id !== lastSid) {
+      lastSid = s.id;
+      user.plays[s.id] = (user.plays[s.id] || 0) + 1;
+      user.recent = [s.albumKey, ...user.recent.filter((k) => k !== s.albumKey)].slice(0, 12);
+      save();
+    }
+    paintMini(s, c);
+    if (B.screen === 'musica' || B.screen === 'musica-ahora') paintPlayer();
+  });
+
+  // 1.3.1: para el fondo animado (musica-viz.js): la carátula de lo que suena.
+  window.MusicaPantalla = { nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.art || a.cover : ''; } };
+
+  // Reproductor de arriba (junto a la hora): la carátula de lo que suena; al pulsarlo se abre Música.
+  function paintMini(s) {
+    const mi = document.getElementById('music-indicator'); if (!mi) return;
+    let img = mi.querySelector('.mi-cover');
+    const src = s ? s.art || s.cover : '';
+    if (!src) { if (img) img.remove(); return; }
+    if (!img) { img = document.createElement('img'); img.className = 'mi-cover'; img.alt = ''; mi.prepend(img); }
+    if (img.getAttribute('src') !== src) img.src = src;
+  }
+  const mi0 = document.getElementById('music-indicator');
+  if (mi0) { mi0.classList.add('mu-clickable'); mi0.title = 'Abrir Música'; mi0.addEventListener('click', () => open()); }
+
+  // ---------- Pantalla ----------
+  const SECTIONS = [['inicio', '⌂', 'Inicio'], ['consolas', '▦', 'Por consola'], ['compositores', '✎', 'Compositores'], ['favoritas', '♥', 'Favoritas'], ['cola', '☰', 'Cola']];
+  let root = null, section = 'inicio', view = null, views = [], lastNav = {};
+  function open() {
+    if (B.screen === 'musica') return;
+    B.play('accept');
+    B.openScreen('musica');
+  }
+  const cover = (a, cls = '') => {
+    const src = a.cover || a.art || '';
+    const portrait = !!(a.game && a.game.cover && src === a.game.cover);
+    return `<span class="mu-cov ${cls} ${portrait ? 'is-box' : ''}">${src ? `${portrait ? `<img class="mu-cov-bg" src="${esc(src)}" alt="">` : ''}<img class="mu-cov-img" src="${esc(src)}" alt="" loading="lazy">`
+      : `<i style="--h:${hue(a.title)}">${esc((a.title || '?').slice(0, 1))}</i>`}${a.platform ? `<b class="mu-tag">${esc(short(a.platform))}</b>` : ''}</span>`;
+  };
+  const hue = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+  const short = (id) => ({ snes: 'SNES', n64: 'N64', nes: 'NES', ps1: 'PS1', psx: 'PS1', ps2: 'PS2', gc: 'GC', gb: 'GB', gbc: 'GBC', gba: 'GBA', dc: 'DC', nds: 'DS', ds: 'DS', wii: 'Wii', switch: 'Switch', '3ds': '3DS', psp: 'PSP' }[id] || platName(id));
+  const greet = () => { const h = new Date().getHours(); return (h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches') + (profName ? ', ' + profName : ''); };
+
+  function albumCard(a, i, kind = 'al') {
+    return `<button type="button" class="mu-card" data-nav data-k="${kind}" data-i="${esc(a.key)}">${cover(a)}
+      <b>${esc(a.title)}</b><small>${esc(a.platform ? platName(a.platform) : a.composers.slice(0, 2).join(', ') || 'Otros juegos')}</small></button>`;
+  }
+  function songRows(list, ctx) {
+    const cur = nowSong();
+    wantDur(list);
+    return `<div class="mu-songs">${list.map((s, i) => `<button type="button" class="mu-song ${cur && cur.id === s.id ? 'now' : ''}" data-nav data-k="song" data-ctx="${ctx}" data-i="${i}">
+      <span class="mu-n">${cur && cur.id === s.id ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : i + 1}</span>
+      ${cover({ ...albumOf(s.albumKey), platform: '' }, 'mini')}
+      <span class="mu-st"><b>${esc(s.title)}</b><small>${esc([s.gameName, s.composers.join(', ')].filter(Boolean).join(' · '))}</small></span>
+      <span class="mu-fav ${isFav(s) ? 'on' : ''}">♥</span><span class="mu-d" data-dur="${esc(s.url)}">${fmt(dur.get(s.url))}</span></button>`).join('')}</div>`;
+  }
+  // Listas de canciones de la vista actual, para A (escuchar desde ahí) y X (favorita).
+  let lists = {};
+
+  function body() {
+    lists = {};
+    const v = view || { type: section };
+    if (!songs.length) {
+      return `<div class="mu-empty"><div class="hero-kicker">Música</div><h1 class="hero-title">Todavía no hay canciones</h1>
+        <p>Pon tus canciones en tu carpeta de música (<b>Relicario-datos\\music</b>, o la que elegiste en Ajustes → Música). Si se llaman <b>«Tema - Juego»</b>, por ejemplo <i>«Gerudo Valley - The Legend of Zelda Ocarina of Time.mp3»</i>, se colocan solas con su juego, su portada y su consola.</p>
+        <button type="button" class="museo-chip" data-nav data-k="reload">Volver a mirar</button></div>`;
+    }
+    if (v.type === 'inicio') {
+      const recent = user.recent.map(albumOf).filter(Boolean);
+      const quick = [...recent, ...albums.filter((a) => !recent.includes(a)).sort((a, b) => plays(b) - plays(a))].slice(0, 6);
+      const cons = consoles(), comps = composers();
+      const day = comps.length ? comps[(new Date().getDate() + new Date().getMonth() * 31) % Math.min(comps.length, 8)] : null;
+      const dayAlbums = day ? [...new Set(day.songs.map((s) => s.albumKey))].map(albumOf).filter(Boolean) : [];
+      return `<h1 class="mu-h1">${esc(greet())}</h1>
+        <div class="mu-quick">${quick.map((a) => `<button type="button" class="mu-q" data-nav data-k="al" data-i="${esc(a.key)}">${cover(a, 'mini')}<span><b>${esc(a.title)}</b><small>${esc(a.composers.slice(0, 2).join(', ') || (a.platform ? platName(a.platform) : ''))}</small></span></button>`).join('')}</div>
+        <h2 class="mu-h2">Radios por consola <small>todas sus canciones, en aleatorio</small></h2>
+        <div class="mu-row">${cons.map((c) => `<button type="button" class="mu-radio" data-nav data-k="radio" data-i="${esc(c.id)}" style="--c:${esc(c.color || 'hsl(' + hue(c.name) + ',45%,35%)')}"><span>RADIO</span><b>${esc(c.id === 'otros' ? 'Otros' : short(c.id))}</b><small>${c.songs.length} ${c.songs.length === 1 ? 'canción' : 'canciones'}</small></button>`).join('')}</div>
+        ${day && dayAlbums.length ? `<h2 class="mu-h2">${esc(day.name)} <small>compositor del día</small></h2><div class="mu-row">${dayAlbums.map((a) => albumCard(a)).join('')}</div>` : ''}
+        <h2 class="mu-h2">Todos tus juegos <small>${albums.length}</small></h2>
+        <div class="mu-grid">${albums.map((a) => albumCard(a)).join('')}</div>`;
+    }
+    if (v.type === 'consolas') {
+      return `<h1 class="mu-h1">Por consola</h1>${consoles().map((c) => `<h2 class="mu-h2">${esc(c.name)} <small>${c.albums.length} ${c.albums.length === 1 ? 'juego' : 'juegos'} · ${c.songs.length} ${c.songs.length === 1 ? 'canción' : 'canciones'}</small>
+        <button type="button" class="mu-mini-btn" data-nav data-k="radio" data-i="${esc(c.id)}">⤨ Aleatorio</button></h2>
+        <div class="mu-row">${c.albums.map((a) => albumCard(a)).join('')}</div>`).join('')}`;
+    }
+    if (v.type === 'compositores') {
+      const cs = composers();
+      return `<h1 class="mu-h1">Compositores</h1><div class="mu-grid mu-people">${cs.map((c, i) => `<button type="button" class="mu-person" data-nav data-k="comp" data-i="${i}">
+        <span class="mu-avatar" style="--h:${hue(c.name)}">${esc(c.name.slice(0, 1))}</span><b>${esc(c.name)}</b><small>${c.songs.length} ${c.songs.length === 1 ? 'canción' : 'canciones'}</small></button>`).join('')}</div>`;
+    }
+    if (v.type === 'comp') {
+      const c = composers().find((x) => B.norm(x.name) === B.norm(v.name)); if (!c) return '';
+      lists.c = c.songs;
+      return `<header class="mu-head"><span class="mu-avatar big" style="--h:${hue(c.name)}">${esc(c.name.slice(0, 1))}</span><div><div class="hero-kicker">Compositor</div><h1 class="mu-h1">${esc(c.name)}</h1>
+        <p class="mu-meta">${c.songs.length} ${c.songs.length === 1 ? 'canción' : 'canciones'} · ${new Set(c.songs.map((s) => s.albumKey)).size} juegos</p>
+        <div class="mu-btns"><button type="button" class="mu-btn on" data-nav data-k="playall" data-ctx="c">▶ Escuchar</button><button type="button" class="mu-btn" data-nav data-k="shuffle" data-ctx="c">⤨ Aleatorio</button></div></div></header>
+        ${songRows(c.songs, 'c')}`;
+    }
+    if (v.type === 'favoritas') {
+      const f = favSongs(); lists.f = f;
+      return `<header class="mu-head"><span class="mu-avatar big fav">♥</span><div><div class="hero-kicker">Tu lista</div><h1 class="mu-h1">Favoritas</h1>
+        <p class="mu-meta">${f.length ? `${f.length} ${f.length === 1 ? 'canción' : 'canciones'}` : 'Pulsa X en cualquier canción para guardarla aquí.'}</p>
+        ${f.length ? `<div class="mu-btns"><button type="button" class="mu-btn on" data-nav data-k="playall" data-ctx="f">▶ Escuchar</button><button type="button" class="mu-btn" data-nav data-k="shuffle" data-ctx="f">⤨ Aleatorio</button></div>` : ''}</div></header>
+        ${songRows(f, 'f')}`;
+    }
+    if (v.type === 'cola') {
+      const q = M.queue();
+      if (!q.active || !q.items.length) {
+        const c = M.current();
+        return `<h1 class="mu-h1">Cola</h1><p class="mu-meta">${c ? 'Ahora suena tu música de fondo, en aleatorio.' : 'No suena nada.'} Elige un juego, una consola o un compositor y lo que pongas aparecerá aquí.</p>`;
+      }
+      const up = q.items.slice(q.pos).map((it) => byFile.get(it.sid)).filter(Boolean);
+      lists.q = up;
+      return `<h1 class="mu-h1">Cola</h1><div class="mu-btns" style="margin-bottom:1vw"><button type="button" class="mu-btn" data-nav data-k="mine">Volver a mi música de fondo</button></div><p class="mu-meta">${up.length} ${up.length === 1 ? 'canción' : 'canciones'}${q.shuffle ? ' · aleatorio' : ''} · ${q.repeat === 'one' ? 'repite esta' : q.repeat === 'all' ? 'repite todo' : 'sin repetir'}</p>${songRows(up, 'q')}`;
+    }
+    if (v.type === 'album') {
+      const a = albumOf(v.key); if (!a) return '';
+      lists.a = a.songs;
+      const kick = [a.platform ? platName(a.platform) : 'Otros juegos', a.year || '', a.game && a.game.developer].filter(Boolean).join(' · ');
+      return `<header class="mu-head mu-album-head">${cover(a, 'big')}<div><div class="hero-kicker">${esc(kick)}</div><h1 class="mu-h1 big">${esc(a.title)}</h1>
+        <p class="mu-meta">${a.composers.length ? `<b>${esc(a.composers.join(', '))}</b> · ` : ''}${a.songs.length} ${a.songs.length === 1 ? 'canción' : 'canciones'}</p>
+        <div class="mu-btns"><button type="button" class="mu-btn on" data-nav data-k="playall" data-ctx="a">▶ Escuchar</button><button type="button" class="mu-btn" data-nav data-k="shuffle" data-ctx="a">⤨ Aleatorio</button>
+        <button type="button" class="mu-btn" data-nav data-k="enqueue" data-ctx="a">＋ A la cola</button>${a.game ? '<button type="button" class="mu-btn" data-nav data-k="ficha">Ver ficha</button>' : ''}</div></div></header>
+        ${songRows(a.songs, 'a')}`;
+    }
+    return '';
+  }
+  const plays = (a) => a.songs.reduce((n, s) => n + (user.plays[s.id] || 0), 0);
+
+  function playerHtml() {
+    const s = nowSong(), c = M.current(), q = M.queue();
+    const a = s ? albumOf(s.albumKey) : null;
+    return `<div class="mu-np">${a ? cover({ ...a, platform: '' }, 'mini') : '<span class="mu-cov mini"><i>♪</i></span>'}
+      <span class="mu-st"><b>${esc(s ? s.title : c ? c.title : 'No suena nada')}</b><small>${esc(s ? [s.gameName, s.composers.join(', ')].filter(Boolean).join(' · ') : '')}</small></span></div>
+      <div class="mu-ctrl"><div class="mu-btns-row">
+        <button type="button" class="mu-ic ${q.shuffle ? 'on' : ''}" data-nav data-k="c-shuffle" title="Aleatorio">⤨</button>
+        <button type="button" class="mu-ic" data-nav data-k="c-prev" title="Anterior">⏮</button>
+        <button type="button" class="mu-ic play" data-nav data-k="c-toggle" title="Pausa">${c && c.playing ? '❚❚' : '▶'}</button>
+        <button type="button" class="mu-ic" data-nav data-k="c-next" title="Siguiente">⏭</button>
+        <button type="button" class="mu-ic ${q.repeat !== 'off' ? 'on' : ''}" data-nav data-k="c-repeat" title="Repetir">${q.repeat === 'one' ? '↻¹' : '↻'}</button></div>
+        <div class="mu-prog"><span class="mu-t0"></span><i><em></em></i><span class="mu-t1"></span></div></div>
+      <div class="mu-side"><button type="button" class="mu-ic wide" data-nav data-k="ahora">Ahora suena</button></div>`;
+  }
+  function paintPlayer() {
+    const el = root && root.querySelector('.mu-player');
+    if (el && B.screen === 'musica') {
+      const k = B.focused && el.contains(B.focused) ? B.focused.dataset.k : null;
+      el.innerHTML = playerHtml(); wire(el);
+      if (k) { const t = el.querySelector(`[data-k="${k}"]`); if (t) B.focus(t); }
+      // la canción que suena, marcada en la lista
+      const s = nowSong();
+      root.querySelectorAll('.mu-song').forEach((r) => {
+        const l = lists[r.dataset.ctx], it = l && l[+r.dataset.i], on = !!(s && it && it.id === s.id);
+        if (on !== r.classList.contains('now')) { r.classList.toggle('now', on); r.querySelector('.mu-n').innerHTML = on ? '<span class="eq"><i></i><i></i><i></i><i></i></span>' : +r.dataset.i + 1; }
+      });
+      if (section === 'cola' && !view) paintBody(true);
+    }
+    if (B.screen === 'musica-ahora') paintAhora();
+    const s = nowSong(); const a = s && albumOf(s.albumKey);
+    if (a && (B.screen === 'musica' || B.screen === 'musica-ahora')) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040');
+  }
+  let tick = 0;
+  function progress() {
+    const t = M.time();
+    document.querySelectorAll('.mu-prog').forEach((p) => {
+      p.querySelector('em').style.width = (t.d ? Math.min(100, (t.t / t.d) * 100) : 0) + '%';
+      p.querySelector('.mu-t0').textContent = fmt(t.t) || '0:00'; p.querySelector('.mu-t1').textContent = fmt(t.d);
+    });
+    if (B.screen === 'musica' || B.screen === 'musica-ahora') tick = setTimeout(progress, 500); else tick = 0;
+  }
+
+  function paint() {
+    if (!root) return;
+    root.innerHTML = `<div class="mu">
+      <nav class="mu-nav">${SECTIONS.map(([id, ic, n]) => `<button type="button" class="mu-sec ${id === section ? 'on' : ''}" data-nav data-k="sec" data-i="${id}"><span>${ic}</span>${n}</button>`).join('')}
+        <div class="mu-count">${songs.length ? `${albums.length} ${albums.length === 1 ? 'juego' : 'juegos'}<br>${songs.length} ${songs.length === 1 ? 'canción' : 'canciones'} · ${consoles().filter((c) => c.id !== 'otros').length} consolas` : ''}</div></nav>
+      <div class="mu-body"></div>
+      <div class="mu-player"></div></div>`;
+    paintBody();
+    const pl = root.querySelector('.mu-player'); pl.innerHTML = playerHtml(); wire(pl);
+    wire(root.querySelector('.mu-nav'));
+    if (!tick) progress();
+  }
+  function paintBody(keep) {
+    const el = root.querySelector('.mu-body'); if (!el) return;
+    const st = el.scrollTop;
+    el.innerHTML = body(); wire(el);
+    if (keep) el.scrollTop = st;
+    root.querySelectorAll('.mu-sec').forEach((b) => b.classList.toggle('on', b.dataset.i === section));
+  }
+  function wire(el) {
+    el.querySelectorAll('[data-k]').forEach((b) => {
+      b.onclick = () => act(b);
+      b.addEventListener('bs-focus', () => {
+        const sc = b.closest('.mu-row');
+        if (sc) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        if (b.dataset.k === 'al') { const a = albumOf(b.dataset.i); if (a) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040'); }
+        B.hints();
+      });
+    });
+  }
+  function focusFirst(sel) {
+    const t = (sel && root.querySelector(sel)) || root.querySelector('.mu-body [data-nav]') || root.querySelector('[data-nav]');
+    if (t) B.focus(t);
+  }
+  function go(v) { // entra en una vista (álbum, compositor) guardando dónde estabas
+    views.push({ view, section, focus: B.focused && B.focused.dataset.i, k: B.focused && B.focused.dataset.k, scroll: root.querySelector('.mu-body').scrollTop });
+    view = v; paintBody(); root.querySelector('.mu-body').scrollTop = 0; focusFirst('.mu-btn');
+  }
+  function goBack() {
+    const p = views.pop(); if (!p) return false;
+    view = p.view; section = p.section; paintBody(); root.querySelector('.mu-body').scrollTop = p.scroll || 0;
+    focusFirst(p.focus != null ? `.mu-body [data-k="${p.k}"][data-i="${CSS.escape(String(p.focus))}"]` : null);
+    return true;
+  }
+  function act(b) {
+    const k = b.dataset.k, i = b.dataset.i;
+    if (k === 'sec') { if (section !== i || view) { section = i; view = null; views = []; B.play('move'); paintBody(); } focusFirst(); return; }
+    if (k === 'al') { B.play('accept'); return go({ type: 'album', key: i }); }
+    if (k === 'comp') { B.play('accept'); const c = composers()[+i]; return c && go({ type: 'comp', name: c.name }); }
+    if (k === 'radio') { const c = consoles().find((x) => x.id === i); if (c) { playList(c.songs, 0, true); B.toast(`Radio ${c.name}`); } return; }
+    if (k === 'song') { const l = lists[b.dataset.ctx] || []; if (b.dataset.ctx === 'q') { const q = M.queue(); M.jump(q.pos + +i); B.play('accept'); return; } return playList(l, +i, false); }
+    if (k === 'playall') return playList(lists[b.dataset.ctx] || [], 0, false);
+    if (k === 'shuffle') return playList(lists[b.dataset.ctx] || [], 0, true);
+    if (k === 'enqueue') { const l = lists[b.dataset.ctx] || []; M.enqueue(l.map(item)); B.play('accept'); B.toast(`${l.length} ${l.length === 1 ? 'canción' : 'canciones'} a la cola`); return; }
+    if (k === 'ficha') { const a = view && albumOf(view.key); if (a && a.game) { B.play('accept'); B.openGame(a.game); } return; }
+    if (k === 'reload') { B.play('accept'); load(true).then(() => { paint(); focusFirst(); B.toast(songs.length ? `${songs.length} canciones` : 'No hay canciones en la carpeta'); }); return; }
+    if (k === 'mine') { B.play('accept'); M.backToMine(); setTimeout(() => { paintBody(); focusFirst(); }, 100); return; }
+    if (k === 'ahora') { B.play('accept'); B.openScreen('musica-ahora'); return; }
+    control(k);
+  }
+  function control(k) {
+    if (k === 'c-toggle') M.toggle();
+    if (k === 'c-next') M.next();
+    if (k === 'c-prev') { if (M.libMode) M.prev(); else B.toast('Pon un juego o una lista para ir hacia atrás'); }
+    if (k === 'c-shuffle') { const on = M.setShuffle(!M.queue().shuffle); B.toast(on ? 'Aleatorio' : 'En orden'); }
+    if (k === 'c-repeat') { const r = M.cycleRepeat(); B.toast(r === 'one' ? 'Repite esta canción' : r === 'all' ? 'Repite todo' : 'Sin repetir'); }
+    B.play('move'); paintPlayer();
+  }
+  function toggleFav(s) {
+    if (!s) return;
+    user.fav = isFav(s) ? user.fav.filter((x) => x !== s.id) : [...user.fav, s.id]; save();
+    B.play('accept'); B.toast(isFav(s) ? '♥ En Favoritas' : 'Quitada de Favoritas');
+    document.querySelectorAll('.mu-song').forEach((r) => { const l = lists[r.dataset.ctx], it = l && l[+r.dataset.i]; if (it && it.id === s.id) r.querySelector('.mu-fav').classList.toggle('on', isFav(s)); });
+    if (B.screen === 'musica-ahora') paintAhora();
+    // En Favoritas, la que quitas desaparece de la lista.
+    if (B.screen === 'musica' && section === 'favoritas' && !view && !isFav(s)) {
+      const i = B.focused && B.focused.dataset.k === 'song' ? +B.focused.dataset.i : 0;
+      paintBody(true);
+      const rows = root.querySelectorAll('.mu-song');
+      focusFirst(rows.length ? `.mu-song[data-i="${Math.min(i, rows.length - 1)}"]` : null);
+    }
+  }
+  const focusedSong = () => { const f = B.focused; if (!f || f.dataset.k !== 'song') return null; const l = lists[f.dataset.ctx]; return l && l[+f.dataset.i]; };
+
+  B.registerScreen('musica', {
+    render: (el) => {
+      root = el; el.classList.add('mu-screen'); view = null; views = [];
+      ensure(); paint(); setTimeout(() => focusFirst());
+      const sig = songs.map((x) => x.id + x.albumKey).join('|');
+      load(true).then(() => { if (root === el && B.screen === 'musica' && songs.map((x) => x.id + x.albumKey).join('|') !== sig) { paint(); focusFirst(); } });
+    },
+    onShow: () => { if (root && B.screen === 'musica') { paintPlayer(); if (section === 'cola' || (view && view.type === 'album')) paintBody(true); if (!tick) progress(); } },
+    get crumb() { return ['Música']; },
+    hints: () => {
+      const f = B.focused, k = f && f.dataset.k, c = M.current();
+      const h = [['A', k === 'song' ? 'Escuchar' : k === 'radio' ? 'Radio' : 'Elegir']];
+      if (k === 'song') h.push(['X', focusedSong() && isFav(focusedSong()) ? 'Quitar ♥' : 'Favorita']);
+      else if (k === 'al' || k === 'radio') h.push(['X', 'Aleatorio']);
+      h.push(['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['B', 'Volver']);
+      return h;
+    },
+    onAction(a) {
+      if (a === 'back') { if (goBack()) { B.play('back'); return true; } return false; }
+      if (a === 'music') { M.toggle(); setTimeout(() => { paintPlayer(); B.hints(); }, 60); return true; }
+      if (a === 'musicHold') { B.play('accept'); B.openScreen('musica-ahora'); return true; }
+      if (a === 'next') { M.next(); return true; }
+      if (a === 'prev') { if (M.libMode) M.prev(); return true; }
+      if (a === 'mark') {
+        const f = B.focused, k = f && f.dataset.k;
+        if (k === 'song') { toggleFav(focusedSong()); B.hints(); return true; }
+        if (k === 'al') { const al = albumOf(f.dataset.i); if (al) playList(al.songs, 0, true); return true; }
+        if (k === 'radio') { act(f); return true; }
+        return true;
+      }
+      return false;
+    },
+  });
+
+  // ---------- Ahora suena ----------
+  let ahora = null, ahoraFresh = false;
+  function paintAhora() {
+    if (!ahora) return;
+    if (ahoraFresh && B.focused && ahora.contains(B.focused)) B.focused.classList.remove('focused');
+    const s = nowSong(), c = M.current(), q = M.queue(), a = s ? albumOf(s.albumKey) : null;
+    const up = q.active ? q.items.slice(q.pos + 1, q.pos + 6).map((it) => byFile.get(it.sid)).filter(Boolean) : [];
+    const kick = a ? [a.platform ? platName(a.platform) : 'Otros juegos', a.year || '', a.game && a.game.developer].filter(Boolean).join(' · ') : '';
+    const k = !ahoraFresh && B.focused && ahora.contains(B.focused) ? B.focused.dataset.k + '|' + (B.focused.dataset.i || '') : 'c-toggle|';
+    ahora.innerHTML = `<div class="mu-ahora">${a ? cover({ ...a, platform: '' }, 'huge') : '<span class="mu-cov huge"><i>♪</i></span>'}
+      <div class="mu-ahora-info"><div class="hero-kicker">${esc(kick)}</div><h1 class="mu-h1 huge">${esc(s ? s.title : c ? c.title : 'No suena nada')}</h1>
+        <p class="mu-meta big">${esc(s ? s.gameName : '')}${s && s.composers.length ? ` · <b>${esc(s.composers.join(', '))}</b>` : ''}</p>
+        <div class="mu-prog big"><span class="mu-t0"></span><i><em></em></i><span class="mu-t1"></span></div>
+        <div class="mu-btns-row big">
+          <button type="button" class="mu-ic ${q.shuffle ? 'on' : ''}" data-nav data-k="c-shuffle">⤨</button>
+          <button type="button" class="mu-ic" data-nav data-k="c-prev">⏮</button>
+          <button type="button" class="mu-ic play" data-nav data-k="c-toggle">${c && c.playing ? '❚❚' : '▶'}</button>
+          <button type="button" class="mu-ic" data-nav data-k="c-next">⏭</button>
+          <button type="button" class="mu-ic ${q.repeat !== 'off' ? 'on' : ''}" data-nav data-k="c-repeat">${q.repeat === 'one' ? '↻¹' : '↻'}</button>
+          ${s ? `<button type="button" class="mu-ic fav ${isFav(s) ? 'on' : ''}" data-nav data-k="c-fav">♥</button>` : ''}
+          ${a && a.game ? '<button type="button" class="mu-ic wide" data-nav data-k="c-ficha">Ver ficha</button>' : ''}</div>
+        <h2 class="mu-h2">A continuación <small>${q.active ? (q.shuffle ? 'aleatorio' : 'en orden') : 'tu música de fondo, en aleatorio'}</small></h2>
+        <div class="mu-next">${up.map((x, i) => `<button type="button" class="mu-song" data-nav data-k="up" data-i="${i}">${cover({ ...albumOf(x.albumKey), platform: '' }, 'mini')}
+          <span class="mu-st"><b>${esc(x.title)}</b><small>${esc([x.gameName, x.composers.join(', ')].filter(Boolean).join(' · '))}</small></span><span class="mu-d" data-dur="${esc(x.url)}">${fmt(dur.get(x.url))}</span></button>`).join('')}</div>
+      </div></div>`;
+    wantDur(up); ahoraFresh = false;
+    ahora.querySelectorAll('[data-k]').forEach((b) => {
+      b.onclick = () => {
+        const kk = b.dataset.k;
+        if (kk === 'up') { M.jump(q.pos + 1 + +b.dataset.i); B.play('accept'); return; }
+        if (kk === 'c-fav') return toggleFav(nowSong());
+        if (kk === 'c-ficha') { const al = nowSong() && albumOf(nowSong().albumKey); if (al && al.game) { B.play('accept'); B.openGame(al.game); } return; }
+        control(kk);
+      };
+      b.addEventListener('bs-focus', () => B.hints());
+    });
+    const [fk, fi] = k.split('|');
+    const t = ahora.querySelector(`[data-k="${fk}"]${fi ? `[data-i="${fi}"]` : ''}`) || ahora.querySelector('[data-k="c-toggle"]');
+    if (t && B.screen === 'musica-ahora') B.focus(t);
+    if (!tick) progress();
+  }
+  B.registerScreen('musica-ahora', {
+    render: (el) => { ahora = el; el.classList.add('mu-screen'); ahoraFresh = true; },
+    onShow: () => setTimeout(() => { if (B.screen === 'musica-ahora') paintAhora(); }),
+    get crumb() { return ['Música', 'Ahora suena']; },
+    hints: () => { const c = M.current(); return [['A', 'Elegir'], ['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['X', '♥ Favorita'], ['B', 'Volver']]; },
+    onAction(a) {
+      if (a === 'music') { M.toggle(); setTimeout(() => { paintAhora(); B.hints(); }, 60); return true; }
+      if (a === 'musicHold') return true;
+      if (a === 'next') { M.next(); return true; }
+      if (a === 'prev') { if (M.libMode) M.prev(); return true; }
+      if (a === 'mark') { toggleFav(nowSong()); return true; }
+      return false;
+    },
+  });
+
+  // Mantener Y (o Mayúsculas+N) en cualquier pantalla abre Música.
+  B.on('action', (a, scr) => {
+    if (a !== 'musicHold' || scr === 'musica' || scr === 'musica-ahora') return false;
+    open(); return true;
+  });
+
+  // ---------- Tarjeta de Explorar ----------
+  B.registerExplore({ id: 'escuchar', icon: '♫', name: 'Música', color: '#1f6b4a', open: () => B.openScreen('musica'),
+    meta: () => (songs.length ? `${songs.length.toLocaleString('es')} ${songs.length === 1 ? 'canción' : 'canciones'}` : 'Tus canciones'),
+    text: () => 'Tus canciones por juego, consola y compositor, con cola, aleatorio y favoritas. Mantén Y en cualquier sitio para abrirla.' });
+})();
