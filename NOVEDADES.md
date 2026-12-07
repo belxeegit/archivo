@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.3.1
+
+- Música y «Ahora suena» tienen fondo animado que se mueve con la canción y coge los colores de la carátula del juego
+  que suena. Tres estilos: **Barras**, **Aura** (un aro alrededor de la carátula) y **Luces** (manchas de color que
+  laten con los graves). Se elige o se apaga en Editor de tema → Animaciones → «Música: fondo animado».
+- Arreglos: Favoritas quita al momento la canción que desmarcas; aleatorio a mitad de cola solo baraja lo que falta.
+
 ## 1.3.0
 
 - Pantalla **Música** nueva, tipo Spotify: tus canciones agrupadas por juego, con su portada, por consola y por

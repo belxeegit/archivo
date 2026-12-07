@@ -165,6 +165,9 @@
     if (B.screen === 'musica' || B.screen === 'musica-ahora') paintPlayer();
   });
 
+  // 1.3.1: para el fondo animado (musica-viz.js): la carátula de lo que suena.
+  window.MusicaPantalla = { nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.art || a.cover : ''; } };
+
   // Reproductor de arriba (junto a la hora): la carátula de lo que suena; al pulsarlo se abre Música.
   function paintMini(s) {
     const mi = document.getElementById('music-indicator'); if (!mi) return;
