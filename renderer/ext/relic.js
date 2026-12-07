@@ -49,7 +49,9 @@
     const n = norm(q); if (!n) return null;
     return new Set(plats().filter((p) => norm(p.id) === n || norm(p.name).includes(n) || n.includes(norm(p.name))).map((p) => p.id));
   }
-  const line = (g) => [g.id, g.title, g.year || '¿?', platName(g.platform), g.genre || '', g.developer || '', g.region || ''].join(' | ');
+  const D = () => window.Diary;
+  const diaryOf = (id) => { const d = D(); return (d && d.data && d.data.games && d.data.games[id]) || null; };
+  const line = (g) => { const e = diaryOf(g.id); return [g.id, g.title, g.year || '¿?', platName(g.platform), g.genre || '', g.developer || '', g.region || '', (e && e.status) || ''].join(' | '); };
   function buscar(a) {
     const words = norm(a.texto || '').split(/\s+/).filter(Boolean);
     const ps = a.consola ? platMatch(a.consola) : null;
@@ -61,6 +63,7 @@
       if (st && !norm(`${g.developer} ${g.publisher}`).includes(st)) continue;
       if (a.desde && (!g.year || g.year < a.desde)) continue;
       if (a.hasta && (!g.year || g.year > a.hasta)) continue;
+      if (a.estado) { const e = diaryOf(g.id), st = (e && e.status) || 'sin_marcar'; if (st !== a.estado) continue; }
       if (words.length) { const hay = norm(`${g.title} ${g.developer} ${g.publisher} ${g.genre}`); if (!words.every((w) => hay.includes(w))) continue; }
       const k = g.platform + '|' + norm(g.title).replace(/\(.*?\)/g, '').trim();
       if (seen.has(k)) continue; seen.add(k); out.push(g);
@@ -68,7 +71,7 @@
     out.sort((x, y) => (!!y.cover - !!x.cover) || (x.year || 9999) - (y.year || 9999));
     const lim = Math.max(1, Math.min(+a.limite || 40, 80));
     if (!out.length) return 'No hay juegos así en el archivo. Prueba con menos filtros u otras palabras.';
-    return `${out.length} juegos${out.length > lim ? ` (enseño ${lim})` : ''}. Formato: id | título | año | consola | género | desarrolla | región\n` + out.slice(0, lim).map(line).join('\n');
+    return `${out.length} juegos${out.length > lim ? ` (enseño ${lim})` : ''}. Formato: id | título | año | consola | género | desarrolla | región | estado en el diario\n` + out.slice(0, lim).map(line).join('\n');
   }
   function ficha(a) {
     const g = gameById(a.id);
@@ -93,19 +96,35 @@
         genero: { type: 'string', description: 'Parte del género tal como sale en el archivo, p. ej. «Role-playing» o «Platform»' },
         estudio: { type: 'string', description: 'Desarrolladora o distribuidora' },
         desde: { type: 'integer' }, hasta: { type: 'integer' },
+        estado: { type: 'string', enum: ['pendiente', 'jugando', 'jugado', 'abandonado', 'sin_marcar'], description: 'Solo juegos con ese estado en el diario' },
         limite: { type: 'integer', description: 'Máximo de juegos (40 si no se dice, 80 como mucho)' } }, additionalProperties: false } },
     { name: 'ficha_juego', description: 'Datos de un juego del archivo: estudio, música, saga, versiones, descripción y curiosidades.',
       input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'], additionalProperties: false } },
-    { name: 'mostrar_respuesta', strict: true,
+    { name: 'mis_canciones', description: 'Títulos de las canciones de la música de fondo del usuario, numeradas. Solo si pide poner una canción suya.',
+      input_schema: { type: 'object', properties: {}, additionalProperties: false } },
+    { name: 'mostrar_respuesta',
       description: 'Muestra la respuesta final en la pantalla. Llámala siempre al terminar, una sola vez.',
       input_schema: { type: 'object', additionalProperties: false, required: ['texto', 'juegos', 'seguir'], properties: {
         texto: { type: 'string', description: 'La respuesta, en 1 a 4 frases sencillas' },
         juegos: { type: 'array', description: 'Fichas del archivo que enseñar, en orden (hasta 8). Vacío si no hace falta.',
           items: { type: 'object', additionalProperties: false, required: ['id', 'por_que'], properties: {
             id: { type: 'string', description: 'id exacto de buscar_juegos' }, por_que: { type: 'string', description: '1 o 2 frases: por qué este' } } } },
-        seguir: { type: 'array', description: '3 preguntas cortas para seguir (máx. 45 letras cada una)', items: { type: 'string' } } } } },
+        seguir: { type: 'array', description: '3 preguntas cortas para seguir (máx. 45 letras cada una)', items: { type: 'string' } },
+        acciones: { type: 'array', description: 'Botones que el usuario confirma con A. Nada cambia hasta que los pulsa. Solo si lo pide.',
+          items: { type: 'object', additionalProperties: false, required: ['tipo', 'boton'], properties: {
+            tipo: { type: 'string', enum: ['diario', 'estanteria', 'abrir', 'musica'] },
+            boton: { type: 'string', description: 'Texto corto del botón, p. ej. «Marcar 3 como jugados»' },
+            ids: { type: 'array', items: { type: 'string' }, description: 'ids de juegos de buscar_juegos' },
+            estado: { type: 'string', enum: ['pendiente', 'jugando', 'jugado', 'abandonado', 'sin_marcar'], description: 'diario' },
+            fecha: { type: 'string', description: 'diario: AAAA-MM-DD del estado (si la dice)' },
+            nota: { type: 'number', description: 'diario: de 0 a 5, de medio en medio' },
+            favorito: { type: 'boolean', description: 'diario' },
+            nombre: { type: 'string', description: 'estanteria: nombre (si ya existe, se añaden ahí)' },
+            que: { type: 'string', enum: ['ficha', 'manual', 'musica', 'papel'], description: 'abrir: qué pestaña de la ficha (un solo id)' },
+            cancion: { type: 'integer', description: 'musica: número de mis_canciones; sin él, la banda sonora del juego de ids' } } } } } } },
   ];
-  const RUN = { buscar_juegos: buscar, ficha_juego: ficha };
+  const RUN = { buscar_juegos: buscar, ficha_juego: ficha,
+    mis_canciones: () => { const l = window.Music ? window.Music.songs() : []; return l.length ? l.map((t, i) => `${i} | ${t}`).join('\n') : 'No tiene canciones puestas.'; } };
 
   async function diaryLines() {
     try {
@@ -114,6 +133,7 @@
       return list.map(([id, e]) => `- ${id} | ${e.title} | ${platName(e.platform)} | ${e.status}${e.rating ? ` | nota ${e.rating / 2}/5` : ''}${e.favorite ? ' | favorito' : ''}${e.date ? ` | ${e.date}` : ''}`).join('\n');
     } catch (e) { return ''; }
   }
+  const shelfLines = () => { const l = B.shelves ? B.shelves.list() : []; return l.length ? 'Sus estanterías: ' + l.map((x) => `«${x.name}» (${x.games.length})`).join(', ') : 'Aún no tiene estanterías.'; };
   async function systemPrompt() {
     const count = {}; games().forEach((g) => (count[g.platform] = (count[g.platform] || 0) + 1));
     const genres = {}; games().forEach((g) => g.genre && (genres[g.genre] = (genres[g.genre] || 0) + 1));
@@ -126,9 +146,11 @@ Reglas:
 - Puedes usar lo que sabes de historia de los videojuegos, pero si no estás seguro de un dato, dilo o no lo des.
 - Termina SIEMPRE llamando a mostrar_respuesta una sola vez. No escribas la respuesta fuera de esa herramienta.
 - En «por_que», di algo concreto de ese juego (quién lo hizo, cómo se juega, una curiosidad), no frases genéricas.
+- Puedes proponer acciones (en «acciones» de mostrar_respuesta) cuando Juanjo pida: apuntar en su diario (estado, fecha, nota, favorito), crear una estantería o añadir juegos a una, abrir la ficha / manual / banda sonora / revistas de un juego, o poner música. No cambian nada hasta que él pulsa el botón; dile en el texto qué va a pasar. Busca antes los ids. «Me lo pasé» = jugado. Hoy es ${new Date().toISOString().slice(0, 10)}.
 Consolas del archivo (id = nombre, juegos):
 ${plats().map((p) => `${p.id} = ${p.name} (${count[p.id] || 0})`).join('\n')}
 Géneros que usa el archivo: ${Object.entries(genres).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([g]) => g).join('; ')}
+${shelfLines()}
 ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | título | consola | estado…):\n${diary}` : 'Juanjo aún no ha apuntado juegos en su diario.'}`;
   }
 
@@ -170,6 +192,7 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
     const i = b.input || {};
     if (b.name === 'buscar_juegos') return 'Buscando en tu archivo: ' + ([i.texto, i.genero, i.consola, i.estudio, i.desde && i.hasta ? `${i.desde}–${i.hasta}` : i.desde || i.hasta].filter(Boolean).join(' · ') || 'todo');
     if (b.name === 'ficha_juego') { const g = gameById(i.id); return 'Leyendo la ficha de ' + (g ? g.title : 'un juego'); }
+    if (b.name === 'mis_canciones') return 'Mirando tus canciones';
     return 'Pensando…';
   };
 
@@ -183,14 +206,133 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
   let root = null, log = [], conv = [], typed = '', typing = true, busy = 0;
   const pad = () => !!(navigator.getGamepads && [...navigator.getGamepads()].some(Boolean));
   const hints = () => { if (B.hints && B.screen === 'relic') B.hints(); };
+  // ---------- Acciones (botones que se confirman con A) ----------
+  const titles = (ids) => { const t = ids.map((id) => gameById(id)).filter(Boolean).map((g) => g.title); return t.length > 4 ? t.slice(0, 3).join(', ') + ` y ${t.length - 3} más` : t.join(', '); };
+  const ST = { pendiente: 'pendiente', jugando: 'jugando', jugado: 'jugado', abandonado: 'abandonado', sin_marcar: 'sin marcar' };
+  // Deja solo lo que se puede hacer (ids que existen, campos con sentido).
+  function cleanActs(list) {
+    return (Array.isArray(list) ? list : []).map((a) => {
+      if (!a || typeof a !== 'object') return null;
+      const ids = [...new Set((Array.isArray(a.ids) ? a.ids : []).filter((id) => gameById(id)))];
+      const x = { ...a, ids, boton: String(a.boton || '').slice(0, 60) };
+      if (a.tipo === 'diario') return ids.length && (ST[a.estado] || a.nota != null || a.favorito != null || a.fecha) ? x : null;
+      if (a.tipo === 'estanteria') return ids.length && String(a.nombre || '').trim() ? { ...x, nombre: String(a.nombre).trim().slice(0, 40) } : null;
+      if (a.tipo === 'abrir') return ids.length ? { ...x, ids: ids.slice(0, 1), que: ['ficha', 'manual', 'musica', 'papel'].includes(a.que) ? a.que : 'ficha' } : null;
+      if (a.tipo === 'musica') return Number.isInteger(a.cancion) || ids.length ? x : null;
+      return null;
+    }).filter(Boolean).slice(0, 4);
+  }
+  function actDetail(a) {
+    if (a.tipo === 'diario') return [a.estado && `${ST[a.estado] ? 'Como ' + ST[a.estado] : ''}${a.fecha ? ' el ' + D().fmtDateLong(a.fecha) : ''}`, a.nota != null && `nota ${String(a.nota).replace('.', ',')}/5`, a.favorito != null && (a.favorito ? 'favorito' : 'quitar favorito')].filter(Boolean).join(' · ') + ': ' + titles(a.ids);
+    if (a.tipo === 'estanteria') return `«${a.nombre}»: ${titles(a.ids)}`;
+    if (a.tipo === 'abrir') return titles(a.ids);
+    if (a.tipo === 'musica') return Number.isInteger(a.cancion) ? ((window.Music && window.Music.songs()[a.cancion]) || '') : 'Banda sonora de ' + titles(a.ids);
+    return '';
+  }
+  const okDate = (f) => (/^\d{4}-\d{2}-\d{2}$/.test(f || '') ? f : '');
+  // Hace la acción. Devuelve una función para deshacerla (diario y estanterías) o null.
+  function doAct(a) {
+    if (a.tipo === 'diario') {
+      const d = D(); if (!d) { B.toast('El diario no está disponible'); return null; }
+      const snap = {};
+      for (const id of a.ids) {
+        const g = gameById(id), prev = d.data.games[id];
+        snap[id] = prev ? JSON.parse(JSON.stringify(prev)) : null;
+        const e = d.ensure(g), f = okDate(a.fecha);
+        if (a.estado) { const st = a.estado === 'sin_marcar' ? '' : a.estado; if (e.status !== st) d.setStatus(g, st, f); else if (f && st) d.setDate(g, f); }
+        else if (f && e.status) d.setDate(g, f);
+        if (a.nota != null) e.rating = Math.max(0, Math.min(10, Math.round(+a.nota * 2) || 0));
+        if (a.favorito != null) e.favorite = !!a.favorito;
+        d.prune(id);
+      }
+      d.save(); B.refresh();
+      B.toast(`Diario: ${a.ids.length === 1 ? titles(a.ids) : a.ids.length + ' juegos'} apuntado${a.ids.length === 1 ? '' : 's'}`);
+      return () => { for (const id of a.ids) { if (snap[id]) d.data.games[id] = snap[id]; else delete d.data.games[id]; } d.save(); B.refresh(); B.toast('Deshecho'); };
+    }
+    if (a.tipo === 'estanteria') {
+      if (!B.shelves) return null;
+      const ex = B.shelves.list().find((x) => norm(x.name) === norm(a.nombre));
+      if (ex) { const before = B.shelves.addGames(ex.id, a.ids); B.toast(`Añadidos a «${ex.name}»`); return () => { B.shelves.setGames(ex.id, before); B.toast('Deshecho'); }; }
+      const id = B.shelves.add(a.nombre, a.ids); B.toast(`Estantería «${a.nombre}» creada · Explorar → Mis estanterías`);
+      return () => { B.shelves.remove(id); B.toast('Deshecho'); };
+    }
+    if (a.tipo === 'abrir') {
+      const g = gameById(a.ids[0]);
+      B.openGame(g);
+      if (a.que !== 'ficha') setTimeout(() => { if (!B.setTab(a.que)) B.toast(`${g.title} no tiene esa pestaña`); }, 60);
+      return null;
+    }
+    if (a.tipo === 'musica') {
+      if (Number.isInteger(a.cancion)) { if (!(window.Music && window.Music.playSong(a.cancion))) B.toast('No se pudo poner esa canción'); return null; }
+      const g = gameById(a.ids[0]);
+      if (!B.playSoundtrack(g)) B.toast(`${g.title} no tiene banda sonora que se pueda poner aquí`);
+      return null;
+    }
+    return null;
+  }
+  function actsHtml(m, i) {
+    return (m.acciones || []).length ? `<div class="rl-acts">${m.acciones.map((a, k) => {
+      const done = m.done && m.done[k];
+      return `<button type="button" class="rl-act${done ? ' rl-done' : ''}" data-nav data-am="${i}" data-a="${k}"><b>${done ? '✓ Hecho' : esc(a.boton || 'Hacer')}</b><span>${esc(actDetail(a))}</span>${done && m.undo && m.undo[k] ? '<em>A para deshacer</em>' : ''}</button>`;
+    }).join('')}</div>` : '';
+  }
+  function pressAct(mi, k) {
+    const m = log[mi], a = m && m.acciones[k]; if (!a) return;
+    m.done = m.done || {}; m.undo = m.undo || {};
+    if (m.done[k] && m.undo[k]) { B.play('back'); m.undo[k](); m.done[k] = false; m.undo[k] = null; return paint(`[data-am="${mi}"][data-a="${k}"]`); }
+    B.play('accept');
+    const u = doAct(a);
+    if (a.tipo === 'diario' || a.tipo === 'estanteria') { m.done[k] = true; m.undo[k] = u; if (B.screen === 'relic') paint(`[data-am="${mi}"][data-a="${k}"]`); }
+    // Si al apuntar en el diario sale un logro, Relic te felicita (sin llamar a la API).
+    if (a.tipo === 'diario') setTimeout(() => {
+      const fresh = freshAchievements(false);
+      if (!fresh.length) return;
+      log.push({ who: 'relic', local: true, text: `¡Enhorabuena! Acabas de conseguir ${fresh.length === 1 ? 'el logro' : 'los logros'} ${fresh.map((x) => `«${x.title}»`).join(' y ')}. 🏆` });
+      if (B.screen === 'relic') paint(`[data-am="${mi}"][data-a="${k}"]`);
+    }, 900);
+  }
+
+  // ---------- Saludo (se hace aquí, sin llamar a la API: no gasta nada) ----------
+  const SEEN = 'relicario.relic.visto';
+  // Logros sin felicitar todavía (la primera vez, solo los de los últimos 3 días). Los apunta como felicitados.
+  function freshAchievements(firstTime) {
+    const P = window.Profile; if (!P || !P.data) return [];
+    let seen = null; try { seen = JSON.parse(localStorage.getItem(SEEN) || 'null'); } catch (e) { seen = null; }
+    const recent = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+    const unl = (P.ACHIEVEMENTS || []).filter((a) => P.data.unlocked[a.id]);
+    const fresh = unl.filter((a) => (Array.isArray(seen) ? !seen.includes(a.id) : firstTime && String(P.data.unlocked[a.id]) >= recent));
+    localStorage.setItem(SEEN, JSON.stringify(unl.map((a) => a.id)));
+    return fresh;
+  }
+  function greeting() {
+    const P = window.Profile, d = D(), name = (P && P.data && P.data.name) || '';
+    const h = new Date().getHours(), hola = h >= 6 && h < 13 ? 'Buenos días' : h >= 13 && h < 21 ? 'Buenas tardes' : 'Buenas noches';
+    const parts = [`${hola}${name ? ', ' + name : ''}.`], acts = [], seguir = [];
+    const fresh = freshAchievements(true);
+    if (fresh.length) {
+      parts.push(`¡Enhorabuena por ${fresh.length === 1 ? 'el logro' : 'los logros'} ${fresh.slice(0, 2).map((a) => `«${a.title}»`).join(' y ')}${fresh.length > 2 ? ` y ${fresh.length - 2} más` : ''}! 🏆`);
+    }
+    const playing = d && d.data ? Object.entries(d.data.games).filter(([id, e]) => e && e.status === 'jugando' && gameById(id)).sort((x, y) => String(x[1].date).localeCompare(String(y[1].date))) : [];
+    if (playing.length) {
+      const [id, e] = playing[0], g = gameById(id);
+      const days = e.date ? Math.floor((Date.now() - d.parse(e.date).getTime()) / 864e5) : 0;
+      parts.push(days >= 21 ? `Tienes ${g.title} a medias desde hace ${days} días. ¿Lo retomas o ya te lo pasaste?` : `¿Qué tal vas con ${g.title}?`);
+      acts.push({ tipo: 'diario', boton: 'Ya me lo pasé', ids: [id], estado: 'jugado' }, { tipo: 'abrir', boton: 'Abrir su ficha', ids: [id], que: 'ficha' });
+      seguir.push(`Algo parecido a ${g.title}`.slice(0, 45));
+    }
+    if (parts.length === 1) parts.push('Soy Relic. Pregúntame lo que quieras de tu archivo, o pídeme que apunte juegos en tu diario, que haga una estantería o que ponga música.');
+    return { who: 'relic', text: parts.join(' '), acciones: acts, seguir: [...seguir, ...SUGGEST].slice(0, 4), local: true };
+  }
+
   function msgHtml(m, i, last) {
     if (m.who === 'yo') return `<div class="rl-msg rl-yo"><p>${esc(m.text)}</p></div>`;
     const picks = (m.juegos || []).map((x) => ({ g: gameById(x.id), why: x.por_que })).filter((x) => x.g).slice(0, 8);
     return `<div class="rl-msg rl-relic${m.error ? ' rl-error' : ''}"><img class="rl-av${m.pending ? ' rl-pulse' : ''}" src="${ICON}" data-ri alt="">
       <div class="rl-body">${m.pending ? `<p class="rl-status">${esc(m.status || 'Pensando…')}</p>` : `<p>${esc(m.text)}</p>`}
+      ${actsHtml(m, i)}
       ${picks.length ? `<div class="rl-games">${picks.map((x, k) => `<button type="button" class="rl-game" data-nav data-m="${i}" data-g="${k}"><span class="rl-cover">${x.g.cover ? `<img src="${esc(x.g.cover)}" alt="">` : `<i>${esc(x.g.title)}</i>`}</span>
         <b>${esc(x.g.title)}</b><em>${esc([x.g.year, platName(x.g.platform)].filter(Boolean).join(' · '))}</em></button>`).join('')}</div>` : ''}
-      ${last && (m.seguir || []).length ? `<div class="rl-chips">${m.seguir.slice(0, 3).map((f, k) => `<button type="button" class="rl-chip" data-nav data-f="${k}">${esc(f)}</button>`).join('')}</div>` : ''}
+      ${last && (m.seguir || []).length ? `<div class="rl-chips">${m.seguir.slice(0, m.local ? 4 : 3).map((f, k) => `<button type="button" class="rl-chip" data-nav data-f="${k}">${esc(f)}</button>`).join('')}</div>` : ''}
       ${m.cost ? `<small class="rl-cost">${cents(m.cost)}</small>` : ''}</div></div>`;
   }
   function paint(focusSel) {
@@ -215,6 +357,7 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
     root.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => key(b.dataset.k)));
     root.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => send(SUGGEST[+b.dataset.s])));
     root.querySelectorAll('[data-f]').forEach((b) => (b.onclick = () => send(log[lastRelic].seguir[+b.dataset.f])));
+    root.querySelectorAll('[data-am]').forEach((b) => (b.onclick = () => pressAct(+b.dataset.am, +b.dataset.a)));
     root.querySelectorAll('.rl-game').forEach((b) => {
       const m = log[+b.dataset.m], x = (m.juegos || []).map((j) => ({ g: gameById(j.id), why: j.por_que })).filter((j) => j.g)[+b.dataset.g];
       b.onclick = () => { B.play('accept'); B.openGame(x.g); };
@@ -248,12 +391,12 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
     if (my !== busy) return;
     m.pending = false;
     if (r.error) { m.error = true; m.text = r.message; if (r.error === 'sinclave' || r.error === 'clave') m.text += ' Ponla en Ajustes → Relic.'; }
-    else Object.assign(m, { text: r.texto, juegos: r.juegos, seguir: r.seguir, cost: r.cost });
+    else Object.assign(m, { text: r.texto, juegos: r.juegos, seguir: r.seguir, acciones: cleanActs(r.acciones), cost: r.cost });
     if (B.screen === 'relic') B.play(r.error ? 'back' : 'accept');
     paint();
   }
   B.registerScreen('relic', {
-    render: (el) => { root = el; el.classList.add('rl-screen'); typing = true; paint(); setTimeout(() => { if (B.screen === 'relic') paint(); }, 0); },
+    render: (el) => { root = el; el.classList.add('rl-screen'); typing = true; if (!log.length) log.push(greeting()); paint(); setTimeout(() => { if (B.screen === 'relic') paint(); }, 0); },
     crumb: ['Relic'],
     get hints() {
       if (typing && pad()) return [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Enviar'], ['B', 'Cerrar teclado']];
@@ -264,10 +407,10 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
         if (a === 'mark') { key('del'); return true; }
         if (a === 'music') { key(' '); return true; }
         if (a === 'menu') { send(); return true; }
-        if (a === 'back' && log.length) { typing = false; B.play('back'); paint(); return true; }
+        if (a === 'back' && log.some((m) => m.who === 'yo')) { typing = false; B.play('back'); paint(); return true; }
       }
       if (!typing && a === 'mark') { typing = true; B.play('accept'); paint(); return true; }
-      if (a === 'prev') { busy++; log = []; conv = []; typed = ''; typing = true; B.play('back'); paint(); B.toast('Charla nueva'); return true; }
+      if (a === 'prev') { busy++; log = [greeting()]; conv = []; typed = ''; typing = true; B.play('back'); paint(); B.toast('Charla nueva'); return true; }
       return false;
     },
   });

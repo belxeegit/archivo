@@ -57,6 +57,14 @@
       photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
     setBackground: (key, src, color) => setBackground(key, src, color), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
     norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
+    // 1.1.3: para Relic. Abre una pestaña de la ficha abierta (si la tiene) y pone la banda sonora de un juego.
+    tabsOf: (g) => tabsFor(g).map(([id]) => id),
+    setTab: (id) => { if (current() !== 'detail' || !TABS.some(([t]) => t === id)) return false; setTab(id); return true; },
+    playSoundtrack: (g) => {
+      const playable = albumsOf(g).flatMap((al) => al.tracks).filter((t) => t.url && PLAYABLE.test(t.src || t.url)).map((t) => ({ title: t.title, url: t.url, sub: t.sub || 0 }));
+      if (!playable.length) return false;
+      Music.playSoundtrack(playable, 0, g.id); return true;
+    },
   };
 
   setTimeout(() => { const b = document.getElementById('boot'); if (b) b.remove(); }, 30000); // por si algo falla al arrancar
@@ -2715,6 +2723,15 @@
     shelves.push(s); saveShelves();
     return s;
   }
+  // 1.1.3: Relic crea estanterías y añade juegos (siempre después de que pulses A para confirmar).
+  window.Boxshelf.shelves = {
+    list: () => shelves.map((s) => ({ id: s.id, name: s.name, games: s.games.slice() })),
+    add: (name, ids) => { const s = newShelf(name); s.games = [...new Set(ids || [])]; saveShelves(); return s.id; },
+    addGames: (id, ids) => { const s = shelves.find((x) => x.id === id); if (!s) return false; const before = s.games.slice(); s.games = [...new Set([...s.games, ...ids])]; saveShelves(); return before; },
+    setGames: (id, ids) => { const s = shelves.find((x) => x.id === id); if (s) { s.games = ids.slice(); saveShelves(); } },
+    remove: (id) => { const i = shelves.findIndex((x) => x.id === id); if (i >= 0) { shelves.splice(i, 1); saveShelves(); } },
+    open: (id) => { const i = shelves.findIndex((x) => x.id === id); if (i >= 0) shelfSel = i; openExtScreen('estanterias'); },
+  };
   function renderShelves(el) {
     if (shelfSel >= shelves.length) shelfSel = Math.max(0, shelves.length - 1);
     el.innerHTML = `<div class="shelves">
