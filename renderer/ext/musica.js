@@ -27,25 +27,58 @@
   let profName = '';
   Promise.resolve(B.store.get('perfil')).then((p) => { profName = (p && p.name) || ''; }).catch(() => {});
 
-  const normT = (t) => B.norm(t).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ')
-    .replace(/\b(the|version)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  // 1.3.4: comparación flexible (Juanjo: «a veces no pilla bien los nombres si no están iguales iguales»).
+  // Sin tildes ni mayúsculas ni signos, «:» = «-», números romanos = arábigos («VII» = «7»), «FF7» = «Final Fantasy 7»…
+  const ROMAN = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16 };
+  const ABBR = { ff: 'final fantasy', loz: 'legend of zelda', smb: 'super mario bros', mgs: 'metal gear solid', kh: 'kingdom hearts',
+    dkc: 'donkey kong country', re: 'resident evil', gta: 'grand theft auto', mk: 'mario kart', ssb: 'super smash bros', sotn: 'symphony of the night',
+    oot: 'ocarina of time', mm: 'majoras mask', alttp: 'a link to the past', tp: 'twilight princess', ww: 'wind waker', bros: 'bros', pkmn: 'pokemon' };
+  const normT = (t) => B.norm(t).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\b([a-z]{2,4})(\d{1,2})\b/g, '$1 $2')
+    .replace(/\b[a-z]+\b/g, (w) => (ROMAN[w] ? String(ROMAN[w]) : ABBR[w] || w))
+    .replace(/\b(the|version|edition|edicion|ed|of|and|a|el|la|los|las|de|del|y)\b/g, ' ').replace(/\s+/g, ' ').trim();
   const OST_WORDS = /\b(original|game|video ?game|sound ?track|soundtrack|ost|music|musica|bgm|sound selection|sound version|complete|collection|the best of|disc \d+|cd ?\d+|ost)\b/g;
   let index = null;
   function gameIndex() {
     if (index && index.n === (B.library.games || []).length) return index;
-    const m = new Map();
+    const m = new Map(), cm = new Map(); // cm: sin espacios («Heart Gold» = «HeartGold»)
     for (const g of B.library.games || []) {
       const k = normT(g.title); if (!k) continue;
       (m.get(k) || m.set(k, []).get(k)).push(g);
+      const c = k.replace(/ /g, ''); (cm.get(c) || cm.set(c, []).get(c)).push(g);
     }
-    index = { m, n: (B.library.games || []).length, keys: [...m.keys()].sort((a, b) => b.length - a.length) };
+    fuzzyCache.clear();
+    const tok = new Map([...m.keys()].map((t) => [t, t.split(' ')]));
+    index = { m, cm, tok, n: (B.library.games || []).length, keys: [...m.keys()].sort((a, b) => b.length - a.length) };
     return index;
+  }
+  // Busca un juego por nombre: igual, igual sin espacios («Heart Gold» = «HeartGold»), y si no, por palabras:
+  // todas las del nombre están en el título del juego y cubren casi todo («Zelda Ocarina of Time» →
+  // «The Legend of Zelda - Ocarina of Time»).
+  const fuzzyCache = new Map();
+  function lookup(name) {
+    const ix = gameIndex(), k = normT(name); if (!k) return null;
+    if (ix.m.has(k)) return ix.m.get(k);
+    const c = k.replace(/ /g, ''); if (ix.cm.has(c)) return ix.cm.get(c);
+    if (fuzzyCache.has(k)) return fuzzyCache.get(k);
+    const ws = k.split(' '); let hit = null, score = 0;
+    if (ws.length >= 2 || k.length >= 6) {
+      for (const t of ix.keys) {
+        const ts = ix.tok.get(t); if (ts.length > ws.length + 3) continue;
+        let n = 0; for (const w of ws) if (ts.includes(w)) n++;
+        if (n < ws.length) continue; // todas las palabras del nombre tienen que estar
+        const sc = n / ts.length;
+        if (sc > score || (sc === score && hit && t.length < hit.length)) { score = sc; hit = t; }
+      }
+    }
+    const res = hit && score >= 0.6 ? ix.m.get(hit) : null;
+    fuzzyCache.set(k, res); return res;
   }
   // El mejor de varios juegos con el mismo nombre: con portada y el más antiguo.
   const best = (list) => list.slice().sort((a, b) => (!!b.cover - !!a.cover) || ((a.year || 9999) - (b.year || 9999)))[0];
   function findGame(name, album) {
     const ix = gameIndex(), k = normT(name);
-    if (k && ix.m.has(k)) return best(ix.m.get(k));
+    const byName = lookup(name); if (byName) return best(byName);
     const al = normT(String(album || '').replace(OST_WORDS, ' ')).replace(OST_WORDS, ' ').replace(/\s+/g, ' ').trim();
     if (al && ix.m.has(al)) return best(ix.m.get(al));
     // El álbum empieza por el nombre de un juego («Donkey Kong Country Original Soundtrack…»): el más largo que encaje.
@@ -59,7 +92,7 @@
     if (parts.length < 2) return { theme: base, game: '' };
     for (let i = 1; i < parts.length; i++) {
       const game = parts.slice(i).join(' - ');
-      if (gameIndex().m.has(normT(game))) return { theme: parts.slice(0, i).join(' - '), game };
+      if (lookup(game)) return { theme: parts.slice(0, i).join(' - '), game };
     }
     return { theme: parts[0], game: parts.slice(1).join(' - ') };
   }
@@ -80,7 +113,7 @@
       const t = it.tags || {};
       const { theme, game: gname } = splitName(it.title);
       const g = findGame(gname || t.album || '', t.album);
-      const gameName = g ? g.title : (gname || cleanAlbum(t.album) || 'Sin juego');
+      const gameName = niceTitle(g ? g.title : (gname || cleanAlbum(t.album) || 'Sin juego'));
       const composers = splitPeople(t.composer || t.artist || t.albumArtist);
       return { id: it.file || it.url, url: it.url, file: it.file, title: theme || t.title || it.title, tagTitle: t.title || '',
         game: g, gameName, platform: g ? g.platform : '', composers, album: t.album || '', track: parseInt(t.track, 10) || 0,
@@ -101,6 +134,9 @@
     albums.sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true }));
     byFile = new Map(songs.map((s) => [s.id, s])); byUrl = new Map(songs.map((s) => [s.url, s]));
   }
+  // 1.3.4: los catálogos (y los nombres de archivo, que no admiten «:») separan el subtítulo con « - »
+  // («Animal Crossing - Wild World»). En Música se escribe con dos puntos, como en la caja, para que todos se vean igual.
+  const niceTitle = (t) => String(t || '').replace(/\s+[-–—]\s+/, ': ');
   const cleanAlbum = (a) => String(a || '').replace(/\s*[([].*?[)\]]\s*/g, ' ').trim();
   function load(force) {
     if (loaded && !force) return loaded;
