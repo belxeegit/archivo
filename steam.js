@@ -85,11 +85,12 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
   // Direcciones posibles del microtráiler (mp4 primero), en orden; se comprueba cuál existe al sincronizar.
   function videoCandidates(it) {
     const tr = (it && it.trailers) || {};
-    const t = [...(tr.highlights || []), ...(tr.other_trailers || [])].find((x) => x && x.trailer_url_format && (x.microtrailer || []).length);
-    if (!t || !t.trailer_url_format.includes('${FILENAME}')) return [];
-    const files = [...t.microtrailer].filter((m) => m && m.filename).sort((a, b) => (/mp4/.test(b.type) ? 1 : 0) - (/mp4/.test(a.type) ? 1 : 0));
     const out = [];
-    for (const f of files) for (const h of VIDEO_HOSTS) out.push(h + t.trailer_url_format.replace(/^\//, '').replace('${FILENAME}', f.filename));
+    for (const t of [...(tr.highlights || []), ...(tr.other_trailers || [])].slice(0, 4)) {
+      if (!t || !t.trailer_url_format || !t.trailer_url_format.includes('${FILENAME}')) continue;
+      const files = [...(t.microtrailer || [])].filter((m) => m && m.filename).sort((a, b) => (/mp4/.test(b.type) ? 1 : 0) - (/mp4/.test(a.type) ? 1 : 0));
+      for (const f of files) for (const h of VIDEO_HOSTS) out.push(h + t.trailer_url_format.replace(/^\//, '').replace('${FILENAME}', f.filename));
+    }
     return out;
   }
   const legacy = (appid, file) => `${CDN}steam/apps/${appid}/${file}`;
@@ -98,7 +99,11 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
 
   // ¿Existe esta imagen en el CDN? (HEAD, sin bajarla). Para no poner logos o portadas que no existen.
   async function exists(url) {
-    try { const r = await net.fetch(url, { method: 'HEAD', headers: { 'User-Agent': 'Relicario/' + version } }); return r.ok; } catch (e) { return false; }
+    // true / false (no existe) / null (no se pudo saber: sin red, tarda más de 10 s…; se reintenta otro día)
+    const t = new Promise((r) => setTimeout(() => r(null), 10000));
+    const q = net.fetch(url, { method: 'HEAD', headers: { 'User-Agent': 'Relicario/' + version } })
+      .then((r) => (r.ok ? true : r.status === 404 || r.status === 403 ? false : null), () => null);
+    return Promise.race([q, t]);
   }
   async function pool(items, n, fn) {
     let i = 0;
@@ -149,9 +154,13 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
       let n = 0;
       await pool(stale, 8, async (id) => {
         const c = cache[id] || (cache[id] = { at: 0 }), a = (c.it && c.it.assets) || {};
-        c.lg = { logo: await exists(legacy(id, 'logo.png')) };
-        if (!(a.library_capsule_2x || a.library_capsule)) c.lg.cover600 = await exists(legacy(id, 'library_600x900_2x.jpg'));
-        for (const u of videoCandidates(c.it)) if (await exists(u)) { c.lg.video = u; break; }
+        const lg = await exists(legacy(id, 'logo.png'));
+        c.lg = { logo: !!lg };
+        let unsure = lg === null;
+        if (!(a.library_capsule_2x || a.library_capsule)) { const cv = await exists(legacy(id, 'library_600x900_2x.jpg')); c.lg.cover600 = cv !== false; unsure = unsure || cv === null; }
+        let vidUnsure = false;
+        for (const u of videoCandidates(c.it)) { const r = await exists(u); if (r) { c.lg.video = u; break; } if (r === null) vidUnsure = true; }
+        if (unsure || (vidUnsure && !c.lg.video)) c.at = 0; // algo no se pudo comprobar: se repite en la próxima sincronización
         if (++n % 25 === 0) progress(`Steam: arte ${n} de ${stale.length}…`);
       });
       fs.mkdirSync(path.dirname(cacheF), { recursive: true });
