@@ -448,6 +448,6 @@
   // Lo que necesita el Wrapped (wrapped.js).
   window.Diary = {
     coverOf, heroOf, coverInner, steamId,
-    ready, get data() { return data; }, editText: (cfg) => Editor.openText(cfg), onChange: (fn) => changeFns.push(fn), ensure, setStatus, save, flush, toast, stars, statusLabel, parse, iso, today, MONTHS, fmtDateLong,
+    ready, get data() { return data; }, editText: (cfg) => Editor.openText(cfg), onChange: (fn) => changeFns.push(fn), ensure, setStatus, setDate, prune, save, flush, toast, stars, statusLabel, parse, iso, today, MONTHS, fmtDateLong,
   };
 })();

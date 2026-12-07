@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 1.1.3
+
+- **Relic hace cosas por ti**, siempre con un botón que confirmas con A (nada cambia hasta que lo pulsas):
+  - **Diario**: «marca como jugados X, Y y Z», «ponle un 4,5 a…», «me lo pasé el 3 de noviembre». Se puede deshacer
+    pulsando A otra vez.
+  - **Estanterías**: «hazme una estantería con los RPG de PS1 que tengo pendientes» (o añadir juegos a una que ya
+    tengas). También se puede deshacer.
+  - **Abrir**: la ficha, el manual, la banda sonora o las revistas de un juego.
+  - **Música**: poner la banda sonora de un juego o una de tus canciones.
+- **Saludo de Relic** al abrirlo, sin gastar nada de API: te felicita por los logros nuevos y te recuerda los juegos
+  que tienes a medias, con botones para apuntarlo como terminado o abrir su ficha. Si al apuntar algo consigues un
+  logro, también te felicita.
+
 ## 1.1.2
 
 - **Logo nuevo: el angelito volando**, a juego con Relic. Sustituye a la joya en el icono del programa, los accesos

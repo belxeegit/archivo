@@ -118,6 +118,9 @@
       return null;
     },
     count() { return list.length; },
+    // 1.1.3: para Relic. Tus canciones (solo títulos) y poner una concreta.
+    songs() { return list.map((t) => t.title); },
+    playSong(i) { if (!list[i] || !enabled) return false; ostGame = null; ctxKey = null; mode = 'bg'; pos = Math.max(0, order.indexOf(i)); playUrl(list[i].url); return true; },
     // Bajar del todo mientras suena un tráiler, y volver después.
     duck(on) {
       if (on && !isPaused()) { ducked = true; fadeTo(0, 300).then(() => { if (ducked) chipOn ? window.Chip.pause() : audio.pause(); }); }
