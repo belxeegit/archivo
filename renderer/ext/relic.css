@@ -76,19 +76,9 @@
 .rl-act.rl-done.focused { background: #5fd38a; }
 .rl-act.rl-done.focused b { color: #0a0c14; }
 
-/* 1.1.3: bocadillos en blanco con letra oscura (lo pidió Juanjo) */
-.rl-yo p { background: #fff; color: #14161f; box-shadow: 0 .4vw 1.2vw rgba(0, 0, 0, .35); }
-.rl-body { background: rgba(255, 255, 255, .96); color: #14161f; box-shadow: 0 .4vw 1.4vw rgba(0, 0, 0, .35); }
-.rl-status, .rl-game em, .rl-cost, .rl-act span { color: #5b6070; }
-.rl-error .rl-body { background: #ffe3e3; color: #5a1010; }
-.rl-cover i { background: rgba(0, 0, 0, .08); }
-.rl-game.focused .rl-cover img { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 4px) #14161f, 0 .6vw 1.6vw rgba(0, 0, 0, .45); }
-.rl-chip { border-color: rgba(20, 22, 31, .25); }
-.rl-chip.focused { background: #14161f; color: #fff; }
-.rl-act { border-color: rgba(20, 22, 31, .25); background: rgba(20, 22, 31, .05); }
-.rl-act.focused { background: #14161f; color: #fff; }
-.rl-act.focused span { color: #fff; }
-.rl-act.rl-done { border-color: #2e9e5b; background: rgba(46, 158, 91, .12); }
-.rl-act.rl-done b { color: #1f7a44; }
-.rl-act.rl-done.focused { background: #2e9e5b; }
-.rl-act.rl-done.focused b { color: #fff; }
+/* 1.1.3: tus mensajes y los botones de Relic en blanco translúcido, tipo cristal (sin lila opaco) */
+.rl-yo p { background: rgba(255, 255, 255, .14); color: var(--bs-color-text, #fff); border: 1.5px solid rgba(255, 255, 255, .22); backdrop-filter: blur(14px); font-weight: 600; }
+.rl-act { border-color: rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08); }
+.rl-act.focused, .rl-chip.focused { background: rgba(255, 255, 255, .9); color: #14161f; border-color: transparent; }
+.rl-act.focused span { color: #3a3f4d; opacity: 1; }
+.rl-act.rl-done.focused { background: #5fd38a; }
