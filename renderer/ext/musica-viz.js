@@ -99,11 +99,52 @@
     for (let i = 0; i < 128; i++) fake[i] = on ? 60 + 40 * Math.sin(t * 2 + i * .3) * Math.cos(t * .7 + i * .11) : 0;
     return fake;
   }
+  // ---------- Vídeo del juego (idea de Juanjo) ----------
+  // Si el juego de la canción que suena tiene vídeo (el de Skraper), sale de fondo, mudo y desenfocado como en la
+  // ficha, y se pausa con la música. Si no tiene, el fondo animado de siempre. Se quita en Editor de tema →
+  // Animaciones → «Música: vídeo del juego» (theme.json musicVideo: false).
+  let vid = null;
+  const videoOn = () => !(window.Theme && Theme.json && Theme.json.musicVideo === false);
+  function videoSrc() {
+    if (!videoOn()) return '';
+    const g = window.MusicaPantalla && window.MusicaPantalla.nowGame && window.MusicaPantalla.nowGame();
+    const u = g && g.video;
+    return u && !/youtu\.?be/.test(u) ? u : '';
+  }
+  function showVideo(src, scr) {
+    if (vid && vid.dataset.src === src) {
+      if (vid.parentNode !== scr) scr.prepend(vid);
+    } else {
+      hideVideo();
+      vid = document.createElement('video');
+      Object.assign(vid, { src, muted: true, loop: true, autoplay: true, playsInline: true });
+      vid.className = 'mu-video'; vid.dataset.src = src;
+      vid.addEventListener('playing', () => vid && vid.classList.add('act'), { once: true });
+      vid.addEventListener('error', () => { if (vid) vid.dataset.bad = '1'; });
+      scr.prepend(vid);
+    }
+    const on = M.current() && M.current().playing;
+    if (on && vid.paused) vid.play().catch(() => {});
+    else if (!on && !vid.paused) vid.pause();
+  }
+  function hideVideo() {
+    if (!vid) return;
+    const v = vid; vid = null;
+    v.classList.remove('act');
+    setTimeout(() => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }, 900);
+  }
   function frame() {
     raf = 0;
-    const st = style();
-    if (!st || !(B.screen === 'musica' || B.screen === 'musica-ahora') || document.hidden) { stop(); return; }
+    const st = style(), src = videoSrc();
+    if ((!st && !src) || !(B.screen === 'musica' || B.screen === 'musica-ahora') || document.hidden) { stop(); return; }
     if (!attach()) return;
+    if (src && !(vid && vid.dataset.src === src && vid.dataset.bad)) {
+      showVideo(src, cv.parentNode);
+      stopMirror(); g.clearRect(0, 0, cv.width, cv.height);
+      raf = requestAnimationFrame(frame); return;
+    }
+    hideVideo();
+    if (!st) { g.clearRect(0, 0, cv.width, cv.height); raf = requestAnimationFrame(frame); return; }
     syncMirror();
     const d = bins(), W = cv.width, H = cv.height;
     let sum = 0; for (let i = 0; i < 64; i++) sum += d[i];
@@ -158,8 +199,8 @@
     g.globalCompositeOperation = 'source-over';
   }
   function roundRect(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, Math.min(r, h / 2)); else g.rect(x, y, w, h); g.fill(); }
-  function start() { if (!raf && style()) { const s = window.MusicaPantalla && window.MusicaPantalla.nowCover(); if (s) pickColors(s); raf = requestAnimationFrame(frame); } }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; stopMirror(); if (cv) cv.remove(); }
+  function start() { if (!raf && (style() || videoSrc())) { const s = window.MusicaPantalla && window.MusicaPantalla.nowCover(); if (s) pickColors(s); raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; stopMirror(); hideVideo(); if (cv) cv.remove(); }
 
   // Arranca al entrar en Música o Ahora suena; se para solo al salir.
   const obs = new MutationObserver(() => { if (B.screen === 'musica' || B.screen === 'musica-ahora') start(); });

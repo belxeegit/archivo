@@ -1896,6 +1896,7 @@
     { group: 'Fondo', label: 'Fondo desenfocado en la ficha', get: (j) => ((j.background || {}).detailBlur !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.detailBlur = j.background.detailBlur === false; } },
     { group: 'Animaciones', label: 'Música: fondo animado', get: (j) => ({ barras: 'Barras', aura: 'Aura', luces: 'Luces', no: 'No' })[j.musicViz || 'barras'] || 'Barras',
       set: (j, d) => { const l = ['barras', 'aura', 'luces', 'no']; j.musicViz = l[(Math.max(0, l.indexOf(j.musicViz || 'barras')) + d + l.length) % l.length]; } }, // 1.3.1
+    { group: 'Animaciones', label: 'Música: vídeo del juego de fondo', get: (j) => (j.musicVideo !== false ? 'Sí' : 'No'), set: (j) => { j.musicVideo = j.musicVideo === false; } }, // 1.3.1
     { group: 'Animaciones', label: 'Carga: el angelito se rellena', get: (j) => (j.bootFill !== false ? 'Sí' : 'No'), set: (j) => { j.bootFill = j.bootFill === false; } },
     { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
     { group: 'Animaciones', label: 'Inicio: GIF de la carpeta inicio', get: (j) => ((j.splash || {}).gifs !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifs = j.splash.gifs === false; } },

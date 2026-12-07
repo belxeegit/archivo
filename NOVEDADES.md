@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 1.3.3
+
+- En Música y «Ahora suena», de fondo sale el **vídeo del juego** de la canción que suena (el de Skraper), mudo y
+  desenfocado como en la ficha, y se pausa con la música. Si ese juego no tiene vídeo, el fondo animado de siempre.
+  Se quita en Editor de tema → Animaciones → «Música: vídeo del juego de fondo».
+
 ## 1.3.2
 
 - 49 logros nuevos con su personaje-avatar, todos guiños a juegos: Zelda (Fi, Skull Kid, Tingle, Midna, Marin, Tri),

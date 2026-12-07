@@ -139,3 +139,8 @@
 /* 1.3.1: fondo animado (visualizador) detrás de la pantalla Música. */
 .screen > canvas.mu-viz { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; opacity: .65; mix-blend-mode: screen; }
 .screen.mu-screen > .mu, .screen.mu-screen > .mu-ahora { position: relative; z-index: 1; }
+
+/* 1.3.1: vídeo del juego que suena, de fondo (desenfocado como en la ficha). --mu-video-blur y --mu-video-opacity lo ajustan. */
+.screen > video.mu-video { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; pointer-events: none; z-index: 0;
+  opacity: 0; transition: opacity 1.1s ease; filter: blur(var(--mu-video-blur, 1.1vw)) saturate(1.25) brightness(.6); }
+.screen > video.mu-video.act { opacity: var(--mu-video-opacity, .75); }
