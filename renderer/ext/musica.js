@@ -14,7 +14,14 @@
   // ---------- Datos ----------
   let songs = [], albums = [], byFile = new Map(), byUrl = new Map(), loaded = null, folder = '';
   let user = { fav: [], recent: [], plays: {} };
-  Promise.resolve(B.store.get('musica')).then((d) => { if (d && typeof d === 'object') user = { ...user, ...d }; }).catch(() => {});
+  // Lo guardado se junta con lo que haya cambiado mientras se leía (no se pisa).
+  Promise.resolve(B.store.get('musica')).then((d) => {
+    if (!d || typeof d !== 'object') return;
+    const plays = { ...(d.plays || {}) };
+    for (const [k, v] of Object.entries(user.plays)) plays[k] = (plays[k] || 0) + v;
+    user = { ...d, fav: [...new Set([...(d.fav || []), ...user.fav])], recent: [...new Set([...user.recent, ...(d.recent || [])])].slice(0, 12), plays };
+  }).catch(() => {});
+  window.addEventListener('beforeunload', () => { if (saveT) { clearTimeout(saveT); B.store.set('musica', user); } });
   let saveT = 0;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => B.store.set('musica', user), 400); };
   let profName = '';
@@ -63,7 +70,8 @@
     '大谷智哉': 'Tomoya Ohtani', '中村正人': 'Masato Nakamura', '一之瀬剛': 'Go Ichinose', '佐藤仁美': 'Hitomi Sato', '横田真人': 'Mahito Yokota',
     '永松亮': 'Ryo Nagamatsu', '山根ミチル': 'Michiru Yamane', '細江慎治': 'Shinji Hosoe', '久石譲': 'Joe Hisaishi',
     'Dave Wise': 'David Wise', 'Koji Kondoh': 'Koji Kondo', 'Kōji Kondō': 'Koji Kondo', 'Nobuo Uemetsu': 'Nobuo Uematsu' };
-  const splitPeople = (s) => String(s || '').split(/\s*(?:;|\/|,|&|・|、|\bfeat\.?|\bft\.?|\by\b|\band\b)\s*/i).map((x) => x.trim()).filter((x) => x && x.length > 1).map((x) => ALIAS[x] || x);
+  const ALIAS_N = new Map(Object.entries(ALIAS).map(([k, v]) => [B.norm(k), v]));
+  const splitPeople = (s) => String(s || '').split(/\s*(?:;|\/|,|&|・|、|\bfeat\.?|\bft\.?|\by\b|\band\b)\s*/i).map((x) => x.trim()).filter((x) => x && x.length > 1).map((x) => ALIAS_N.get(B.norm(x)) || x);
   const platName = (id) => ((B.library.platforms || []).find((p) => p.id === id) || {}).name || id;
   const platOf = (id) => (B.library.platforms || []).find((p) => p.id === id) || null;
 
@@ -390,6 +398,13 @@
     B.play('accept'); B.toast(isFav(s) ? '♥ En Favoritas' : 'Quitada de Favoritas');
     document.querySelectorAll('.mu-song').forEach((r) => { const l = lists[r.dataset.ctx], it = l && l[+r.dataset.i]; if (it && it.id === s.id) r.querySelector('.mu-fav').classList.toggle('on', isFav(s)); });
     if (B.screen === 'musica-ahora') paintAhora();
+    // En Favoritas, la que quitas desaparece de la lista.
+    if (B.screen === 'musica' && section === 'favoritas' && !view && !isFav(s)) {
+      const i = B.focused && B.focused.dataset.k === 'song' ? +B.focused.dataset.i : 0;
+      paintBody(true);
+      const rows = root.querySelectorAll('.mu-song');
+      focusFirst(rows.length ? `.mu-song[data-i="${Math.min(i, rows.length - 1)}"]` : null);
+    }
   }
   const focusedSong = () => { const f = B.focused; if (!f || f.dataset.k !== 'song') return null; const l = lists[f.dataset.ctx]; return l && l[+f.dataset.i]; };
 

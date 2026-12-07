@@ -154,7 +154,7 @@ function tagAll(items, dataDir) {
       if (r.pic && r.pic.data && r.pic.data.length) {
         const ext = /png/i.test(r.pic.mime) ? '.png' : '.jpg';
         cover = path.join(coverDir, crypto.createHash('sha1').update(r.pic.data).digest('hex').slice(0, 20) + ext);
-        try { if (!fs.existsSync(cover)) { fs.mkdirSync(coverDir, { recursive: true }); fs.writeFileSync(cover, r.pic.data); } } catch (e) { cover = ''; }
+        try { if (!fs.existsSync(cover)) { fs.mkdirSync(coverDir, { recursive: true }); const tmp = cover + '.tmp'; fs.writeFileSync(tmp, r.pic.data); fs.renameSync(tmp, cover); } } catch (e) { cover = ''; }
       }
       c = { key, tags: r.tags, cover }; changed = true;
     }

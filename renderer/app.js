@@ -46,7 +46,8 @@
     hints: () => renderHints(), // repinta las ayudas de abajo (cuando una pantalla cambia sola, p. ej. al llegar una respuesta)
     saveScreenshot: (name) => api.saveScreenshot(name),
     openGame: (g, versionId) => openGame(g, versionId), // 1.1: con versionId abre esa versión (escáner del móvil)
-    get library() { return lib; }, get config() { try { return config; } catch (e) { return {}; } }, // 1.3: config, para la pantalla Música get game() { return game; }, get platform() { return currentPlatform; },
+    get library() { return lib; }, get game() { return game; }, get platform() { return currentPlatform; },
+    get config() { try { return config; } catch (e) { return {}; } }, // 1.3: config, para la pantalla Música
     // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
     sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
     openCollection: (col) => openCollection(col),

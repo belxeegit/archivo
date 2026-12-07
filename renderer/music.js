@@ -193,8 +193,11 @@
       libShuffle = !!on;
       if (mode === 'lib' && libOrder.length) {
         const cur = libOrder[libPos];
-        libOrder = libShuffle ? shuffled(libItems.length, cur) : libItems.map((_, i) => i);
-        libPos = libOrder.indexOf(cur);
+        // Lo ya escuchado se queda atrás; solo se baraja (o se ordena) lo que falta.
+        const done = libOrder.slice(0, libPos + 1), rest = libOrder.slice(libPos + 1);
+        if (libShuffle) for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+        else rest.sort((a, b) => a - b);
+        libOrder = [...done, ...rest];
       }
       notify(); return libShuffle;
     },
