@@ -122,7 +122,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
   const seen = new Set();
   const perBase = []; // 1.1.5: cuántos juegos reconoce en cada carpeta de consola, para el aviso final
   for (const base of bases) {
-    const before = matched;
+    const baseSeen = new Set();
     const plat = ALIAS[norm(path.basename(base))] || (byPlat.has(norm(path.basename(base))) ? norm(path.basename(base)) : null);
     const index = (plat && byPlat.get(plat)) || all;
     progress(`Leyendo ${path.basename(base)}…`);
@@ -157,7 +157,9 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       const hits = index.get(key || norm(stem));
       if (!hits) { if (gx) unmatched.push(stem); continue; }
       if (!seen.has(hits[0][1])) { seen.add(hits[0][1]); matched++; }
-      for (const [g, v] of hits) {
+      baseSeen.add(hits[0][1]);
+      // Solo copias del mismo juego (mismo id): dos juegos distintos con nombres casi iguales no se mezclan.
+      for (const [g, v] of hits.filter(([h]) => h.id === hits[0][0].id)) {
       // Datos: la descripción de Skraper se usa si no había; el resto solo rellena huecos.
       if (gx) {
         const desc = tag1(gx, 'desc');
@@ -225,7 +227,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       }
       if (matched % 50 === 0) progress(`${matched} juegos reconocidos, ${files} archivos copiados…`);
     }
-    perBase.push(`${path.basename(base)} ${matched - before}`);
+    perBase.push(`${path.basename(base)} ${baseSeen.size}`);
   }
   if (!seenGames) return { ok: false, error: 'No encontré imágenes de Skraper con nombres de juegos en esa carpeta (ni gamelist.xml). Elige la carpeta donde Skraper guardó las imágenes.' };
   return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames };
