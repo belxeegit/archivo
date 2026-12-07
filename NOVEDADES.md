@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 1.1.2
+
+- **Logo nuevo: el angelito volando**, a juego con Relic. Sustituye a la joya en el icono del programa, los accesos
+  directos, el instalador, la ventana y la app del escáner.
+- **Pantalla de carga nueva**: «Cargando Relicario» con los tres puntos, y el angelito en línea que se va rellenando
+  de abajo arriba (con una ola) según carga, flotando un poco. Se deja quieto y relleno en Editor de tema →
+  Animaciones → «Carga: el angelito se rellena».
+
 ## 1.1.1
 
 - **Relic, tu asistente de IA**: el circulito del angelito, arriba a la derecha del menú de consolas (▲ desde la fila,

@@ -60,8 +60,25 @@
   };
 
   setTimeout(() => { const b = document.getElementById('boot'); if (b) b.remove(); }, 30000); // por si algo falla al arrancar
+  // 1.1.2: el angelito de la pantalla de carga se rellena según avanza el arranque. Cada paso marca un mínimo y, mientras
+  // se espera, sube despacito solo para que no parezca parado. Si en el tema está apagado (bootFill: false), sale quieto y relleno.
+  const bootFill = (() => {
+    const el = document.getElementById('boot');
+    let still = false; try { still = localStorage.getItem('rel-boot-fill') === '0'; } catch (e) { /* nada */ }
+    if (!el) return { to() {}, done: () => Promise.resolve() };
+    if (still) el.classList.add('still');
+    let p = 0, floor = 0;
+    const set = (v) => { p = Math.min(1, v); el.style.setProperty('--boot-p', p.toFixed(3)); };
+    const tick = setInterval(() => { if (p < Math.min(floor + 0.14, 0.94)) set(p + 0.012); }, 220);
+    return {
+      to(v) { floor = Math.max(floor, v); if (p < floor) set(floor); },
+      done() { clearInterval(tick); set(1); return still || document.documentElement.classList.contains('reduce-motion') ? Promise.resolve() : new Promise((r) => setTimeout(r, 650)); },
+    };
+  })();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // que se pinte la pantalla de carga antes de recibir el archivo
+  bootFill.to(0.06);
   const state = await api.getState();
+  bootFill.to(0.4);
   let config = state.config;
   config.ui = { sounds: true, volume: 0.5, ...(config.ui || {}) };
   Theme.setPrefs(config.ui);
@@ -151,6 +168,7 @@
   function applyTheme(t) {
     if (t) curTheme = t;
     Theme.apply(t);
+    try { localStorage.setItem('rel-boot-fill', Theme.json.bootFill === false ? '0' : '1'); } catch (e) { /* la pantalla de carga lo lee antes del tema */ }
     if (railP) { buildPlatformRail(railP.sel); if (currentPlatform) buildGameRail(railG ? railG.sel : 0); }
   }
   api.onThemeChanged((t) => applyTheme(t)); // recarga en vivo al guardar archivos del tema
@@ -1845,6 +1863,7 @@
     { group: 'Fondo', label: 'Oscurecer el fondo', get: (j) => Math.round(((j.background || {}).dim ?? 0.3) * 100) + '%', set: (j, d) => step(j, 'background', 'dim', d, { min: 0, max: 0.9, by: 0.05, dec: 2, def: 0.3 }) },
     { group: 'Fondo', label: 'Cambiar de imagen cada', get: (j) => ((j.background || {}).rotate || 0) ? (j.background.rotate + ' s') : 'Nunca', set: (j, d) => step(j, 'background', 'rotate', d, { min: 0, max: 60, by: 3, def: 9 }) },
     { group: 'Fondo', label: 'Fondo desenfocado en la ficha', get: (j) => ((j.background || {}).detailBlur !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.detailBlur = j.background.detailBlur === false; } },
+    { group: 'Animaciones', label: 'Carga: el angelito se rellena', get: (j) => (j.bootFill !== false ? 'Sí' : 'No'), set: (j) => { j.bootFill = j.bootFill === false; } },
     { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
     { group: 'Animaciones', label: 'Inicio: GIF de la carpeta inicio', get: (j) => ((j.splash || {}).gifs !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifs = j.splash.gifs === false; } },
     { group: 'Animaciones', label: 'Inicio: brillo en el nombre', get: (j) => ((j.splash || {}).shine !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.shine = j.splash.shine === false; } },
@@ -3515,12 +3534,16 @@
       const sc = document.createElement('script'); sc.src = f; sc.onload = sc.onerror = res; document.body.appendChild(sc);
     });
   }
+  bootFill.to(0.6);
   for (const x of ext.explore) if (!x.show || x.show()) EXPLORE.push(x); // 1.1: tarjetas de Explorar de las extensiones (Revistas)
   Ambient.load(await api.scanAmbient());
+  bootFill.to(0.7);
   await useTheme(config.theme);
+  bootFill.to(0.85);
   buildPlatformRail(0);
   push('platforms');
   const startSound = async () => { Ambient.play(config.ambient.sound, config.ambient.volume); await reloadMusic(); };
+  await bootFill.done(); // el angelito se acaba de llenar antes de irse
   if (!openSplash(startSound)) await startSound();
   { const b = $('#boot'); if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 700); } } // fuera la pantalla de carga
   window.__boxshelf = { state, stack, get focused() { return focused; }, get tab() { return tab; } }; // para pruebas
