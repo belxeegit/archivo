@@ -188,6 +188,9 @@ function createIndex() {
   return {
     get size() { return n; },
     keys,
+    // La huella n.º i y su proporción (para preparar la copia del móvil).
+    vec(i) { return H.subarray(i * D, (i + 1) * D); },
+    arOf(i) { return AR[i]; },
     add(key, h, ar) {
       if (n === cap) {
         cap *= 2;
@@ -244,4 +247,6 @@ function createIndex() {
 // Distancia → «parecido» en %, para enseñarlo en el móvil (aproximado, calibrado con fotos de prueba).
 function scoreOf(d) { return Math.max(1, Math.min(99, Math.round(100 / (1 + Math.pow(d / 150000, 2.5))))); }
 
-module.exports = { D, prep, integral, describe, describeRect, distance, crops, refine, createIndex, scoreOf };
+const API = { D, prep, integral, describe, describeRect, distance, crops, refine, createIndex, scoreOf };
+// En el PC (Node) se usa con require; en el móvil (copia ligera, 1.5) se carga en un Worker y queda en self.Huella.
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else self.Huella = API;

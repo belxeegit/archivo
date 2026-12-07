@@ -72,6 +72,7 @@ function createEscaner(opts) {
     phones: phones.map((p) => ({ id: p.id, name: p.name, paired: p.paired, last: p.last || 0 })),
     index: { ready: !!index && !indexing, count: index ? index.size : 0, local: { ...localProgress } },
     lastScan,
+    copia: opts.copia ? opts.copia.status() : null,
   });
   const changed = () => { try { opts.onChange && opts.onChange(status()); } catch (e) { /* nada */ } };
   const newCode = () => { code = String(crypto.randomInt(0, 10000)).padStart(4, '0'); wrongTries = 0; changed(); return code; };
@@ -153,6 +154,18 @@ function createEscaner(opts) {
     return results;
   }
 
+  // Huellas de unos juegos (para la copia del móvil, copia.js): espera a que el índice esté completo.
+  async function huellasDe(ids) {
+    if (index && !indexing && builtSig !== sigNow()) index = null;
+    if (!index || indexing) { buildIndex(); await indexing; }
+    const keys = [], ar = [], parts = [];
+    for (let i = 0; i < index.size; i++) {
+      const k = index.keys[i]; if (!ids.has(k.split('|')[0])) continue;
+      keys.push(k); ar.push(+index.arOf(i).toFixed(4)); parts.push(Buffer.from(index.vec(i)));
+    }
+    return { keys, ar, body: Buffer.concat(parts) };
+  }
+
   // ---------- Servidor en la red de casa ----------
   const send = (res, st, obj) => {
     const b = Buffer.from(JSON.stringify(obj));
@@ -210,6 +223,21 @@ function createEscaner(opts) {
       savePhones();
       return send(res, 200, { ok: true });
     }
+    // Copia ligera para el móvil (1.5, copia.js)
+    if (opts.copia && url.pathname === '/copia' && req.method === 'GET') return send(res, 200, { ok: true, platforms: opts.copia.list(), ...opts.copia.status() });
+    if (opts.copia && url.pathname === '/copia/preparar' && req.method === 'POST') {
+      const j = JSON.parse((await body(req, 65536)).toString('utf8') || '{}');
+      return send(res, 200, { ok: true, ...opts.copia.prepare((j.platforms || []).map(String)) });
+    }
+    const m = /^\/copia\/([\w.-]+?)(\.json\.gz|\.pack|\.huellas)$/.exec(url.pathname);
+    if (opts.copia && m && req.method === 'GET') {
+      const f = opts.copia.filePath(m[1], m[2]);
+      if (!f) return send(res, 404, { ok: false, error: 'Esa consola aún no está preparada.' });
+      const st = fs.statSync(f);
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+      fs.createReadStream(f).pipe(res);
+      return;
+    }
     return send(res, 404, { ok: false, error: 'No existe' });
   }
 
@@ -229,7 +257,7 @@ function createEscaner(opts) {
   function stop(remember) { if (remember && enabled) { enabled = false; savePhones(); } if (server) { server.close(); server = null; port = 0; changed(); } return status(); }
   function forget(id) { phones = phones.filter((p) => p.id !== id); savePhones(); changed(); return status(); }
 
-  return { start, stop, status, newCode, forget, buildIndex, invalidate, recognize };
+  return { start, stop, status, newCode, forget, buildIndex, invalidate, recognize, huellasDe, changed };
 }
 
 // ¿Estaba encendido la última vez? (para encenderlo al abrir relicario)
