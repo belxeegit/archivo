@@ -573,7 +573,7 @@
         const p = lib.platforms[i]; if (!p) return;
         const n = gamesOf(p.id).length;
         setHero('platforms', [p.maker, p.year].filter(Boolean).join(' · '), p.name,
-          `${n.toLocaleString('es')} ${n === 1 ? 'juego' : 'juegos'} en el archivo · formato ${p.media === 'disc' ? 'disco' : 'cartucho'}`, p.logo);
+          `${n.toLocaleString('es')} ${n === 1 ? 'juego' : 'juegos'} en el archivo · ${p.media === 'digital' ? 'tu biblioteca digital' : 'formato ' + (p.media === 'disc' ? 'disco' : 'cartucho')}`, p.logo);
         if (p.background) setBackground('p-' + p.id, p.background, p.color);
         else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
         Theme.tint(null, p.color);
@@ -1140,6 +1140,13 @@
     emit('tab', id, game);
   }
 
+  // 1.4: horas de Steam en la ficha («12 h · última vez marzo de 2024»)
+  function steamHours(st) {
+    const m = +st.minutes || 0;
+    if (!m) return 'Sin jugar';
+    const t = m < 60 ? `${m} min` : `${Math.round(m / 6) / 10} h`.replace('.', ',');
+    return st.last ? `${t} · última vez ${new Date(st.last * 1000).toLocaleDateString('es', { month: 'long', year: 'numeric' })}` : t;
+  }
   function renderTab(id) {
     const g = game;
     if (id === 'info') {
@@ -1147,7 +1154,7 @@
       const v = version();
       return `${g.description ? `<p class="info-text">${esc(g.description)}</p>` : '<p class="info-text empty">Todavía no hay descripción de este juego.</p>'}
         ${creditsHtml(g)}${sagaHtml(g)}
-        <dl class="info-meta">${f('Año', g.year)}${f('Desarrolla', g.developer)}${f('Distribuye', g.publisher)}${f('Género', g.genre)}${f('Jugadores', g.players)}${f('Región', v ? v.region : g.region)}${v ? f('Idiomas', v.languages) + f('Código', v.serial) : ''}${f('Consola', platformOf(g).name)}</dl>
+        <dl class="info-meta">${f('Año', g.year)}${f('Desarrolla', g.developer)}${f('Distribuye', g.publisher)}${f('Género', g.genre)}${f('Jugadores', g.players)}${f('Región', v ? v.region : g.region)}${v ? f('Idiomas', v.languages) + f('Código', v.serial) : ''}${f('Consola', platformOf(g).name)}${g.steam ? f('Jugado en Steam', steamHours(g.steam)) : ''}</dl>
         ${v && g.versions.length > 1 ? `<p class="ver-name">${esc(v.name)}</p>` : ''}`;
     }
     if (id === 'arte') {
@@ -1371,6 +1378,14 @@
     img.classList.remove('swap'); void img.offsetWidth; img.classList.add('swap');
   }
 
+  // ---------- Steam (1.4) ----------
+  const steamState = { ready: false, games: 0, busy: '' };
+  if (api.steamInfo) {
+    const upd = () => api.steamInfo().then((i) => Object.assign(steamState, i || {})).catch(() => {});
+    upd(); setInterval(() => { if (current() === 'settings') upd(); }, 4000);
+    if (api.onSteamProgress) api.onSteamProgress((t) => { if (steamState.busy) { steamState.busy = t.replace(/^Steam: /, ''); toast(t); } });
+    if (api.onSteamSynced) api.onSteamSynced((r) => toast(r.first ? `Tus ${r.games.toLocaleString('es')} juegos de Steam ya están: saldrán la próxima vez que abras relicario.` : 'Steam al día: los cambios se verán la próxima vez que abras relicario.'));
+  }
   // ---------- Ajustes ----------
   const settingsItems = [
     { label: 'Tema', value: () => config.theme, change: async (d) => {
@@ -1478,7 +1493,23 @@
         config.fullscreen = await api.toggleFullscreen();
       } },
     ...(api.saveTheme ? [{ label: 'Editor de tema', value: () => 'colores, fuentes, tamaños y animaciones', accept: () => openExtScreen('editor-tema') }] : []),
-    ...(api.accountsGet ? [{ label: 'Cuentas', value: () => 'ScreenScraper, IGDB', accept: () => openExtScreen('cuentas') }] : []),
+    ...(api.accountsGet ? [{ label: 'Cuentas', value: () => 'ScreenScraper, IGDB, Steam', accept: () => openExtScreen('cuentas') }] : []),
+    // 1.4: tus juegos de Steam salen como una consola más (steam.js)
+    ...(api.steamSync ? [{ label: 'Biblioteca de Steam', value: () => {
+        const s = steamState;
+        if (s.busy) return s.busy;
+        if (!s.ready) return 'pon tu clave y tu perfil en Cuentas';
+        return s.games ? `${s.games.toLocaleString('es')} juegos · Actualizar` : 'Traer mis juegos';
+      }, accept: async () => {
+        if (!steamState.ready) { openExtScreen('cuentas'); return; }
+        if (steamState.busy) return;
+        steamState.busy = 'conectando…'; toast('Steam: conectando…');
+        const r = await api.steamSync();
+        steamState.busy = '';
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudo conectar con Steam'); return; }
+        toast(`Steam: ${r.games.toLocaleString('es')} juegos (${r.played.toLocaleString('es')} jugados). Recargando…`);
+        setTimeout(() => location.reload(), 2500);
+      } }] : []),
     ...(api.igdbSync ? [{ label: 'Completar con IGDB', value: () => 'descripciones, tráilers y carátulas grandes', accept: async () => {
         toast('IGDB: conectando…');
         const r = await api.igdbSync();
@@ -1529,7 +1560,7 @@
     ['movil', 'Móvil', 'escáner de carátulas con el móvil'],
   ];
   const SECTION_OF = {
-    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca',
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
     'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
@@ -2057,6 +2088,8 @@
       ['screenscraper.devid', 'ID de desarrollador'], ['screenscraper.devpassword', 'Contraseña de desarrollador', true]]],
     ['IGDB', 'Credenciales de Twitch para IGDB (dev.twitch.tv)', [
       ['igdb.clientId', 'Client ID'], ['igdb.clientSecret', 'Client Secret', true]]],
+    ['Steam', 'Tu clave (steamcommunity.com/dev/apikey) y tu perfil', [
+      ['steam.apiKey', 'Clave de API', true], ['steam.id', 'Tu perfil (SteamID64 o enlace)']]],
   ];
   const OSK_FULL = 'abcdefghijklmnopqrstuvwxyz0123456789-_.@!#$%&*+=?/'.split('');
   let acc = {}, accEdit = null;

@@ -177,7 +177,11 @@ function libraryDirs() {
     scan(path.join(app.getPath('appData'), 'Alejandria')); // de cuando se llamaba alejandría
     scan(path.join(app.getPath('appData'), 'Archivo')); // de cuando se llamaba Archivo
   }
-  return out.length ? out : [path.join(dataDir(), 'library')];
+  const res = out.length ? out : [path.join(dataDir(), 'library')];
+  // 1.4: tu biblioteca de Steam (steam.js), siempre la última para que el arte de Skraper no vaya a parar ahí.
+  const st = path.join(dataDir(), 'steam', 'Archivo-biblioteca-steam');
+  if (hasGames(st) && !res.some((o) => path.resolve(o) === path.resolve(st))) res.push(st);
+  return res;
 }
 const libraryDir = () => libraryDirs()[0];
 
@@ -636,6 +640,7 @@ ipcMain.handle('import-skraper', async (_e, folder) => {
   try {
     const res = await require('./skraper').importSkraper(folder, merged, libs[0].dir, send);
     if (res.ok && res.matched) for (const { dir, file, lib } of libs) {
+      if (path.resolve(dir) === path.resolve(steam.root(), 'Archivo-biblioteca-steam')) continue; // la de Steam la escribe solo steam.js
       const bak = path.join(dir, 'games.json.antes-de-skraper');
       if (!fs.existsSync(bak)) fs.copyFileSync(file, bak);
       fs.writeFileSync(file + '.tmp', JSON.stringify(lib, null, 1)); fs.renameSync(file + '.tmp', file);
@@ -676,7 +681,9 @@ const ACCOUNT_FIELDS = {
   'screenscraper.devpassword': { env: 'SCREENSCRAPER_DEVPASSWORD', secret: true },
   'igdb.clientId': { env: 'IGDB_CLIENT_ID' },
   'igdb.clientSecret': { env: 'IGDB_CLIENT_SECRET', secret: true },
-  'anthropic.apiKey': { env: 'RELICARIO_CLAUDE_KEY', secret: true }, // asistente de IA (renderer/ext/asistente.js)
+  'anthropic.apiKey': { env: 'RELICARIO_CLAUDE_KEY', secret: true },
+  'steam.apiKey': { env: 'RELICARIO_STEAM_KEY', secret: true }, // 1.4: tu biblioteca de Steam (steam.js)
+  'steam.id': { env: 'RELICARIO_STEAM_ID' }, // asistente de IA (renderer/ext/asistente.js)
 };
 const accountsFile = () => path.join(dataDir(), 'cuentas.json');
 function readSecret(v) {
@@ -691,6 +698,30 @@ function accountsEnv() {
   }
   return env;
 }
+// ---------- Steam (1.4): tus juegos de Steam como una consola más ----------
+const steam = require('./steam').createSteam({ net, dataDir, log: logLine, version: app.getVersion() });
+let steamBusy = null, steamBusyWho = '';
+function steamSync() {
+  const e = accountsEnv(), who = (e.RELICARIO_STEAM_KEY || '') + '|' + (e.RELICARIO_STEAM_ID || '');
+  if (steamBusy && steamBusyWho === who) return steamBusy;
+  // Si cambiaste la clave o el perfil mientras sincronizaba, se repite con los nuevos al terminar.
+  const before = steamBusy || Promise.resolve();
+  const p = before.catch(() => {}).then(() => steam.sync({ key: e.RELICARIO_STEAM_KEY, who: e.RELICARIO_STEAM_ID }, (t) => sendWin('steam-progress', t)))
+    .catch((err) => { logLine('Steam:', err.message); return { ok: false, error: err.message }; })
+    .finally(() => { if (steamBusy === p) steamBusy = null; });
+  steamBusy = p; steamBusyWho = who;
+  return p;
+}
+ipcMain.handle('steam-sync', () => steamSync());
+ipcMain.handle('steam-info', () => { const e = accountsEnv(); return { ready: !!(e.RELICARIO_STEAM_KEY && e.RELICARIO_STEAM_ID), ...(steam.info() || {}) }; });
+// Al abrir: si hay claves y la última vez fue hace más de 12 h, se pone al día en segundo plano (se ve al volver a abrir).
+setTimeout(async () => {
+  const e = accountsEnv(), i = steam.info();
+  if (!e.RELICARIO_STEAM_KEY || !e.RELICARIO_STEAM_ID || (i && i.who === e.RELICARIO_STEAM_ID && Date.now() - Date.parse(i.synced) < 12 * 3600e3)) return;
+  const r = await steamSync();
+  if (r && r.ok) sendWin('steam-synced', { ...r, first: !i });
+}, 25000);
+
 // ---------- Banda sonora (MusicBrainz) y personajes (IGDB) ----------
 const ost = require('./ost').createOst({ net, dataDir, version: app.getVersion(), log: logLine });
 const gameArg = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), igdbId: g && g.igdbId || 0 });

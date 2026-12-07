@@ -1,0 +1,159 @@
+// relicario — tu biblioteca de Steam como una consola más (proceso principal).
+// Con tu clave de API de Steam y tu perfil (SteamID64, enlace del perfil o nombre de la URL personalizada):
+//  1. IPlayerService/GetOwnedGames → tus juegos, con las horas jugadas y la última vez.
+//  2. IStoreBrowseService/GetItems (sin clave, de 50 en 50) → descripción en español, estudios, año, etiquetas y
+//     los nombres exactos del arte (Steam guarda el arte nuevo con un código en la ruta).
+// Se escribe Relicario-datos/steam/Archivo-biblioteca-steam/games.json, que se carga como cualquier otra biblioteca.
+// Las imágenes NO se bajan aquí: llevan su URL de origen (coverUrl, art[].url) y main.js las baja la primera vez
+// que se ven y las deja en la carpeta (arte bajo demanda). Así sincronizar tarda segundos y no llena el disco.
+const fs = require('fs');
+const path = require('path');
+
+const API = process.env.RELICARIO_STEAM_API || 'https://api.steampowered.com';
+const CDN = process.env.RELICARIO_STEAM_CDN || 'https://shared.akamai.steamstatic.com/store_item_assets/';
+const PLATFORM = { id: 'steam', name: 'Steam', fullName: 'Steam (PC)', color: '#1b2838', maker: 'Valve', media: 'digital' };
+
+function createSteam({ net, dataDir, log = () => {}, version = '' }) {
+  const libDir = () => path.join(dataDir(), 'steam', 'Archivo-biblioteca-steam');
+  const libFile = () => path.join(libDir(), 'games.json');
+  const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
+
+  async function getJSON(url) {
+    const r = await net.fetch(url, { headers: { 'User-Agent': 'Relicario/' + version } });
+    if (r.status === 401 || r.status === 403) throw new Error('Steam no acepta la clave de API. Revísala en Ajustes → Cuentas.');
+    if (r.status === 429) throw new Error('Steam pide esperar un poco. Prueba dentro de unos minutos.');
+    if (!r.ok) throw new Error('Steam respondió ' + r.status);
+    return r.json();
+  }
+
+  // Acepta 7656119…, https://steamcommunity.com/profiles/7656119…, https://steamcommunity.com/id/nombre o «nombre».
+  async function resolveId(key, who) {
+    const s = String(who || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '');
+    let m = s.match(/(?:^|\/profiles\/)(7656\d{13})$/);
+    if (m) return m[1];
+    m = s.match(/\/id\/([^/?#]+)$/);
+    const vanity = m ? m[1] : s;
+    if (!vanity || /[\s/]/.test(vanity)) throw new Error('No entiendo tu perfil de Steam. Pon tu SteamID64 (empieza por 7656) o el enlace de tu perfil.');
+    const j = await getJSON(`${API}/ISteamUser/ResolveVanityURL/v1/?key=${encodeURIComponent(key)}&vanityurl=${encodeURIComponent(vanity)}`);
+    if (j && j.response && j.response.success === 1 && j.response.steamid) return j.response.steamid;
+    throw new Error(`No encuentro el perfil «${vanity}» en Steam. Pon tu SteamID64 (empieza por 7656).`);
+  }
+
+  async function ownedGames(key, steamid) {
+    const j = await getJSON(`${API}/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(key)}&steamid=${steamid}&include_appinfo=1&include_played_free_games=1&format=json`);
+    const r = (j && j.response) || {};
+    if (!r.games) throw new Error('Steam no deja ver tus juegos. En tu perfil de Steam → Editar perfil → Privacidad, pon «Detalles del juego» en Público.');
+    return r.games;
+  }
+
+  // Ficha de tienda de muchos juegos a la vez (sin clave). Devuelve Map appid → StoreItem.
+  async function storeItems(appids, progress) {
+    const out = new Map();
+    for (let i = 0; i < appids.length; i += 50) {
+      progress(`Steam: fichas ${Math.min(i + 50, appids.length)} de ${appids.length}…`);
+      const input = { ids: appids.slice(i, i + 50).map((appid) => ({ appid })), context: { language: 'spanish', country_code: 'ES' },
+        data_request: { include_assets: true, include_basic_info: true, include_release: true, include_tag_count: 6 } };
+      try {
+        const j = await getJSON(`${API}/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`);
+        for (const it of (j && j.response && j.response.store_items) || []) if (it && it.appid) out.set(it.appid, it);
+      } catch (e) { log('Steam GetItems:', e.message); }
+    }
+    return out;
+  }
+
+  // Nombres de las etiquetas de Steam en español (una vez; se guardan).
+  async function tagNames() {
+    const f = path.join(dataDir(), 'steam', 'etiquetas.json');
+    const have = read(f, null);
+    if (have && Date.now() - (have.at || 0) < 30 * 864e5) return have.tags;
+    try {
+      const j = await getJSON(`${API}/IStoreService/GetTagList/v1/?language=spanish`);
+      const tags = {};
+      for (const t of (j && j.response && j.response.tags) || []) tags[t.tagid] = t.name;
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, JSON.stringify({ at: Date.now(), tags }));
+      return tags;
+    } catch (e) { log('Steam etiquetas:', e.message); return (have && have.tags) || {}; }
+  }
+
+  const assetUrl = (a, file) => (a && a.asset_url_format && file && a.asset_url_format.includes('${FILENAME}')
+    ? CDN + a.asset_url_format.replace(/^\//, '').replace('${FILENAME}', file) : '');
+  const legacy = (appid, file) => `${CDN}steam/apps/${appid}/${file}`;
+  const yearOf = (it) => { const r = (it && it.release) || {}; const t = r.original_release_date || r.steam_release_date || 0; return t ? new Date(t * 1000).getUTCFullYear() : 0; };
+  const names = (l) => (l || []).map((x) => x && x.name).filter(Boolean).join(', ');
+
+  // ¿Existe esta imagen en el CDN? (HEAD, sin bajarla). Para no poner logos o portadas que no existen.
+  async function exists(url) {
+    try { const r = await net.fetch(url, { method: 'HEAD', headers: { 'User-Agent': 'Relicario/' + version } }); return r.ok; } catch (e) { return false; }
+  }
+  async function pool(items, n, fn) {
+    let i = 0;
+    await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; await fn(items[k]); } }));
+  }
+
+  // lg = { logo: bool, cover600: bool } comprobado en el CDN (los juegos nuevos no siempre tienen logo.png).
+  function gameFrom(o, it, tags, lg = {}) {
+    const id = o.appid, a = (it && it.assets) || {}, b = (it && it.basic_info) || {};
+    const header = assetUrl(a, a.header) || legacy(id, 'header.jpg');
+    const cover = assetUrl(a, a.library_capsule_2x || a.library_capsule) || (lg.cover600 !== false ? legacy(id, 'library_600x900_2x.jpg') : header);
+    const hero = assetUrl(a, a.library_hero) || legacy(id, 'library_hero.jpg');
+    const genre = (it && it.tagids || []).map((t) => tags[t]).filter(Boolean).slice(0, 3).join(', ');
+    const ext = (u) => (/\.png(\?|$)/i.test(u) ? '.png' : '.jpg');
+    return {
+      id: 'steam-' + id, platform: 'steam', title: (it && it.name) || o.name || 'App ' + id,
+      year: yearOf(it) || undefined, developer: names(b.developers) || undefined, publisher: names(b.publishers) || undefined,
+      genre: genre || undefined, description: b.short_description || undefined,
+      cover: `art/${id}/portada${ext(cover)}`, coverUrl: cover,
+      ...(lg.logo ? { logo: `art/${id}/logo.png`, logoUrl: legacy(id, 'logo.png') } : {}),
+      art: [
+        { type: 'box_front', src: `art/${id}/portada${ext(cover)}`, url: cover, label: 'Steam' },
+        { type: 'fanart', src: `art/${id}/fondo${ext(hero)}`, url: hero, label: 'Steam' },
+        { type: 'banner', src: `art/${id}/cabecera${ext(header)}`, url: header, label: 'Steam' },
+        ...(lg.logo ? [{ type: 'logo', src: `art/${id}/logo.png`, url: legacy(id, 'logo.png'), label: 'Steam' }] : []),
+      ].filter((x, i, l) => l.findIndex((y) => y.src === x.src) === i),
+      steam: { appid: id, minutes: o.playtime_forever || 0, last: o.rtime_last_played || 0, url: 'https://store.steampowered.com/app/' + id },
+    };
+  }
+
+  // Sincroniza. accounts = { key, who }. Devuelve { ok, games, played }.
+  async function sync(accounts, progress = () => {}) {
+    const key = String(accounts.key || '').trim();
+    if (!key) throw new Error('Falta tu clave de API de Steam (Ajustes → Cuentas → Steam).');
+    if (!accounts.who) throw new Error('Falta tu perfil de Steam (Ajustes → Cuentas → Steam).');
+    progress('Steam: conectando…');
+    const steamid = await resolveId(key, accounts.who);
+    const owned = await ownedGames(key, steamid);
+    progress(`Steam: ${owned.length} juegos en tu cuenta`);
+    // La ficha de tienda se pide solo para los juegos nuevos o si tiene más de 30 días.
+    const cacheF = path.join(dataDir(), 'steam', 'tienda.json');
+    const cache = read(cacheF, {});
+    const stale = owned.map((o) => o.appid).filter((id) => !cache[id] || Date.now() - (cache[id].at || 0) > 30 * 864e5);
+    if (stale.length) {
+      const got = await storeItems(stale, progress);
+      for (const id of stale) if (got.has(id)) cache[id] = { at: Date.now(), it: got.get(id) };
+      let n = 0;
+      await pool(stale, 8, async (id) => {
+        const c = cache[id] || (cache[id] = { at: 0 }), a = (c.it && c.it.assets) || {};
+        c.lg = { logo: await exists(legacy(id, 'logo.png')) };
+        if (!(a.library_capsule_2x || a.library_capsule)) c.lg.cover600 = await exists(legacy(id, 'library_600x900_2x.jpg'));
+        if (++n % 25 === 0) progress(`Steam: arte ${n} de ${stale.length}…`);
+      });
+      fs.mkdirSync(path.dirname(cacheF), { recursive: true });
+      fs.writeFileSync(cacheF, JSON.stringify(cache));
+    }
+    const tags = await tagNames();
+    const games = owned.map((o) => gameFrom(o, cache[o.appid] && cache[o.appid].it, tags, cache[o.appid] && cache[o.appid].lg))
+      .sort((x, y) => x.title.localeCompare(y.title, 'es'));
+    const lib = { source: 'steam', steamid, who: String(accounts.who), synced: new Date().toISOString(), platforms: [PLATFORM], games };
+    fs.mkdirSync(libDir(), { recursive: true });
+    fs.writeFileSync(libFile() + '.part', JSON.stringify(lib));
+    fs.renameSync(libFile() + '.part', libFile());
+    log('Steam sincronizado', games.length, 'juegos');
+    return { ok: true, games: games.length, played: games.filter((g) => g.steam.minutes > 0).length };
+  }
+
+  const info = () => { const l = read(libFile(), null); return l ? { games: (l.games || []).length, synced: l.synced || '', who: l.who || '' } : null; };
+  return { sync, info, root: () => path.join(dataDir(), 'steam'), _test: { gameFrom, resolveId } };
+}
+
+module.exports = { createSteam, PLATFORM };

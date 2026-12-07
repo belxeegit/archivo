@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 1.4.0
+
+- **Steam como una consola más.** Pon tu clave de API de Steam y tu perfil en Ajustes → Cuentas → Steam y pulsa
+  Ajustes → Biblioteca → «Biblioteca de Steam»: salen todos tus juegos de Steam con portada vertical, fondo grande,
+  logo y cabecera de la tienda, descripción en español, estudio, año y género.
+- En la ficha, «Jugado en Steam»: tus horas y la última vez que jugaste.
+- El arte se baja de Steam la primera vez que ves cada juego y se queda guardado en Relicario-datos/steam.
+- Se pone al día sola al abrir relicario (como mucho una vez cada 12 horas), en segundo plano.
+- Steam tiene su ficha en el Museo.
+
 ## 1.3.4
 
 - Música reconoce mejor de qué juego es cada canción aunque el nombre no sea igual igual que en el archivo: da igual

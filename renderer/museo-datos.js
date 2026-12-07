@@ -106,6 +106,13 @@ window.RELICARIO_MUSEO = {
     models: ['Xbox 360', 'Xbox 360 S (2010)', 'Xbox 360 E (2013)'],
     keyGames: ['Halo 3', 'Gears of War', 'Mass Effect 2', 'Forza Motorsport 4', 'Fable II', 'Left 4 Dead 2', 'Red Dead Redemption', 'Halo - Reach'],
   },
+  steam: {
+    tags: ['Valve', '2003', 'PC', 'digital'],
+    text: 'No es una consola, sino la tienda y biblioteca de PC de Valve. Nació en septiembre de 2003 para actualizar Counter-Strike y en 2004 Half-Life 2 la hizo obligatoria. Con los años se convirtió en el gran escaparate del PC y del juego independiente, y en 2022 saltó al bolsillo con la Steam Deck.',
+    facts: [['2003', 'nace Steam'], ['2022', 'llega la Steam Deck']],
+    models: ['Steam (2003)', 'Big Picture (2012)', 'Steam Controller (2015)', 'Steam Deck (2022)', 'Steam Deck OLED (2023)'],
+    keyGames: ['Half-Life 2', 'Portal', 'Counter-Strike', 'Team Fortress 2', 'Dota 2', 'Stardew Valley', 'Hollow Knight', 'Elden Ring'],
+  },
 };
 
 // Anuncios de cada consola para el fondo del menú (vídeos de YouTube, borrosos y sin sonido). Se prueban en orden:

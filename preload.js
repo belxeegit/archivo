@@ -76,6 +76,11 @@ contextBridge.exposeInMainWorld('boxshelf', {
   openThemesDir: () => ipcRenderer.invoke('open-themes-dir'),
   importPortable: () => ipcRenderer.invoke('import-portable'),
   onThemeChanged: (cb) => ipcRenderer.on('theme-changed', (_e, t) => cb(t)),
+  // 1.4: biblioteca de Steam (steam.js)
+  steamSync: () => ipcRenderer.invoke('steam-sync'),
+  steamInfo: () => ipcRenderer.invoke('steam-info'),
+  onSteamProgress: (cb) => ipcRenderer.on('steam-progress', (_e, t) => cb(t)),
+  onSteamSynced: (cb) => ipcRenderer.on('steam-synced', (_e, r) => cb(r)),
   // 1.1: escáner de carátulas con el móvil (escaner.js)
   escaner: (method, ...args) => ipcRenderer.invoke('escaner', method, ...args),
   onEscanerAbrir: (cb) => ipcRenderer.on('escaner-abrir', (_e, o) => cb(o)),
