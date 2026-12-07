@@ -1419,6 +1419,13 @@
         config.saver = { ...(config.saver || {}), minutes: opts[(opts.indexOf(cur) + d + opts.length) % opts.length] };
         Saver.arm();
       } },
+    // 1.2: qué sale en el salvapantallas y si suenan los vídeos
+    { label: 'Salvapantallas: qué sale', value: () => (config.saver && config.saver.mode === 'arte' ? 'Arte de juegos al azar' : 'Vídeos de los juegos'), change: () => {
+        config.saver = { ...(config.saver || {}), mode: config.saver && config.saver.mode === 'arte' ? 'videos' : 'arte' };
+      } },
+    { label: 'Salvapantallas: sonido del vídeo', value: () => (config.saver && config.saver.sound ? 'Sí (se calla tu música)' : 'No, suena tu música'), change: () => {
+        config.saver = { ...(config.saver || {}), sound: !(config.saver && config.saver.sound) };
+      } },
     { label: 'Fundido al cambiar de pantalla', value: () => (config.music.screenDip !== false ? 'Sí' : 'No'), change: () => {
         config.music.screenDip = config.music.screenDip === false;
       } },
@@ -1624,7 +1631,7 @@
 
   // ---------- Acciones del mando / teclado ----------
   Input.on(async (action) => {
-    if (Saver.open) { Saver.close(); return; }
+    if (Saver.open) { Saver.close(true); return; } // 1.2: en el modo vídeos abre la ficha del juego
     Saver.arm();
     if (action === 'song') { Music.next(); return; } // 1.0.2: R3 = otra canción, en cualquier pantalla
     if (splashOpen) { closeSplash(action === 'music' || action === 'mark' ? dailyGame : null); return; }
@@ -3172,11 +3179,17 @@
 
   // ---------- Pantalla de inicio ----------
   // ---------- Salvapantallas ----------
-  // Tras config.saver.minutes sin tocar nada (0 = nunca), pasa arte de juegos al azar a pantalla completa,
-  // con un zoom lento y el nombre del juego; la música sigue sonando. Cualquier botón vuelve donde estabas.
+  // Tras config.saver.minutes sin tocar nada (0 = nunca) se enciende. Dos modos (config.saver.mode):
+  //  · 'videos' (1.2, de serie): el vídeo del juego (el de Skraper) a pantalla completa, con su logo, la hora y
+  //    consola · año · estudio; cambia de juego cada config.saver.seconds (30). Si no hay vídeo, su arte con zoom lento.
+  //    Sin sonido salvo config.saver.sound (entonces se calla tu música). Cualquier botón abre la ficha de ese juego.
+  //  · 'arte' (el de antes): arte de juegos al azar con zoom lento; cualquier botón vuelve donde estabas.
   const Saver = (() => {
-    let timer = null, slide = null, el = null, k = 0, open = false, lastPick = null;
+    let timer = null, slide = null, el = null, k = 0, open = false, lastPick = null, current = null, ducked = false;
     const minutes = () => { const m = config.saver && config.saver.minutes; return m === undefined ? 4 : +m || 0; };
+    const mode = () => (config.saver && config.saver.mode === 'arte' ? 'arte' : 'videos');
+    const withSound = () => !!(config.saver && config.saver.sound);
+    const secs = () => Math.max(8, +(config.saver && config.saver.seconds) || 30);
     function pick() {
       const pool = lib.games;
       for (let tries = 0; tries < 40; tries++) {
@@ -3215,11 +3228,102 @@
       im.src = it.src;
       slide = setTimeout(next, 9000);
     }
+
+    // --- Modo vídeos (1.2) ---
+    // Juegos con vídeo propio primero; si no hay ninguno (o falla), un juego con arte grande.
+    const withVideo = () => lib.games.filter((g) => isLocalVideo(g.video));
+    function artFor(g) {
+      const a = g.art.find((x) => x.type === 'fanart') || g.art.find((x) => x.type === 'artwork');
+      if (a && a.src) return { src: a.src, kind: 'fan' };
+      const c = g.cover || (g.art.find((x) => x.type === 'box_front') || {}).src;
+      return c ? { src: c, kind: 'box' } : null;
+    }
+    function pickV() {
+      const vids = withVideo();
+      for (let tries = 0; tries < 40; tries++) {
+        const pool = vids.length ? vids : lib.games;
+        const g = pool[Math.floor(Math.random() * pool.length)];
+        if (!g || g === lastPick && pool.length > 1) continue;
+        if (isLocalVideo(g.video)) { lastPick = g; return { g, video: g.video }; }
+        const a = artFor(g);
+        if (a) { lastPick = g; return { g, ...a }; }
+      }
+      return null;
+    }
+    function infoHtml(g) {
+      const logo = logoOf(g), p = platformOf(g);
+      return `<div class="sv-info">${logo ? `<img class="sv-logo" src="${esc(logo)}" alt="">` : `<b class="sv-title">${esc(g.title)}</b>`}
+        <div class="sv-meta">${[p.name, g.year, g.developer].filter(Boolean).map(esc).join('<i>·</i>')}</div></div>`;
+    }
+    function nextV(fails = 0) {
+      if (!open) return;
+      clearTimeout(slide);
+      const it = pickV();
+      if (!it) return;
+      const layer = document.createElement('div');
+      layer.className = 'sv-slide' + ((k++ % 2) ? ' alt' : '');
+      const done = () => {
+        if (!open || !layer.isConnected) return;
+        current = it.g;
+        requestAnimationFrame(() => layer.classList.add('in'));
+        const old = [...el.querySelectorAll('.sv-slide')].filter((o) => o !== layer);
+        setTimeout(() => old.forEach((o) => { const v = o.querySelector('video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } o.remove(); }), 1600);
+        const bar = el.querySelector('.sv-bar div');
+        if (bar) { bar.style.transition = 'none'; bar.style.width = '0'; void bar.offsetWidth; bar.style.transition = `width ${secs()}s linear`; bar.style.width = '100%'; }
+        slide = setTimeout(nextV, secs() * 1000);
+      };
+      const fail = () => { layer.remove(); if (fails < 5) setTimeout(() => nextV(fails + 1), 200); };
+      if (it.video) {
+        const v = document.createElement('video');
+        Object.assign(v, { src: it.video, muted: !withSound(), loop: true, autoplay: true, playsInline: true });
+        v.volume = config.music ? Math.min(1, +config.music.volume || 0.7) : 0.7;
+        v.className = 'sv-video';
+        v.addEventListener('playing', done, { once: true });
+        v.addEventListener('error', fail, { once: true });
+        layer.appendChild(v);
+      } else {
+        const u = `url("${it.src.replace(/"/g, '%22')}")`;
+        layer.innerHTML = it.kind === 'fan' ? `<div class="sv-art"></div>` : `<div class="sv-blur"></div><img class="sv-box" alt="">`;
+        layer.querySelectorAll('.sv-art, .sv-blur').forEach((d) => { d.style.backgroundImage = u; });
+        const im = layer.querySelector('.sv-box') || new Image();
+        im.onload = done; im.onerror = fail; im.src = it.src;
+      }
+      layer.insertAdjacentHTML('beforeend', infoHtml(it.g));
+      el.insertBefore(layer, el.querySelector('.sv-ui'));
+    }
+    function buildV() {
+      el.classList.add('sv');
+      const ui = document.createElement('div'); ui.className = 'sv-ui';
+      ui.innerHTML = `<div class="sv-brand"><i class="sv-angel"></i><span>relicario</span></div>
+        <div class="sv-clock"><b></b><span></span></div>
+        <div class="sv-hint"><div class="sv-chip"><span class="sv-btn">A</span>Abrir la ficha</div></div>
+        <div class="sv-bar"><div></div></div>`;
+      el.appendChild(ui);
+      const b = ui.querySelector('.sv-clock b'), s = ui.querySelector('.sv-clock span');
+      const tick = () => {
+        if (!open) return;
+        const d = new Date();
+        b.textContent = d.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
+        s.textContent = d.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
+        setTimeout(tick, 1000 * (61 - d.getSeconds()));
+      };
+      tick();
+      if (withSound() && withVideo().length) { ducked = true; Music.duck(true); }
+      nextV();
+    }
+
     function show() {
       if (open) return;
-      if (splashOpen || !lib || !lib.games.length || [...document.querySelectorAll('video')].some((v) => !v.paused)) { arm(); return; }
-      open = true;
+      if (splashOpen || !lib || !lib.games.length || [...document.querySelectorAll('video')].some((v) => !v.paused && !v.classList.contains('bg-video'))) { arm(); return; }
+      open = true; current = null;
       el = document.createElement('div'); el.id = 'saver';
+      if (mode() === 'videos') {
+        stopBgTrailer();
+        document.body.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('on'));
+        buildV();
+        return;
+      }
       const clock = document.createElement('div'); clock.className = 'saver-clock'; el.appendChild(clock);
       const tick = () => { if (!open) return; clock.textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); setTimeout(tick, 15000); };
       tick();
@@ -3227,11 +3331,16 @@
       requestAnimationFrame(() => el.classList.add('on'));
       next();
     }
-    function close() {
+    // Cierra el salvapantallas. En el modo vídeos, abre la ficha del juego que estaba saliendo (si se pide).
+    function close(openIt) {
       if (!open) return false;
       open = false; clearTimeout(slide);
-      const e = el; e.classList.remove('on'); setTimeout(() => e.remove(), 600);
+      const e = el, g = current;
+      e.querySelectorAll('video').forEach((v) => v.pause());
+      e.classList.remove('on'); setTimeout(() => e.remove(), 600);
+      if (ducked) { ducked = false; Music.duck(false); }
       arm();
+      if (openIt && g && e.classList.contains('sv')) { try { openGame(g); } catch (err) { console.error(err); } }
       return true;
     }
     function arm() {
@@ -3239,7 +3348,7 @@
       if (minutes() > 0) timer = setTimeout(show, minutes() * 60000);
     }
     ['mousemove', 'mousedown', 'wheel', 'touchstart', 'keydown'].forEach((t) => addEventListener(t, () => { if (!open) arm(); }, { passive: true, capture: true }));
-    addEventListener('mousedown', (e) => { if (open) { e.stopPropagation(); e.preventDefault(); close(); } }, true);
+    addEventListener('mousedown', (e) => { if (open) { e.stopPropagation(); e.preventDefault(); close(true); } }, true);
     return { arm, close, show, get open() { return open; } };
   })();
   Saver.arm();

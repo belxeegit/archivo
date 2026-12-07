@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.2.0
+
+- Salvapantallas nuevo: pone de fondo los vídeos de los juegos (los de Skraper) a pantalla completa, con el logo del
+  juego, consola · año · estudio, la hora en grande y la fecha. Cambia de juego cada 30 segundos y una barra fina abajo
+  marca el tiempo. Cualquier botón abre la ficha del juego que está saliendo.
+- Si ningún juego tiene vídeo, sale su arte (fanart o carátula) con un zoom lento.
+- Ajustes: «Salvapantallas: qué sale» (Vídeos de los juegos / Arte de juegos al azar, el de antes) y
+  «Salvapantallas: sonido del vídeo» (de serie no suena y sigue tu música; si lo activas, se calla tu música).
+
 ## 1.1.5
 
 - Skraper: si un juego está en dos bibliotecas a la vez (por ejemplo, la del zip y el catálogo bajado desde la app),
