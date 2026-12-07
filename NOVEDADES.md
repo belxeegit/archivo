@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.3.1
+
+- 49 logros nuevos con su personaje-avatar, todos guiños a juegos: Zelda (Fi, Skull Kid, Tingle, Midna, Marin, Tri),
+  Ace Attorney y misterio (Edgeworth, Apollo, Monokuma, Missile, Kyle Hyde, Zero), Final Fantasy y Persona (Vivi, Tidus,
+  Balthier, Sephiroth, Aigis), Souls y oscuros (La Muñeca, Isshin, P, El Penitente, El Ancestro), Resident Evil y terror
+  (El Buhonero, Mr. X, Lady Dimitrescu, Isaac Clarke, Alan Wake), Nintendo (Olimar, Estela, Fawful, Mark Evans, Chikorita),
+  indies y más (Shovel Knight, Spamton, La Oca, El Inspector, El gato, Delilah, Isaac, Kim, Dr. Hakim, Mercy, Quiet,
+  Felyne, Agro, 2B, Amaterasu) y dos secretos nuevos. Ya son 140. Lista de imágenes en AVATARES.md.
+
 ## 1.2.3
 
 - Mi año, «Tu consola del año»: el nombre de la consola, el «X juegos, el N % de tu año» y los nombres de las barras
