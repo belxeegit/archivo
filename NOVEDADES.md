@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.10.2
+
+- **Álbum limpio y 2 sobres:** se quitan del álbum las cartas de carátulas de juegos de antes de la 1.10.0 (tus escenas,
+  personajes, arte, avatares y objetos se quedan) y tienes 2 sobres listos para probar los nuevos.
+
 ## 1.10.1
 
 - **Carátulas cambiadas, arreglado.** El catálogo del 7 de diciembre renumeró muchos juegos de GBA, PS1, PS2, DS,

@@ -40,6 +40,13 @@
     // 1.6.1: los objetos conseguidos en la 1.6.0 (fichas o diario) pasan a ser cartas del álbum.
     for (const [id, v] of Object.entries(S.objects)) if (!S.cards['o:' + id]) S.cards['o:' + id] = { n: 1, d: (v && v.d) || iso() };
     readOk = true;
+    // 1.10.1 (una sola vez): fuera las cartas de carátulas de juegos (de antes de la 1.10.0) y 2 sobres listos para probar.
+    if (!S.limpio1101) {
+      for (const k of Object.keys(S.cards)) if (k.startsWith('g:')) delete S.cards[k];
+      if (S.today && (S.today.cards || []).some((c) => String((c && c.k) || c).startsWith('g:'))) S.today.saved = true;
+      S.refAt = Date.now() - PACK_MAX * PACK_MS; S.limpio1101 = true;
+      save();
+    }
   }).catch((e) => console.warn('sobres: no se pudo leer usuario/sobres.json', e));
 
   // ---------- Escenas y personajes (tus imágenes) ----------
