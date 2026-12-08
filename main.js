@@ -1030,6 +1030,36 @@ ipcMain.handle('store-set', (_e, name, data) => {
   fs.renameSync(tmp, f);
   return true;
 });
+// 1.6: cartas especiales de los sobres, con tus imágenes en Relicario-datos/cartas/<carpeta> («Título - Juego.jpg»).
+//  escenas: momentos de juegos · personajes (1.6.1): personajes que te gusten.
+const CARTAS_LEEME = {
+  escenas: `Cartas de escena (relicario)
+Pon aquí imágenes (JPG, PNG o WEBP) de momentos de juegos que te gusten. Cada una se convierte en una carta
+de «Escena» que puede salir en el sobre del día. Llámalas «Título - Juego», por ejemplo:
+  La Llanura de Hyrule - Ocarina of Time.jpg
+  Los tres días - Majora's Mask.png
+`,
+  personajes: `Cartas de personaje (relicario)
+Pon aquí imágenes (JPG, PNG o WEBP) de personajes que te gusten. Cada una se convierte en una carta
+de «Personaje» que puede salir en el sobre del día. Mejor en vertical. Llámalas «Nombre - Juego», por ejemplo:
+  Link - Ocarina of Time.png
+  Solaire - Dark Souls.jpg
+`,
+};
+const cartasDir = (kind) => path.join(dataDir(), 'cartas', kind);
+for (const kind of Object.keys(CARTAS_LEEME)) {
+  ipcMain.handle(`${kind}-list`, () => {
+    const d = cartasDir(kind);
+    try {
+      fs.mkdirSync(d, { recursive: true });
+      const lee = path.join(d, 'LEEME.txt');
+      if (!fs.existsSync(lee)) fs.writeFileSync(lee, CARTAS_LEEME[kind]);
+      return fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.isFile() && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))
+        .map((f) => ({ name: f.name, url: fileUrl(d, f.name) }));
+    } catch (e) { return []; }
+  });
+  ipcMain.handle(`${kind}-open-dir`, () => { try { fs.mkdirSync(cartasDir(kind), { recursive: true }); return shell.openPath(cartasDir(kind)); } catch (e) { return ''; } });
+}
 // Extensiones de la interfaz: renderer/ext/*.js y *.css
 ipcMain.handle('list-ext', () => {
   const dir = path.join(__dirname, 'renderer', 'ext');

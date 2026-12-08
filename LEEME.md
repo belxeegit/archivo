@@ -214,6 +214,23 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, están también estas
 - **Galería de manuales**: todos los manuales que tengas de una consola, para hojearlos seguidos. LB RB: otro manual;
   LT RT: pasar página; A: ampliar.
 
+## Sobres de cartas (1.6)
+
+En Explorar → **Sobres**, cada día que abres relicario te toca un sobre con 5 cartas de juegos de tu archivo:
+
+- Cartas **normales** (común o rara, con su ventana de arte y un dato) y **legendarias full art** (la carátula entera
+  con brillo). Las repetidas se cambian por otra con X.
+- **Cartas especiales**, que salen de vez en cuando (como mucho dos por sobre):
+  - **Escenas** (marco morado): pon imágenes en `Relicario-datos\cartas\escenas` con el nombre «Título - Juego»,
+    por ejemplo `La Llanura de Hyrule - Ocarina of Time.jpg`.
+  - **Personajes** (marco verde agua, 1.6.1): pon imágenes en `Relicario-datos\cartas\personajes` con el nombre
+    «Nombre - Juego», por ejemplo `Solaire - Dark Souls.png`. Mejor en vertical.
+  - **Objetos míticos** (marco dorado): la Espada Maestra, el Estus, la chapa de Phoenix, la chistera de Layton, la
+    Poké Ball… (21). Los dibujos son de relicario, no arte oficial. A en la carta lo enseña en grande.
+- La carta seleccionada se mueve: se inclina con el stick derecho o el ratón (se apaga en Editor de tema).
+- Con Y vas a **Mi álbum**: todas tus cartas por consola y por tipo (LB/RB), con huecos para las que faltan.
+- Se guarda en `usuario\sobres.json`.
+
 ## Cuentas
 
 En Ajustes → Cuentas pones tu usuario y contraseña de ScreenScraper (y las claves de desarrollador que te den en su foro) y el
