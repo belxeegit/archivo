@@ -12,6 +12,9 @@
   const esc = (s) => B.esc(s);
   const SVG = window.RELICARIO_OBJETOS_SVG || {}, OBJS = window.RELICARIO_OBJETOS || [];
   const objById = (id) => OBJS.find((o) => o.id === id);
+  // Cada dibujo lleva ids propios (degradados): si el mismo objeto sale dos veces, uno escondido rompería al otro.
+  let svgN = 0;
+  const svgOf = (id) => { const n = ++svgN; return (SVG[id] || '').replace(/(id="|url\(#)ob-/g, `$1ob${n}-`); };
   const D = () => window.Diary;
   const MES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -185,7 +188,7 @@
         <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
         <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : '◆ LEGENDARIA'}</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
-    return `<div class="sb-card sb-obj sb-fa" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg">${SVG[x.o.id] || ''}</div>
+    return `<div class="sb-card sb-obj sb-fa" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg">${svgOf(x.o.id)}</div>
         <div class="sb-rb">✦ OBJETO MÍTICO</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.o.saga)}</span><span>${x.o.year || ''}</span></div></div></div>`;
   }
@@ -395,7 +398,7 @@
     const o = unlockQ.shift(); if (!o) { unlockEl = null; B.hints(); return; }
     const have = Object.keys(S.objects).length;
     unlockEl = document.createElement('div'); unlockEl.className = 'sb-unlock';
-    unlockEl.innerHTML = `<div class="sb-u-in"><div class="sb-u-glow"></div><div class="sb-u-obj">${SVG[o.id] || ''}</div>
+    unlockEl.innerHTML = `<div class="sb-u-in"><div class="sb-u-glow"></div><div class="sb-u-obj">${svgOf(o.id)}</div>
       <div class="hero-kicker sb-kick">✦ Nuevo objeto mítico ✦</div><h1 class="sb-u-name">${esc(o.name)}</h1>
       <p>${esc(o.how)} · ya tienes ${have} de ${OBJS.length}</p><div class="sb-u-hint"><b>A</b> Ver en la vitrina <b>B</b> Seguir</div></div>`;
     unlockEl.dataset.id = o.id;
@@ -428,7 +431,7 @@
     vitrinaAt = null;
     el.innerHTML = `<div class="sb-v-info"></div>
       <div class="sb-v-stage"><div class="sb-v-glow"></div><div class="sb-v-beam"></div><div class="sb-v-obj"></div><div class="sb-v-ped"><i></i></div></div>
-      <div class="sb-v-rail">${OBJS.map((o) => `<button type="button" class="sb-v-slot${S.objects[o.id] ? '' : ' locked'}" data-nav data-o="${o.id}"><span>${SVG[o.id] || ''}</span></button>`).join('')}</div>`;
+      <div class="sb-v-rail">${OBJS.map((o) => `<button type="button" class="sb-v-slot${S.objects[o.id] ? '' : ' locked'}" data-nav data-o="${o.id}"><span>${svgOf(o.id)}</span></button>`).join('')}</div>`;
     el.querySelectorAll('.sb-v-slot').forEach((b) => {
       b.addEventListener('bs-focus', () => showObj(b.dataset.o));
       b.onclick = () => { const o = objById(b.dataset.o); const g = o && S.objects[o.id] && gameFor(o); if (g) B.openGame(g); else if (o && !S.objects[o.id]) B.toast(`Bloqueado · ${o.how}`); };
@@ -450,7 +453,7 @@
         <div class="sb-v-from">${esc(o.saga)}</div><p class="sb-v-text">Aún no lo tienes.</p>
         <div class="sb-v-got sb-v-lock"><b>🔒</b><div><strong>Cómo conseguirlo</strong><small>${esc(o.how)} · ${progressOf(o)}/${o.cond.n}${o.cond.n > 1 ? '' : ''}. También puede salir en el sobre del día.</small></div></div>`;
     ob.className = 'sb-v-obj' + (got ? '' : ' locked');
-    ob.innerHTML = SVG[o.id] || '';
+    ob.innerHTML = svgOf(o.id);
     ob.style.animation = 'none'; void ob.offsetWidth; ob.style.animation = '';
     vitEl.style.setProperty('--sb-v-hue', got ? '1' : '0');
     B.hints();
