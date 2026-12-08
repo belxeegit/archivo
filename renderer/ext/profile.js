@@ -182,58 +182,94 @@
     { id: 'ceniza', secret: true, title: 'Ni la muerte te detiene', ref: 'Dark Souls III (2016)', desc: 'Deja un juego a medias y termínalo después', fn: (t) => t.played.filter((x) => { const h = x.e.history || []; const i = h.findIndex((y) => y.status === 'abandonado'); return i >= 0 && h.slice(i + 1).some((y) => y.status === 'jugado'); }).length, goal: 1, avatar: A('ceniza', 'La Ceniza', 'Dark Souls III', '#8a8070') },
   ];
   const AVATARS = ACHIEVEMENTS.map((a) => ({ ...a.avatar, ach: a }));
-  const avatarById = (id) => AVATARS.find((a) => a.id === id);
+  const avatarById = (id) => AVATARS.find((a) => a.id === id) || extraAvatars().find((a) => a.id === id);
 
   // ---------- Datos ----------
   let prof = { name: '', avatar: '', console: '', unlocked: {}, tiers: {}, skins: {} };
   const saveProf = () => B.store.set('perfil', prof);
-  let images = {}; // id de avatar -> url de Relicario-datos/usuario/avatares/
+  let images = {}, imageNames = {}; // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
   async function loadImages() {
-    images = {};
+    images = {}; imageNames = {};
     try {
       for (const f of (B.listUserFiles ? await B.listUserFiles('avatares') : []) || []) {
         const m = /^(.+)\.(png|jpe?g|webp|gif|avif)$/i.exec(f.name);
-        if (m) images[m[1].toLowerCase()] = f.url;
+        if (m) { images[m[1].toLowerCase()] = f.url; imageNames[m[1].toLowerCase()] = m[1]; }
       }
     } catch (e) { /* en la web no hay carpeta */ }
     try { skinDirs = (api.avatarSkins ? await api.avatarSkins() : null) || {}; } catch (e) { skinDirs = {}; }
+    extraCache = null;
   }
 
   // ---------- Skins (1.9.0) ----------
   const api = window.boxshelf || {};
-  let skinDirs = {}; // id de avatar -> [{ name, url }] de usuario/avatares/<id>/
+  let skinDirs = {}; // id de avatar -> { dir, files: [{ name, url }] } de usuario/avatares/<id>/
   const skinName = (file) => String(file).replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
-  // Todas las skins de un personaje. La primera es la básica (la del logro); el resto se ganan en los sobres (clave k:<id>/<archivo>).
+  // 1.9.1 · Avatares de los sobres: imágenes sueltas o carpetas de personajes SIN logro («Quirrel - Hollow Knight.png»,
+  // «avatares\Quirrel - Hollow Knight\…»). No se ganan con logros: la primera carta del sobre te da el personaje y,
+  // cuando ya es tuyo, salen sus skins.
+  let extraCache = null;
+  function extraAvatars() {
+    if (extraCache) return extraCache;
+    const known = new Set(AVATARS.map((a) => a.id)), seen = new Map();
+    const add = (id, raw) => {
+      if (known.has(id) || seen.has(id)) return;
+      const i = raw.lastIndexOf(' - ');
+      const name = (i > 0 ? raw.slice(0, i) : raw).replace(/[_]+/g, ' ').trim();
+      let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      seen.set(id, { id, name: name.charAt(0).toUpperCase() + name.slice(1), from: i > 0 ? raw.slice(i + 3).trim() : '', color: `hsl(${h % 360} 55% 55%)`, extra: true });
+    };
+    for (const id of Object.keys(skinDirs)) add(id, skinDirs[id].dir || id);
+    for (const id of Object.keys(images)) add(id, imageNames[id] || id);
+    extraCache = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return extraCache;
+  }
+  const isExtra = (id) => { const av = avatarById(id); return !!(av && av.extra); };
+  // Todas las skins de un personaje. En los de logro, la primera es la básica (la del logro) y el resto se ganan en los
+  // sobres (clave k:<id>/<archivo>). En los de sobre no hay básica: todas son cartas (la suelta es k:<id>/).
   function skinsOf(id) {
-    const out = [], dir = skinDirs[id] || [];
-    if (images[id]) out.push({ file: '', name: 'Original', url: images[id], base: true, key: '' });
+    const out = [], dir = (skinDirs[id] && skinDirs[id].files) || [], extra = isExtra(id);
+    if (images[id]) out.push({ file: '', name: extra ? 'Original' : 'Original', url: images[id], base: !extra, key: extra ? `k:${id}/` : '' });
     dir.forEach((f, i) => {
+      if (extra) { out.push({ file: f.name, name: skinName(f.name), url: f.url, base: false, key: `k:${id}/${f.name}` }); return; }
       const base = !images[id] && i === 0;
       out.push({ file: f.name, name: skinName(f.name), url: f.url, base, key: base ? '' : `k:${id}/${f.name}` });
     });
     return out;
   }
   const skinOwned = (s) => s.base || !!(window.RelicarioSobres && window.RelicarioSobres.has && window.RelicarioSobres.has(s.key));
-  // La imagen que lleva el personaje: la skin elegida si la tienes; si no, la básica.
+  // ¿Es tuyo el personaje? Los de logro, con el logro; los de sobre, con cualquiera de sus cartas.
+  function avUnlocked(av) {
+    if (!av) return false;
+    return av.extra ? skinsOf(av.id).some(skinOwned) : !!(av.ach && prof.unlocked[av.ach.id]);
+  }
+  // La imagen que lleva el personaje: la skin elegida si la tienes; si no, la básica (o la primera tuya).
   function imgOf(id) {
     const list = skinsOf(id);
     if (!list.length) return '';
     const want = prof.skins && Object.prototype.hasOwnProperty.call(prof.skins, id) ? prof.skins[id] : null;
     const s = want != null && list.find((x) => x.file === want && skinOwned(x));
-    return (s || list[0]).url;
+    return (s || list.find(skinOwned) || list[0]).url;
   }
-  // Cartas «Skin» para los sobres: solo las extra de personajes que ya has desbloqueado.
+  // Cartas para los sobres: las skins extra de personajes de logro ya desbloqueados y, de los avatares de sobre, la
+  // primera carta (el personaje) mientras no es tuyo y luego el resto de sus skins.
   function skinCards() {
     const out = [];
+    const push = (av, s, first) => out.push({ key: s.key, name: s.file, url: s.url, title: first ? av.name : s.name, who: av.name, game: av.from, avatar: av.id, color: av.color, isAvatar: !!first });
     for (const av of AVATARS) {
       if (!prof.unlocked[av.ach.id]) continue;
-      for (const s of skinsOf(av.id)) if (!s.base) out.push({ key: s.key, name: s.file, url: s.url, title: s.name, who: av.name, game: av.from, avatar: av.id, color: av.color });
+      for (const s of skinsOf(av.id)) if (!s.base) push(av, s);
+    }
+    for (const av of extraAvatars()) {
+      const list = skinsOf(av.id);
+      if (!list.length) continue;
+      push(av, list[0], true);
+      if (avUnlocked(av)) for (const s of list.slice(1)) push(av, s);
     }
     return out;
   }
   function wearSkin(id, file) {
-    const av = avatarById(id), a = av && av.ach;
-    if (!a || !prof.unlocked[a.id]) return false;
+    const av = avatarById(id);
+    if (!avUnlocked(av)) return false;
     const s = skinsOf(id).find((x) => x.file === file);
     if (!s || !skinOwned(s)) return false;
     prof.avatar = id; prof.skins = { ...(prof.skins || {}), [id]: file }; saveProf();
@@ -388,7 +424,7 @@
       <aside class="pf-card">
         ${avatarHtml(prof.avatar, 'pf-avatar-xl')}
         <h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1>
-        <div class="pf-sub">${av ? `${esc(av.name)} · ${esc(av.from)}` : 'Sin avatar todavía'}</div>
+        <div class="pf-sub">${av ? `${esc(av.name)}${av.from ? ' · ' + esc(av.from) : ''}` : 'Sin avatar todavía'}</div>
         ${persona ? `<div class="pf-persona">${esc(persona)}</div>` : ''}
         <div class="pf-actions">
           <button type="button" class="btn" data-nav data-act="name">✎ Cambiar nombre</button>
@@ -471,9 +507,29 @@
     // Primero los desbloqueados, luego los que tienes más cerca.
     const list = ACHIEVEMENTS.map((a) => ({ a, p: progressOf(a, t), ok: !!prof.unlocked[a.id] }))
       .sort((x, y) => (y.ok - x.ok) || (tierOf(y.a) - tierOf(x.a)) || ((!!x.a.secret) - (!!y.a.secret)) || (y.p / y.a.goal) - (x.p / x.a.goal));
+    // 1.9.1: avatares de los sobres. Los tuyos van tras los logros conseguidos; los que faltan, al final.
+    const extras = extraAvatars(), exHtml = (av, i) => {
+      const own = avUnlocked(av), l = skinsOf(av.id), have = l.filter(skinOwned).length;
+      return `<article class="ach-item ach-extra ${own ? 'ok' : 'locked'} ${prof.avatar === av.id ? 'current' : ''}" data-nav data-av="${esc(av.id)}" style="--av:${av.color};--i:${i}">
+          ${own ? avatarHtml(av.id, 'pf-avatar-md') : `<div class="pf-avatar pf-avatar-md locked"><span>?</span><i class="pf-lock">✉</i></div>`}
+          <div class="ach-text">
+            <b class="ach-title">${own ? esc(av.name) : '???'}</b>
+            <span class="ach-ref">Avatar de los sobres${av.from ? ' · ' + esc(av.from) : ''}</span>
+            <span class="ach-desc">${own ? (l.length > 1 ? '' : 'Ganado en un sobre') : 'Sale en el sobre del día'}</span>
+            ${own && l.length > 1 ? `<span class="ach-skins">🎨 ${have} / ${l.length} skins</span>` : ''}
+          </div>
+          ${prof.avatar === av.id ? '<span class="ach-badge">En uso</span>' : ''}
+        </article>`;
+    };
+    const okN = list.filter((x) => x.ok).length;
+    const exOwn = extras.filter(avUnlocked), exLocked = extras.filter((a) => !avUnlocked(a));
     el.innerHTML = `<div class="ach">
       <header class="ach-head"><h1>Logros y avatares</h1><span>${done} de ${ACHIEVEMENTS.length} desbloqueados · ${strictOn() ? 'solo cuentan los juegos detectados ⚡' : 'cuentan los juegos de tu diario'}</span></header>
-      <div class="ach-grid">${list.map(({ a, p, ok }, i) => `
+      <div class="ach-grid">${list.slice(0, okN).map(achHtml).join('')}${exOwn.map((av, i) => exHtml(av, okN + i)).join('')}${list.slice(okN).map((x, i) => achHtml(x, okN + exOwn.length + i)).join('')}${exLocked.map((av, i) => exHtml(av, list.length + exOwn.length + i)).join('')}</div>
+      <p class="ach-help">Las imágenes de los personajes no vienen con la app. Pon la tuya en <code>Relicario-datos/usuario/avatares/</code>
+        con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>. Personajes sin logro («Quirrel - Hollow Knight.png» o una carpeta con ese nombre) salen en los sobres.</p>
+    </div>`;
+    function achHtml({ a, p, ok }, i) { return `
         <article class="ach-item ${ok ? 'ok' : 'locked'} ${ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : ''} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color};--i:${i}">
           ${avatarHtml(a.avatar.id, 'pf-avatar-md', !ok)}
           <div class="ach-text">
@@ -486,11 +542,18 @@
                  : `<span class="ach-bar"><i style="width:${(p / a.goal) * 100}%"></i></span><span class="ach-n">${p} / ${a.goal}</span>`}
           </div>
           ${prof.avatar === a.avatar.id ? '<span class="ach-badge">En uso</span>' : ''}
-        </article>`).join('')}</div>
-      <p class="ach-help">Las imágenes de los personajes no vienen con la app. Pon la tuya en <code>Relicario-datos/usuario/avatares/</code>
-        con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>.</p>
-    </div>`;
-    el.querySelectorAll('.ach-item').forEach((n) => {
+        </article>`; }
+    el.querySelectorAll('.ach-extra').forEach((n) => {
+      n.onclick = () => {
+        const av = avatarById(n.dataset.av);
+        if (!avUnlocked(av)) { D.toast('Aún no es tuyo · Sale en el sobre del día'); return; }
+        if (skinsOf(av.id).length > 1) { skinFor = av.id; if (window.Theme) Theme.play('accept'); B.openScreen('skins'); return; }
+        const s = skinsOf(av.id)[0]; wearSkin(av.id, s.file);
+        D.toast(`Tu avatar ahora es ${av.name}`); if (window.Theme) Theme.play('accept'); B.refresh();
+        const m = document.querySelector(`.screen.active .ach-extra[data-av="${CSS.escape(av.id)}"]`); if (m) B.focus(m);
+      };
+    });
+    el.querySelectorAll('.ach-item:not(.ach-extra)').forEach((n) => {
       n.onclick = () => {
         const a = ACHIEVEMENTS.find((x) => x.id === n.dataset.id);
         if (a && prof.unlocked[a.id] && skinsOf(a.avatar.id).length > 1) { skinFor = a.avatar.id; if (window.Theme) Theme.play('accept'); B.openScreen('skins'); return; }
@@ -522,8 +585,8 @@
     render: (el) => renderAchievements(el),
     get hints() {
       const f = B.focused, ok = f && f.classList.contains('ok');
-      const a = ok && ACHIEVEMENTS.find((x) => x.id === f.dataset.id);
-      return ok ? [['A', a && skinsOf(a.avatar.id).length > 1 ? 'Elegir skin' : 'Usar como avatar'], ['B', 'Volver']] : [['B', 'Volver']];
+      const a = ok && ACHIEVEMENTS.find((x) => x.id === f.dataset.id), id = f && (f.dataset.av || (a && a.avatar.id));
+      return ok ? [['A', id && skinsOf(id).length > 1 ? 'Elegir skin' : 'Usar como avatar'], ['B', 'Volver']] : [['B', 'Volver']];
     },
     crumb: ['Mi perfil', 'Logros'],
   });
@@ -533,13 +596,14 @@
   function renderSkins(el) {
     const av = avatarById(skinFor);
     if (!av) { el.innerHTML = ''; return; }
+    const dirName = av.extra ? ((skinDirs[av.id] && skinDirs[av.id].dir) || imageNames[av.id] || av.id) : av.id;
     const list = skinsOf(av.id), cur = prof.avatar === av.id ? imgOf(av.id) : '';
     const have = list.filter(skinOwned).length;
     el.innerHTML = `<div class="sk" style="--av:${av.color}">
       <header class="sk-head">
-        <div class="hero-kicker">Skins · ${esc(av.from)}</div>
+        <div class="hero-kicker">Skins${av.from ? ' · ' + esc(av.from) : ''}</div>
         <h1>${esc(av.name)}</h1>
-        <span>${have} de ${list.length} conseguidas · la primera es la del logro; las demás salen en los <b>sobres</b> del día</span>
+        <span>${have} de ${list.length} conseguidas · ${av.extra ? 'todas salen en los' : 'la primera es la del logro; las demás salen en los'} <b>sobres</b> del día</span>
       </header>
       <div class="sk-grid">${list.map((s, i) => {
         const own = skinOwned(s), on = own && cur && cur === s.url;
@@ -550,7 +614,7 @@
         </article>`;
       }).join('')}</div>
       ${api.avatarSkinsOpenDir ? `<button type="button" class="btn sk-dir" data-nav data-act="dir">Abrir la carpeta de skins de ${esc(av.name)}</button>` : ''}
-      <p class="ach-help">Mete más imágenes en <code>Relicario-datos/usuario/avatares/${esc(av.id)}/</code> y aparecerán aquí y en los sobres.</p>
+      <p class="ach-help">Mete más imágenes en <code>Relicario-datos/usuario/avatares/${esc(dirName)}/</code> y aparecerán aquí y en los sobres.</p>
     </div>`;
     el.querySelectorAll('.sk-item').forEach((n) => {
       n.onclick = () => {
@@ -566,7 +630,7 @@
       };
     });
     const dir = el.querySelector('[data-act="dir"]');
-    if (dir) dir.onclick = () => api.avatarSkinsOpenDir(av.id);
+    if (dir) dir.onclick = () => api.avatarSkinsOpenDir(dirName);
   }
   B.registerScreen('skins', {
     render: (el) => { renderSkins(el); loadImages().then(() => { if (B.screen === 'skins') { renderSkins(el); B.hints(); } }); },
@@ -598,5 +662,5 @@
   window.Profile = { ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
     favConsole: () => favConsole(totals()), loadImages, startDate,
     // 1.9.0: skins para los sobres (sobres.js)
-    skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf };
+    skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars };
 })();

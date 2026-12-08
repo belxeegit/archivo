@@ -251,7 +251,7 @@
     if (c.k.startsWith('k:')) {
       const s = sceneByKey(c.k); if (!s) return null;
       const i = skins.indexOf(s) + 1;
-      return { kind: 'skin', s, title: s.title, img: s.url, sub: `${s.who} · ${s.game}`, num: `S · ${String(i).padStart(2, '0')}/${skins.length}` };
+      return { kind: 'skin', s, title: s.title, img: s.url, sub: s.game ? `${s.who} · ${s.game}` : s.who, num: `S · ${String(i).padStart(2, '0')}/${skins.length}` };
     }
     if (c.k.startsWith('v:')) {
       const s = sceneByKey(c.k); if (!s) return null;
@@ -275,8 +275,8 @@
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
     if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-fa" ${attrs}>
         <div class="sb-fim"><img class="sb-blur" src="${esc(x.img)}" alt=""><img class="sb-skimg" src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
-        <div class="sb-rb">✦ SKIN</div>
-        <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.s.who)}</span><span>${esc(x.num.replace(/^S · /, ''))}</span></div></div></div>`;
+        <div class="sb-rb">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div>
+        <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.s.isAvatar ? x.s.game : x.s.who)}</span><span>${esc(x.num.replace(/^S · /, ''))}</span></div></div></div>`;
     if (x.kind === 'v3d') return `<div class="sb-card sb-obj sb-v3d sb-fa" data-v3d="${esc(x.s.name)}" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg sb-v3dimg">${x.img ? `<img src="${esc(x.img)}" alt="">` : '<b>3D</b>'}</div>
         <div class="sb-rb">✦ OBJETO 3D</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^3D · /, ''))}</span></div></div></div>`;
@@ -386,7 +386,7 @@
   let sceneGame = null; // juego de la carta especial abierta en grande (A abre su ficha)
   let sceneSkin = null; // 1.9.0: skin abierta en grande (A te la pones)
   function showSkin(s) {
-    overlay('sb-scene-skin', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ Skin de avatar · ${esc(s.who)} · ${esc(s.game)}</div><h2>${esc(s.title)}</h2></div>`);
+    overlay('sb-scene-skin', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${s.isAvatar ? 'Avatar nuevo' : 'Skin de avatar · ' + esc(s.who)}${s.game ? ' · ' + esc(s.game) : ''}</div><h2>${esc(s.title)}</h2></div>`);
     sceneSkin = s; B.hints();
   }
   function showScene(s) {
@@ -396,11 +396,11 @@
     overlay(per ? 'sb-scene-per' : art ? 'sb-scene-art' : '', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${per ? 'Personaje' : art ? 'Arte' : 'Escena'}${where}</div><h2>${esc(s.title)}</h2></div>`);
     sceneGame = g; B.hints();
   }
-  const sceneHints = () => (sceneSkin ? [['A', 'Ponérmela de avatar'], ['B', 'Cerrar']] : sceneGame ? [['A', 'Abrir ficha del juego'], ['B', 'Cerrar']] : [['B', 'Cerrar']]);
+  const sceneHints = () => (sceneSkin ? [['A', sceneSkin.isAvatar ? 'Ponérmelo de avatar' : 'Ponérmela de avatar'], ['B', 'Cerrar']] : sceneGame ? [['A', 'Abrir ficha del juego'], ['B', 'Cerrar']] : [['B', 'Cerrar']]);
   function sceneAction(a) {
     if (a === 'accept' && sceneSkin) {
       const s = sceneSkin; closeScene();
-      if (window.Profile && window.Profile.wearSkin && window.Profile.wearSkin(s.avatar, s.name)) { B.play('accept'); B.toast(`Ahora llevas a ${s.who} · ${s.title}`); B.refresh(); }
+      if (window.Profile && window.Profile.wearSkin && window.Profile.wearSkin(s.avatar, s.name)) { B.play('accept'); B.toast(s.isAvatar ? `Tu avatar ahora es ${s.who}` : `Ahora llevas a ${s.who} · ${s.title}`); B.refresh(); }
       else B.toast('No se pudo poner esta skin');
       B.hints(); return true;
     }
@@ -452,7 +452,7 @@
     list.push({ id: 'art', name: 'Arte', have: arts.filter((s) => S.cards[s.key]).length, tot: arts.length });
     list.push({ id: 'obj', name: 'Objetos míticos', have: objCount(), tot: OBJS.length });
     list.push({ id: 'v3d', name: 'Objetos 3D', have: models3d.filter((s) => S.cards[s.key]).length, tot: models3d.length });
-    list.push({ id: 'skin', name: 'Skins de avatar', have: skins.filter((s) => S.cards[s.key]).length, tot: skins.length });
+    list.push({ id: 'skin', name: 'Avatares y skins', have: skins.filter((s) => S.cards[s.key]).length, tot: skins.length });
     return list;
   }
   function paintAlbum(el) {
@@ -480,7 +480,7 @@
       <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
       ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'skin' ? 'avatares' : albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
-      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`);
+      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`);
     fitCovers(el);
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();

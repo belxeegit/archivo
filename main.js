@@ -1023,7 +1023,8 @@ ipcMain.handle('list-user-files', (_e, dir) => {
   } catch (e) { return []; }
 });
 // 1.9.0: skins de avatares. Cada subcarpeta de usuario/avatares (p. ej. avatares/knight/) guarda las versiones
-// de ese personaje: { knight: [{ name, url }, …] }. Solo imágenes; el resto se ignora.
+// de ese personaje: { knight: { dir: 'knight', files: [{ name, url }, …] } }. Solo imágenes; el resto se ignora.
+// 1.9.1: las carpetas de personajes sin logro («Quirrel - Hollow Knight») son avatares que se ganan en los sobres.
 ipcMain.handle('avatar-skins', () => {
   const base = path.join(dataDir(), 'usuario', 'avatares'), out = {};
   try {
@@ -1034,7 +1035,7 @@ ipcMain.handle('avatar-skins', () => {
         const files = fs.readdirSync(dir, { withFileTypes: true })
           .filter((f) => f.isFile() && !f.name.startsWith('.') && /\.(png|jpe?g|webp|gif|avif)$/i.test(f.name))
           .map((f) => f.name).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
-        if (files.length) out[d.name.toLowerCase()] = files.map((n) => ({ name: n, url: fileUrl(dir, n) }));
+        if (files.length) out[d.name.toLowerCase()] = { dir: d.name, files: files.map((n) => ({ name: n, url: fileUrl(dir, n) })) };
       } catch (e) { /* carpeta sin permiso: se salta */ }
     }
   } catch (e) { /* aún no hay carpeta */ }
@@ -1043,7 +1044,10 @@ ipcMain.handle('avatar-skins', () => {
 // Abre la carpeta de skins de un personaje (la crea si no está): usuario/avatares/<id>
 ipcMain.handle('avatar-skins-open-dir', (_e, id) => {
   const base = path.join(dataDir(), 'usuario', 'avatares');
-  const name = String(id || '').toLowerCase().replace(/[^\w-]/g, '');
+  // 1.9.1: vale el id de un logro (knight) o el nombre de una carpeta que ya existe («Quirrel - Hollow Knight»).
+  const raw = String(id || '');
+  let name = raw.toLowerCase().replace(/[^\w-]/g, '');
+  try { const hit = fs.readdirSync(base).find((n) => n.toLowerCase() === raw.toLowerCase()); if (hit) name = hit; } catch (e) { /* aún no hay carpeta */ }
   const d = name ? path.join(base, name) : base;
   try { fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); } catch (e) { return ''; }
 });

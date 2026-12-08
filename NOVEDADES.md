@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 1.9.1
+
+- **Avatares de los sobres:** los personajes que no tienen logro también valen. Mete su imagen en
+  Relicario-datos\usuario\avatares con el nombre «Personaje - Juego» (por ejemplo **Quirrel - Hollow Knight.png**) o
+  haz una carpeta con ese nombre con varias imágenes. Salen en el sobre del día como carta **Avatar**: la primera te
+  da el personaje y, cuando ya es tuyo, empiezan a salir sus otras skins.
+  - En **Logros y avatares** salen junto a los logros: los tuyos detrás de los logros conseguidos y los que faltan,
+    con «???», al final. A para ponértelo o elegir skin.
+  - El filtro del álbum ahora se llama **Avatares y skins**.
+
 ## 1.9.0
 
 - **Skins de avatares:** cada personaje puede tener todas las versiones que quieras. Haz una carpeta con su nombre
