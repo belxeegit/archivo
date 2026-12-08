@@ -42,7 +42,7 @@
   }).catch((e) => console.warn('sobres: no se pudo leer usuario/sobres.json', e));
 
   // ---------- Escenas y personajes (tus imágenes) ----------
-  let scenes = [], chars = [], arts = []; // arts (1.6.4): pósters, anuncios, artbooks, ilustraciones
+  let scenes = [], chars = [], arts = [], models3d = []; // arts (1.6.4): pósters, anuncios, artbooks, ilustraciones
   const parseList = (l, pre) => (l || []).map((f) => {
     const base = f.name.replace(/\.[^.]+$/, ''), i = base.lastIndexOf(' - ');
     return { key: pre + f.name, name: f.name, url: f.url, title: (i > 0 ? base.slice(0, i) : base).trim(), game: i > 0 ? base.slice(i + 3).trim() : '' };
@@ -51,10 +51,16 @@
     api.escenasList ? api.escenasList().then((l) => { scenes = parseList(l, 'e:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/escenas', e)) : null,
     api.personajesList ? api.personajesList().then((l) => { chars = parseList(l, 'p:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/personajes', e)) : null,
     api.arteList ? api.arteList().then((l) => { arts = parseList(l, 'a:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/arte', e)) : null,
+    // 1.7.1: cada modelo de la Vitrina 3D es una carta «Objeto 3D»; el modelo se desbloquea cuando te toca.
+    api.vitrinaList ? api.vitrinaList().then((l) => {
+      models3d = (l || []).map((m) => { const i = m.name.lastIndexOf(' - '); return { key: 'v:' + m.name, name: m.name, title: (i > 0 ? m.name.slice(0, i) : m.name).trim(), game: i > 0 ? m.name.slice(i + 3).trim() : '' }; })
+        .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    }).catch((e) => console.warn('sobres: no se pudo leer la vitrina', e)) : null,
   ]);
   loadScenes();
-  const listOf = (k) => (String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : scenes);
-  const listByR = (r) => (r === 'per' ? chars : r === 'art' ? arts : scenes);
+  const listOf = (k) => (String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : String(k).startsWith('v:') ? models3d : scenes);
+  const listByR = (r) => (r === 'per' ? chars : r === 'art' ? arts : r === 'v3d' ? models3d : scenes);
+  const thumb3d = (s) => (window.RelicarioVitrina && s ? window.RelicarioVitrina.thumbOfName(s.name) : '');
   const sceneByKey = (k) => listOf(k).find((s) => s.key === k);
   // 1.6.4: «Título - Juego» → el juego del archivo (para enseñar consola y año y abrir su ficha).
   // Vale el nombre entero o el subtítulo («Ocarina of Time» → «The Legend of Zelda - Ocarina of Time»).
@@ -163,7 +169,7 @@
     const lockedO = lockedObjects();
     // 1.7.0 (Juanjo): sin repetidas. Solo salen especiales que aún no tienes.
     if (lockedO.length && Math.random() < 0.22) extra.push({ k: 'o:' + rnd(lockedO).id, r: 'obj' });
-    for (const [list, r] of [[scenes, 'esc'], [chars, 'per'], [arts, 'art']]) {
+    for (const [list, r] of [[scenes, 'esc'], [chars, 'per'], [arts, 'art'], [models3d, 'v3d']]) {
       const free = list.filter((x) => !S.cards[x.key]);
       if (free.length && Math.random() < 0.3) extra.push({ k: rnd(free).key, r });
     }
@@ -174,7 +180,7 @@
       used.add('g:' + g.id); slots.push({ k: 'g:' + g.id, r: rarityOf(g) });
     }
     while (extra.length) { const i = slots.findIndex((c) => c.r === 'com'); if (i < 0) break; slots[i] = extra.shift(); }
-    const ORDER = { com: 0, rar: 1, esc: 2, per: 2, art: 2, obj: 3, leg: 4 };
+    const ORDER = { com: 0, rar: 1, esc: 2, per: 2, art: 2, obj: 3, v3d: 3, leg: 4 };
     slots.sort((a, b) => ORDER[a.r] - ORDER[b.r]);
     return slots;
   }
@@ -202,10 +208,10 @@
     if (!c || !c.rep || c.swapped) return false;
     const used = new Set(t.cards.map((x) => x.k));
     let nc = null;
-    if (c.r === 'esc' || c.r === 'per' || c.r === 'art') { const f = listByR(c.r).filter((s) => !S.cards[s.key] && !used.has(s.key)); if (f.length) nc = { k: rnd(f).key, r: c.r }; }
+    if (c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'v3d') { const f = listByR(c.r).filter((s) => !S.cards[s.key] && !used.has(s.key)); if (f.length) nc = { k: rnd(f).key, r: c.r }; }
     if (c.r === 'obj') { const f = lockedObjects().filter((o) => !used.has('o:' + o.id)); if (f.length) nc = { k: 'o:' + rnd(f).id, r: 'obj' }; }
     if (!nc) {
-      const r = c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'obj' ? 'rar' : c.r;
+      const r = c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'obj' || c.r === 'v3d' ? 'rar' : c.r;
       for (let k = 0; k < 60 && !nc; k++) { const g = pickGame(r, used); if (g && !S.cards['g:' + g.id]) nc = { k: 'g:' + g.id, r: rarityOf(g) }; }
     }
     if (!nc) return false;
@@ -215,13 +221,13 @@
     t.cards[i] = nc; save();
     return true;
   }
-  const totalCards = () => { if (!pools) buildPools(); return pools.byId.size + scenes.length + chars.length + arts.length + OBJS.length; };
+  const totalCards = () => { if (!pools) buildPools(); return pools.byId.size + scenes.length + chars.length + arts.length + models3d.length + OBJS.length; };
   // Las cartas de imágenes que ya no están en su carpeta (borradas o renombradas) no cuentan.
-  const ownedCount = () => Object.keys(S.cards).filter((k) => !/^[epa]:/.test(k) || sceneByKey(k)).length;
+  const ownedCount = () => Object.keys(S.cards).filter((k) => !/^[epav]:/.test(k) || sceneByKey(k)).length;
   const objCount = () => OBJS.filter((o) => S.cards['o:' + o.id]).length;
 
   // ---------- Cartas (HTML) ----------
-  const RN = { com: 'Común', rar: 'Rara', leg: 'Legendaria', esc: 'Escena', per: 'Personaje', art: 'Arte', obj: 'Objeto mítico' };
+  const RN = { com: 'Común', rar: 'Rara', leg: 'Legendaria', esc: 'Escena', per: 'Personaje', art: 'Arte', obj: 'Objeto mítico', v3d: 'Objeto 3D' };
   function curioLine(g) {
     for (const c of window.RELICARIO_CURIOSIDADES || []) if ((c.titles || []).some((t) => normT(t) === normT(g.title)) && c.items && c.items[0]) return c.items[0][1];
     return [g.developer, g.genre].filter(Boolean).join(' · ');
@@ -239,6 +245,11 @@
       const g = gameOfSpecial(s);
       return { kind, s, g, title: s.title, img: s.url, sub: g ? nice(g.title).replace(/^.*: /, '') : s.game, num: `${{ per: 'P', art: 'A', esc: 'E' }[kind]} · ${String(i).padStart(2, '0')}/${list.length}` };
     }
+    if (c.k.startsWith('v:')) {
+      const s = sceneByKey(c.k); if (!s) return null;
+      const g = gameOfSpecial(s), i = models3d.indexOf(s) + 1;
+      return { kind: 'v3d', s, g, title: s.title, img: thumb3d(s), sub: g ? nice(g.title).replace(/^.*: /, '') : s.game, num: `3D · ${String(i).padStart(2, '0')}/${models3d.length}` };
+    }
     const o = objById(c.k.slice(2)); if (!o) return null;
     return { kind: 'obj', o, title: o.name, sub: o.saga, num: `${o.saga}` };
   }
@@ -254,6 +265,9 @@
         <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
         <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : x.kind === 'per' ? '✦ PERSONAJE' : x.kind === 'art' ? '✦ ARTE' : '◆ LEGENDARIA'}</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
+    if (x.kind === 'v3d') return `<div class="sb-card sb-obj sb-v3d sb-fa" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg sb-v3dimg">${x.img ? `<img src="${esc(x.img)}" alt="">` : '<b>3D</b>'}</div>
+        <div class="sb-rb">✦ OBJETO 3D</div>
+        <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^3D · /, ''))}</span></div></div></div>`;
     return `<div class="sb-card sb-obj sb-fa" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg">${svgOf(x.o.id)}</div>
         <div class="sb-rb">✦ OBJETO MÍTICO</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.o.saga)}</span><span>${x.o.year || ''}</span></div></div></div>`;
@@ -294,7 +308,7 @@
       put(el, `<div class="sb-intro">
         <div class="hero-kicker sb-kick">Sobre del día · ${DIAS[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}</div>
         <h1 class="hero-title sb-big">Tu sobre<br>de hoy</h1>
-        <p class="sb-p">5 cartas de juegos al azar de tu archivo. Al menos una es <b class="sb-c-rar">rara</b> y, con suerte, sale una <b class="sb-c-leg">legendaria</b>, una de tus <b class="sb-c-esc">escenas</b>, un <b class="sb-c-per">personaje</b>, una carta de <b class="sb-c-art">arte</b> o un <b class="sb-c-obj">objeto mítico</b>.</p>
+        <p class="sb-p">5 cartas de juegos al azar de tu archivo. Al menos una es <b class="sb-c-rar">rara</b> y, con suerte, sale una <b class="sb-c-leg">legendaria</b>, una de tus <b class="sb-c-esc">escenas</b>, un <b class="sb-c-per">personaje</b>, una carta de <b class="sb-c-art">arte</b>, un <b class="sb-c-obj">objeto mítico</b> o un <b class="sb-c-obj">objeto 3D</b> para tu vitrina.</p>
         <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Objetos', `${objCount()}<small> / ${OBJS.length}</small>`)}</div></div>
         <div class="sb-packwrap"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml((S.packs || 0) + 1)}</button></div>`);
       const b = el.querySelector('.sb-packbtn');
@@ -315,7 +329,7 @@
       s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); });
       s.onclick = () => openCard(t.cards[+s.dataset.i]);
     });
-    const best = t.cards.reduce((bi, c, i, a) => (c.r === 'leg' || (c.r === 'obj' && a[bi].r !== 'leg') ? i : bi), Math.floor((t.cards.length - 1) / 2));
+    const best = t.cards.reduce((bi, c, i, a) => (c.r === 'leg' || ((c.r === 'obj' || c.r === 'v3d') && a[bi].r !== 'leg') ? i : bi), Math.floor((t.cards.length - 1) / 2));
     const i = fanFocus >= 0 && fanFocus < t.cards.length ? fanFocus : best;
     setTimeout(() => B.focus(el.querySelector(`.sb-slot[data-i="${i}"]`)), anim ? 50 : 0);
   }
@@ -323,7 +337,7 @@
     const t = S.today, c = t && t.cards[fanFocus]; if (!c || !packEl) return;
     const x = cardInfo(c) || {};
     const k = packEl.querySelector('#sb-kick'), n = packEl.querySelector('#sb-name');
-    if (k) { k.textContent = (c.r === 'leg' ? '¡Legendaria!' : c.r === 'obj' ? '¡Objeto mítico!' : RN[c.r]) + (c.rep ? ' · repetida' : ''); k.className = `hero-kicker sb-kick sb-k-${c.r}`; }
+    if (k) { k.textContent = (c.r === 'leg' ? '¡Legendaria!' : c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : RN[c.r]) + (c.rep ? ' · repetida' : ''); k.className = `hero-kicker sb-kick sb-k-${c.r}`; }
     if (n) n.textContent = c.k.startsWith('g:') && x.g ? nice(x.g.title) : x.title || '';
     B.hints();
   }
@@ -348,6 +362,7 @@
     if (!c) return;
     if (c.k.startsWith('g:')) { const g = gameById().get(c.k.slice(2)); if (g) B.openGame(g); return; }
     if (c.k.startsWith('o:')) { const o = objById(c.k.slice(2)); if (o) showObject(o); return; }
+    if (c.k.startsWith('v:')) { if (window.RelicarioVitrina) window.RelicarioVitrina.open(c.k.slice(2)); return; } // 1.7.1: a la Vitrina, con el modelo ya desbloqueado
     const s = sceneByKey(c.k); if (s) showScene(s);
   }
   function overlay(cls, html) {
@@ -385,7 +400,7 @@
       if (document.getElementById('sb-scene')) return sceneHints();
       if (packReady()) return [['A', 'Abrir sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
       const c = S.today && S.today.cards[fanFocus];
-      const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : 'Ver la escena';
+      const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('v:') ? 'Verlo en la vitrina' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : 'Ver la escena';
       return [['◀ ▶', 'Carta'], ['A', a], ...(c && c.rep && !c.swapped ? [['X', 'Cambiar repetida']] : []), ['Y', 'Mi álbum'], ['B', 'Volver']];
     },
     onAction: (a) => {
@@ -412,6 +427,7 @@
     list.push({ id: 'per', name: 'Personajes', have: chars.filter((s) => S.cards[s.key]).length, tot: chars.length });
     list.push({ id: 'art', name: 'Arte', have: arts.filter((s) => S.cards[s.key]).length, tot: arts.length });
     list.push({ id: 'obj', name: 'Objetos míticos', have: objCount(), tot: OBJS.length });
+    list.push({ id: 'v3d', name: 'Objetos 3D', have: models3d.filter((s) => S.cards[s.key]).length, tot: models3d.length });
     return list;
   }
   function paintAlbum(el) {
@@ -420,26 +436,26 @@
     if (!fl.some((f) => f.id === albumFilter)) albumFilter = 'all';
     let cards = [];
     const gap = (n) => `<div class="sb-gap"><b>?</b><small>Nº ${String(n).padStart(3, '0')}</small></div>`;
-    if (albumFilter === 'esc' || albumFilter === 'per' || albumFilter === 'art') cards = listByR(albumFilter).map((s, i) => (S.cards[s.key] ? cardHtml({ k: s.key, r: albumFilter }, 'data-nav data-k="' + esc(s.key) + '"') : gap(i + 1)));
+    if (albumFilter === 'esc' || albumFilter === 'per' || albumFilter === 'art' || albumFilter === 'v3d') cards = listByR(albumFilter).map((s, i) => (S.cards[s.key] ? cardHtml({ k: s.key, r: albumFilter }, 'data-nav data-k="' + esc(s.key) + '"') : gap(i + 1)));
     else if (albumFilter === 'obj') cards = OBJS.map((o, i) => (S.cards['o:' + o.id] ? cardHtml({ k: 'o:' + o.id, r: 'obj' }, 'data-nav data-k="o:' + o.id + '"') : gap(i + 1)));
     else if (albumFilter !== 'all' && (pools.per.get(albumFilter) || []).length <= 1500) cards = pools.per.get(albumFilter).map((g, i) => (S.cards['g:' + g.id] ? cardHtml({ k: 'g:' + g.id, r: rarityOf(g) }, `data-nav data-k="g:${esc(g.id)}"`) : gap(i + 1)));
     else {
       const ks = Object.keys(S.cards).filter((k) => (albumFilter === 'all' || (k.startsWith('g:') && (pools.byId.get(k.slice(2)) || {}).platform === albumFilter)));
-      const ORD = { leg: 0, obj: 1, art: 2, per: 3, esc: 4, rar: 5, com: 6 };
+      const ORD = { leg: 0, obj: 1, v3d: 1, art: 2, per: 3, esc: 4, rar: 5, com: 6 };
       cards = ks.map((k) => {
-        const r = k.startsWith('e:') ? (sceneByKey(k) ? 'esc' : null) : k.startsWith('p:') ? (sceneByKey(k) ? 'per' : null) : k.startsWith('a:') ? (sceneByKey(k) ? 'art' : null) : k.startsWith('o:') ? (objById(k.slice(2)) ? 'obj' : null) : (pools.byId.get(k.slice(2)) ? rarityOf(pools.byId.get(k.slice(2))) : null);
+        const r = k.startsWith('v:') ? (sceneByKey(k) ? 'v3d' : null) : k.startsWith('e:') ? (sceneByKey(k) ? 'esc' : null) : k.startsWith('p:') ? (sceneByKey(k) ? 'per' : null) : k.startsWith('a:') ? (sceneByKey(k) ? 'art' : null) : k.startsWith('o:') ? (objById(k.slice(2)) ? 'obj' : null) : (pools.byId.get(k.slice(2)) ? rarityOf(pools.byId.get(k.slice(2))) : null);
         return r ? { k, r } : null;
       }).filter(Boolean).sort((a, b) => ORD[a.r] - ORD[b.r] || String(S.cards[b.k].d).localeCompare(S.cards[a.k].d))
         .map((c) => cardHtml(c, `data-nav data-k="${esc(c.k)}"`));
     }
-    const dirOpen = albumFilter === 'esc' ? api.escenasOpenDir : albumFilter === 'per' ? api.personajesOpenDir : albumFilter === 'art' ? api.arteOpenDir : null;
+    const dirOpen = albumFilter === 'v3d' ? api.vitrinaOpenDir : albumFilter === 'esc' ? api.escenasOpenDir : albumFilter === 'per' ? api.personajesOpenDir : albumFilter === 'art' ? api.arteOpenDir : null;
     const cnt = { leg: 0, rar: 0, rep: 0 };
     for (const [k, v] of Object.entries(S.cards)) { if (v.n > 1) cnt.rep += v.n - 1; if (k.startsWith('g:')) { const g = pools.byId.get(k.slice(2)); if (g) { const r = rarityOf(g); if (r === 'leg') cnt.leg++; if (r === 'rar') cnt.rar++; } } }
     put(el, `<aside class="sb-side"><div class="hero-kicker sb-kick">Mi álbum</div><h1 class="hero-title sb-mid">${ownedCount().toLocaleString('es')} cartas</h1>
       <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
-      ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : 'escenas'}</button>` : ''}</aside>
-      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`);
+      ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
+      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`);
     fitCovers(el);
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();
@@ -511,9 +527,10 @@
     recentHtml: (n) => {
       const ks = Object.keys(S.cards).filter((k) => (k.startsWith('g:') ? pools && pools.byId.get(k.slice(2)) : k.startsWith('o:') ? objById(k.slice(2)) : sceneByKey(k)))
         .sort((a, b) => String(S.cards[b].d).localeCompare(S.cards[a].d)).slice(0, n);
-      return ks.map((k) => cardHtml({ k, r: k.startsWith('g:') ? rarityOf(pools.byId.get(k.slice(2))) : k.startsWith('o:') ? 'obj' : k.startsWith('p:') ? 'per' : k.startsWith('a:') ? 'art' : 'esc' }));
+      return ks.map((k) => cardHtml({ k, r: k.startsWith('g:') ? rarityOf(pools.byId.get(k.slice(2))) : k.startsWith('o:') ? 'obj' : k.startsWith('v:') ? 'v3d' : k.startsWith('p:') ? 'per' : k.startsWith('a:') ? 'art' : 'esc' }));
     },
     fitCovers: (el) => fitCovers(el),
+    has: (k) => !!S.cards[k], // 1.7.1: ¿tienes esta carta? (la Vitrina pregunta por 'v:<modelo>')
     gameOfName: (n) => gameOfName(n), // «Nombre - Juego» → juego del archivo (también para la Vitrina)
   };
 
