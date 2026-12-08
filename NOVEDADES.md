@@ -7,6 +7,7 @@
   también en la miniatura de arriba. Puedes desmarcar canciones para mover solo algunas, buscar otro nombre con el
   teclado, decir «No está en el archivo» (usa la carátula de la canción) o «Que se coloque sola otra vez».
 - Lo que eliges se guarda en usuario/musica.json y manda sobre lo automático. Lo automático sigue igual.
+- El logro de Pokémon Mundo Misterioso ahora da a **Grovyle** en vez de Chikorita (su imagen: usuario/avatares/grovyle.png).
 
 ## 1.5.1
 

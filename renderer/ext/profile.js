@@ -151,7 +151,7 @@
     { id: 'galaxy', title: 'Cuentos para dormir', ref: 'Super Mario Galaxy (2007)', desc: 'Juega a Super Mario Galaxy', saga: /mario galaxy/i, goal: 1, avatar: A('estela', 'Estela', 'Super Mario Galaxy', '#7fd0e8') },
     { id: 'marioluigi', title: '¡Tengo furia!', ref: 'Mario & Luigi: Viaje al centro de Bowser (2009)', desc: 'Juega a un Mario & Luigi', saga: /mario (&|and|y) luigi/i, goal: 1, avatar: A('fawful', 'Fawful', 'Mario & Luigi', '#6fae3c') },
     { id: 'inazuma', title: '¡Mano Celestial!', ref: 'Inazuma Eleven (2008)', desc: 'Juega 2 Inazuma Eleven', saga: /inazuma/i, goal: 2, avatar: A('markevans', 'Mark Evans', 'Inazuma Eleven', '#f28c1e') },
-    { id: 'pmd', title: '¡Te has convertido en un Pokémon!', ref: 'Pokémon Mundo Misterioso (2005)', desc: 'Juega a un Pokémon Mundo Misterioso', saga: /pok[eé]mon.*(mundo misterioso|mystery dungeon)/i, goal: 1, avatar: A('chikorita', 'Chikorita', 'Pokémon Mundo Misterioso', '#a5d36b') },
+    { id: 'pmd', title: '¡Te has convertido en un Pokémon!', ref: 'Pokémon Mundo Misterioso (2005)', desc: 'Juega a un Pokémon Mundo Misterioso', saga: /pok[eé]mon.*(mundo misterioso|mystery dungeon)/i, goal: 1, avatar: A('grovyle', 'Grovyle', 'Pokémon Mundo Misterioso', '#4f9a4a') },
     { id: 'shovel', title: '¡Por la Pala!', ref: 'Shovel Knight (2014)', desc: 'Juega a Shovel Knight', saga: /shovel knight/i, goal: 1, avatar: A('shovelknight', 'Shovel Knight', 'Shovel Knight', '#3a7bd5') },
     { id: 'deltarune', title: '¡[[BIG SHOT]]!', ref: 'Deltarune (2018)', desc: 'Juega a Deltarune', saga: /deltarune/i, goal: 1, avatar: A('spamton', 'Spamton', 'Deltarune', '#f2e14c') },
     { id: 'goose', title: '¡HONK!', ref: 'Untitled Goose Game (2019)', desc: 'Juega a Untitled Goose Game', saga: /goose game/i, goal: 1, avatar: A('oca', 'La Oca', 'Untitled Goose Game', '#f5f5f5') },
@@ -483,6 +483,7 @@
   // ---------- Carga ----------
   Promise.all([Promise.resolve(B.store.get('perfil')).catch(() => null), D.ready, loadImages()]).then(([p]) => {
     if (p && typeof p === 'object') prof = { ...prof, ...p, unlocked: { ...(p.unlocked || {}) }, tiers: { ...(p.tiers || {}) } };
+    if (prof.avatar === 'chikorita') prof.avatar = 'grovyle'; // 1.5.3: el de Mundo Misterioso ahora es Grovyle
     checkAchievements(true);
     D.onChange(() => checkAchievements(false));
   });
