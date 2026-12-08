@@ -971,6 +971,12 @@ ipcMain.handle('music-tags', (_e, folder) => {
   try { return require('./musica-tags').tagAll(scanMusic(folder || path.join(dataDir(), 'music')), dataDir()); }
   catch (e) { logLine('Etiquetas de música', e.message); return []; }
 });
+// 1.5.1: carátula para los juegos de tus canciones que no están en el archivo y no traen carátula (Wikipedia / Steam).
+const musicArt = require('./musica-portadas').createMusicArt({ net, dataDir, version: app.getVersion(), log: logLine });
+ipcMain.handle('music-cover', async (_e, name) => {
+  try { const f = await musicArt.cover(String(name || '')); return f ? 'boxshelf://local/' + encodeURIComponent(f) : ''; }
+  catch (e) { logLine('Carátula de música', e.message); return ''; }
+});
 // Elegir canciones sueltas: se copian a la carpeta de música (la elegida o Relicario-datos/music). Devuelve cuántas.
 ipcMain.handle('add-music-files', async (_e, folder) => {
   const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], title: 'Canciones para el menú',

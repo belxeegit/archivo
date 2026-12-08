@@ -33,10 +33,23 @@
   const ABBR = { ff: 'final fantasy', loz: 'legend of zelda', smb: 'super mario bros', mgs: 'metal gear solid', kh: 'kingdom hearts',
     dkc: 'donkey kong country', re: 'resident evil', gta: 'grand theft auto', mk: 'mario kart', ssb: 'super smash bros', sotn: 'symphony of the night',
     oot: 'ocarina of time', mm: 'majoras mask', alttp: 'a link to the past', tp: 'twilight princess', ww: 'wind waker', bros: 'bros', pkmn: 'pokemon' };
-  const normT = (t) => B.norm(t).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ')
-    .replace(/\b([a-z]{2,4})(\d{1,2})\b/g, '$1 $2')
-    .replace(/\b[a-z]+\b/g, (w) => (ROMAN[w] ? String(ROMAN[w]) : ABBR[w] || w))
-    .replace(/\b(the|version|edition|edicion|ed|of|and|a|el|la|los|las|de|del|y)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  // 1.5.1: los Pokémon del archivo vienen en español («Pokemon - Edicion Diamante») y tus canciones en inglés
+  // («Pokemon Diamond & Pearl»): se escriben igual para comparar. Solo si el nombre lleva «pokemon».
+  const POKE = [[/\brojo fuego\b/g, 'firered'], [/\bfire red\b/g, 'firered'], [/\bverde hoja\b/g, 'leafgreen'], [/\bleaf green\b/g, 'leafgreen'],
+    [/\boro heart ?gold\b/g, 'heartgold'], [/\bheart gold\b/g, 'heartgold'], [/\bplata soul ?silver\b/g, 'soulsilver'], [/\bsoul silver\b/g, 'soulsilver'],
+    [/\bdiamante\b/g, 'diamond'], [/\bperla\b/g, 'pearl'], [/\bplatino\b/g, 'platinum'], [/\bnegra\b/g, 'black'], [/\bblanca\b/g, 'white'],
+    [/\brubi\b/g, 'ruby'], [/\bzafiro\b/g, 'sapphire'], [/\besmeralda\b/g, 'emerald'], [/\brojo\b/g, 'red'], [/\bazul\b/g, 'blue'],
+    [/\bamarillo\b/g, 'yellow'], [/\boro\b/g, 'gold'], [/\bplata\b/g, 'silver'], [/\bcristal\b/g, 'crystal'], [/\bverde\b/g, 'green']];
+  const poke = (t) => (/\bpokemon\b/.test(t) ? POKE.reduce((x, [re, w]) => x.replace(re, w), t) : t);
+  // Palabras de relleno que no cuentan al comparar. 1.5.1: una letra suelta al final SÍ cuenta («Pokemon Y» no es
+  // «Pokemon»; antes la «y» se quitaba como si fuera la conjunción y todas las canciones de Pokémon caían ahí).
+  const STOP = new Set(['the', 'version', 'edition', 'edicion', 'ed', 'of', 'and', 'a', 'el', 'la', 'los', 'las', 'de', 'del', 'y']);
+  const normT = (t) => {
+    const w = poke(B.norm(t).replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\b([a-z]{2,4})(\d{1,2})\b/g, '$1 $2')
+      .replace(/\b[a-z]+\b/g, (x) => (ROMAN[x] ? String(ROMAN[x]) : ABBR[x] || x)).replace(/\s+/g, ' ').trim()).split(' ');
+    return w.filter((x, i) => !STOP.has(x) || (i === w.length - 1 && i > 0 && x.length === 1)).join(' ');
+  };
   const OST_WORDS = /\b(original|game|video ?game|sound ?track|soundtrack|ost|music|musica|bgm|sound selection|sound version|complete|collection|the best of|disc \d+|cd ?\d+|ost)\b/g;
   let index = null;
   function gameIndex() {
@@ -54,8 +67,10 @@
   }
   // Busca un juego por nombre: igual, igual sin espacios («Heart Gold» = «HeartGold»), y si no, por palabras:
   // todas las del nombre están en el título del juego y cubren casi todo («Zelda Ocarina of Time» →
-  // «The Legend of Zelda - Ocarina of Time»).
+  // «The Legend of Zelda - Ocarina of Time»). 1.5.1: por palabras nunca vale si al título le sobra algo que
+  // distingue un juego de otro (un número o una letra suelta: «Pokemon Black» no es «Pokemon Black 2», ni «Pokemon Y»).
   const fuzzyCache = new Map();
+  const DISTINCT = /^(\d+|[a-z])$/;
   function lookup(name) {
     const ix = gameIndex(), k = normT(name); if (!k) return null;
     if (ix.m.has(k)) return ix.m.get(k);
@@ -67,23 +82,42 @@
         const ts = ix.tok.get(t); if (ts.length > ws.length + 3) continue;
         let n = 0; for (const w of ws) if (ts.includes(w)) n++;
         if (n < ws.length) continue; // todas las palabras del nombre tienen que estar
+        if (ts.some((x) => !ws.includes(x) && DISTINCT.test(x))) continue;
         const sc = n / ts.length;
         if (sc > score || (sc === score && hit && t.length < hit.length)) { score = sc; hit = t; }
       }
     }
-    const res = hit && score >= 0.6 ? ix.m.get(hit) : null;
+    const res = hit && score >= 0.75 ? ix.m.get(hit) : null; // 1.5.1: antes 0.6 («Dark Souls» caía en «Bleach - Dark Souls»)
     fuzzyCache.set(k, res); return res;
+  }
+  // 1.5.1: nombres dobles («Pokemon Diamond & Pearl», «Pokemon Black and White 2»): si el nombre entero no está,
+  // vale la primera versión («Pokemon Diamond») o la segunda («Pokemon Pearl»). Se enseña con tu nombre.
+  function lookupPair(name) {
+    const m = String(name || '').match(/^(.*\S)\s+(?:&|and|y|\/)\s+(\S.*)$/i); if (!m) return null;
+    const left = m[1].trim().split(/\s+/), right = m[2].trim().split(/\s+/);
+    if (left.length < 2) return null; // «Mario & Luigi» no se parte
+    const tail = right.length > 1 && /^(\d+|[ivx]+)$/i.test(right[right.length - 1]) ? ' ' + right[right.length - 1] : '';
+    return lookup(left.join(' ') + tail) || lookup([...left.slice(0, -1), ...right].join(' ')) || (tail && lookup(left.join(' '))) || null;
   }
   // El mejor de varios juegos con el mismo nombre: con portada y el más antiguo.
   const best = (list) => list.slice().sort((a, b) => (!!b.cover - !!a.cover) || ((a.year || 9999) - (b.year || 9999)))[0];
+  // Busca el juego de una canción. 1.5.1: más estricto; si no hay uno seguro, mejor ninguno (sale con tu nombre y
+  // su propia carátula) que uno equivocado. Devuelve el juego con .pair si se encontró por un nombre doble.
+  const GENERIC = new Set(['super', 'music', 'collection', 'selection', 'sound', 'arrange', 'arranged', 'vol', 'volume', 'special', 'premium', 'box', 'best', 'digital', 'plus', 'track', 'tracks', 'disc', 'cd']);
+  const sameWords = (a, b) => { const x = a.split(' '), y = b.split(' '); return x.every((w) => y.includes(w)) || y.every((w) => x.includes(w)); };
   function findGame(name, album) {
     const ix = gameIndex(), k = normT(name);
-    const byName = lookup(name); if (byName) return best(byName);
+    const c = k.replace(/ /g, ''), sure = !!k && (ix.m.has(k) || ix.cm.has(c));
+    const byName = lookup(name); if (byName) return { g: best(byName), sure };
+    const byPair = lookupPair(name); if (byPair) return { g: best(byPair), pair: true };
     const al = normT(String(album || '').replace(OST_WORDS, ' ')).replace(OST_WORDS, ' ').replace(/\s+/g, ' ').trim();
-    if (al && ix.m.has(al)) return best(ix.m.get(al));
-    // El álbum empieza por el nombre de un juego («Donkey Kong Country Original Soundtrack…»): el más largo que encaje.
-    const alFull = normT(album || '');
-    if (alFull && k) for (const t of ix.keys) if (t.length >= 6 && alFull.startsWith(t + ' ') && k.startsWith(t)) return best(ix.m.get(t));
+    if (al && ix.m.has(al) && (!k || sameWords(k, al))) return { g: best(ix.m.get(al)), sure: true };
+    // El álbum es el nombre de un juego y poco más («Donkey Kong Country Super Music Collection»). Solo si no choca
+    // con el nombre de tu archivo y lo que sobra del álbum son palabras de relleno.
+    if (al && (!k || sameWords(k, al))) for (const t of ix.keys) {
+      if (t.length < 6 || !al.startsWith(t + ' ')) continue;
+      if (al.slice(t.length).trim().split(' ').every((w) => GENERIC.has(w))) return { g: best(ix.m.get(t)) };
+    }
     return null;
   }
   // «Tema - Juego»: el juego es lo de después del primer « - », salvo que otro corte encaje con un juego del archivo.
@@ -92,7 +126,7 @@
     if (parts.length < 2) return { theme: base, game: '' };
     for (let i = 1; i < parts.length; i++) {
       const game = parts.slice(i).join(' - ');
-      if (lookup(game)) return { theme: parts.slice(0, i).join(' - '), game };
+      if (lookup(game) || lookupPair(game)) return { theme: parts.slice(0, i).join(' - '), game };
     }
     return { theme: parts[0], game: parts.slice(1).join(' - ') };
   }
@@ -112,16 +146,18 @@
     songs = items.map((it) => {
       const t = it.tags || {};
       const { theme, game: gname } = splitName(it.title);
-      const g = findGame(gname || t.album || '', t.album);
-      const gameName = niceTitle(g ? g.title : (gname || cleanAlbum(t.album) || 'Sin juego'));
+      const f = findGame(gname || t.album || '', t.album), g = f && f.g;
+      const gameName = niceTitle(g && !f.pair ? g.title : (gname || cleanAlbum(t.album) || 'Sin juego'));
       const composers = splitPeople(t.composer || t.artist || t.albumArtist);
       return { id: it.file || it.url, url: it.url, file: it.file, title: theme || t.title || it.title, tagTitle: t.title || '',
         game: g, gameName, platform: g ? g.platform : '', composers, album: t.album || '', track: parseInt(t.track, 10) || 0,
-        art: it.cover || '', cover: (g && g.cover) || it.cover || '', year: (g && g.year) || parseInt(t.year, 10) || 0 };
+        // La carátula que trae tu canción manda (es la que sale bien en el reproductor de arriba); la caja del
+        // archivo solo si el nombre coincide de verdad o la canción no trae ninguna.
+        art: it.cover || '', cover: (g && g.cover && (f.sure || !it.cover)) ? g.cover : (it.cover || (g && g.cover) || ''), year: (g && g.year) || parseInt(t.year, 10) || 0 };
     });
     const map = new Map();
     for (const s of songs) {
-      const key = s.game ? 'g:' + s.game.id : 'n:' + normT(s.gameName);
+      const key = s.game ? 'g:' + s.game.id + (s.gameName !== niceTitle(s.game.title) ? ':' + normT(s.gameName) : '') : 'n:' + normT(s.gameName);
       if (!map.has(key)) map.set(key, { key, title: s.gameName, game: s.game, platform: s.platform, cover: s.cover, art: s.art, year: s.year, songs: [] });
       const a = map.get(key); a.songs.push(s); if (!a.art && s.art) a.art = s.art; if (!a.cover && s.cover) a.cover = s.cover;
       s.albumKey = key;
@@ -133,7 +169,33 @@
     }
     albums.sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true }));
     byFile = new Map(songs.map((s) => [s.id, s])); byUrl = new Map(songs.map((s) => [s.url, s]));
+    fillArt();
+    try { paintMini(nowSong()); } catch (e) { /* aún sin reproductor */ }
   }
+  // 1.5.1: juegos sin carátula (ni en el archivo ni dentro de la canción): se busca sola por internet, de uno en uno.
+  const artFound = new Map(); let artBusy = false;
+  function fillArt() {
+    for (const a of albums) if (!a.cover && !a.art && artFound.get(a.title)) setArt(a, artFound.get(a.title));
+    if (artBusy || !api.musicCover) return;
+    const a = albums.find((x) => !x.cover && !x.art && !artFound.has(x.title) && x.title !== 'Sin juego'); if (!a) return;
+    artBusy = true;
+    Promise.resolve(api.musicCover(a.title)).catch(() => '').then((url) => {
+      artFound.set(a.title, url || ''); artBusy = false;
+      if (url) {
+        for (const x of albums) if (x.title === a.title && !x.cover && !x.art) setArt(x, url);
+        // se cambia la letra por la carátula donde se vea, sin repintar (no se pierde dónde estás)
+        document.querySelectorAll('.mu-cov[data-cov]').forEach((el) => {
+          const x = albumOf(el.dataset.cov); if (!x || !x.art) return;
+          const i = el.querySelector('i'); if (!i) return;
+          const img = document.createElement('img'); img.className = 'mu-cov-img'; img.alt = ''; img.src = x.art;
+          i.replaceWith(img); el.removeAttribute('data-cov');
+        });
+        const now = nowSong(); if (now && now.albumKey && albumOf(now.albumKey) === a) { paintMini(now); if (B.screen === 'musica') paintPlayer(); }
+      }
+      fillArt();
+    });
+  }
+  function setArt(a, url) { a.art = url; for (const s of a.songs) if (!s.art) s.art = url; }
   // 1.3.4: los catálogos (y los nombres de archivo, que no admiten «:») separan el subtítulo con « - »
   // («Animal Crossing - Wild World»). En Música se escribe con dos puntos, como en la caja, para que todos se vean igual.
   const niceTitle = (t) => String(t || '').replace(/\s+[-–—]\s+/, ': ');
@@ -204,13 +266,17 @@
   // 1.3.1: para el fondo animado (musica-viz.js): la carátula de lo que suena.
   window.MusicaPantalla = { nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.art || a.cover : ''; },
     // 1.3.1: y el juego de lo que suena (para poner su vídeo de fondo).
-    nowGame: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return (a && a.game) || null; } };
+    nowGame: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return (a && a.game) || null; },
+    // 1.5.1: para las pruebas (dónde cae una canción por su nombre y su álbum).
+    _place: (title, album) => { const { game } = splitName(title); const f = findGame(game || album || '', album); return f ? { title: f.g.title, platform: f.g.platform, pair: !!f.pair, sure: !!f.sure } : null; } };
 
   // Reproductor de arriba (junto a la hora): la carátula de lo que suena; al pulsarlo se abre Música.
   function paintMini(s) {
     const mi = document.getElementById('music-indicator'); if (!mi) return;
     let img = mi.querySelector('.mi-cover');
-    const src = s ? s.art || s.cover : '';
+    // 1.5.1: la misma carátula que en la lista de Música (antes iba por su cuenta y a veces no coincidía)
+    const al = s && s.albumKey && albumOf(s.albumKey);
+    const src = al ? al.cover || al.art || s.art || s.cover : s ? s.art || s.cover : '';
     if (!src) { if (img) img.remove(); return; }
     if (!img) { img = document.createElement('img'); img.className = 'mi-cover'; img.alt = ''; mi.prepend(img); }
     if (img.getAttribute('src') !== src) img.src = src;
@@ -229,7 +295,7 @@
   const cover = (a, cls = '') => {
     const src = a.cover || a.art || '';
     const portrait = !!(a.game && a.game.cover && src === a.game.cover);
-    return `<span class="mu-cov ${cls} ${portrait ? 'is-box' : ''}">${src ? `${portrait ? `<img class="mu-cov-bg" src="${esc(src)}" alt="">` : ''}<img class="mu-cov-img" src="${esc(src)}" alt="" loading="lazy">`
+    return `<span class="mu-cov ${cls} ${portrait ? 'is-box' : ''}"${src ? '' : ` data-cov="${esc(a.key || '')}"`}>${src ? `${portrait ? `<img class="mu-cov-bg" src="${esc(src)}" alt="">` : ''}<img class="mu-cov-img" src="${esc(src)}" alt="" loading="lazy">`
       : `<i style="--h:${hue(a.title)}">${esc((a.title || '?').slice(0, 1))}</i>`}${a.platform ? `<b class="mu-tag">${esc(short(a.platform))}</b>` : ''}</span>`;
   };
   const hue = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };

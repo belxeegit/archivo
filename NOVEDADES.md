@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 1.5.1
+
+- **Música: cada canción con su juego y su carátula.** Las canciones de Pokémon ya no caen todas en «Pokemon Y»:
+  «Pokemon Diamond & Pearl» va con Diamante, «Black and White» con Negra, «HeartGold & SoulSilver» con Oro HeartGold…
+  (los Pokémon del archivo están en español y ahora se reconocen en inglés). El álbum sale con tu nombre.
+- La comparación es más estricta: si no está claro qué juego es, la canción sale con su nombre y la carátula que trae
+  dentro (la misma del reproductor de arriba), nunca con la de otro juego. Un número o una letra de más ya no se
+  ignora («Pokemon Black» no es «Pokemon Black 2»; «Dark Souls» no es «Bleach - Dark Souls»).
+- Si el nombre no coincide del todo con el del archivo, manda la carátula que trae tu canción.
+- **Juegos sin carátula** (las tarjetas con una letra, como Hotel Dusk o Mario Hoops): se busca sola por internet,
+  en la Wikipedia y si no en la tienda de Steam, y solo se pone si el nombre es exactamente ese juego. Se guarda en
+  Relicario-datos/cache/musica-portadas.
+
 ## 1.5.0
 
 - **Copia en el móvil.** La app del móvil (relicario escáner) se puede bajar una copia ligera de tu archivo y
