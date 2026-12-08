@@ -1931,6 +1931,14 @@
       set: (j, d) => { const l = ['barras', 'aura', 'luces', 'no']; j.musicViz = l[(Math.max(0, l.indexOf(j.musicViz || 'barras')) + d + l.length) % l.length]; } }, // 1.3.1
     { group: 'Animaciones', label: 'Música: vídeo del juego de fondo', get: (j) => (j.musicVideo !== false ? 'Sí' : 'No'), set: (j) => { j.musicVideo = j.musicVideo === false; } }, // 1.3.1
     { group: 'Animaciones', label: 'Sobres: cartas que se mueven', get: (j) => (j.cardTilt !== false ? 'Sí' : 'No'), set: (j) => { j.cardTilt = j.cardTilt === false; } }, // 1.6.3
+    { group: 'Animaciones', label: 'Sobres: sobre de aluminio', get: (j) => (j.packFoil !== false ? 'Sí' : 'No'), set: (j) => { j.packFoil = j.packFoil === false; } }, // 1.7.0
+    { group: 'Animaciones', label: 'Sobres: abrir rasgando', get: (j) => (j.packTear !== false ? 'Sí' : 'No'), set: (j) => { j.packTear = j.packTear === false; } }, // 1.7.0
+    // 1.7.0: Vitrina 3D (renderer/ext/vitrina.js)
+    { group: 'Animaciones', label: 'Vitrina: el modelo gira solo', get: (j) => ((j.vitrina || {}).spin !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.spin = j.vitrina.spin === false; } },
+    { group: 'Animaciones', label: 'Vitrina: haz de luz del foco', get: (j) => ((j.vitrina || {}).beam !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.beam = j.vitrina.beam === false; } },
+    { group: 'Animaciones', label: 'Vitrina: polvo en la luz', get: (j) => ((j.vitrina || {}).dust !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.dust = j.vitrina.dust === false; } },
+    { group: 'Animaciones', label: 'Vitrina: aro del pedestal', get: (j) => ({ tema: 'Color del tema', oro: 'Dorado', blanco: 'Blanco', no: 'No' })[(j.vitrina || {}).ring || 'tema'] || 'Color del tema',
+      set: (j, d) => { j.vitrina = j.vitrina || {}; const l = ['tema', 'oro', 'blanco', 'no']; j.vitrina.ring = l[(Math.max(0, l.indexOf(j.vitrina.ring || 'tema')) + d + l.length) % l.length]; } },
     { group: 'Animaciones', label: 'Carga: el angelito se rellena', get: (j) => (j.bootFill !== false ? 'Sí' : 'No'), set: (j) => { j.bootFill = j.bootFill === false; } },
     { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
     { group: 'Animaciones', label: 'Inicio: GIF de la carpeta inicio', get: (j) => ((j.splash || {}).gifs !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifs = j.splash.gifs === false; } },
@@ -3716,7 +3724,7 @@
     });
   }
   bootFill.to(0.6);
-  for (const x of ext.explore) if (!x.show || x.show()) EXPLORE.push(x); // 1.1: tarjetas de Explorar de las extensiones (Revistas)
+  for (const x of ext.explore) if (!x.show || x.show()) { if (x.first) EXPLORE.unshift(x); else EXPLORE.push(x); } // 1.1: tarjetas de Explorar de las extensiones (Revistas); 1.7.0: first = justo tras las consolas (Mi colección)
   Ambient.load(await api.scanAmbient());
   bootFill.to(0.7);
   await useTheme(config.theme);

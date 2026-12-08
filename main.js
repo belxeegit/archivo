@@ -1067,6 +1067,62 @@ for (const kind of Object.keys(CARTAS_LEEME)) {
   });
   ipcMain.handle(`${kind}-open-dir`, () => { try { fs.mkdirSync(cartasDir(kind), { recursive: true }); return shell.openPath(cartasDir(kind)); } catch (e) { return ''; } });
 }
+// 1.7.0: Vitrina 3D. Modelos que bajas de Sketchfab (u otro sitio) en Relicario-datos/vitrina:
+//  · un .glb suelto, «Nombre - Juego.glb»
+//  · o una carpeta «Nombre - Juego» con lo que trae el .zip de glTF (scene.gltf, scene.bin, textures/…)
+const VITRINA_LEEME = `Vitrina 3D (relicario)
+Pon aquí modelos 3D de objetos, personajes o consolas de juegos (por ejemplo los que bajas de Sketchfab).
+Llámalos «Nombre - Juego», y la app los relaciona sola con la ficha de su juego:
+  Espada Maestra - Ocarina of Time.glb
+  Estus - Dark Souls.glb
+Vale el formato GLB (un solo archivo, el más cómodo). Si bajas el «glTF» (un .zip), descomprímelo en una
+carpeta con ese nombre:  Espada Maestra - Ocarina of Time\\scene.gltf (con su scene.bin y la carpeta textures).
+Mira la licencia de cada modelo: muchos son solo para uso personal.
+`;
+const vitrinaDir = () => path.join(dataDir(), 'vitrina');
+ipcMain.handle('vitrina-list', () => {
+  const d = vitrinaDir();
+  try {
+    fs.mkdirSync(d, { recursive: true });
+    const lee = path.join(d, 'LEEME.txt');
+    if (!fs.existsSync(lee)) fs.writeFileSync(lee, VITRINA_LEEME);
+    const out = [];
+    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, f.name);
+      if (f.isFile() && /\.glb$/i.test(f.name)) { const st = fs.statSync(full); out.push({ name: f.name.replace(/\.glb$/i, ''), url: fileUrl(d, f.name), size: st.size, date: st.mtimeMs }); continue; }
+      if (f.isFile() && /\.gltf$/i.test(f.name)) {
+        // .gltf suelto: sus archivos (bin, texturas) están en la misma carpeta.
+        const files = {};
+        for (const x of fs.readdirSync(d, { withFileTypes: true })) if (x.isFile()) files[x.name] = fileUrl(d, x.name);
+        out.push({ name: f.name.replace(/\.gltf$/i, ''), url: fileUrl(d, f.name), files, date: fs.statSync(full).mtimeMs });
+        continue;
+      }
+      if (!f.isDirectory()) continue;
+      // Carpeta «Nombre - Juego»: el primer .glb o .gltf de dentro (hasta 3 niveles) y todos sus archivos.
+      const files = {}; let main = null, size = 0, mtime = 0, count = 0;
+      const walk = (dir, rel, depth) => {
+        if (depth > 3 || count > 3000) return; // carpetas enormes: no se recorren enteras
+        for (const x of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (++count > 3000) return;
+          const r = rel ? rel + '/' + x.name : x.name, fp = path.join(dir, x.name);
+          if (x.isDirectory()) { walk(fp, r, depth + 1); continue; }
+          if (!x.isFile()) continue;
+          files[r] = fileUrl(dir, x.name);
+          try { const st = fs.statSync(fp); mtime = Math.max(mtime, st.mtimeMs); if (!main && /\.(glb|gltf)$/i.test(x.name)) size = st.size; } catch (e) { /* nada */ }
+          if (!main && /\.(glb|gltf)$/i.test(x.name)) main = { url: files[r], rel: r };
+        }
+      };
+      try { walk(full, '', 0); } catch (e) { continue; }
+      if (!main) continue;
+      // Rutas relativas al .gltf (las texturas se nombran desde su carpeta).
+      const baseRel = main.rel.includes('/') ? main.rel.slice(0, main.rel.lastIndexOf('/') + 1) : '';
+      const rf = {}; for (const [k, v] of Object.entries(files)) rf[baseRel && k.startsWith(baseRel) ? k.slice(baseRel.length) : k] = v;
+      out.push({ name: f.name, url: main.url, files: rf, size, date: mtime || fs.statSync(full).mtimeMs }); // date: lo último que cambió dentro (para rehacer la miniatura)
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  } catch (e) { return []; }
+});
+ipcMain.handle('vitrina-open-dir', () => { try { fs.mkdirSync(vitrinaDir(), { recursive: true }); return shell.openPath(vitrinaDir()); } catch (e) { return ''; } });
 // Extensiones de la interfaz: renderer/ext/*.js y *.css
 ipcMain.handle('list-ext', () => {
   const dir = path.join(__dirname, 'renderer', 'ext');

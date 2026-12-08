@@ -2,7 +2,7 @@
 //  · Sobre del día: cada día que abres relicario te toca un sobre con 5 cartas. Cartas normales (común y rara, con su
 //    ventana de arte y un dato), full art (legendarias: la carátula entera con brillo) y cartas especiales:
 //    escenas, personajes y arte (tus imágenes de Relicario-datos/cartas/escenas, /personajes y /arte, «Título - Juego.jpg») y
-//    objetos míticos (dibujos de sobres-objetos.js). Las repetidas se cambian con X.
+//    objetos míticos (dibujos de sobres-objetos.js). 1.7.0: no salen repetidas (las de antes se pueden cambiar con X).
 //  · Mi álbum: todas tus cartas por consola y por tipo, con huecos para las que faltan.
 //  1.6.1: sin vitrina; los objetos míticos son solo cartas de los sobres (los que ya tenías pasan a tu álbum).
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
@@ -132,6 +132,25 @@
     return rnd(list);
   }
 
+  // 1.7.0 (Juanjo): en los sobres no salen repetidas. Busca una carta que no tengas de esa rareza; si ya las tienes
+  // todas, de otra rareza. Solo si tienes TODAS las cartas de juegos puede salir una repetida.
+  function pickNewGame(r, used) {
+    if (!pools) buildPools();
+    const order = r === 'leg' ? ['leg', 'rar', 'com'] : r === 'rar' ? ['rar', 'com', 'leg'] : ['com', 'rar', 'leg'];
+    const mine = diaryIds();
+    for (const rr of order) {
+      const list = pools[rr]; if (!list.length) continue;
+      const ok = (g) => !S.cards['g:' + g.id] && !used.has('g:' + g.id);
+      // Primero a ciegas (rápido con miles de juegos), luego recorriendo la lista entera.
+      if (mine.size && Math.random() < 0.2) { const m = list.filter((g) => mine.has(String(g.id)) && ok(g)); if (m.length) return rnd(m); }
+      for (let i = 0; i < 40; i++) { const g = rnd(list); if (ok(g)) return g; }
+      const free = list.filter(ok); if (free.length) return rnd(free);
+    }
+    // Ya las tienes todas: puede salir una repetida, pero nunca dos veces la misma en el sobre.
+    for (const rr of order) { const f = pools[rr].filter((g) => !used.has('g:' + g.id)); if (f.length) return rnd(f); }
+    return null;
+  }
+
   // ---------- El sobre ----------
   const lockedObjects = () => OBJS.filter((o) => !S.cards['o:' + o.id]);
   function rollRarity() { const x = Math.random(); return x < 0.06 ? 'leg' : x < 0.3 ? 'rar' : 'com'; }
@@ -142,15 +161,16 @@
     // Cartas especiales: escenas, personajes, arte y objetos míticos. Como mucho dos por sobre.
     let extra = [];
     const lockedO = lockedObjects();
-    if (OBJS.length && Math.random() < (lockedO.length ? 0.22 : 0.06)) extra.push({ k: 'o:' + rnd(lockedO.length ? lockedO : OBJS).id, r: 'obj' });
+    // 1.7.0 (Juanjo): sin repetidas. Solo salen especiales que aún no tienes.
+    if (lockedO.length && Math.random() < 0.22) extra.push({ k: 'o:' + rnd(lockedO).id, r: 'obj' });
     for (const [list, r] of [[scenes, 'esc'], [chars, 'per'], [arts, 'art']]) {
       const free = list.filter((x) => !S.cards[x.key]);
-      if (list.length && Math.random() < (free.length ? 0.3 : 0.12)) extra.push({ k: rnd(free.length ? free : list).key, r });
+      if (free.length && Math.random() < 0.3) extra.push({ k: rnd(free).key, r });
     }
     extra.sort(() => Math.random() - 0.5); extra = extra.slice(0, 2);
     for (const r of rs) {
       if (extra.length && r === 'com') { slots.push(extra.shift()); continue; }
-      const g = pickGame(r, used); if (!g) continue;
+      const g = pickNewGame(r, used); if (!g) continue;
       used.add('g:' + g.id); slots.push({ k: 'g:' + g.id, r: rarityOf(g) });
     }
     while (extra.length) { const i = slots.findIndex((c) => c.r === 'com'); if (i < 0) break; slots[i] = extra.shift(); }
@@ -255,9 +275,17 @@
 
   // ---------- Pantalla: el sobre del día ----------
   let packEl = null, fanFocus = -1;
+  // 1.7.0 (Juanjo): sobre de aluminio como los de verdad (bordes sellados, arrugas, brillo que sigue la inclinación)
+  // que se abre rasgando la tira de arriba. Editor de tema → «Sobres: sobre de aluminio» y «Sobres: abrir rasgando».
+  const foilOn = () => !(window.Theme && Theme.json && Theme.json.packFoil === false);
+  const tearOn = () => foilOn() && !(window.Theme && Theme.json && Theme.json.packTear === false);
   function packSvgHtml(num, date) {
-    const d = new Date(); return `<div class="sb-pack"><div class="sb-seal">relicario</div><div class="sb-psub">SOBRE DEL DÍA · Nº ${num}</div>
-      <div class="sb-ang"></div><div class="sb-pfoot">5 CARTAS<span>${d.getDate()} · ${MES_L[d.getMonth()].slice(0, 3).toUpperCase()} · ${d.getFullYear()}</span></div></div>`;
+    const d = new Date();
+    const inner = `<div class="sb-seal">relicario</div><div class="sb-psub">SOBRE DEL DÍA · Nº ${num}</div>
+      <div class="sb-ang"></div><div class="sb-pfoot">5 CARTAS<span>${d.getDate()} · ${MES_L[d.getMonth()].slice(0, 3).toUpperCase()} · ${d.getFullYear()}</span></div>`;
+    if (!foilOn()) return `<div class="sb-pack">${inner}</div>`;
+    return `<div class="sb-foilwrap"><div class="sb-pack sb-foil"><div class="sb-wrinkle"></div>${inner}<div class="sb-crimp sb-crimp-bot"></div><div class="sb-shine"></div><div class="sb-slit"></div></div>
+      <div class="sb-cap"><div class="sb-crimp"></div><div class="sb-shine"></div></div></div>`;
   }
   function paintPack(el, anim) {
     packEl = el; el.classList.add('sb-screen');
@@ -308,7 +336,12 @@
     const reduce = document.documentElement.classList.contains('reduce-motion');
     openPack(); fanFocus = -1;
     B.play('accept');
-    if (b && !reduce) { b.classList.add('sb-tear'); setTimeout(() => { if (B.screen === 'sobres') paintPack(packEl, true); }, 650); }
+    if (b && !reduce && tearOn() && b.querySelector('.sb-foilwrap')) {
+      // Se rasga la tira de arriba, sale un poco de luz por el corte y el sobre baja para dejar salir las cartas.
+      b.classList.add('sb-tearing'); B.play('move');
+      setTimeout(() => { if (B.screen === 'sobres') b.classList.add('sb-tear-down'); }, 950);
+      setTimeout(() => { if (B.screen === 'sobres') paintPack(packEl, true); }, 1500);
+    } else if (b && !reduce) { b.classList.add('sb-tear'); setTimeout(() => { if (B.screen === 'sobres') paintPack(packEl, true); }, 650); }
     else paintPack(packEl, !reduce);
   }
   function openCard(c) {
@@ -438,6 +471,8 @@
   function tiltTarget() {
     if (B.screen !== 'sobres' && B.screen !== 'sobres-album') return null;
     if (document.getElementById('sb-scene')) return null;
+    const pk = B.screen === 'sobres' && document.querySelector('.sb-packbtn:not(.sb-tearing) .sb-foilwrap'); // 1.7.0: el sobre también se inclina
+    if (pk) return pk;
     const f = document.querySelector('.sb-slot.focused .sb-card, .sb-grid .sb-card.focused');
     if (!f || f.getAnimations().some((a) => a.playState === 'running' && a.animationName === 'sb-flip')) return null;
     return f;
@@ -468,10 +503,24 @@
   const startTilt = () => { if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltLoop); };
   startTilt();
 
+  // 1.7.0: para «Mi colección» (vitrina.js): cifras del álbum y las últimas cartas conseguidas.
+  window.RelicarioSobres = {
+    ready: () => ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); }),
+    owned: () => ownedCount(), total: () => totalCards(),
+    legendary: () => Object.keys(S.cards).filter((k) => k.startsWith('g:') && pools && pools.byId.get(k.slice(2)) && rarityOf(pools.byId.get(k.slice(2))) === 'leg').length,
+    recentHtml: (n) => {
+      const ks = Object.keys(S.cards).filter((k) => (k.startsWith('g:') ? pools && pools.byId.get(k.slice(2)) : k.startsWith('o:') ? objById(k.slice(2)) : sceneByKey(k)))
+        .sort((a, b) => String(S.cards[b].d).localeCompare(S.cards[a].d)).slice(0, n);
+      return ks.map((k) => cardHtml({ k, r: k.startsWith('g:') ? rarityOf(pools.byId.get(k.slice(2))) : k.startsWith('o:') ? 'obj' : k.startsWith('p:') ? 'per' : k.startsWith('a:') ? 'art' : 'esc' }));
+    },
+    fitCovers: (el) => fitCovers(el),
+    gameOfName: (n) => gameOfName(n), // «Nombre - Juego» → juego del archivo (también para la Vitrina)
+  };
+
   // ---------- Tarjetas de Explorar ----------
   B.registerExplore({ id: 'sobres', icon: '✉', name: 'Sobres', color: '#3d3388', open: () => B.openScreen('sobres'),
     meta: () => (packReady() ? '¡Sobre del día sin abrir!' : `${ownedCount().toLocaleString('es')} cartas · el próximo, mañana`),
-    text: () => 'Cada día, un sobre con 5 cartas de juegos: normales, legendarias full art, tus escenas, personajes y arte, y algún objeto mítico. Las repetidas se cambian.' });
+    text: () => 'Cada día, un sobre con 5 cartas que aún no tienes: normales, legendarias full art, tus escenas, personajes y arte, y algún objeto mítico.' });
 
   // ---------- Al arrancar ----------
   ready.then(() => {
