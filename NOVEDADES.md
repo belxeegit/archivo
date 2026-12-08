@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 1.8.2
+
+- **Scroll de cine:** el índice de pestañas de la derecha es más estrecho y casi transparente, para que se vea el arte.
+
 ## 1.8.1
 
 - **Scroll de cine** y **Pestañas laterales** más parecidas a las maquetas: la carátula vertical (aunque sea de otra

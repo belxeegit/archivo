@@ -92,8 +92,8 @@
 .ficha-cine .detail-version { justify-self: start; }
 .ficha-cine .detail-title { font-size: 3.4vw; max-width: 45vw; }
 .ficha-cine [data-screen="detail"] #tabs { grid-column: 2; grid-row: 1 / span 9; position: sticky; top: 12vh; align-self: start; flex-direction: column; flex-wrap: nowrap;
-  align-items: flex-end; gap: .25em; padding: 1.1vw 1.1vw 1.1vw 1.5vw; border-radius: 1vw; background: rgba(5, 6, 10, .72); backdrop-filter: blur(.8vw); margin-top: 6vh; }
-.ficha-cine #tabs button { border: 0; background: none; padding: .35em .2em; font-size: .85em; opacity: .62; display: flex; align-items: center; gap: .7em; color: var(--bs-color-text, #fff); }
+  align-items: flex-end; gap: .1em; padding: .5vw .6vw; border-radius: .7vw; background: rgba(5, 6, 10, .18); backdrop-filter: blur(.25vw); margin-top: 6vh; width: max-content; justify-self: end; }
+.ficha-cine #tabs button { border: 0; background: none; padding: .25em .15em; font-size: .8em; opacity: .7; text-shadow: 0 1px 4px rgba(0,0,0,.85), 0 0 10px rgba(0,0,0,.6); display: flex; align-items: center; gap: .7em; color: var(--bs-color-text, #fff); }
 .ficha-cine #tabs button::after { content: ''; width: .5em; height: .5em; border-radius: 50%; background: currentColor; opacity: .5; transition: transform .2s; }
 .ficha-cine #tabs button.on { opacity: 1; background: none; color: var(--bs-color-text, #fff); }
 .ficha-cine #tabs button.on::after { background: var(--bs-color-accent, #8af); opacity: 1; transform: scale(1.5); }
