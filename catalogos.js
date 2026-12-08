@@ -11,46 +11,25 @@ const crypto = require('crypto');
 const BASE = process.env.ARCHIVO_CATALOGOS_URL || 'https://raw.githubusercontent.com/belxeegit/archivo/catalogos/catalogo/';
 
 // Pasa al catálogo nuevo lo que se añadió en local al anterior (importación de Skraper). Devuelve cuántos juegos tocó.
-// 1.10.1: solo lo de Skraper (archivos «<id>_sk_…»): antes valía cualquier ruta media/…, que son también las del propio
-// catálogo, y como en la actualización del 7-dic los ids cambiaron, cada juego se quedaba con la carátula (y el logo,
-// la descripción…) del juego que antes tenía su id: Persona 4 con la de Jet X2O. Y solo si es el mismo juego (mismo título).
-const isSk = (p) => typeof p === 'string' && /(^|\/)media\//.test(p) && !/^https?:/i.test(p) && /_sk_/.test(p.split('/').pop());
-const tnorm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/[^a-z0-9]+/g, '');
-function carryLocal(prev, lib, remap) {
-  const byId = new Map((lib.games || []).map((g) => [g.id, g]));
-  const touched = new Set();
-  // A qué juego nuevo va un archivo de Skraper del juego viejo «o».
-  const owner = (o, src) => {
-    if (remap) return remap(o, src, byId);
-    const g = byId.get(o.id); return g && tnorm(g.title) === tnorm(o.title) ? g : null;
-  };
-  const addArt = (to, a) => { to.art = to.art || []; if (to.art.some((x) => x.src === a.src)) return false; to.art.push(a); return true; };
-  const verOf = (g, ov) => (g.versions || []).find((v) => v.name === ov.name) || (remap ? (g.versions || []).find((v) => v.preferred) || (g.versions || [])[0] : null);
-  for (const o of prev.games || []) {
-    const put = (src, fn) => { if (!isSk(src)) return; const g = owner(o, src); if (g && fn(g)) touched.add(g.id); };
-    for (const a of o.art || []) if (a) put(a.src, (g) => addArt(g, a));
+const isLocal = (p) => typeof p === 'string' && /(^|\/)media\//.test(p) && !/^https?:/i.test(p);
+function carryLocal(prev, lib) {
+  const byId = new Map((prev.games || []).map((g) => [g.id, g]));
+  let n = 0;
+  for (const g of lib.games || []) {
+    const o = byId.get(g.id); if (!o) continue;
+    let touched = false;
+    const addArt = (to, from) => { for (const a of from || []) if (a && isLocal(a.src) && !(to.art = to.art || []).some((x) => x.src === a.src)) { to.art.push(a); touched = true; } };
+    addArt(g, o.art);
     for (const ov of o.versions || []) {
-      for (const a of ov.art || []) if (a) put(a.src, (g) => { const v = verOf(g, ov); const t = addArt(g, a); return (v ? addArt(v, a) : false) || t; });
-      for (const k of ['cover', 'logo']) put(ov[k], (g) => { const v = verOf(g, ov); if (!v || v[k] === ov[k]) return false; v[k] = ov[k]; return true; });
+      const v = (g.versions || []).find((x) => x.name === ov.name); if (!v) continue;
+      addArt(v, ov.art);
+      for (const k of ['cover', 'logo']) if (isLocal(ov[k]) && v[k] !== ov[k]) { v[k] = ov[k]; touched = true; }
     }
-    for (const k of ['cover', 'logo', 'manual', 'video']) put(o[k], (g) => { if (g[k] === o[k]) return false; g[k] = o[k]; return true; });
-    // la descripción (de Skraper si el catálogo no traía) solo pasa si es el mismo juego
-    const g = byId.get(o.id);
-    if (o.description && g && !g.description && tnorm(g.title) === tnorm(o.title)) { g.description = o.description; touched.add(g.id); }
+    for (const k of ['cover', 'logo', 'manual', 'video']) if (isLocal(o[k]) && g[k] !== o[k]) { g[k] = o[k]; touched = true; }
+    if (o.description && !g.description) { g.description = o.description; touched = true; }
+    if (touched) n++;
   }
-  return touched.size;
-}
-// 1.10.1: para el arreglo de los ids del 7-dic. Un archivo de Skraper se llama «<id>_sk_<nombre de la ROM>_…»: va al
-// juego (con el id de antes o el nuevo) cuyo nombre encaja con el de la ROM. Si ninguno encaja, no se pasa.
-function remapFor(map) {
-  return (o, src, byId) => {
-    const base = src.split('/').pop(), pre = (base.match(/^(.+?)_sk_/) || [])[1]; if (!pre) return null;
-    const rom = tnorm(base.slice(pre.length + 4).replace(/_/g, ' '));
-    const fits = (g) => [g.title, ...(g.versions || []).flatMap((v) => [v.name, v.title])].some((n) => {
-      const t = tnorm(n); return t.length >= 3 && (rom.startsWith(t) || rom.includes(t.slice(-12)));
-    });
-    return [map[pre], pre].filter(Boolean).map((id) => byId.get(id)).find((g) => g && fits(g)) || null;
-  };
+  return n;
 }
 
 function createCatalogs({ net, dataDir, log = () => {} }) {
@@ -78,7 +57,7 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     });
   }
 
-  async function install(id, progress = () => {}, remap = null) {
+  async function install(id, progress = () => {}) {
     if (!index) await list();
     const e = entries(index).find((x) => x.id === id);
     if (!e) throw new Error('No hay catálogo de ' + id);
@@ -94,7 +73,7 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     let out = json;
     try {
       const prev = JSON.parse(fs.readFileSync(path.join(dir, 'games.json'), 'utf8'));
-      if (carryLocal(prev, lib, remap)) out = Buffer.from(JSON.stringify(lib));
+      if (carryLocal(prev, lib)) out = Buffer.from(JSON.stringify(lib));
     } catch (err) { /* no había catálogo anterior */ }
     const tmp = path.join(dir, 'games.json.part');
     fs.writeFileSync(tmp, out);
@@ -110,37 +89,14 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     return { ok: true };
   }
 
-  // 1.10.1, una sola vez: en la actualización del 7-dic los ids de varios catálogos cambiaron y las carátulas se
-  // cruzaron entre juegos. Se vuelven a bajar limpios y lo de Skraper se pasa a su juego con la tabla de ids
-  // (defaults/catalogo-ids-2026-12-07.json.gz: id viejo → id nuevo, por consola).
-  async function repairIds(progress) {
-    const flag = path.join(root(), 'reparado-ids-2026-12.json');
-    if (fs.existsSync(flag)) return [];
-    let have = [];
-    try { have = fs.readdirSync(root()).filter((n) => /^Archivo-biblioteca-/.test(n)).map((n) => n.slice('Archivo-biblioteca-'.length)); } catch (e) { return []; }
-    let table = null;
-    try { table = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'defaults', 'catalogo-ids-2026-12-07.json.gz'))).toString('utf8')); } catch (e) { log('Arreglo de ids', e.message); return []; }
-    const done = [];
-    for (const id of have) {
-      const map = table.map && table.map[id];
-      if (!map || !metaOf(id)) continue;
-      progress(`Arreglando las carátulas de ${id}…`);
-      const r = await install(id, progress, remapFor(map)); // si falla (sin red), se repite al abrir la próxima vez
-      done.push(r.name);
-    }
-    fs.writeFileSync(flag, JSON.stringify({ at: new Date().toISOString(), catalogs: done }));
-    if (done.length) log('Catálogos arreglados (ids del 7-dic):', done.join(', '));
-    return done;
-  }
-
   // Al abrir: actualiza los instalados que tengan versión nueva. Devuelve los nombres actualizados.
   async function updateInstalled(progress) {
     let have = [];
     try { have = fs.readdirSync(root()).filter((n) => /^Archivo-biblioteca-/.test(n)); } catch (e) { return []; }
     if (!have.length) return [];
-    const done = await repairIds(progress);
+    const done = [];
     const all = await list();
-    for (const c of all) if (c.installed && c.outdated && !done.includes(c.name)) { await install(c.id, progress); done.push(c.name); }
+    for (const c of all) if (c.installed && c.outdated) { await install(c.id, progress); done.push(c.name); }
     return done;
   }
 
@@ -174,4 +130,4 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
   return { list, install, remove, updateInstalled, addNew, root, BASE };
 }
 
-module.exports = { createCatalogs, _test: { carryLocal, remapFor } };
+module.exports = { createCatalogs, _test: { carryLocal } };
