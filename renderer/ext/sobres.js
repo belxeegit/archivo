@@ -1,5 +1,5 @@
 // relicario 1.6 — Sobres de cartas.
-//  · Sobre del día: cada día que abres relicario te toca un sobre con 5 cartas. Cartas normales (común y rara, con su
+//  · Sobre: cada 12 horas (1.9.2; antes, uno al día) te toca un sobre con 5 cartas. Cartas normales (común y rara, con su
 //    ventana de arte y un dato), full art (legendarias: la carátula entera con brillo) y cartas especiales:
 //    escenas, personajes y arte (tus imágenes de Relicario-datos/cartas/escenas, /personajes y /arte, «Título - Juego.jpg») y
 //    objetos míticos (dibujos de sobres-objetos.js). 1.7.0: no salen repetidas (las de antes se pueden cambiar con X).
@@ -192,16 +192,39 @@
     S.cards[c.k] = { n: (had ? had.n : 0) + 1, d: had ? had.d : today };
     c.rep = !!had;
   }
-  const packReady = () => !S.today || S.today.date !== iso();
+  // 1.9.2 (Juanjo): un sobre cada 12 horas, no uno al día, y se pueden juntar hasta 2 sin abrir.
+  // S.refAt: desde cuándo se cuentan los sobres que tienes (cada 12 h desde ahí, uno más; abrir uno lo adelanta 12 h).
+  // Los datos de antes de la 1.9.2 no lo tienen: se cuenta desde las 00:00 del día del último sobre abierto.
+  const PACK_MS = 12 * 3600e3, PACK_MAX = 2;
+  const openedAt = () => (!S.today ? 0 : S.today.at || new Date(S.today.date + 'T00:00:00').getTime() || 0);
+  function bank() {
+    const now = Date.now();
+    if (!S.refAt) S.refAt = S.today ? openedAt() || now - PACK_MS : now - PACK_MS;
+    let n = Math.floor((now - S.refAt) / PACK_MS);
+    if (n >= PACK_MAX) { S.refAt = now - PACK_MAX * PACK_MS; n = PACK_MAX; } // con 2 guardados no se sigue contando
+    return Math.max(0, n);
+  }
+  const nextAt = () => S.refAt + (bank() + 1) * PACK_MS;
+  const packReady = () => bank() > 0;
+  // Tras abrir un sobre se ven sus cartas aunque quede otro por abrir.
+  let showFan = false;
+  const intro = () => packReady() && !(showFan && S.today);
+  // «a las 07:30» (y «mañana» si ya no es hoy) para el próximo sobre.
+  function nextText() {
+    const n = new Date(nextAt()), hm = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+    return iso(n) === iso() ? `a las ${hm}` : `mañana a las ${hm}`;
+  }
   function openPack() {
     const today = iso();
     if (!packReady()) return S.today;
+    S.refAt += PACK_MS;
     const y = new Date(); y.setDate(y.getDate() - 1);
-    S.streak = S.last === iso(y) ? (S.streak || 0) + 1 : 1;
+    // La racha sigue siendo de días: el segundo sobre del mismo día no la cambia.
+    if (S.last !== today) S.streak = S.last === iso(y) ? (S.streak || 0) + 1 : 1;
     S.last = today; S.packs = (S.packs || 0) + 1;
     const cards = makePack();
     for (const c of cards) addCard(c, today);
-    S.today = { date: today, num: S.packs, cards };
+    S.today = { date: today, at: Date.now(), num: S.packs, cards };
     save();
     return S.today;
   }
@@ -307,7 +330,7 @@
   const tearOn = () => foilOn() && !(window.Theme && Theme.json && Theme.json.packTear === false);
   function packSvgHtml(num, date) {
     const d = new Date();
-    const inner = `<div class="sb-seal">relicario</div><div class="sb-psub">SOBRE DEL DÍA · Nº ${num}</div>
+    const inner = `<div class="sb-seal">relicario</div><div class="sb-psub">SOBRE · Nº ${num}</div>
       <div class="sb-ang"></div><div class="sb-pfoot">5 CARTAS<span>${d.getDate()} · ${MES_L[d.getMonth()].slice(0, 3).toUpperCase()} · ${d.getFullYear()}</span></div>`;
     if (!foilOn()) return `<div class="sb-pack">${inner}</div>`;
     return `<div class="sb-foilwrap"><div class="sb-pack sb-foil"><div class="sb-wrinkle"></div>${inner}<div class="sb-crimp sb-crimp-bot"></div><div class="sb-shine"></div><div class="sb-slit"></div></div>
@@ -315,13 +338,14 @@
   }
   function paintPack(el, anim) {
     packEl = el; el.classList.add('sb-screen');
-    if (packReady()) {
-      const d = new Date();
+    if (intro()) {
+      const d = new Date(), left = bank();
       put(el, `<div class="sb-intro">
-        <div class="hero-kicker sb-kick">Sobre del día · ${DIAS[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}</div>
-        <h1 class="hero-title sb-big">Tu sobre<br>de hoy</h1>
+        <div class="hero-kicker sb-kick">Sobre nº ${(S.packs || 0) + 1} · ${DIAS[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}</div>
+        <h1 class="hero-title sb-big">Tu sobre<br>${d.getHours() < 14 ? 'de la mañana' : d.getHours() < 21 ? 'de la tarde' : 'de la noche'}</h1>
         <p class="sb-p">5 cartas de juegos al azar de tu archivo. Al menos una es <b class="sb-c-rar">rara</b> y, con suerte, sale una <b class="sb-c-leg">legendaria</b>, una de tus <b class="sb-c-esc">escenas</b>, un <b class="sb-c-per">personaje</b>, una carta de <b class="sb-c-art">arte</b>, un <b class="sb-c-obj">objeto mítico</b>, un <b class="sb-c-obj">objeto 3D</b> para tu vitrina o una <b class="sb-c-skin">skin</b> de tus avatares.</p>
-        <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Objetos', `${objCount()}<small> / ${OBJS.length}</small>`)}</div></div>
+        <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Objetos', `${objCount()}<small> / ${OBJS.length}</small>`)}${stat('Sobres', `${left}<small> / ${PACK_MAX}</small>`)}</div>
+        <p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 12 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p></div>
         <div class="sb-packwrap"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml((S.packs || 0) + 1)}</button></div>`);
       const b = el.querySelector('.sb-packbtn');
       b.onclick = () => doOpen();
@@ -335,7 +359,10 @@
         const tag = c.swapped ? '<div class="sb-tag sb-new">CAMBIADA</div>' : c.rep ? '<div class="sb-tag sb-rep">REPETIDA · X para cambiarla</div>' : '<div class="sb-tag sb-new">NUEVA</div>';
         return `<div class="sb-slot" style="--d:${d};--ad:${Math.abs(d)};--i:${i}" data-nav data-i="${i}">${cardHtml(c)}${tag}</div>`;
       }).join('')}</div>
-      <div class="sb-next">Sobre nº ${t.num} · El próximo, mañana${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>`);
+      <div class="sb-next">Sobre nº ${t.num} · ${packReady() ? `Te ${bank() > 1 ? `quedan ${bank()} sobres` : 'queda otro sobre'}` : `El próximo, ${nextText()}`}${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>
+      ${packReady() ? `<button type="button" class="museo-chip sb-another" data-nav data-act="another">✉ Abrir ${bank() > 1 ? 'otro' : 'el otro'} sobre</button>` : ''}`);
+    const another = el.querySelector('[data-act="another"]');
+    if (another) another.onclick = () => { showFan = false; B.play('accept'); paintPack(packEl, false); B.hints(); };
     fitCovers(el);
     el.querySelectorAll('.sb-slot').forEach((s) => {
       s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); });
@@ -360,7 +387,7 @@
     if (!pools.byId.size) { B.toast('Aún no hay juegos con carátula en tu archivo'); return; }
     const b = packEl && packEl.querySelector('.sb-packbtn');
     const reduce = document.documentElement.classList.contains('reduce-motion');
-    openPack(); fanFocus = -1;
+    openPack(); fanFocus = -1; showFan = true;
     B.play('accept');
     if (b && !reduce && tearOn() && b.querySelector('.sb-foilwrap')) {
       // Se rasga la tira de arriba, sale un poco de luz por el corte y el sobre baja para dejar salir las cartas.
@@ -417,12 +444,13 @@
   function closeScene() { sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
 
   B.registerScreen('sobres', {
-    render: (el) => { ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
+    render: (el) => { showFan = false; ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
     onShow: () => { if (packEl && B.screen === 'sobres') paintPack(packEl, false); },
-    get crumb() { return S.today && !packReady() ? ['Explorar', 'Sobres', `Sobre nº ${S.today.num}`] : ['Explorar', 'Sobres']; },
+    get crumb() { return S.today && !intro() ? ['Explorar', 'Sobres', `Sobre nº ${S.today.num}`] : ['Explorar', 'Sobres']; },
     hints: () => {
       if (document.getElementById('sb-scene')) return sceneHints();
-      if (packReady()) return [['A', 'Abrir sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
+      if (intro()) return [['A', 'Abrir sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
+      if (B.focused && B.focused.dataset.act === 'another') return [['A', 'Abrir el sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
       const c = S.today && S.today.cards[fanFocus];
       const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('v:') ? 'Verlo en la vitrina' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : c.k.startsWith('k:') ? 'Ver la skin' : 'Ver la escena';
       return [['◀ ▶', 'Carta'], ['A', a], ...(c && c.rep && !c.swapped ? [['X', 'Cambiar repetida']] : []), ['Y', 'Mi álbum'], ['B', 'Volver']];
@@ -431,7 +459,7 @@
       if (document.getElementById('sb-scene')) return sceneAction(a);
       if (a === 'music') { B.openScreen('sobres-album'); return true; }
       if (a === 'mark') {
-        const c = S.today && !packReady() && S.today.cards[fanFocus];
+        const c = S.today && !intro() && S.today.cards[fanFocus];
         if (c && c.rep && !c.swapped) { if (swapCard(fanFocus)) { B.play('accept'); paintPack(packEl, false); B.toast('Cambiada por otra carta'); } else B.toast('No quedan cartas nuevas para cambiarla'); }
         return true;
       }
@@ -480,7 +508,7 @@
       <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
       ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'skin' ? 'avatares' : albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
-      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`);
+      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div>`);
     fitCovers(el);
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();
@@ -561,13 +589,14 @@
 
   // ---------- Tarjetas de Explorar ----------
   B.registerExplore({ id: 'sobres', icon: '✉', name: 'Sobres', color: '#3d3388', open: () => B.openScreen('sobres'),
-    meta: () => (packReady() ? '¡Sobre del día sin abrir!' : `${ownedCount().toLocaleString('es')} cartas · el próximo, mañana`),
-    text: () => 'Cada día, un sobre con 5 cartas que aún no tienes: normales, legendarias full art, tus escenas, personajes y arte, y algún objeto mítico.' });
+    meta: () => (packReady() ? (bank() > 1 ? `¡${bank()} sobres sin abrir!` : '¡Tienes un sobre sin abrir!') : `${ownedCount().toLocaleString('es')} cartas · el próximo, ${nextText()}`),
+    text: () => 'Cada 12 horas, un sobre con 5 cartas que aún no tienes: normales, legendarias full art, tus escenas, personajes y arte, y algún objeto mítico.' });
 
   // ---------- Al arrancar ----------
   ready.then(() => {
     setTimeout(() => {
-      if (packReady() && S.toastDay !== iso() && B.screen !== 'sobres') { S.toastDay = iso(); save(); setTimeout(() => B.toast('✉ Tu sobre del día te espera en Explorar → Sobres'), 1500); }
+      bank(); const slot = String(S.refAt); // un aviso por sobre nuevo, no por día
+      if (packReady() && S.toastDay !== slot && B.screen !== 'sobres') { S.toastDay = slot; save(); setTimeout(() => B.toast('✉ Tienes un sobre nuevo en Explorar → Sobres'), 1500); }
     }, 9000);
   });
 })();

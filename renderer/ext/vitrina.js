@@ -232,7 +232,7 @@
     const g = gameOf(m), p = g && platOf(g);
     if (!owned(m)) {
       put(box, `<div class="hero-kicker vt-kick">🔒 Bloqueado</div><h1 class="vt-title">???</h1>
-        <div class="vt-game vt-hint"><span>Te puede tocar en el sobre del día. Cuando salga su carta, se desbloquea aquí.</span></div>`);
+        <div class="vt-game vt-hint"><span>Te puede tocar en un sobre. Cuando salga su carta, se desbloquea aquí.</span></div>`);
       B.hints(); return;
     }
     const kick = ['◆ Modelo 3D', p && p.name, g && g.year].filter(Boolean).join(' · ');
@@ -338,7 +338,7 @@
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { select(idx + (a === 'right' || a === 'next' ? 1 : -1)); B.play('move'); return true; }
       if (a === 'up' || a === 'down') return true;
       if (a === 'pagePrev' || a === 'pageNext') { zoomPulse(a === 'pageNext' ? 1 : -1); return true; }
-      if (a === 'accept' && !owned(models[idx])) { B.toast('Aún no lo tienes: te puede tocar en el sobre del día'); return true; }
+      if (a === 'accept' && !owned(models[idx])) { B.toast('Aún no lo tienes: te puede tocar en un sobre'); return true; }
       if (a === 'accept') { const g = gameOf(models[idx]); if (g) { B.play('accept'); B.openGame(g); } else B.toast('Este modelo no está relacionado con ningún juego del archivo. Llámalo «Nombre - Juego»'); return true; }
       if (a === 'mark') { if (api.vitrinaOpenDir) api.vitrinaOpenDir(); return true; }
       return false;
@@ -371,7 +371,7 @@
     put(host, `<div class="col-head"><h1 class="col-h1">Mi colección</h1><p>Todo lo que has ido consiguiendo, en un mismo sitio</p></div>
       <div class="col-panels">
         <button type="button" class="col-panel" data-nav data-go="album">
-          <div class="col-prev col-cards">${cards.length ? cards.map((c, i) => `<div class="col-card col-card-${i}">${c}</div>`).join('') : '<p class="col-none">Abre tu sobre del día en Explorar → Sobres</p>'}</div>
+          <div class="col-prev col-cards">${cards.length ? cards.map((c, i) => `<div class="col-card col-card-${i}">${c}</div>`).join('') : '<p class="col-none">Abre tu sobre en Explorar → Sobres</p>'}</div>
           <div class="col-tx"><h2>Álbum de cartas</h2><small>${have.toLocaleString('es')} de ${tot.toLocaleString('es')} cartas${leg ? ` · ${leg} ${leg === 1 ? 'legendaria' : 'legendarias'}` : ''}</small><i class="col-bar" style="--p:${pct(have, tot)}%"></i></div>
         </button>
         <button type="button" class="col-panel" data-nav data-go="avatares">

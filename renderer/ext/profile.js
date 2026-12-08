@@ -515,7 +515,7 @@
           <div class="ach-text">
             <b class="ach-title">${own ? esc(av.name) : '???'}</b>
             <span class="ach-ref">Avatar de los sobres${av.from ? ' · ' + esc(av.from) : ''}</span>
-            <span class="ach-desc">${own ? (l.length > 1 ? '' : 'Ganado en un sobre') : 'Sale en el sobre del día'}</span>
+            <span class="ach-desc">${own ? (l.length > 1 ? '' : 'Ganado en un sobre') : 'Sale en los sobres'}</span>
             ${own && l.length > 1 ? `<span class="ach-skins">🎨 ${have} / ${l.length} skins</span>` : ''}
           </div>
           ${prof.avatar === av.id ? '<span class="ach-badge">En uso</span>' : ''}
@@ -546,7 +546,7 @@
     el.querySelectorAll('.ach-extra').forEach((n) => {
       n.onclick = () => {
         const av = avatarById(n.dataset.av);
-        if (!avUnlocked(av)) { D.toast('Aún no es tuyo · Sale en el sobre del día'); return; }
+        if (!avUnlocked(av)) { D.toast('Aún no es tuyo · Sale en los sobres'); return; }
         if (skinsOf(av.id).length > 1) { skinFor = av.id; if (window.Theme) Theme.play('accept'); B.openScreen('skins'); return; }
         const s = skinsOf(av.id)[0]; wearSkin(av.id, s.file);
         D.toast(`Tu avatar ahora es ${av.name}`); if (window.Theme) Theme.play('accept'); B.refresh();
@@ -603,7 +603,7 @@
       <header class="sk-head">
         <div class="hero-kicker">Skins${av.from ? ' · ' + esc(av.from) : ''}</div>
         <h1>${esc(av.name)}</h1>
-        <span>${have} de ${list.length} conseguidas · ${av.extra ? 'todas salen en los' : 'la primera es la del logro; las demás salen en los'} <b>sobres</b> del día</span>
+        <span>${have} de ${list.length} conseguidas · ${av.extra ? 'todas salen en los' : 'la primera es la del logro; las demás salen en los'} <b>sobres</b></span>
       </header>
       <div class="sk-grid">${list.map((s, i) => {
         const own = skinOwned(s), on = own && cur && cur === s.url;
@@ -620,7 +620,7 @@
       n.onclick = () => {
         const s = list[+n.dataset.i];
         if (!s) return;
-        if (!skinOwned(s)) { D.toast('Esta skin aún no es tuya · Sale en los sobres del día'); return; }
+        if (!skinOwned(s)) { D.toast('Esta skin aún no es tuya · Sale en los sobres'); return; }
         wearSkin(av.id, s.file);
         D.toast(`Ahora llevas a ${av.name}${s.base ? '' : ` · ${s.name}`}`);
         if (window.Theme) Theme.play('accept');
