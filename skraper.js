@@ -74,6 +74,28 @@ function isRender3d(f) {
     return [a(1, 1), a(w - 2, 1), a(1, h - 2), a(w - 2, h - 2)].every((v) => v < 16);
   } catch (e) { return false; }
 }
+// 1.5.2: algunas imágenes de ScreenScraper son una plantilla verde (croma) sin arte (Pac-Man Collection de GBA salía
+// con la caja verde fosforito). Si más de la mitad de la imagen es verde puro, no se importa.
+const chromaSeen = new Map();
+function isChroma(f) {
+  if (chromaSeen.has(f)) return chromaSeen.get(f);
+  let out = false;
+  try {
+    const { nativeImage } = require('electron');
+    const img = nativeImage.createFromPath(f).resize({ width: 48, height: 48 });
+    const bmp = img.toBitmap(); // BGRA
+    let green = 0, seen = 0;
+    for (let i = 0; i < bmp.length; i += 4) {
+      if (bmp[i + 3] < 128) continue; // transparente: no cuenta
+      seen++;
+      if (bmp[i + 1] > 180 && bmp[i] < 90 && bmp[i + 2] < 90) green++;
+    }
+    out = seen > 0 && green / seen > 0.5;
+  } catch (e) { out = false; }
+  chromaSeen.set(f, out);
+  return out;
+}
+const isImage = (ext) => ['.png', '.jpg', '.jpeg', '.webp'].includes(ext);
 async function walk(dir, out = []) {
   let ents = [];
   try { ents = await fsp.readdir(dir, { withFileTypes: true }); } catch (e) { return out; }
@@ -183,6 +205,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       const sums = new Set(); // 0.28.9: imágenes idénticas (mismo contenido) entran una sola vez
       for (let [f, kind] of found) {
         const ext = path.extname(f).toLowerCase();
+        if (isImage(ext) && isChroma(f)) continue;
         if (kind === 'box_front' && ext === '.png' && !/2d|front|cover/i.test(path.basename(path.dirname(f))) && isRender3d(f)) kind = 'box_3d';
         const safe = (stem.replace(/[^\w.-]+/g, '_').slice(-40)) + '_' + norm(path.basename(path.dirname(f))).slice(0, 12) + '_' + norm(path.basename(f, ext)).slice(-6);
         const rel = ['media', g.platform, kind, `${g.id}_sk_${safe}${ext}`].join('/');
@@ -233,4 +256,4 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
   return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames };
 }
 
-module.exports = { importSkraper, _test: { norm, kindOf, decode } };
+module.exports = { importSkraper, _test: { norm, kindOf, decode, isChroma } };
