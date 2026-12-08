@@ -181,9 +181,7 @@
     if (c.k.startsWith('g:')) {
       const g = gameById().get(c.k.slice(2)); if (!g) return null;
       const [n, tot] = (numbers && numbers.get(String(g.id))) || [0, 0];
-      // 1.6.2: las legendarias llevan arte del juego (fondo propio, fanart, ilustración o captura), no la caja.
-      const bd = c.r === 'leg' && B.backdropOf ? B.backdropOf(g) : null;
-      return { kind: c.r === 'leg' ? 'full' : 'norm', g, title: nice(g.title), img: bd && bd.src && bd.kind !== 'video' ? bd.src : g.cover, sub: `${platName(g.platform)}${g.year ? ' · ' + g.year : ''}`,
+      return { kind: c.r === 'leg' ? 'full' : 'norm', g, title: nice(g.title), img: g.cover, sub: `${platName(g.platform)}${g.year ? ' · ' + g.year : ''}`,
         num: `${platShort(g.platform)} · ${String(n).padStart(3, '0')}/${tot}`, line: curioLine(g) };
     }
     if (c.k.startsWith('e:') || c.k.startsWith('p:')) {
@@ -389,6 +387,46 @@
       return false;
     },
   });
+
+  // ---------- 1.6.3: cartas que se mueven (como en los juegos de cartas del móvil) ----------
+  // La carta enfocada se inclina en 3D con el stick derecho o el ratón y, si no los tocas, se balancea despacito.
+  // El brillo holográfico y un reflejo de luz siguen el ángulo. Se apaga en Editor de tema → «Sobres: cartas que se mueven».
+  const tiltOn = () => !(window.Theme && Theme.json && Theme.json.cardTilt === false) && !document.documentElement.classList.contains('reduce-motion');
+  let tiltCard = null, tiltRaf = 0, mouse = null;
+  const tv = { x: 0, y: 0 };
+  window.addEventListener('mousemove', (e) => { mouse = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true });
+  function tiltTarget() {
+    if (B.screen !== 'sobres' && B.screen !== 'sobres-album') return null;
+    if (document.getElementById('sb-scene')) return null;
+    const f = document.querySelector('.sb-slot.focused .sb-card, .sb-grid .sb-card.focused');
+    if (!f || f.getAnimations().some((a) => a.playState === 'running' && a.animationName === 'sb-flip')) return null;
+    return f;
+  }
+  function resetTilt(el) { if (!el) return; el.classList.remove('sb-tilt'); for (const k of ['--rx', '--ry', '--mx', '--my', '--gl']) el.style.removeProperty(k); }
+  function tiltLoop(t) {
+    tiltRaf = 0;
+    const el = tiltOn() ? tiltTarget() : null;
+    if (el !== tiltCard) { resetTilt(tiltCard); tiltCard = el; tv.x = 0; tv.y = 0; }
+    if (!el) { tiltRaf = requestAnimationFrame(tiltLoop); return; }
+    // Objetivo: stick derecho > ratón encima de la carta (último segundo y medio) > balanceo suave.
+    let gx = 0, gy = 0;
+    const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
+    const r = el.getBoundingClientRect();
+    if (Math.abs(st.x) + Math.abs(st.y) > 0.05) { gx = st.x; gy = st.y; }
+    else if (mouse && t - mouse.t < 1500 && mouse.x > r.left - 40 && mouse.x < r.right + 40 && mouse.y > r.top - 40 && mouse.y < r.bottom + 40) {
+      gx = Math.max(-1, Math.min(1, ((mouse.x - r.left) / r.width) * 2 - 1)); gy = Math.max(-1, Math.min(1, ((mouse.y - r.top) / r.height) * 2 - 1));
+    } else { gx = Math.sin(t / 1400) * 0.45; gy = Math.sin(t / 1900 + 1) * 0.3; }
+    tv.x += (gx - tv.x) * 0.12; tv.y += (gy - tv.y) * 0.12;
+    el.classList.add('sb-tilt');
+    el.style.setProperty('--ry', (tv.x * 14).toFixed(2) + 'deg');
+    el.style.setProperty('--rx', (-tv.y * 12).toFixed(2) + 'deg');
+    el.style.setProperty('--mx', (50 + tv.x * 45).toFixed(1) + '%');
+    el.style.setProperty('--my', (50 + tv.y * 45).toFixed(1) + '%');
+    el.style.setProperty('--gl', Math.min(1, 0.35 + Math.hypot(tv.x, tv.y)).toFixed(2));
+    tiltRaf = requestAnimationFrame(tiltLoop);
+  }
+  const startTilt = () => { if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltLoop); };
+  startTilt();
 
   // ---------- Tarjetas de Explorar ----------
   B.registerExplore({ id: 'sobres', icon: '✉', name: 'Sobres', color: '#3d3388', open: () => B.openScreen('sobres'),

@@ -4,8 +4,10 @@
 
 - **Cartas normales con ventana de arte alta:** la carátula ocupa casi toda la carta y se ve entera; si su forma casi
   encaja, la llena del todo. El texto de abajo, más compacto.
-- **Legendarias full art con arte del juego, no la caja:** tu fondo propio, fanart o ilustración (de Skraper/IGDB) y,
-  si no hay, una captura. Sin marco: el arte llega al borde, con un filo dorado y brillo holográfico.
+- **Legendarias full art:** la portada a toda la carta, sin marco, con un filo dorado y brillo holográfico.
+- **Cartas que se mueven:** la carta seleccionada se inclina en 3D con el stick derecho o el ratón y, si no los tocas,
+  se balancea despacito; el reflejo de luz y el holográfico siguen el ángulo. Se apaga en Editor de tema → Animaciones
+  → «Sobres: cartas que se mueven».
 
 ## 1.6.1
 

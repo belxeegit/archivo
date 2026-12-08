@@ -75,7 +75,7 @@
 .sb-rar .sb-art::after { content: ""; position: absolute; inset: 0; mix-blend-mode: screen; background-size: 300% 100%;
   background-image: linear-gradient(120deg, transparent 30%, rgba(160, 220, 255, .35) 45%, transparent 60%); animation: sb-sheen 5s ease-in-out infinite alternate; }
 .sb-leg { background: linear-gradient(135deg, #fff1b0, #e0a520 30%, #fff3c4 50%, #b8790a 70%, #ffe08a); box-shadow: 0 0 3.5vw rgba(255, 200, 60, .5), 0 1.5vw 3vw rgba(0, 0, 0, .6); }
-/* 1.6.2: legendaria full art sin marco: el arte llega al borde, con un filo dorado y brillo holográfico */
+/* 1.6.2: legendaria full art sin marco: la portada llega al borde, con un filo dorado y brillo holográfico */
 .sb-leg.sb-fa { padding: 0; background: #000; box-shadow: 0 0 3.5vw rgba(255, 200, 60, .5), 0 1.5vw 3vw rgba(0, 0, 0, .6); }
 .sb-leg.sb-fa .sb-fim, .sb-leg.sb-fa .sb-holo, .sb-leg.sb-fa .sb-fgr { inset: 0; border-radius: .85vw; }
 .sb-leg.sb-fa .sb-fgr { top: auto; }
@@ -164,3 +164,12 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-grid .sb-card.sb-leg.sb-fa { padding: 0; }
 .sb-grid .sb-card.sb-leg.sb-fa .sb-fim, .sb-grid .sb-card.sb-leg.sb-fa .sb-holo, .sb-grid .sb-card.sb-leg.sb-fa .sb-fgr { inset: 0; border-radius: .55vw; }
 .sb-grid .sb-card.sb-leg.sb-fa .sb-fgr { top: auto; }
+
+/* 1.6.3: carta que se mueve (inclinación 3D + reflejo y holo que siguen el ángulo) */
+.sb-card.sb-tilt { animation: none; transform: perspective(70vw) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) scale(1.03); transition: none; }
+.sb-card.sb-tilt::before { content: ""; position: absolute; inset: 0; z-index: 5; border-radius: inherit; pointer-events: none; mix-blend-mode: overlay;
+  background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, calc(.55 * var(--gl, .5))), transparent 55%); }
+.sb-card.sb-tilt .sb-holo { animation: none; background-position: var(--mx, 50%) var(--my, 50%); opacity: 1; }
+.sb-esc.sb-tilt .sb-holo, .sb-per.sb-tilt .sb-holo { opacity: .6; }
+.sb-rar.sb-tilt .sb-art::after { animation: none; background-position: var(--mx, 50%) 0; }
+.sb-grid .sb-card.sb-tilt { transform: perspective(40vw) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) scale(1.1); }
