@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.10.1
+
+- **Carátulas cruzadas arregladas:** en la actualización de catálogos del 7 de diciembre los juegos de GBA, DS, PS1, PS2,
+  PS3, Wii y Xbox 360 cambiaron de número, y al actualizar cada uno se quedaba con la carátula del juego que antes tenía
+  su número (Persona 4 con la de Jet X2O, Phoenix Wright con la de Imagine). Al abrir relicario esos catálogos se vuelven
+  a bajar limpios una vez (sale el aviso «Catálogos actualizados»; cierra y abre para verlo). Lo que importaste de
+  Skraper se pasa a su juego; si algo no encaja, vuelve a importar esa consola.
+- **Álbum limpio y 2 sobres:** se quitan las cartas de carátulas de juegos de antes de la 1.10.0 y tienes 2 sobres listos.
+
 ## 1.10.0
 
 - **Sobres con tu arte:** se acabaron las cartas de carátulas de juegos. Todas las cartas del sobre son **full art** con
