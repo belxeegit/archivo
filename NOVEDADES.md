@@ -1,5 +1,30 @@
 # Novedades de relicario
 
+## 1.8.2
+
+- **Scroll de cine:** el índice de pestañas de la derecha es más estrecho y casi transparente, para que se vea el arte.
+
+## 1.8.1
+
+- **Scroll de cine** y **Pestañas laterales** más parecidas a las maquetas: la carátula vertical (aunque sea de otra
+  región) va a sangre como un póster, botones grandes en la portada del Scroll de cine (Banda sonora, Manual, Galería,
+  Estanterías), «La historia» con dos capturas asomando abajo, y pestañas con icono sin el panel de cristal.
+
+## 1.8.0
+
+- **Estilos de la ficha:** en Ajustes → Pantalla y tema → **Estilo de la ficha** eliges cómo se ve la ficha de cada
+  juego. La de siempre (**Clásica**) sigue de serie y no cambia. Las nuevas:
+  - **Caja física:** la caja en grande. Botones Frente, Lomo y Trasera para colocarla (el stick derecho la sigue
+    girando) y **Abrir caja**: la caja se aparta y sale lo de dentro: el **cartucho o disco** (la foto «Cartucho /
+    disco» de Skraper; si no hay, uno dibujado con la «Carátula del soporte» o la portada), el **manual** y el
+    **mapa**. A sobre cada cosa la abre en grande.
+  - **Scroll de cine:** arriba el arte a pantalla completa con el logo (nítido si el juego tiene fondo o ilustración;
+    si solo hay carátula, la carátula en grande), las pestañas como índice a la derecha y el contenido al bajar.
+  - **Pestañas laterales:** media pantalla de arte fijo a la izquierda con miniaturas del resto del arte, y las
+    pestañas en columna.
+  - **Carrusel de cartas:** cada pestaña es una carta grande en el centro y a los lados asoman las de antes y
+    después, inclinadas. LB/RB pasa de carta. En la de Info va también la portada.
+
 ## 1.7.1
 
 - **La Vitrina se gana en los sobres:** cada modelo de Relicario-datos\vitrina empieza **bloqueado**, como una silueta
