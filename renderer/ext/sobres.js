@@ -48,9 +48,9 @@
     return { key: pre + f.name, name: f.name, url: f.url, title: (i > 0 ? base.slice(0, i) : base).trim(), game: i > 0 ? base.slice(i + 3).trim() : '' };
   }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const loadScenes = () => Promise.all([
-    api.escenasList ? api.escenasList().then((l) => { scenes = parseList(l, 'e:'); }).catch(() => {}) : null,
-    api.personajesList ? api.personajesList().then((l) => { chars = parseList(l, 'p:'); }).catch(() => {}) : null,
-    api.arteList ? api.arteList().then((l) => { arts = parseList(l, 'a:'); }).catch(() => {}) : null,
+    api.escenasList ? api.escenasList().then((l) => { scenes = parseList(l, 'e:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/escenas', e)) : null,
+    api.personajesList ? api.personajesList().then((l) => { chars = parseList(l, 'p:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/personajes', e)) : null,
+    api.arteList ? api.arteList().then((l) => { arts = parseList(l, 'a:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/arte', e)) : null,
   ]);
   loadScenes();
   const listOf = (k) => (String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : scenes);
@@ -65,15 +65,19 @@
     const n = normG(name); if (!n) return null;
     if (gameCache.has(n)) return gameCache.get(n);
     let best = null, bestScore = -1;
+    const partial = new Set(); // títulos distintos que solo coinciden en parte
     for (const g of B.library.games || []) {
       if (!g || !g.title) continue;
       const t = normG(g.title), sub = g.title.includes(' - ') ? normG(g.title.slice(g.title.lastIndexOf(' - ') + 3)) : '';
       let sc = t === n ? 100 : sub === n ? 90 : n.length >= 5 && t.length >= 5 && (t.includes(n) || n.includes(t)) ? 60 - Math.abs(t.length - n.length) / 4 : -1;
       if (sc < 0) continue;
+      if (sc < 90) partial.add(t);
       if (g.cover) sc += 2;
       if (g.year) sc += 1 - (g.year - 1970) / 1000; // ante empate, el más antiguo (el original)
       if (sc > bestScore) { best = g; bestScore = sc; }
     }
+    // Si solo hay coincidencias parciales y son de juegos distintos, no se adivina (mejor sin juego que uno equivocado).
+    if (best && bestScore < 90 && partial.size > 1) best = null;
     gameCache.set(n, best);
     return best;
   }
@@ -192,7 +196,8 @@
     return true;
   }
   const totalCards = () => { if (!pools) buildPools(); return pools.byId.size + scenes.length + chars.length + arts.length + OBJS.length; };
-  const ownedCount = () => Object.keys(S.cards).length;
+  // Las cartas de imágenes que ya no están en su carpeta (borradas o renombradas) no cuentan.
+  const ownedCount = () => Object.keys(S.cards).filter((k) => !/^[epa]:/.test(k) || sceneByKey(k)).length;
   const objCount = () => OBJS.filter((o) => S.cards['o:' + o.id]).length;
 
   // ---------- Cartas (HTML) ----------

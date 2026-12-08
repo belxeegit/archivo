@@ -177,7 +177,7 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 /* 1.6.4: carta de Arte (pósters, anuncios de revista, artbooks): marco carmesí y la imagen impresa con borde de papel */
 .sb-artc { background: linear-gradient(150deg, #ffd0c8, #c8283c 45%, #ff9a8a 60%, #6e0f1e); box-shadow: 0 0 3vw rgba(255, 90, 90, .45), 0 1.5vw 3vw rgba(0, 0, 0, .6); }
 .sb-artc .sb-fim { background: #f3ead8; }
-.sb-artc .sb-fim img { box-sizing: border-box; border: .45vw solid #f3ead8; border-bottom-width: 4.6vw; }
+.sb-artc .sb-fim img { object-fit: contain; background: #f3ead8; box-sizing: border-box; border: .45vw solid #f3ead8; border-bottom-width: 4.6vw; }
 .sb-grid .sb-artc .sb-fim img { border-width: .28vw; border-bottom-width: 2.8vw; }
 .sb-artc .sb-fgr { background: none; }
 .sb-artc .sb-ftx .sb-ft-t { color: #1a1414; text-shadow: none; }
