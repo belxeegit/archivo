@@ -43,23 +43,27 @@
   }).catch((e) => { console.warn('vitrina: no se pudo leer la carpeta', e); models = []; return models; }));
   const ensureList = () => listed || loadList();
   // 1.7.1 (Juanjo): cada modelo empieza bloqueado y se desbloquea cuando te toca su carta «Objeto 3D» en un sobre.
+  let paintedSig = '';
+  const lockSig = () => models.map((m) => (owned(m) ? 1 : 0)).join('');
   const owned = (m) => { const S = window.RelicarioSobres; return !m || !S || !S.has || S.has('v:' + m.name); };
 
   // ---------- Cargar un modelo ----------
   async function loadModel(m) {
     const { THREE, GLTFLoader } = await three();
     const mgr = new THREE.LoadingManager();
-    if (m.files) {
+    {
       // glTF con archivos aparte: «scene.bin» o «textures/x.png» → su archivo de la carpeta.
-      const PRE = 'boxshelf://local/';
+      // Un .glb suelto solo puede usar lo que lleva dentro (o el propio archivo): nada de internet ni de la red local.
+      const PRE = 'boxshelf://local/', files = m.files || {};
       mgr.setURLModifier((u) => {
-        if (m.files[u]) return m.files[u];
+        if (u === m.url) return u;
+        if (files[u]) return files[u];
         if (u.startsWith(PRE)) {
           let rel = u.slice(PRE.length); try { rel = decodeURIComponent(rel); } catch (e) { /* tal cual */ }
           rel = rel.replace(/\\/g, '/').replace(/^\.\//, '');
-          if (m.files[rel]) return m.files[rel];
-          const low = rel.toLowerCase(), k = Object.keys(m.files).find((f) => f.toLowerCase() === low || low.endsWith('/' + f.toLowerCase()));
-          if (k) return m.files[k];
+          if (files[rel]) return files[rel];
+          const low = rel.toLowerCase(), k = Object.keys(files).find((f) => f.toLowerCase() === low || low.endsWith('/' + f.toLowerCase()));
+          if (k) return files[k];
         }
         // Solo se cargan archivos de la carpeta del modelo (o incrustados): nada de rutas de fuera.
         return /^(data|blob):/.test(u) ? u : 'data:,';
@@ -127,6 +131,7 @@
         try { localStorage.setItem(thumbKey(m), url); } catch (e) { /* sin sitio: se vuelve a hacer otro día */ }
         dispose(md.root);
         document.querySelectorAll(`.vt-th[data-i]`).forEach((el) => { const mm = models[+el.dataset.i]; if (mm === m) { const im = el.querySelector('img'); if (im) im.src = url; el.classList.remove('vt-noimg'); } });
+        document.querySelectorAll('.sb-v3d[data-v3d]').forEach((c) => { if (c.dataset.v3d === m.name) { const box = c.querySelector('.sb-v3dimg'); if (box) box.innerHTML = `<img src="${url}" alt="">`; } });
         paintColPreview();
       } catch (e) { m.broken = true; if (md) dispose(md.root); }
     });
@@ -204,6 +209,7 @@
       return;
     }
     idx = Math.max(0, Math.min(idx, models.length - 1));
+    paintedSig = lockSig();
     put(el, `<div class="vt-stage"></div>
       <div class="vt-count">${models.filter(owned).length} de ${models.length} ${models.length === 1 ? 'modelo' : 'modelos'} desbloqueados</div>
       <div class="vt-info"></div>
@@ -317,8 +323,13 @@
   function zoomPulse(d) { zoomHeld = d; clearTimeout(zoomTimer); zoomTimer = setTimeout(() => { zoomHeld = 0; }, 180); }
 
   B.registerScreen('vitrina', {
-    render: (host) => { ensureList().then(() => { paintVitrina(host); B.hints(); }); },
-    onShow: (host) => { if (models.length && el === host) { applyOptions(); paintInfo(); startLoop(); } },
+    render: (host) => { const S = window.RelicarioSobres; Promise.all([ensureList(), S && S.ready ? S.ready().catch(() => null) : null]).then(() => { paintVitrina(host); B.hints(); }); },
+    onShow: (host) => {
+      if (!models.length || el !== host) return;
+      // Si te ha tocado un modelo en un sobre mientras estabas fuera, se vuelve a pintar ya desbloqueado.
+      if (lockSig() !== paintedSig) { paintVitrina(host); B.hints(); return; }
+      applyOptions(); paintInfo(); startLoop();
+    },
     get crumb() { return ['Mi colección', 'Vitrina']; },
     hints: () => (!models.length ? [['A', 'Abrir carpeta'], ['B', 'Volver']]
       : [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
@@ -409,5 +420,7 @@
     open: (name) => ensureList().then(() => { const i = models.findIndex((x) => x.name === name); if (i >= 0) idx = i; B.openScreen('vitrina'); }),
   };
   // Las miniaturas que falten se hacen al rato de arrancar, sin prisa, para que las cartas tengan su imagen.
-  loadList().then(() => setTimeout(() => { models.forEach((m) => { if (!thumbOf(m)) makeThumb(m); }); }, 15000));
+  // Al arrancar solo se hacen las miniaturas de modelos normales; uno muy pesado se hace cuando lo eliges en la Vitrina.
+  const AUTO_THUMB_MAX = 60 * 1024 * 1024;
+  loadList().then(() => setTimeout(() => { models.forEach((m) => { if (!thumbOf(m) && !(m.size > AUTO_THUMB_MAX)) makeThumb(m); }); }, 15000));
 })();
