@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 1.7.1
+
+- **La Vitrina se gana en los sobres:** cada modelo de Relicario-datos\vitrina empieza **bloqueado**, como una silueta
+  oscura con candado y «???». Se desbloquea cuando te toca su carta **Objeto 3D** en el sobre del día (marco dorado,
+  con la miniatura del modelo). Con A sobre esa carta lo ves en la Vitrina.
+- En el álbum hay un apartado nuevo, **Objetos 3D**, y en Mi colección la Vitrina dice cuántos llevas («2 de 5 modelos
+  3D»).
+
 ## 1.7.0
 
 - **Mi colección:** tarjeta nueva en la fila del menú, justo detrás de las consolas. Junta tu **Álbum de cartas**, tus

@@ -42,22 +42,28 @@
     return models;
   }).catch((e) => { console.warn('vitrina: no se pudo leer la carpeta', e); models = []; return models; }));
   const ensureList = () => listed || loadList();
+  // 1.7.1 (Juanjo): cada modelo empieza bloqueado y se desbloquea cuando te toca su carta «Objeto 3D» en un sobre.
+  let paintedSig = '';
+  const lockSig = () => models.map((m) => (owned(m) ? 1 : 0)).join('');
+  const owned = (m) => { const S = window.RelicarioSobres; return !m || !S || !S.has || S.has('v:' + m.name); };
 
   // ---------- Cargar un modelo ----------
   async function loadModel(m) {
     const { THREE, GLTFLoader } = await three();
     const mgr = new THREE.LoadingManager();
-    if (m.files) {
+    {
       // glTF con archivos aparte: «scene.bin» o «textures/x.png» → su archivo de la carpeta.
-      const PRE = 'boxshelf://local/';
+      // Un .glb suelto solo puede usar lo que lleva dentro (o el propio archivo): nada de internet ni de la red local.
+      const PRE = 'boxshelf://local/', files = m.files || {};
       mgr.setURLModifier((u) => {
-        if (m.files[u]) return m.files[u];
+        if (u === m.url) return u;
+        if (files[u]) return files[u];
         if (u.startsWith(PRE)) {
           let rel = u.slice(PRE.length); try { rel = decodeURIComponent(rel); } catch (e) { /* tal cual */ }
           rel = rel.replace(/\\/g, '/').replace(/^\.\//, '');
-          if (m.files[rel]) return m.files[rel];
-          const low = rel.toLowerCase(), k = Object.keys(m.files).find((f) => f.toLowerCase() === low || low.endsWith('/' + f.toLowerCase()));
-          if (k) return m.files[k];
+          if (files[rel]) return files[rel];
+          const low = rel.toLowerCase(), k = Object.keys(files).find((f) => f.toLowerCase() === low || low.endsWith('/' + f.toLowerCase()));
+          if (k) return files[k];
         }
         // Solo se cargan archivos de la carpeta del modelo (o incrustados): nada de rutas de fuera.
         return /^(data|blob):/.test(u) ? u : 'data:,';
@@ -80,6 +86,16 @@
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const g = new THREE.Group(); g.add(root);
     return { group: g, height: s.y * k };
+  }
+  // Bloqueado: solo se ve la silueta oscura sobre el pedestal.
+  function silhouette(THREE, root) {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x0c0e15, roughness: 0.85, metalness: 0.1 });
+    root.traverse((o) => {
+      if (!o.isMesh) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mt of ms) { if (!mt) continue; for (const val of Object.values(mt)) if (val && val.isTexture) val.dispose(); mt.dispose(); }
+      o.material = mat;
+    });
   }
   function dispose(obj) {
     if (!obj) return;
@@ -115,6 +131,7 @@
         try { localStorage.setItem(thumbKey(m), url); } catch (e) { /* sin sitio: se vuelve a hacer otro día */ }
         dispose(md.root);
         document.querySelectorAll(`.vt-th[data-i]`).forEach((el) => { const mm = models[+el.dataset.i]; if (mm === m) { const im = el.querySelector('img'); if (im) im.src = url; el.classList.remove('vt-noimg'); } });
+        document.querySelectorAll('.sb-v3d[data-v3d]').forEach((c) => { if (c.dataset.v3d === m.name) { const box = c.querySelector('.sb-v3dimg'); if (box) box.innerHTML = `<img src="${url}" alt="">`; } });
         paintColPreview();
       } catch (e) { m.broken = true; if (md) dispose(md.root); }
     });
@@ -192,11 +209,11 @@
       return;
     }
     idx = Math.max(0, Math.min(idx, models.length - 1));
-    const games = new Set(models.map((m) => (gameOf(m) ? gameOf(m).id : null)).filter(Boolean));
+    paintedSig = lockSig();
     put(el, `<div class="vt-stage"></div>
-      <div class="vt-count">${models.length} ${models.length === 1 ? 'modelo' : 'modelos'}${games.size ? ` · ${games.size} ${games.size === 1 ? 'juego' : 'juegos'}` : ''}</div>
+      <div class="vt-count">${models.filter(owned).length} de ${models.length} ${models.length === 1 ? 'modelo' : 'modelos'} desbloqueados</div>
       <div class="vt-info"></div>
-      <div class="vt-row">${models.map((m, i) => { const t = thumbOf(m); return `<button type="button" class="vt-th${t ? '' : ' vt-noimg'}" data-nav data-i="${i}"><img src="${esc(t)}" alt=""><span>${esc(m.title)}</span></button>`; }).join('')}</div>
+      <div class="vt-row">${models.map((m, i) => { const t = thumbOf(m); return `<button type="button" class="vt-th${t ? '' : ' vt-noimg'}${owned(m) ? '' : ' vt-locked'}" data-nav data-i="${i}"><img src="${esc(t)}" alt=""><span>${esc(m.title)}</span></button>`; }).join('')}</div>
       <div class="vt-load" hidden>Cargando el modelo…</div>`);
     el.querySelectorAll('.vt-th').forEach((b) => { b.onclick = () => select(+b.dataset.i); });
     stage().then((v) => {
@@ -213,6 +230,11 @@
   function paintInfo() {
     const m = models[idx], box = el && el.querySelector('.vt-info'); if (!m || !box) return;
     const g = gameOf(m), p = g && platOf(g);
+    if (!owned(m)) {
+      put(box, `<div class="hero-kicker vt-kick">🔒 Bloqueado</div><h1 class="vt-title">???</h1>
+        <div class="vt-game vt-hint"><span>Te puede tocar en el sobre del día. Cuando salga su carta, se desbloquea aquí.</span></div>`);
+      B.hints(); return;
+    }
     const kick = ['◆ Modelo 3D', p && p.name, g && g.year].filter(Boolean).join(' · ');
     put(box, `<div class="hero-kicker vt-kick">${esc(kick)}</div><h1 class="vt-title">${esc(m.title)}</h1>
       ${g ? `<div class="vt-game">${g.cover ? `<img src="${esc(g.cover)}" alt="">` : ''}<span>${esc(nice(g.title))}</span></div>` : m.gameName ? `<div class="vt-game"><span>${esc(m.gameName)}</span></div>` : ''}`);
@@ -243,6 +265,7 @@
     if (ld) ld.hidden = true;
     if (cur) { v.holder.remove(cur.group); dispose(cur.group); }
     if (v.mixer) { v.mixer.stopAllAction(); v.mixer = null; }
+    if (!owned(m)) silhouette(v.THREE, md.root);
     const f = fit(v.THREE, md.root, 1.75);
     cur = { group: f.group, height: f.height };
     v.holder.add(f.group);
@@ -300,16 +323,22 @@
   function zoomPulse(d) { zoomHeld = d; clearTimeout(zoomTimer); zoomTimer = setTimeout(() => { zoomHeld = 0; }, 180); }
 
   B.registerScreen('vitrina', {
-    render: (host) => { ensureList().then(() => { paintVitrina(host); B.hints(); }); },
-    onShow: (host) => { if (models.length && el === host) { applyOptions(); paintInfo(); startLoop(); } },
+    render: (host) => { const S = window.RelicarioSobres; Promise.all([ensureList(), S && S.ready ? S.ready().catch(() => null) : null]).then(() => { paintVitrina(host); B.hints(); }); },
+    onShow: (host) => {
+      if (!models.length || el !== host) return;
+      // Si te ha tocado un modelo en un sobre mientras estabas fuera, se vuelve a pintar ya desbloqueado.
+      if (lockSig() !== paintedSig) { paintVitrina(host); B.hints(); return; }
+      applyOptions(); paintInfo(); startLoop();
+    },
     get crumb() { return ['Mi colección', 'Vitrina']; },
     hints: () => (!models.length ? [['A', 'Abrir carpeta'], ['B', 'Volver']]
-      : [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
+      : [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
     onAction: (a) => {
       if (!models.length) return false;
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { select(idx + (a === 'right' || a === 'next' ? 1 : -1)); B.play('move'); return true; }
       if (a === 'up' || a === 'down') return true;
       if (a === 'pagePrev' || a === 'pageNext') { zoomPulse(a === 'pageNext' ? 1 : -1); return true; }
+      if (a === 'accept' && !owned(models[idx])) { B.toast('Aún no lo tienes: te puede tocar en el sobre del día'); return true; }
       if (a === 'accept') { const g = gameOf(models[idx]); if (g) { B.play('accept'); B.openGame(g); } else B.toast('Este modelo no está relacionado con ningún juego del archivo. Llámalo «Nombre - Juego»'); return true; }
       if (a === 'mark') { if (api.vitrinaOpenDir) api.vitrinaOpenDir(); return true; }
       return false;
@@ -329,7 +358,8 @@
   }
   function paintColPreview() {
     const box = colEl && colEl.isConnected && colEl.querySelector('.col-vt-prev'); if (!box) return;
-    const m = models.find((x) => thumbOf(x));
+    const m = models.find((x) => owned(x) && thumbOf(x)) || models.find((x) => thumbOf(x));
+    if (m && !owned(m)) { put(box, `<img class="vt-sil" src="${esc(thumbOf(m))}" alt="">`); return; }
     put(box, m ? `<img src="${esc(thumbOf(m))}" alt="">` : '<div class="col-ped"><i></i><b></b></div>');
   }
   function paintCol(host) {
@@ -337,7 +367,6 @@
     const S = window.RelicarioSobres, av = avatarsInfo();
     const have = S ? S.owned() : 0, tot = S ? S.total() : 0, leg = S ? S.legendary() : 0;
     const cards = S ? S.recentHtml(3) : [];
-    const games = new Set(models.map((m) => (gameOf(m) ? gameOf(m).id : null)).filter(Boolean));
     const pct = (a, b) => (b ? Math.max(a ? 1.5 : 0, (a / b) * 100) : 0).toFixed(1);
     put(host, `<div class="col-head"><h1 class="col-h1">Mi colección</h1><p>Todo lo que has ido consiguiendo, en un mismo sitio</p></div>
       <div class="col-panels">
@@ -351,7 +380,7 @@
         </button>
         <button type="button" class="col-panel col-panel-vt" data-nav data-go="vitrina">
           <div class="col-prev col-vt-prev"></div>
-          <div class="col-tx"><h2>Vitrina</h2><small>${models.length ? `${models.length} ${models.length === 1 ? 'modelo 3D' : 'modelos 3D'}${games.size ? ` · ${games.size} ${games.size === 1 ? 'juego' : 'juegos'}` : ''}` : 'Tus modelos 3D, en un pedestal'}</small></div>
+          <div class="col-tx"><h2>Vitrina</h2><small>${models.length ? `${models.filter(owned).length} de ${models.length} ${models.length === 1 ? 'modelo 3D' : 'modelos 3D'} · se ganan en los sobres` : 'Tus modelos 3D, en un pedestal'}</small></div>
         </button>
       </div>`);
     if (S && S.fitCovers) S.fitCovers(host);
@@ -385,5 +414,13 @@
     open: () => { loadList(); B.openScreen('coleccion'); },
     meta: () => 'Cartas, avatares y vitrina 3D',
     text: () => 'Tu álbum de cartas, los avatares que has ganado con logros y tu vitrina de modelos 3D.' });
-  loadList();
+  // 1.7.1: para las cartas «Objeto 3D» de los sobres (su imagen es la miniatura del modelo) y para abrir un modelo.
+  window.RelicarioVitrina = {
+    thumbOfName: (name) => { const m = models.find((x) => x.name === name); return m ? thumbOf(m) : ''; },
+    open: (name) => ensureList().then(() => { const i = models.findIndex((x) => x.name === name); if (i >= 0) idx = i; B.openScreen('vitrina'); }),
+  };
+  // Las miniaturas que falten se hacen al rato de arrancar, sin prisa, para que las cartas tengan su imagen.
+  // Al arrancar solo se hacen las miniaturas de modelos normales; uno muy pesado se hace cuando lo eliges en la Vitrina.
+  const AUTO_THUMB_MAX = 60 * 1024 * 1024;
+  loadList().then(() => setTimeout(() => { models.forEach((m) => { if (!thumbOf(m) && !(m.size > AUTO_THUMB_MAX)) makeThumb(m); }); }, 15000));
 })();

@@ -60,3 +60,8 @@
 .col-ped { position: relative; width: 14vw; height: 16vw; }
 .col-ped i { position: absolute; left: 0; right: 0; bottom: 2vw; height: 3.2vw; border-radius: 50%; background: linear-gradient(#1a1d26, #0b0c11); border: .15vw solid var(--bs-color-accent, #7cc4ff); }
 .col-ped b { position: absolute; left: 1vw; right: 1vw; bottom: 0; height: 3.6vw; border-radius: 0 0 50% 50% / 0 0 40% 40%; background: linear-gradient(90deg, #07080c, #191c25, #07080c); z-index: -1; }
+
+/* ---------- 1.7.1: modelos bloqueados (se ganan en los sobres) ---------- */
+.vt-th.vt-locked img, .vt-sil { filter: brightness(0) drop-shadow(0 0 .25vw rgba(124, 196, 255, .45)); opacity: .75; }
+.vt-th.vt-locked::before { content: "🔒"; position: absolute; right: .35vw; top: .3vw; font-size: .8vw; }
+.vt-hint { font-weight: 400; color: var(--bs-color-textDim, #aab2c8); max-width: 30vw; line-height: 1.5; }

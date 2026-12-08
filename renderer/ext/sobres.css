@@ -245,3 +245,10 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-packbtn.sb-tearing.sb-tear-down .sb-foilwrap { animation: sb-packdown .55s ease-in forwards !important; }
 @keyframes sb-packdown { to { transform: translateY(26vw) scale(.92); opacity: 0; } }
 .sb-tearing ~ .sb-pglow, .sb-packwrap:has(.sb-tearing) .sb-pglow { background: radial-gradient(circle, rgba(255, 236, 180, .5), transparent 62%); }
+
+/* ---------- 1.7.1: carta «Objeto 3D» (un modelo de tu Vitrina; al tocarte se desbloquea allí) ---------- */
+.sb-v3d .sb-v3dimg { padding: 12% 8% 34%; filter: drop-shadow(0 0 1.4vw rgba(124, 196, 255, .45)); }
+.sb-v3d .sb-v3dimg img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sb-v3d .sb-v3dimg b { font-family: var(--bs-font-title); font-size: 3vw; color: rgba(255, 255, 255, .5); }
+.sb-v3d .sb-rb { color: #9fd4ff; }
+.sb-v3d .sb-oglow { background: radial-gradient(circle at 50% 38%, rgba(124, 196, 255, .35), transparent 60%), linear-gradient(160deg, #141a2e, #070910); }
