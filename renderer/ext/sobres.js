@@ -209,6 +209,20 @@
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.o.saga)}</span><span>${x.o.year || ''}</span></div></div></div>`;
   }
 
+  // 1.6.2: la carátula llena la ventana de arte cuando su forma casi encaja (se recorta poco);
+  // si no, se ve entera sobre un fondo hecho con ella misma.
+  function fitCovers(root) {
+    root.querySelectorAll('.sb-art .sb-cov').forEach((img) => {
+      const fit = () => {
+        const box = img.parentElement, bw = box.offsetWidth, bh = box.offsetHeight;
+        if (!img.naturalWidth || !bw || !bh) return;
+        const r = (img.naturalWidth / img.naturalHeight) / (bw / bh);
+        box.classList.toggle('sb-fill', r > 0.8 && r < 1.25);
+      };
+      if (img.complete) fit(); else img.addEventListener('load', fit, { once: true });
+    });
+  }
+
   // ---------- Pantalla: el sobre del día ----------
   let packEl = null, fanFocus = -1;
   function packSvgHtml(num, date) {
@@ -238,6 +252,7 @@
         return `<div class="sb-slot" style="--d:${d};--ad:${Math.abs(d)};--i:${i}" data-nav data-i="${i}">${cardHtml(c)}${tag}</div>`;
       }).join('')}</div>
       <div class="sb-next">Sobre nº ${t.num} · El próximo, mañana${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>`);
+    fitCovers(el);
     el.querySelectorAll('.sb-slot').forEach((s) => {
       s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); });
       s.onclick = () => openCard(t.cards[+s.dataset.i]);
@@ -352,6 +367,7 @@
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
       ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'per' ? 'personajes' : 'escenas'}</button>` : ''}</aside>
       <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`);
+    fitCovers(el);
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();
     setTimeout(() => B.focus(el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')));
