@@ -10,6 +10,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const esc = (s) => B.esc(s);
   const cfg = () => { try { return B.config.ui || {}; } catch (e) { return {}; } };
+  const reduced = () => document.documentElement.classList.contains('reduce-motion');
   const cur = () => { const v = cfg().fichaStyle; return STYLES.some((s) => s[0] === v) ? v : 'clasica'; };
 
   function apply() {
@@ -33,8 +34,11 @@
   // ---------- Piezas comunes ----------
   const detail = () => $('[data-screen="detail"] .detail');
   function clear() {
+    if (document.querySelector('.fe-caja')) B.boxPose(null); // la caja no se queda abierta ni girada al rehacer
     document.querySelectorAll('.fe-x').forEach((el) => el.remove());
     document.body.classList.remove('fe-sharp');
+    const ci = $('#detail-cover .dc-cover');
+    if (ci && !ci.hasAttribute('data-nav')) ci.dataset.nav = '';
     const d = detail();
     if (d) d.classList.remove('fe-has-logo', 'fe-open', 'fe-hero-cover');
   }
@@ -51,8 +55,8 @@
     box.className = 'fe-x fe-logo';
     box.innerHTML = `<img src="${esc(logo)}" alt="">`;
     const im = box.querySelector('img');
-    im.onload = () => { im.classList.add('ld'); d.classList.add('fe-has-logo'); };
-    im.onerror = () => { box.remove(); d.classList.remove('fe-has-logo'); };
+    im.onload = () => { if (box.isConnected) { im.classList.add('ld'); d.classList.add('fe-has-logo'); } };
+    im.onerror = () => { if (box.isConnected) d.classList.remove('fe-has-logo'); box.remove(); };
     panel.insertBefore(box, panel.firstChild);
   }
 
@@ -64,6 +68,8 @@
     const cs = getComputedStyle(d.closest('.screen'));
     ['Top', 'Right', 'Bottom', 'Left'].forEach((k) => d.style.setProperty('--fe-p' + k[0].toLowerCase(), cs['padding' + k]));
     addLogo(g, d);
+    // Donde la carátula de la ficha va oculta, que el mando no pueda ir a ella.
+    if (st !== 'caja') { const ci = $('#detail-cover .dc-cover'); if (ci) delete ci.dataset.nav; }
     if (st === 'caja') buildCaja(g, d);
     if (st === 'cine') buildCine(g, d);
     if (st === 'pestanas') buildPestanas(g, d);
@@ -101,6 +107,8 @@
       <div class="fe-poses">${[['frente', 'Frente'], ['lomo', 'Lomo'], ['trasera', 'Trasera'], ['abrir', 'Abrir caja']].map(([id, l]) => `<button type="button" class="fe-pose" data-nav data-pose="${id}">${l}</button>`).join('')}</div>
       <p class="fe-stick">Gira la caja con el stick derecho</p>`;
     d.appendChild(ui);
+    // Sin caja 3D (p. ej. solo hay el render «Caja 3D» de Skraper) no se puede girar: fuera Frente, Lomo y Trasera.
+    if (!$('#detail-cover .box3d-rot')) { ui.querySelectorAll('[data-pose="frente"], [data-pose="lomo"], [data-pose="trasera"]').forEach((b) => b.remove()); ui.querySelector('.fe-stick').remove(); }
     const setOn = (id) => ui.querySelectorAll('.fe-pose').forEach((b) => b.classList.toggle('on', b.dataset.pose === id));
     ui.querySelectorAll('.fe-pose').forEach((b) => (b.onclick = () => {
       const id = b.dataset.pose;
@@ -158,7 +166,7 @@
         if (!h.isConnected || !p.src) return;
         const im = h.querySelector('img');
         h.classList.toggle('tall', p.portrait);
-        im.onload = () => im.classList.add('ld'); im.src = p.src;
+        im.onload = () => im.classList.add('ld'); im.onerror = () => h.remove(); im.src = p.src;
       });
     }
     const sh = document.createElement('div');
@@ -170,7 +178,7 @@
       const row = document.createElement('div');
       row.className = 'fe-x fe-hero-btns';
       row.innerHTML = btns.map(([id, l], i) => `<button type="button" class="fe-hbtn${i ? '' : ' main'}" data-nav data-tab="${id}">${esc(l)}</button>`).join('');
-      row.querySelectorAll('button').forEach((b) => (b.onclick = () => { B.setTab(b.dataset.tab); d.scrollTo({ top: innerHeight * 0.55, behavior: 'smooth' }); }));
+      row.querySelectorAll('button').forEach((b) => (b.onclick = () => { B.setTab(b.dataset.tab); d.scrollTo({ top: innerHeight * 0.55, behavior: reduced() ? 'auto' : 'smooth' }); }));
       const body = $('#tab-body');
       body.parentElement.insertBefore(row, body);
     }
@@ -210,6 +218,7 @@
       shown = src;
       big.classList.remove('ld');
       big.onload = () => big.classList.add('ld');
+      big.onerror = () => { if (shown === src && list[0] && list[0].src !== src) showSrc(list[0].src, list[0].type); };
       big.classList.toggle('pix', ['screenshot', 'title_screen'].includes(type));
       isTall(src).then((t) => { if (shown === src) { a.classList.toggle('tall', t); big.src = src; } });
       fill.style.backgroundImage = `url("${src}")`;
@@ -293,7 +302,7 @@
   B.on('tab', (id, g) => {
     if (cur() === 'carrusel') paintCards(g);
     if (cur() === 'cine') cineShots(g);
-    if (cur() === 'cine') { const d = detail(); if (d && id && d.scrollTop < 2 && d.dataset.feTabs) d.scrollTo({ top: innerHeight * 0.42, behavior: 'smooth' }); if (d) d.dataset.feTabs = '1'; }
+    if (cur() === 'cine') { const d = detail(); if (d && id && d.scrollTop < 2 && d.dataset.feTabs) d.scrollTo({ top: innerHeight * 0.42, behavior: reduced() ? 'auto' : 'smooth' }); if (d) d.dataset.feTabs = '1'; }
   });
-  B.on('version', (v, g) => { if (cur() === 'pestanas' || cur() === 'caja' || cur() === 'cine') build(g); });
+  B.on('version', (v, g) => { if (cur() !== 'clasica') build(g); });
 })();

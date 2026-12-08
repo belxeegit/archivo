@@ -63,7 +63,7 @@
     // 1.1.3: para Relic. Abre una pestaña de la ficha abierta (si la tiene) y pone la banda sonora de un juego.
     tabsOf: (g) => tabsFor(g).map(([id]) => id),
     // 1.8.0: estilos de la ficha (renderer/ext/ficha-estilos.js)
-    tabsWithLabels: () => (current() === 'detail' ? TABS.map(([id, label]) => ({ id, label })) : []),
+    tabsWithLabels: () => (game ? TABS.map(([id, label]) => ({ id, label })) : []),
     get tab() { return tab; },
     artOf: (g) => artOf(g), artLabel: (t) => ART_LABELS[t] || t,
     openArt: (src) => { if (game) openArtViewer(src); },

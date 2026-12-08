@@ -29,7 +29,7 @@
 .ficha-caja .fe-inside { position: absolute; right: 1vw; top: 0; bottom: 7.5vw; width: 56%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
   gap: 2vw 2.2vw; opacity: 0; transform: translateX(6vw); pointer-events: none; transition: opacity .45s ease, transform .6s cubic-bezier(.2, .8, .2, 1); }
 .ficha-caja .detail.fe-open .fe-inside { opacity: 1; transform: none; pointer-events: auto; }
-.ficha-caja .detail:not(.fe-open) .fe-item { visibility: hidden; }
+.ficha-caja .detail:not(.fe-open) .fe-item { display: none; } /* cerrada: el mando no llega a lo de dentro */
 .ficha-caja .fe-item { margin: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .7em; transition: transform .25s; }
 .ficha-caja .fe-item figcaption { font-size: .85em; color: var(--bs-color-text-dim, #aab); }
 .ficha-caja .fe-item figcaption small { opacity: .7; }
@@ -211,5 +211,6 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .ficha-carrusel .fe-pv-ico { font-size: 5vw; opacity: .35; text-align: center; margin-top: 4vh; }
 
 /* Menos movimiento: sin giros ni deslizamientos */
-.reduce-motion .ficha-carrusel .tab-body.fe-from-r, .reduce-motion .ficha-carrusel .tab-body.fe-from-l { animation: none; }
+.reduce-motion.ficha-carrusel .tab-body.fe-from-r, .reduce-motion.ficha-carrusel .tab-body.fe-from-l { animation: none; }
+.reduce-motion.ficha-cine [data-screen="detail"] .detail { scroll-behavior: auto; }
 .reduce-motion.ficha-caja .detail-cover .dc-main, .reduce-motion.ficha-caja .fe-inside { transition: none; }
