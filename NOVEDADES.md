@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 1.5.2
+
+- Skraper: las imágenes que ScreenScraper da como plantilla verde (croma) sin arte ya no se importan. Pac-Man
+  Collection de GBA salía con la caja entera verde fosforito. Al volver a importar, la verde se quita y vuelve la
+  carátula buena.
+
 ## 1.5.0
 
 - **Copia en el móvil.** La app del móvil (relicario escáner) se puede bajar una copia ligera de tu archivo y
