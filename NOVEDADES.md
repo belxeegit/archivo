@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 1.8.1
+
+- **Scroll de cine** y **Pestañas laterales** más parecidas a las maquetas: la carátula vertical (aunque sea de otra
+  región) va a sangre como un póster, botones grandes en la portada del Scroll de cine (Banda sonora, Manual, Galería,
+  Estanterías), «La historia» con dos capturas asomando abajo, y pestañas con icono sin el panel de cristal.
+
 ## 1.8.0
 
 - **Estilos de la ficha:** en Ajustes → Pantalla y tema → **Estilo de la ficha** eliges cómo se ve la ficha de cada

@@ -85,9 +85,9 @@
 .ficha-cine [data-screen="detail"] .detail::-webkit-scrollbar { display: none; }
 .ficha-cine [data-screen="detail"] #detail-cover { display: none; }
 .ficha-cine [data-screen="detail"] .detail-panel { position: relative; z-index: 2; height: auto; min-height: 100%; margin-bottom: var(--fe-pb, 5vw); background: none; border: 0; backdrop-filter: none; border-radius: 0;
-  padding: 10vh 0 0; display: grid; grid-template-columns: minmax(0, 1fr) 13vw; column-gap: 3vw; align-content: start; animation: none; font-size: 1em; }
+  padding: 15vh 0 0; display: grid; grid-template-columns: minmax(0, 1fr) 13vw; column-gap: 3vw; align-content: start; animation: none; font-size: 1em; }
 .ficha-cine .detail-panel > * { grid-column: 1; }
-.ficha-cine .fe-logo { height: 26vh; max-width: 38vw; margin-bottom: 1.2vw; }
+.ficha-cine .fe-logo { height: 25vh; max-width: 36vw; margin-bottom: 1.4vw; }
 .ficha-cine .detail-kicker { font-size: 1em; }
 .ficha-cine .detail-version { justify-self: start; }
 .ficha-cine .detail-title { font-size: 3.4vw; max-width: 45vw; }
@@ -97,16 +97,30 @@
 .ficha-cine #tabs button::after { content: ''; width: .5em; height: .5em; border-radius: 50%; background: currentColor; opacity: .5; transition: transform .2s; }
 .ficha-cine #tabs button.on { opacity: 1; background: none; color: var(--bs-color-text, #fff); }
 .ficha-cine #tabs button.on::after { background: var(--bs-color-accent, #8af); opacity: 1; transform: scale(1.5); }
-.ficha-cine [data-screen="detail"] .tab-body { flex: none; overflow: visible; -webkit-mask-image: none; mask-image: none; margin-top: 14vh; min-height: 62vh; padding: 2vw 0 6vw;
+.ficha-cine [data-screen="detail"] .tab-body { flex: none; overflow: visible; -webkit-mask-image: none; mask-image: none; margin-top: 7vh; min-height: 62vh; padding: 1vw 0 6vw;
   font-size: .95em; }
 .ficha-cine [data-screen="detail"] .detail-panel::before { content: ''; position: absolute; left: -6vw; right: -6vw; top: 0; bottom: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, transparent 0, transparent 60vh, rgba(5, 6, 10, .88) 86vh, rgba(5, 6, 10, .95) 100%); }
+  background: linear-gradient(180deg, transparent 0, transparent 70vh, rgba(5, 6, 10, .88) 92vh, rgba(5, 6, 10, .95) 100%); }
 .ficha-cine .fe-shade { position: absolute; left: 0; top: 0; width: 70vw; height: 100vh; z-index: 1; pointer-events: none;
   background: linear-gradient(90deg, rgba(5, 6, 10, .92) 0, rgba(5, 6, 10, .55) 45%, transparent 80%); }
 .ficha-cine .fe-hero-art { position: absolute; z-index: 0; right: 0; top: 0; width: 64vw; height: 96vh; pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 30%), linear-gradient(180deg, #000 70%, transparent); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent 0, #000 30%), linear-gradient(180deg, #000 70%, transparent); mask-composite: intersect; }
-.ficha-cine .fe-hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; opacity: 0; transition: opacity .8s ease; }
+.ficha-cine .fe-hero-art img { width: 100%; height: 100%; object-fit: contain; object-position: 70% 50%; padding: 15vh 17vw 18vh 4vw; opacity: 0; transition: opacity .8s ease;
+  filter: drop-shadow(0 2vw 3vw rgba(0, 0, 0, .6)); }
+/* Carátula vertical: a sangre, como un póster (encuadre en la parte de arriba, donde suele ir la ilustración) */
+.ficha-cine .fe-hero-art.tall { width: 60vw; height: 100vh; }
+.ficha-cine .fe-hero-art.tall img { object-fit: cover; object-position: 50% 22%; padding: 0; filter: none; }
+.ficha-cine .fe-hero-btns { display: flex; flex-wrap: wrap; gap: .8vw; margin-top: 1.8vw; }
+.ficha-cine .fe-hbtn { all: unset; cursor: pointer; padding: .75em 1.6em; border-radius: 99px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(.6vw);
+  font-weight: 700; font-size: 1.05em; transition: transform .2s, box-shadow .2s; }
+.ficha-cine .fe-hbtn.main { background: #fff; color: #0a0c14; }
+.ficha-cine .fe-hbtn.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); transform: scale(1.06); }
+.ficha-cine .fe-cine-shots h3 { margin: 0 0 1vw; font-family: var(--bs-font-title, inherit); font-size: 1.4em; }
+.ficha-cine .fe-cine-shots > div { display: flex; gap: 1.2vw; margin-bottom: 1.6vw; }
+.ficha-cine .fe-shot { all: unset; cursor: pointer; width: 17vw; aspect-ratio: 4 / 3; border-radius: .7vw; background-size: cover; background-position: center;
+  image-rendering: pixelated; box-shadow: 0 1vw 2vw rgba(0, 0, 0, .5); transition: transform .2s, box-shadow .2s; }
+.ficha-cine .fe-shot.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff), 0 1vw 2vw rgba(0, 0, 0, .5); transform: scale(1.04); }
 .ficha-cine .fe-hero-art img.ld { opacity: .95; }
 /* Con fondo de arte de verdad (fanart, ilustración), el fondo va nítido */
 html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-layer:not(.is-color) { filter: saturate(1.05) !important; }
@@ -114,7 +128,7 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-layer.act:not(.is-color)
 html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !important; }
 
 /* ---------- 4 · Pestañas laterales ---------- */
-.ficha-pestanas [data-screen="detail"] .detail, .ficha-pestanas [data-screen="detail"] .detail.wide-cover { grid-template-columns: calc(46vw - var(--fe-pl, 6vw)) minmax(0, 1fr); gap: 3vw; position: relative; }
+.ficha-pestanas [data-screen="detail"] .detail, .ficha-pestanas [data-screen="detail"] .detail.wide-cover { grid-template-columns: calc(52vw - var(--fe-pl, 6vw)) minmax(0, 1fr); gap: 2vw; position: relative; }
 .ficha-pestanas [data-screen="detail"] #detail-cover { display: none; }
 .ficha-pestanas .fe-art { grid-area: 1 / 1; align-self: stretch; position: relative; margin: calc(-1 * var(--fe-pt, 9vw)) 0 calc(-1 * var(--fe-pb, 5vw)) calc(-1 * var(--fe-pl, 6vw)); overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
@@ -122,6 +136,12 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .ficha-pestanas .fe-art-big { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; padding: 6vw 2.5vw 8vw calc(var(--fe-pl, 6vw) * .8); cursor: zoom-in;
   filter: drop-shadow(0 1.5vw 2.5vw rgba(0, 0, 0, .6)); opacity: 0; transition: opacity .45s ease; }
 .ficha-pestanas .fe-art-big.ld { opacity: 1; }
+/* Carátula vertical: a sangre en toda la media pantalla */
+.ficha-pestanas .fe-art.tall .fe-art-big { object-fit: cover; object-position: 50% 22%; padding: 0; filter: none; }
+.ficha-pestanas .fe-art.tall { -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); mask-image: linear-gradient(90deg, #000 70%, transparent); }
+.ficha-pestanas .fe-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(5, 6, 10, .85), rgba(5, 6, 10, .3) 16%, transparent 26%, transparent 78%, rgba(5, 6, 10, .75)); }
+.ficha-pestanas .fe-thumbs { z-index: 2; }
+.ficha-pestanas [data-screen="detail"] .detail-panel { background: none; border: 0; backdrop-filter: none; box-shadow: none; padding: 0 0 0 1vw; }
 .ficha-pestanas .fe-art-big.pix { image-rendering: pixelated; }
 .ficha-pestanas .fe-thumbs { position: absolute; left: var(--fe-pl, 6vw); bottom: 2vw; display: flex; gap: .6vw; }
 .ficha-pestanas .fe-thumb { all: unset; cursor: pointer; width: 3.4vw; height: 3.4vw; border-radius: .45vw; background-size: cover; background-position: center;
@@ -133,7 +153,19 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .ficha-pestanas .detail-panel > * { grid-column: 2; }
 .ficha-pestanas .fe-logo { height: 8.5vw; }
 .ficha-pestanas [data-screen="detail"] #tabs { grid-column: 1; grid-row: 1 / -1; flex-direction: column; flex-wrap: nowrap; gap: .3em; align-self: start; }
-.ficha-pestanas #tabs button { border: 0; background: none; border-radius: .7vw; padding: .75em 1em; font-size: .95em; opacity: .7; }
+.ficha-pestanas #tabs button { border: 0; background: none; border-radius: .7vw; padding: .75em 1em; font-size: 1em; opacity: .7; display: flex; align-items: center; gap: .8em; }
+.ficha-pestanas #tabs button::before { content: '◆'; width: 1.2em; text-align: center; opacity: .8; }
+.ficha-pestanas #tabs button[data-tab="info"]::before { content: 'ℹ'; }
+.ficha-pestanas #tabs button[data-tab="arte"]::before { content: '▣'; }
+.ficha-pestanas #tabs button[data-tab="musica"]::before { content: '♪'; }
+.ficha-pestanas #tabs button[data-tab="manual"]::before { content: '▤'; }
+.ficha-pestanas #tabs button[data-tab="papel"]::before { content: '▥'; }
+.ficha-pestanas #tabs button[data-tab="saga"]::before { content: '⑂'; }
+.ficha-pestanas #tabs button[data-tab="curiosidades"]::before { content: '✦'; }
+.ficha-pestanas #tabs button[data-tab="creadores"]::before { content: '☺'; }
+.ficha-pestanas #tabs button[data-tab="estanterias"]::before { content: '♥'; }
+.ficha-pestanas #tabs button[data-tab="diario"]::before { content: '✎'; }
+.ficha-pestanas #tabs button[data-tab="trailer"]::before { content: '▶'; }
 .ficha-pestanas #tabs button.on { opacity: 1; background: var(--bs-color-accent, #8af); color: var(--bs-color-on-accent, #111); }
 
 /* ---------- 5 · Carrusel de cartas ---------- */

@@ -123,33 +123,75 @@
     }));
   }
 
+  // Arte «de póster» para los estilos de pantalla grande: la carátula vertical que haya (la de la versión elegida, si
+  // no la de otra versión, p. ej. la japonesa) porque llena mejor media pantalla; si no hay ninguna, la de la versión.
+  const sizeCache = new Map();
+  const imgSize = (src) => {
+    if (!sizeCache.has(src)) sizeCache.set(src, new Promise((res) => { const im = new Image(); im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = () => res(null); im.src = src; }));
+    return sizeCache.get(src);
+  };
+  async function posterArt(g) {
+    const seen = new Set(), list = [];
+    const add = (s) => { if (s && !seen.has(s)) { seen.add(s); list.push(s); } };
+    add(coverNow(g)); (g.versions || []).forEach((v) => add(v.cover)); artList(g).filter((a) => a.type === 'box_front').forEach((a) => add(a.src));
+    for (const src of list.slice(0, 16)) { const z = await imgSize(src); if (z && z.h > z.w * 1.12) return { src, portrait: true }; }
+    return { src: list[0] || '', portrait: false };
+  }
+  const isTall = (src) => imgSize(src).then((z) => !!z && z.h > z.w * 1.12);
+
   // ---------- 3 · Scroll de cine ----------
-  // Arriba, el arte a pantalla completa (sin desenfocar) con el logo; las pestañas pasan a ser un índice a la
-  // derecha y al bajar con el mando aparece el contenido. Si el juego solo tiene carátula, la carátula va en grande
-  // a la derecha y el fondo se queda desenfocado.
+  // Arriba, el arte a pantalla completa con el logo, los datos y botones grandes (Banda sonora, Manual, Galería,
+  // Estanterías); las pestañas pasan a ser un índice a la derecha y al bajar con el mando aparece el contenido. Si el
+  // juego tiene fondo o ilustración, va nítido de fondo; si no, la carátula (mejor la vertical) en grande a la derecha.
+  const HERO_BTNS = [['musica', '▶ Banda sonora'], ['manual', 'Manual'], ['arte', 'Galería'], ['estanterias', '♥ Estanterías']];
   function buildCine(g, d) {
     const art = g.background || findArt(g, 'fanart', 'artwork');
     d.scrollTop = 0;
     document.body.classList.toggle('fe-sharp', !!art);
     if (!art) {
-      const c = coverNow(g);
-      if (c) {
-        const h = document.createElement('div');
-        h.className = 'fe-x fe-hero-art';
-        h.innerHTML = `<img src="${esc(c)}" alt="">`;
-        const im = h.querySelector('img'); im.onload = () => im.classList.add('ld');
-        d.insertBefore(h, d.firstChild);
-        d.classList.add('fe-hero-cover');
-      }
+      const h = document.createElement('div');
+      h.className = 'fe-x fe-hero-art';
+      h.innerHTML = '<img alt="">';
+      d.insertBefore(h, d.firstChild);
+      d.classList.add('fe-hero-cover');
+      posterArt(g).then((p) => {
+        if (!h.isConnected || !p.src) return;
+        const im = h.querySelector('img');
+        h.classList.toggle('tall', p.portrait);
+        im.onload = () => im.classList.add('ld'); im.src = p.src;
+      });
     }
     const sh = document.createElement('div');
     sh.className = 'fe-x fe-shade';
     d.insertBefore(sh, d.firstChild);
+    const tabs = B.tabsWithLabels().map((t) => t.id);
+    const btns = HERO_BTNS.filter(([id]) => tabs.includes(id));
+    if (btns.length) {
+      const row = document.createElement('div');
+      row.className = 'fe-x fe-hero-btns';
+      row.innerHTML = btns.map(([id, l], i) => `<button type="button" class="fe-hbtn${i ? '' : ' main'}" data-nav data-tab="${id}">${esc(l)}</button>`).join('');
+      row.querySelectorAll('button').forEach((b) => (b.onclick = () => { B.setTab(b.dataset.tab); d.scrollTo({ top: innerHeight * 0.55, behavior: 'smooth' }); }));
+      const body = $('#tab-body');
+      body.parentElement.insertBefore(row, body);
+    }
+    cineShots(g);
+  }
+  // En Info, arriba del texto, dos capturas del juego (como el «La historia» de la maqueta).
+  function cineShots(g) {
+    const body = $('#tab-body');
+    if (!body || B.tab !== 'info' || body.querySelector('.fe-cine-shots')) return;
+    const shots = artList(g).filter((a) => a.type === 'screenshot').slice(0, 2);
+    if (!shots.length) return;
+    const row = document.createElement('div');
+    row.className = 'fe-cine-shots';
+    row.innerHTML = `<h3>La historia</h3><div>${shots.map((a) => `<button type="button" class="fe-shot" data-nav data-src="${esc(a.src)}" style="background-image:url('${esc(a.src)}')"></button>`).join('')}</div>`;
+    row.querySelectorAll('.fe-shot').forEach((b) => (b.onclick = () => B.openArt(b.dataset.src)));
+    body.insertBefore(row, body.firstChild);
   }
 
   // ---------- 4 · Pestañas laterales ----------
-  // Media pantalla de arte fijo a la izquierda (portada y, debajo, miniaturas del resto del arte: al elegir una cambia
-  // la grande; A la abre en el visor) y las pestañas en columna junto al contenido.
+  // Media pantalla de arte a sangre a la izquierda (al entrar, la carátula vertical si hay; debajo, miniaturas del
+  // resto del arte: al elegir una cambia la grande; A la abre en el visor) y las pestañas en columna con su icono.
   const BIG = ['box_front', 'fanart', 'artwork', 'box_back', 'box_full', 'media', 'media_label', 'title_screen', 'screenshot', 'flyer', 'map'];
   function buildPestanas(g, d) {
     const seen = new Set(), list = [];
@@ -163,11 +205,18 @@
       <div class="fe-thumbs">${list.map((x, i) => `<button type="button" class="fe-thumb" data-nav data-i="${i}" title="${esc(B.artLabel(x.type))}" style="background-image:url('${esc(x.src)}')"></button>`).join('')}</div>`;
     d.insertBefore(a, d.firstChild);
     const big = a.querySelector('.fe-art-big'), fill = a.querySelector('.fe-art-fill');
+    let shown = '';
+    const showSrc = (src, type) => {
+      shown = src;
+      big.classList.remove('ld');
+      big.onload = () => big.classList.add('ld');
+      big.classList.toggle('pix', ['screenshot', 'title_screen'].includes(type));
+      isTall(src).then((t) => { if (shown === src) { a.classList.toggle('tall', t); big.src = src; } });
+      fill.style.backgroundImage = `url("${src}")`;
+    };
     const show = (i) => {
       const x = list[i]; if (!x) return;
-      big.classList.remove('ld'); big.onload = () => big.classList.add('ld'); big.src = x.src;
-      big.classList.toggle('pix', ['screenshot', 'title_screen'].includes(x.type));
-      fill.style.backgroundImage = `url("${x.src}")`;
+      showSrc(x.src, x.type);
       a.querySelectorAll('.fe-thumb').forEach((t) => t.classList.toggle('on', +t.dataset.i === i));
     };
     a.querySelectorAll('.fe-thumb').forEach((t) => {
@@ -175,8 +224,23 @@
       t.addEventListener('mouseenter', () => show(+t.dataset.i));
       t.onclick = () => B.openArt(list[+t.dataset.i].src);
     });
-    big.onclick = () => { const on = a.querySelector('.fe-thumb.on'); B.openArt(list[on ? +on.dataset.i : 0].src); };
+    big.onclick = () => B.openArt(shown);
     show(0);
+    // Al entrar, si la carátula elegida es apaisada y hay otra vertical (otra región), se enseña esa a sangre.
+    posterArt(g).then((p) => {
+      if (!a.isConnected || !p.portrait || p.src === list[0].src || a.querySelector('.fe-thumb.focused')) return;
+      if (!list.some((x) => x.src === p.src)) {
+        list.splice(1, 0, { src: p.src, type: 'box_front' });
+        const th = document.createElement('button');
+        th.type = 'button'; th.className = 'fe-thumb'; th.dataset.nav = ''; th.title = 'Portada';
+        th.style.backgroundImage = `url('${p.src}')`;
+        a.querySelector('.fe-thumbs').insertBefore(th, a.querySelector('.fe-thumb').nextSibling);
+        a.querySelectorAll('.fe-thumb').forEach((t, i) => { t.dataset.i = i; });
+        th.addEventListener('bs-focus', () => show(+th.dataset.i)); th.addEventListener('mouseenter', () => show(+th.dataset.i));
+        th.onclick = () => B.openArt(p.src);
+      }
+      show(list.findIndex((x) => x.src === p.src));
+    });
   }
 
   // ---------- 5 · Carrusel de cartas ----------
@@ -228,6 +292,7 @@
   B.on('game-open', (g) => { apply(); build(g); });
   B.on('tab', (id, g) => {
     if (cur() === 'carrusel') paintCards(g);
+    if (cur() === 'cine') cineShots(g);
     if (cur() === 'cine') { const d = detail(); if (d && id && d.scrollTop < 2 && d.dataset.feTabs) d.scrollTo({ top: innerHeight * 0.42, behavior: 'smooth' }); if (d) d.dataset.feTabs = '1'; }
   });
   B.on('version', (v, g) => { if (cur() === 'pestanas' || cur() === 'caja' || cur() === 'cine') build(g); });
