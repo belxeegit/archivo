@@ -21,16 +21,24 @@
   const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const longDate = (s) => { const [y, m, d] = String(s).split('-').map(Number); return y ? `${d} de ${MES_L[m - 1]}` : ''; };
   const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+  // Pinta HTML ya escapado (todo lo que viene de fuera pasa por esc). DOMParser no ejecuta nada de lo que lea.
+  const put = (el, html) => el.replaceChildren(...new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.childNodes);
 
   // ---------- Datos guardados ----------
   // packs: sobres abiertos · last: día del último · streak: días seguidos · today: el sobre de hoy
   // cards: { clave: { n: veces, d: primer día } } (g:<id de juego>, e:<archivo de escena>, o:<objeto>)
   // objects: { id: { d: día, how: 'sobre' | 'ficha' | 'diario' } } · seen: fichas abiertas que cuentan para objetos
   let S = { packs: 0, last: '', streak: 0, today: null, cards: {}, objects: {}, seen: [], toastDay: '' };
-  const save = () => { try { B.store.set('sobres', S); } catch (e) { /* nada */ } };
+  // Si no se pudo leer lo guardado, no se escribe nada (para no borrar la colección).
+  let readOk = false;
+  const save = () => {
+    if (!readOk) return;
+    try { Promise.resolve(B.store.set('sobres', S)).catch((e) => console.warn('sobres: no se pudo guardar', e)); } catch (e) { console.warn('sobres: no se pudo guardar', e); }
+  };
   const ready = Promise.resolve(B.store.get('sobres')).then((d) => {
     if (d && typeof d === 'object') S = { ...S, ...d, cards: { ...(d.cards || {}) }, objects: { ...(d.objects || {}) }, seen: [...(d.seen || [])] };
-  }).catch(() => {});
+    readOk = true;
+  }).catch((e) => console.warn('sobres: no se pudo leer usuario/sobres.json', e));
 
   // ---------- Escenas (tus imágenes) ----------
   let scenes = [];
@@ -143,7 +151,6 @@
     if (!nc) {
       const r = c.r === 'esc' || c.r === 'obj' ? 'rar' : c.r;
       for (let k = 0; k < 60 && !nc; k++) { const g = pickGame(r, used); if (g && !S.cards['g:' + g.id]) nc = { k: 'g:' + g.id, r: rarityOf(g) }; }
-      if (!nc) { const g = pickGame(r, used); if (g) nc = { k: 'g:' + g.id, r: rarityOf(g) }; }
     }
     if (!nc) return false;
     const old = S.cards[c.k]; if (old && old.n > 1) old.n--;
@@ -203,25 +210,25 @@
     packEl = el; el.classList.add('sb-screen');
     if (packReady()) {
       const d = new Date();
-      el.innerHTML = `<div class="sb-intro">
+      put(el, `<div class="sb-intro">
         <div class="hero-kicker sb-kick">Sobre del día · ${DIAS[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}</div>
         <h1 class="hero-title sb-big">Tu sobre<br>de hoy</h1>
         <p class="sb-p">5 cartas de juegos al azar de tu archivo. Al menos una es <b class="sb-c-rar">rara</b> y, con suerte, sale una <b class="sb-c-leg">legendaria</b>, una de tus <b class="sb-c-esc">escenas</b> o un <b class="sb-c-obj">objeto mítico</b>.</p>
         <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Objetos', `${Object.keys(S.objects).length}<small> / ${OBJS.length}</small>`)}</div></div>
-        <div class="sb-packwrap"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml((S.packs || 0) + 1)}</button></div>`;
+        <div class="sb-packwrap"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml((S.packs || 0) + 1)}</button></div>`);
       const b = el.querySelector('.sb-packbtn');
       b.onclick = () => doOpen();
       setTimeout(() => B.focus(b));
       return;
     }
     const t = S.today;
-    el.innerHTML = `<div class="sb-top"><div class="hero-kicker sb-kick" id="sb-kick"></div><h1 class="sb-name" id="sb-name"></h1></div>
+    put(el, `<div class="sb-top"><div class="hero-kicker sb-kick" id="sb-kick"></div><h1 class="sb-name" id="sb-name"></h1></div>
       <div class="sb-fan${anim ? ' sb-anim' : ''}">${t.cards.map((c, i) => {
         const n = t.cards.length, mid = (n - 1) / 2, d = i - mid;
         const tag = c.swapped ? '<div class="sb-tag sb-new">CAMBIADA</div>' : c.rep ? '<div class="sb-tag sb-rep">REPETIDA · X para cambiarla</div>' : '<div class="sb-tag sb-new">NUEVA</div>';
         return `<div class="sb-slot" style="--d:${d};--ad:${Math.abs(d)};--i:${i}" data-nav data-i="${i}">${cardHtml(c)}${tag}</div>`;
       }).join('')}</div>
-      <div class="sb-next">Sobre nº ${t.num} · El próximo, mañana${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>`;
+      <div class="sb-next">Sobre nº ${t.num} · El próximo, mañana${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>`);
     el.querySelectorAll('.sb-slot').forEach((s) => {
       s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); });
       s.onclick = () => openCard(t.cards[+s.dataset.i]);
@@ -260,7 +267,7 @@
   function showScene(s) {
     closeScene();
     const d = document.createElement('div'); d.className = 'sb-scene'; d.id = 'sb-scene';
-    d.innerHTML = `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ Escena${s.game ? ' · ' + esc(s.game) : ''}</div><h2>${esc(s.title)}</h2></div>`;
+    put(d, `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ Escena${s.game ? ' · ' + esc(s.game) : ''}</div><h2>${esc(s.title)}</h2></div>`);
     d.onclick = closeScene; document.body.appendChild(d);
   }
   function closeScene() { const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
@@ -321,11 +328,11 @@
     }
     const cnt = { leg: 0, rar: 0, rep: 0 };
     for (const [k, v] of Object.entries(S.cards)) { if (v.n > 1) cnt.rep += v.n - 1; if (k.startsWith('g:')) { const g = pools.byId.get(k.slice(2)); if (g) { const r = rarityOf(g); if (r === 'leg') cnt.leg++; if (r === 'rar') cnt.rar++; } } }
-    el.innerHTML = `<aside class="sb-side"><div class="hero-kicker sb-kick">Mi álbum</div><h1 class="hero-title sb-mid">${ownedCount().toLocaleString('es')} cartas</h1>
+    put(el, `<aside class="sb-side"><div class="hero-kicker sb-kick">Mi álbum</div><h1 class="hero-title sb-mid">${ownedCount().toLocaleString('es')} cartas</h1>
       <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
       ${albumFilter === 'esc' && api.escenasOpenDir ? '<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de escenas</button>' : ''}</aside>
-      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`;
+      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre del día!'}</p>`}</div>`);
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => api.escenasOpenDir();
     setTimeout(() => B.focus(el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')));
@@ -347,19 +354,27 @@
   });
 
   // ---------- Objetos míticos: cómo se consiguen ----------
-  const titleOf = (id, e) => { const g = gameById().get(String(id)); return (g && g.title) || (e && e.title) || ''; };
+  // Todos los juegos del archivo (también los que no tienen carátula), para reconocer títulos.
+  let allById = null, allLen = -1;
+  const anyGame = (id) => {
+    const list = B.library.games || [];
+    if (!allById || allLen !== list.length) { allById = new Map(); for (const g of list) if (g) allById.set(String(g.id), g); allLen = list.length; }
+    return allById.get(String(id));
+  };
+  const titleOf = (id, e) => { const g = anyGame(id); return (g && g.title) || (e && e.title) || ''; };
   function diaryMatches(o) {
     const d = D(); if (!d || !d.data) return 0;
-    let n = 0;
+    const seen = new Set();
     for (const [id, e] of Object.entries(d.data.games || {})) {
-      const t = nice(titleOf(id, e)); if (!o.cond.re.test(t)) continue;
+      if (!e) continue;
+      const t = nice(titleOf(id, e)); if (!t || !o.cond.re.test(t)) continue;
       if (o.cond.status === 'jugado' && !(e.status === 'jugado' || (e.history || []).some((h) => h.status === 'jugado'))) continue;
-      if (!o.cond.status && !e.status && !(e.history || []).length) continue;
-      n++;
+      if (!o.cond.status && !e.status && !(e.history || []).length && !e.rating && !e.favorite && !(e.comments || []).length) continue;
+      seen.add(t);
     }
-    return n;
+    return seen.size;
   }
-  const openMatches = (o) => S.seen.filter((id) => o.cond.re.test(nice(titleOf(id)))).length;
+  const openMatches = (o) => new Set(S.seen.map((id) => nice(titleOf(id))).filter((t) => t && o.cond.re.test(t))).size;
   function progressOf(o) {
     const c = o.cond;
     const v = c.type === 'open' ? openMatches(o) : c.type === 'diary' ? diaryMatches(o) : openMatches(o) + diaryMatches(o);
@@ -373,6 +388,7 @@
     }
     if (!fresh.length) return;
     save();
+    if (packEl && B.screen === 'sobres' && packReady()) paintPack(packEl, false); // el contador de objetos al día
     if (silent) { B.toast(fresh.length === 1 ? `✦ Nuevo objeto mítico: ${fresh[0].name}` : `✦ ${fresh.length} objetos míticos nuevos · Míralos en Explorar`); return; }
     for (const o of fresh) queueUnlock(o.id);
   }
@@ -398,9 +414,9 @@
     const o = unlockQ.shift(); if (!o) { unlockEl = null; B.hints(); return; }
     const have = Object.keys(S.objects).length;
     unlockEl = document.createElement('div'); unlockEl.className = 'sb-unlock';
-    unlockEl.innerHTML = `<div class="sb-u-in"><div class="sb-u-glow"></div><div class="sb-u-obj">${svgOf(o.id)}</div>
+    put(unlockEl, `<div class="sb-u-in"><div class="sb-u-glow"></div><div class="sb-u-obj">${svgOf(o.id)}</div>
       <div class="hero-kicker sb-kick">✦ Nuevo objeto mítico ✦</div><h1 class="sb-u-name">${esc(o.name)}</h1>
-      <p>${esc(o.how)} · ya tienes ${have} de ${OBJS.length}</p><div class="sb-u-hint"><b>A</b> Ver en la vitrina <b>B</b> Seguir</div></div>`;
+      <p>${esc(o.how)} · ya tienes ${have} de ${OBJS.length}</p><div class="sb-u-hint"><b>A</b> Ver en la vitrina <b>B</b> Seguir</div></div>`);
     unlockEl.dataset.id = o.id;
     unlockEl.onclick = () => closeUnlock(true);
     document.body.appendChild(unlockEl);
@@ -429,9 +445,9 @@
     const have = Object.keys(S.objects).length;
     const first = vitrinaAt && objById(vitrinaAt) ? vitrinaAt : (OBJS.find((o) => S.objects[o.id]) || OBJS[0] || {}).id;
     vitrinaAt = null;
-    el.innerHTML = `<div class="sb-v-info"></div>
+    put(el, `<div class="sb-v-info"></div>
       <div class="sb-v-stage"><div class="sb-v-glow"></div><div class="sb-v-beam"></div><div class="sb-v-obj"></div><div class="sb-v-ped"><i></i></div></div>
-      <div class="sb-v-rail">${OBJS.map((o) => `<button type="button" class="sb-v-slot${S.objects[o.id] ? '' : ' locked'}" data-nav data-o="${o.id}"><span>${svgOf(o.id)}</span></button>`).join('')}</div>`;
+      <div class="sb-v-rail">${OBJS.map((o) => `<button type="button" class="sb-v-slot${S.objects[o.id] ? '' : ' locked'}" data-nav data-o="${o.id}"><span>${svgOf(o.id)}</span></button>`).join('')}</div>`);
     el.querySelectorAll('.sb-v-slot').forEach((b) => {
       b.addEventListener('bs-focus', () => showObj(b.dataset.o));
       b.onclick = () => { const o = objById(b.dataset.o); const g = o && S.objects[o.id] && gameFor(o); if (g) B.openGame(g); else if (o && !S.objects[o.id]) B.toast(`Bloqueado · ${o.how}`); };
@@ -445,15 +461,15 @@
     vitCur = o;
     const got = S.objects[o.id], have = Object.keys(S.objects).length;
     const info = vitEl.querySelector('.sb-v-info'), ob = vitEl.querySelector('.sb-v-obj');
-    info.innerHTML = got
+    put(info, got
       ? `<div class="hero-kicker sb-kick">Objeto mítico · ${have} de ${OBJS.length}</div><h1 class="hero-title sb-v-name">${esc(o.name)}</h1>
         <div class="sb-v-from">${esc(o.from)}${o.year ? ` · ${o.year}` : ''}</div><p class="sb-v-text">${esc(o.text)}</p>
         <div class="sb-v-got"><b>✦</b><div><strong>Conseguido el ${longDate(got.d)}</strong><small>${got.how === 'sobre' ? 'Te salió en el sobre del día' : esc(o.how)}</small></div></div>`
       : `<div class="hero-kicker sb-kick">Objeto mítico · ${have} de ${OBJS.length}</div><h1 class="hero-title sb-v-name">???</h1>
         <div class="sb-v-from">${esc(o.saga)}</div><p class="sb-v-text">Aún no lo tienes.</p>
-        <div class="sb-v-got sb-v-lock"><b>🔒</b><div><strong>Cómo conseguirlo</strong><small>${esc(o.how)} · ${progressOf(o)}/${o.cond.n}${o.cond.n > 1 ? '' : ''}. También puede salir en el sobre del día.</small></div></div>`;
+        <div class="sb-v-got sb-v-lock"><b>🔒</b><div><strong>Cómo conseguirlo</strong><small>${esc(o.how)} · ${progressOf(o)}/${o.cond.n}${o.cond.n > 1 ? '' : ''}. También puede salir en el sobre del día.</small></div></div>`);
     ob.className = 'sb-v-obj' + (got ? '' : ' locked');
-    ob.innerHTML = svgOf(o.id);
+    put(ob, svgOf(o.id));
     ob.style.animation = 'none'; void ob.offsetWidth; ob.style.animation = '';
     vitEl.style.setProperty('--sb-v-hue', got ? '1' : '0');
     B.hints();
