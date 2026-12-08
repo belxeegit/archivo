@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.6.2
+
+- **Cartas normales con la carátula más grande:** la ventana de arte ocupa casi toda la carta y la carátula se ve
+  entera; si su forma casi encaja, la llena del todo. El texto de abajo, más compacto.
+
 ## 1.6.1
 
 - **Cartas especiales: escenas, personajes y objetos míticos.** Nuevas cartas de **personaje** con tus imágenes de
