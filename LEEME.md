@@ -214,6 +214,21 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, están también estas
 - **Galería de manuales**: todos los manuales que tengas de una consola, para hojearlos seguidos. LB RB: otro manual;
   LT RT: pasar página; A: ampliar.
 
+## Sobres de cartas y Objetos míticos (1.6)
+
+En Explorar hay dos tarjetas nuevas:
+
+- **Sobres.** Cada día que abres relicario te toca un sobre con 5 cartas de juegos de tu archivo. Hay cartas
+  **normales** (común o rara, con su ventana de arte y un dato), **legendarias full art** (la carátula entera con
+  brillo), **escenas** (tus imágenes) y, a veces, un **objeto mítico**. Las repetidas se cambian por otra con X.
+  Con Y vas a **Mi álbum**: todas tus cartas por consola (LB/RB), con huecos para las que faltan.
+- **Escenas:** pon imágenes en `Relicario-datos\cartas\escenas` con el nombre «Título - Juego», por ejemplo
+  `La Llanura de Hyrule - Ocarina of Time.jpg`. Cada una es una carta que puede salir en los sobres.
+- **Objetos míticos.** Una vitrina con la Espada Maestra, el Estus, la chapa de Phoenix, la chistera de Layton, la
+  Poké Ball, la insignia de Mundo Misterioso… (21). Se consiguen abriendo fichas, con tu diario o en los sobres; al
+  conseguir uno sale un aviso grande. Los dibujos son de relicario, no arte oficial.
+- Se guarda en `usuario\sobres.json`.
+
 ## Cuentas
 
 En Ajustes → Cuentas pones tu usuario y contraseña de ScreenScraper (y las claves de desarrollador que te den en su foro) y el

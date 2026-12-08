@@ -1030,6 +1030,25 @@ ipcMain.handle('store-set', (_e, name, data) => {
   fs.renameSync(tmp, f);
   return true;
 });
+// 1.6: cartas de «Escena» para los sobres: tus imágenes en Relicario-datos/cartas/escenas («Título - Juego.jpg»).
+const ESCENAS_LEEME = `Cartas de escena (relicario)
+Pon aquí imágenes (JPG, PNG o WEBP) de momentos de juegos que te gusten. Cada una se convierte en una carta
+de «Escena» que puede salir en el sobre del día. Llámalas «Título - Juego», por ejemplo:
+  La Llanura de Hyrule - Ocarina of Time.jpg
+  Los tres días - Majora's Mask.png
+`;
+function escenasDir() { return path.join(dataDir(), 'cartas', 'escenas'); }
+ipcMain.handle('escenas-list', () => {
+  const d = escenasDir();
+  try {
+    fs.mkdirSync(d, { recursive: true });
+    const lee = path.join(d, 'LEEME.txt');
+    if (!fs.existsSync(lee)) fs.writeFileSync(lee, ESCENAS_LEEME);
+    return fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.isFile() && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))
+      .map((f) => ({ name: f.name, url: fileUrl(d, f.name) }));
+  } catch (e) { return []; }
+});
+ipcMain.handle('escenas-open-dir', () => { try { fs.mkdirSync(escenasDir(), { recursive: true }); return shell.openPath(escenasDir()); } catch (e) { return ''; } });
 // Extensiones de la interfaz: renderer/ext/*.js y *.css
 ipcMain.handle('list-ext', () => {
   const dir = path.join(__dirname, 'renderer', 'ext');

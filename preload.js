@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   detector: (method, ...args) => ipcRenderer.invoke('detector', method, ...args),
   storeSet: (name, data) => ipcRenderer.invoke('store-set', name, data),
   listExt: () => ipcRenderer.invoke('list-ext'),
+  escenasList: () => ipcRenderer.invoke('escenas-list'), // 1.6: cartas de escena de los sobres
+  escenasOpenDir: () => ipcRenderer.invoke('escenas-open-dir'),
   scanAmbient: () => ipcRenderer.invoke('scan-ambient'),
   consoleSounds: () => ipcRenderer.invoke('console-sounds'),
   splashGifs: () => ipcRenderer.invoke('splash-gifs'),

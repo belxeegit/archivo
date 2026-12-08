@@ -1,5 +1,20 @@
 # Novedades de relicario
 
+## 1.6.0
+
+- **Sobres de cartas.** Nueva tarjeta «Sobres» en Explorar: cada día, un sobre con 5 cartas de juegos al azar de tu
+  archivo, que se abre con A y se reparte en abanico. Mezcla cartas **normales** (común y rara: ventana de arte, dato
+  curioso y número de colección), **legendarias full art** (la carátula entera con brillo holográfico), **escenas**
+  elegidas por ti y, a veces, un **objeto mítico**. Siempre sale al menos una rara. Las repetidas se cambian con X.
+  A en una carta abre la ficha del juego. Racha de días seguidos.
+- **Mi álbum** (Y en Sobres): tus cartas por consola con LB/RB, con huecos «?» para las que faltan, más Escenas y
+  Objetos míticos.
+- **Escenas:** tus imágenes en Relicario-datos\cartas\escenas («Título - Juego.jpg») se convierten en cartas.
+- **Objetos míticos:** nueva tarjeta en Explorar con una vitrina (el objeto grande en su pedestal y una fila con
+  todos). 21 objetos de tus sagas (Zelda, Souls, Ace Attorney, Layton, Final Fantasy, Resident Evil, Pokémon y Mundo
+  Misterioso, Mario, Metroid). Se consiguen abriendo fichas, con el diario o en el sobre; al conseguir uno sale un
+  aviso grande (A lo ves en la vitrina).
+
 ## 1.5.3
 
 - **Música: «Cambiar juego».** Para asegurarte al 100 %: en cualquier juego de Música, botón «✎ Cambiar juego». Salen los
