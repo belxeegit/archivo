@@ -1,8 +1,9 @@
 # Novedades de relicario
 
-## 1.6.2
+## 1.6.3
 
-- **Cartas normales con la carátula a toda la carta:** el nombre arriba y los datos abajo, sobre un degradado.
+- **Cartas normales con ventana de arte alta:** la carátula ocupa casi toda la carta y se ve entera; si su forma casi
+  encaja, la llena del todo. El texto de abajo, más compacto.
 - **Legendarias full art con arte del juego, no la caja:** tu fondo propio, fanart o ilustración (de Skraper/IGDB) y,
   si no hay, una captura. Sin marco: el arte llega al borde, con un filo dorado y brillo holográfico.
 
