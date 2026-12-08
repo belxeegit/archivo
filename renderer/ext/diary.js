@@ -408,7 +408,36 @@
   const ready = Promise.resolve(B.store.get('diary')).then((d) => {
     if (d && typeof d === 'object' && d.games) data = { version: 1, wrappedSeen: {}, ...d };
     B.refresh();
+    relinkSoon();
   }).catch(() => {});
+  // 1.10.1: el catálogo del 7-dic renumeró juegos de GBA, PS1, PS2, DS, Wii, PS3 y Xbox 360, y lo anotado quedó en otro
+  // juego. Cada anotación guarda su título y consola: si el juego de ese número ya no se llama así, vuelve al suyo.
+  const tkey = (platform, title) => String(platform || '') + '|' + B.norm(title).replace(/[^a-z0-9]+/g, ' ').trim();
+  function relink() {
+    const gs = B.library.games || []; if (!gs.length) return false;
+    const byId = new Map(gs.map((g) => [String(g.id), g])), byKey = new Map();
+    for (const g of gs) { const k = tkey(g.platform, g.title); if (!byKey.has(k)) byKey.set(k, g); }
+    const out = {}, fixed = []; let moved = 0;
+    for (const [id, e] of Object.entries(data.games || {})) {
+      let dest = id;
+      const g = byId.get(id);
+      if (e && e.title && !(g && tkey(g.platform, g.title) === tkey(e.platform, e.title))) {
+        const t = byKey.get(tkey(e.platform, e.title));
+        if (t && String(t.id) !== id) { dest = String(t.id); moved++; }
+      }
+      if (dest !== id && (data.games[dest] || out[dest])) { const o = out[dest] || data.games[dest], og = byId.get(dest); if (og && o.title && tkey(og.platform, og.title) === tkey(o.platform, o.title)) { dest = id; moved--; } }
+      if (out[dest]) { if (!out[id]) out[id] = e; continue; } // nunca se pierde nada
+      out[dest] = e;
+    }
+    if (moved) { data.games = out; save(); B.refresh(); }
+    return true;
+  }
+  let relinkN = 0, relinkLen = -1;
+  function relinkSoon() { // cuando la biblioteca ya está cargada (y otra vez si cambia de tamaño al llegar más consolas)
+    const n = (B.library.games || []).length;
+    if (n && n !== relinkLen) { relinkLen = n; relink(); }
+    if (++relinkN < 40) setTimeout(relinkSoon, 3000);
+  }
 
   // ---------- Carátulas ----------
   // La de la ficha; si el juego viene de Steam y no tiene, la de la tienda de Steam; si no, un marcador con color de consola.
