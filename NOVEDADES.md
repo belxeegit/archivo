@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.6.1
+
+- **Cartas especiales: escenas, personajes y objetos míticos.** Nuevas cartas de **personaje** con tus imágenes de
+  Relicario-datos\cartas\personajes («Nombre - Juego.jpg»), con marco verde agua. Los objetos míticos ahora son
+  solo cartas de los sobres: A en la carta los enseña en grande con su historia.
+- **Fuera la vitrina** de objetos míticos y su tarjeta en Explorar, y ya no se consiguen abriendo fichas o con el
+  diario. Los que ya tenías pasan a tu álbum.
+- Mi álbum tiene una sección nueva, Personajes.
+
 ## 1.6.0
 
 - **Sobres de cartas.** Nueva tarjeta «Sobres» en Explorar: cada día, un sobre con 5 cartas de juegos al azar de tu
