@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.9.3
+
+- **Fondo de los sobres:** rayos de luz sobre un collage de tus cartas. Detrás, las carátulas que ya tienes,
+  desenfocadas y moviéndose despacio; delante, un foco con rayos detrás del sobre que gira muy lento. Si en el sobre
+  sale una **legendaria**, los rayos se vuelven **dorados**.
+- Se cambia en el Editor de tema → Animaciones → **Sobres: fondo** (rayos sobre collage, solo collage, solo rayos o no).
+
 ## 1.9.2
 
 - **Sobres cada 12 horas:** ya no es uno al día. Cada 12 horas te toca un sobre nuevo y puedes **juntar hasta 2**

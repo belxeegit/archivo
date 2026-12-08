@@ -327,6 +327,31 @@
   // 1.7.0 (Juanjo): sobre de aluminio como los de verdad (bordes sellados, arrugas, brillo que sigue la inclinación)
   // que se abre rasgando la tira de arriba. Editor de tema → «Sobres: sobre de aluminio» y «Sobres: abrir rasgando».
   const foilOn = () => !(window.Theme && Theme.json && Theme.json.packFoil === false);
+  // 1.9.3 (Juanjo eligió «rayos sobre collage»): de fondo, tus carátulas desenfocadas moviéndose despacio y un foco
+  // con rayos detrás del sobre, dorado si en el sobre sale una legendaria. Editor de tema → Animaciones → Sobres: fondo.
+  const bgMode = () => (window.Theme && Theme.json && Theme.json.packBg) || 'ambos';
+  let collageCovers = null;
+  function collage() {
+    if (collageCovers) return collageCovers;
+    if (!pools) buildPools();
+    const mine = Object.keys(S.cards).filter((k) => k.startsWith('g:')).map((k) => pools.byId.get(k.slice(2))).filter((g) => g && g.cover).map((g) => g.cover);
+    const all = [...pools.byId.values()].filter((g) => g.cover).map((g) => g.cover);
+    const list = mine.slice().sort(() => Math.random() - 0.5);
+    while (list.length < 50 && all.length) list.push(all[Math.floor(Math.random() * all.length)]);
+    collageCovers = list.slice(0, 50);
+    return collageCovers;
+  }
+  function paintBg(el, where, gold) {
+    const mode = bgMode();
+    el.querySelectorAll(':scope > .sb-fx').forEach((n) => n.remove());
+    if (mode === 'no') return;
+    const cv = mode === 'rayos' ? [] : collage();
+    const html = `<div class="sb-fx sb-fx-${where}${gold ? ' sb-fx-gold' : ''}${mode === 'collage' ? ' sb-fx-norays' : ''}${mode === 'rayos' ? ' sb-fx-nocol' : ''}">
+      ${cv.length ? `<div class="sb-fx-col">${cv.map((c, i) => `<img src="${esc(c)}" alt="" style="--r:${(i * 37) % 11 - 5}deg">`).join('')}</div><div class="sb-fx-sh"></div>` : ''}
+      ${mode !== 'collage' ? '<div class="sb-fx-glow"></div><div class="sb-fx-ray"></div>' : ''}</div>`;
+    const d = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.firstElementChild;
+    el.prepend(d);
+  }
   const tearOn = () => foilOn() && !(window.Theme && Theme.json && Theme.json.packTear === false);
   function packSvgHtml(num, date) {
     const d = new Date();
@@ -347,6 +372,7 @@
         <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Objetos', `${objCount()}<small> / ${OBJS.length}</small>`)}${stat('Sobres', `${left}<small> / ${PACK_MAX}</small>`)}</div>
         <p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 12 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p></div>
         <div class="sb-packwrap"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml((S.packs || 0) + 1)}</button></div>`);
+      paintBg(el, 'pack', false);
       const b = el.querySelector('.sb-packbtn');
       b.onclick = () => doOpen();
       setTimeout(() => B.focus(b));
@@ -361,6 +387,7 @@
       }).join('')}</div>
       <div class="sb-next">Sobre nº ${t.num} · ${packReady() ? `Te ${bank() > 1 ? `quedan ${bank()} sobres` : 'queda otro sobre'}` : `El próximo, ${nextText()}`}${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>
       ${packReady() ? `<button type="button" class="museo-chip sb-another" data-nav data-act="another">✉ Abrir ${bank() > 1 ? 'otro' : 'el otro'} sobre</button>` : ''}`);
+    paintBg(el, 'fan', t.cards.some((c) => c.r === 'leg'));
     const another = el.querySelector('[data-act="another"]');
     if (another) another.onclick = () => { showFan = false; B.play('accept'); paintPack(packEl, false); B.hints(); };
     fitCovers(el);

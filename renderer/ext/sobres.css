@@ -268,3 +268,23 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-another { position: absolute; left: 50%; bottom: calc(max(90px, 5.5vw) + 2.3vw); transform: translateX(-50%); z-index: 5; }
 .sb-another.focused { transform: translateX(-50%) scale(1.06); }
 .sb-left { margin-top: 1.2vw; font-size: .95vw; opacity: .8; }
+
+/* 1.9.3 · Fondo de la pantalla de sobres: rayos sobre collage de tus carátulas (Juanjo). Editor de tema → Sobres: fondo */
+.screen.sb-screen:not(.sb-album) { z-index: 0; }
+.sb-fx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #07080f; --fx-x: 70%; }
+.sb-fx-fan { --fx-x: 50%; }
+.sb-fx-col { position: absolute; inset: -8%; display: grid; grid-template-columns: repeat(10, 1fr); gap: 1vw; align-content: start;
+  filter: blur(5px) saturate(1.1) brightness(.55); transform: rotate(-8deg) scale(1.1); animation: sb-fx-drift 70s ease-in-out infinite alternate; }
+.sb-fx-col img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: .5vw; transform: rotate(var(--r)); }
+@keyframes sb-fx-drift { to { transform: rotate(-8deg) scale(1.1) translate(-3%, -5%); } }
+.sb-fx-sh { position: absolute; inset: 0; background: radial-gradient(70% 70% at var(--fx-x) 50%, rgba(10, 8, 20, .15), rgba(8, 6, 16, .75) 80%); }
+.sb-fx-pack .sb-fx-sh { background: radial-gradient(70% 70% at var(--fx-x) 50%, rgba(10, 8, 20, .15), rgba(8, 6, 16, .75) 80%), linear-gradient(90deg, rgba(8, 6, 16, .8), transparent 55%); }
+.sb-fx-glow { position: absolute; inset: 0; background: radial-gradient(28% 40% at var(--fx-x) 50%, rgba(140, 160, 255, .3), transparent 70%); transition: background .8s; }
+.sb-fx-ray { position: absolute; left: var(--fx-x); top: 50%; width: 240vw; height: 240vw; margin: -120vw 0 0 -120vw;
+  background: repeating-conic-gradient(from 0deg, rgba(150, 170, 255, .16) 0 4deg, transparent 4deg 12deg);
+  -webkit-mask: radial-gradient(circle, #000 2%, rgba(0, 0, 0, .5) 9%, transparent 21%); mask: radial-gradient(circle, #000 2%, rgba(0, 0, 0, .5) 9%, transparent 21%);
+  animation: sb-fx-spin 120s linear infinite; }
+@keyframes sb-fx-spin { to { transform: rotate(360deg); } }
+.sb-fx-gold .sb-fx-glow { background: radial-gradient(30% 45% at var(--fx-x) 50%, rgba(255, 200, 80, .5), rgba(255, 140, 40, .12) 55%, transparent 75%); }
+.sb-fx-gold .sb-fx-ray { background: repeating-conic-gradient(from 0deg, rgba(255, 205, 90, .3) 0 4deg, transparent 4deg 12deg); }
+.sb-fx-nocol .sb-fx-ray { -webkit-mask: radial-gradient(circle, #000 2%, rgba(0, 0, 0, .6) 12%, transparent 30%); mask: radial-gradient(circle, #000 2%, rgba(0, 0, 0, .6) 12%, transparent 30%); }
