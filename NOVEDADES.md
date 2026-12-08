@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 1.6.4
+
+- **Cartas de Arte:** nueva carta especial para pósters, anuncios de revista (los japoneses), páginas de artbook,
+  ilustraciones oficiales… Pon las imágenes en Relicario-datos\cartas\arte con el nombre «Nombre - Videojuego».
+  Marco carmesí y la imagen «impresa» con borde de papel. Nueva sección Arte en Mi álbum.
+- **Las cartas especiales se relacionan solas con su juego:** escenas, personajes y arte buscan el «Videojuego» del
+  nombre en tu archivo (vale el título entero o el subtítulo, p. ej. «Ocarina of Time»). En grande se ven la consola y
+  el año, y A abre la ficha del juego.
+- La imagen en grande ocupa más pantalla, con el texto debajo.
+
 ## 1.6.3
 
 - **Cartas normales con ventana de arte alta:** la carátula ocupa casi toda la carta y se ve entera; si su forma casi

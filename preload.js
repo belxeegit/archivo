@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   escenasOpenDir: () => ipcRenderer.invoke('escenas-open-dir'),
   personajesList: () => ipcRenderer.invoke('personajes-list'), // 1.6.1: cartas de personaje
   personajesOpenDir: () => ipcRenderer.invoke('personajes-open-dir'),
+  arteList: () => ipcRenderer.invoke('arte-list'), // 1.6.4: cartas de arte
+  arteOpenDir: () => ipcRenderer.invoke('arte-open-dir'),
   scanAmbient: () => ipcRenderer.invoke('scan-ambient'),
   consoleSounds: () => ipcRenderer.invoke('console-sounds'),
   splashGifs: () => ipcRenderer.invoke('splash-gifs'),
