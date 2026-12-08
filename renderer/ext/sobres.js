@@ -146,7 +146,9 @@
       for (let i = 0; i < 40; i++) { const g = rnd(list); if (ok(g)) return g; }
       const free = list.filter(ok); if (free.length) return rnd(free);
     }
-    return pickGame(r, used);
+    // Ya las tienes todas: puede salir una repetida, pero nunca dos veces la misma en el sobre.
+    for (const rr of order) { const f = pools[rr].filter((g) => !used.has('g:' + g.id)); if (f.length) return rnd(f); }
+    return null;
   }
 
   // ---------- El sobre ----------

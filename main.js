@@ -1099,15 +1099,17 @@ ipcMain.handle('vitrina-list', () => {
       }
       if (!f.isDirectory()) continue;
       // Carpeta «Nombre - Juego»: el primer .glb o .gltf de dentro (hasta 3 niveles) y todos sus archivos.
-      const files = {}; let main = null, size = 0;
+      const files = {}; let main = null, size = 0, mtime = 0, count = 0;
       const walk = (dir, rel, depth) => {
-        if (depth > 3) return;
+        if (depth > 3 || count > 3000) return; // carpetas enormes: no se recorren enteras
         for (const x of fs.readdirSync(dir, { withFileTypes: true })) {
+          if (++count > 3000) return;
           const r = rel ? rel + '/' + x.name : x.name, fp = path.join(dir, x.name);
           if (x.isDirectory()) { walk(fp, r, depth + 1); continue; }
           if (!x.isFile()) continue;
           files[r] = fileUrl(dir, x.name);
-          if (!main && /\.(glb|gltf)$/i.test(x.name)) { main = { url: files[r], rel: r }; try { size = fs.statSync(fp).size; } catch (e) { /* nada */ } }
+          try { const st = fs.statSync(fp); mtime = Math.max(mtime, st.mtimeMs); if (!main && /\.(glb|gltf)$/i.test(x.name)) size = st.size; } catch (e) { /* nada */ }
+          if (!main && /\.(glb|gltf)$/i.test(x.name)) main = { url: files[r], rel: r };
         }
       };
       try { walk(full, '', 0); } catch (e) { continue; }
@@ -1115,7 +1117,7 @@ ipcMain.handle('vitrina-list', () => {
       // Rutas relativas al .gltf (las texturas se nombran desde su carpeta).
       const baseRel = main.rel.includes('/') ? main.rel.slice(0, main.rel.lastIndexOf('/') + 1) : '';
       const rf = {}; for (const [k, v] of Object.entries(files)) rf[baseRel && k.startsWith(baseRel) ? k.slice(baseRel.length) : k] = v;
-      out.push({ name: f.name, url: main.url, files: rf, size, date: fs.statSync(full).mtimeMs });
+      out.push({ name: f.name, url: main.url, files: rf, size, date: mtime || fs.statSync(full).mtimeMs }); // date: lo último que cambió dentro (para rehacer la miniatura)
     }
     return out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
   } catch (e) { return []; }

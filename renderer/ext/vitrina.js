@@ -59,7 +59,8 @@
           const low = rel.toLowerCase(), k = Object.keys(m.files).find((f) => f.toLowerCase() === low || low.endsWith('/' + f.toLowerCase()));
           if (k) return m.files[k];
         }
-        return u;
+        // Solo se cargan archivos de la carpeta del modelo (o incrustados): nada de rutas de fuera.
+        return /^(data|blob):/.test(u) ? u : 'data:,';
       });
     }
     const gltf = await new GLTFLoader(mgr).loadAsync(m.url);
@@ -230,7 +231,12 @@
     let md = null;
     try { md = await loadModel(m); } catch (e) {
       console.warn('vitrina: no se pudo abrir', m.name, e);
-      if (tok === loadTok) { if (ld) ld.hidden = true; B.toast(`No se pudo abrir «${m.title}». ¿Es un .glb o un glTF completo?`); }
+      if (tok === loadTok) {
+        if (ld) ld.hidden = true; B.toast(`No se pudo abrir «${m.title}». ¿Es un .glb o un glTF completo?`);
+        // Que no se quede en el pedestal el modelo anterior con el nombre de este.
+        if (cur) { v.holder.remove(cur.group); dispose(cur.group); cur = null; }
+        if (v.mixer) { v.mixer.stopAllAction(); v.mixer = null; }
+      }
       return;
     }
     if (tok !== loadTok || !el || !el.isConnected) { dispose(md.root); return; }
