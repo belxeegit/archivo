@@ -263,3 +263,8 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-skin.sb-tilt .sb-holo { opacity: .65; }
 .sb-scene-skin img { box-shadow: 0 0 0 .3vw #ff7ae0, 0 2vw 6vw rgba(0, 0, 0, .7); border-radius: 1.2vw; }
 .sb-scene-skin .sb-scene-tx .hero-kicker { color: #ff9ae8; }
+
+/* 1.9.2 · Un sobre cada 12 horas (se juntan hasta 2): botón para abrir el que queda */
+.sb-another { position: absolute; left: 50%; bottom: calc(max(90px, 5.5vw) + 2.3vw); transform: translateX(-50%); z-index: 5; }
+.sb-another.focused { transform: translateX(-50%) scale(1.06); }
+.sb-left { margin-top: 1.2vw; font-size: .95vw; opacity: .8; }

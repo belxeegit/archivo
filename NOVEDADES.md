@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.9.2
+
+- **Sobres cada 12 horas:** ya no es uno al día. Cada 12 horas te toca un sobre nuevo y puedes **juntar hasta 2**
+  sin abrir (si tienes 2, no cuenta más hasta que abras uno). La pantalla del sobre dice cuántos tienes y a qué hora
+  llega el siguiente. Si te queda otro después de abrir uno, abajo sale **Abrir el otro sobre**.
+- La racha sigue siendo de días seguidos.
+
 ## 1.9.1
 
 - **Avatares de los sobres:** los personajes que no tienen logro también valen. Mete su imagen en
