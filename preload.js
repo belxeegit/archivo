@@ -31,6 +31,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   personajesOpenDir: () => ipcRenderer.invoke('personajes-open-dir'),
   arteList: () => ipcRenderer.invoke('arte-list'), // 1.6.4: cartas de arte
   arteOpenDir: () => ipcRenderer.invoke('arte-open-dir'),
+  vitrinaList: () => ipcRenderer.invoke('vitrina-list'), // 1.7.0: modelos 3D de la Vitrina
+  vitrinaOpenDir: () => ipcRenderer.invoke('vitrina-open-dir'),
   scanAmbient: () => ipcRenderer.invoke('scan-ambient'),
   consoleSounds: () => ipcRenderer.invoke('console-sounds'),
   splashGifs: () => ipcRenderer.invoke('splash-gifs'),

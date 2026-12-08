@@ -1,0 +1,62 @@
+/* relicario 1.7.0 — Mi colección y Vitrina 3D (vitrina.js). Medidas en vw para que escale con la pantalla. */
+
+/* ---------- Vitrina ---------- */
+.screen.vt-screen { padding: 7vw 6vw max(84px, 5vw); overflow: hidden; }
+.vt-stage { position: absolute; inset: 0; z-index: 0; }
+.vt-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.vt-canvas:active { cursor: grabbing; }
+.vt-count { position: absolute; left: 6vw; top: 7vw; z-index: 1; font-weight: 700; font-size: .9vw; letter-spacing: .3em; text-transform: uppercase; color: var(--bs-color-textDim, #aab2c8); pointer-events: none; }
+.vt-info { position: absolute; left: 6vw; bottom: calc(max(84px, 5vw) + 9.6vw); z-index: 1; max-width: 38vw; pointer-events: none; }
+.vt-kick { color: var(--bs-color-accent, #7cc4ff); }
+.vt-title { font-family: var(--bs-font-title); font-size: 3.4vw; line-height: 1.08; margin: .7vw 0 .9vw; text-shadow: 0 .3vw 2vw rgba(0, 0, 0, .6); }
+.vt-game { display: flex; align-items: center; gap: .85vw; font-weight: 700; font-size: .95vw; color: #cfd6e6; }
+.vt-game img { height: 4vw; max-width: 6vw; object-fit: contain; border-radius: .2vw; box-shadow: 0 .4vw 1.2vw rgba(0, 0, 0, .6); }
+.vt-row { position: absolute; left: 6vw; right: 6vw; bottom: max(84px, 5vw); z-index: 1; display: flex; gap: 1.1vw; padding: .6vw; margin: -.6vw; overflow: hidden; }
+.vt-th { all: unset; box-sizing: border-box; flex: none; position: relative; width: 6.7vw; height: 6.7vw; border-radius: .75vw; cursor: pointer;
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); display: grid; place-items: center; transition: background .2s, transform .2s var(--ease, ease); }
+.vt-th img { width: 88%; height: 88%; object-fit: contain; }
+.vt-th span { display: none; }
+.vt-th.vt-noimg img { display: none; }
+.vt-th.vt-noimg::after { content: "◆"; font-size: 1.4vw; color: rgba(255, 255, 255, .25); }
+.vt-th.focused { outline: .2vw solid var(--bs-color-accent, #7cc4ff); outline-offset: .25vw; background: rgba(124, 196, 255, .12); box-shadow: none; transform: none; }
+.vt-load { position: absolute; right: 6vw; top: 7vw; z-index: 1; padding: .5vw 1vw; border-radius: 2vw; background: rgba(10, 12, 20, .7); font-size: .85vw; font-weight: 700; color: #cfd6e6; }
+.vt-load[hidden] { display: none; }
+.vt-empty { max-width: 46vw; margin-top: 6vw; }
+.vt-empty p { font-size: 1.15vw; line-height: 1.6; color: var(--bs-color-textDim, #aab2c8); margin: 1vw 0 2vw; }
+.vt-empty b { color: #fff; }
+
+/* ---------- Mi colección ---------- */
+.screen.col-screen { padding: 7vw 6vw max(84px, 5vw); overflow: hidden; }
+.col-h1 { font-family: var(--bs-font-title); font-size: 4vw; line-height: 1.05; margin: 0; }
+.col-head p { font-size: 1.15vw; color: var(--bs-color-textDim, #aab2c8); margin: .7vw 0 0; }
+.col-panels { display: flex; gap: 2vw; margin-top: 2.4vw; height: 33vw; }
+.col-panel { all: unset; box-sizing: border-box; position: relative; flex: 1; min-width: 0; cursor: pointer; overflow: hidden; border-radius: 1.2vw;
+  background: rgba(14, 16, 24, .65); border: 1px solid rgba(255, 255, 255, .08); backdrop-filter: blur(16px); transition: transform .25s var(--ease, ease), background .25s; }
+.col-panel.focused { outline: .22vw solid var(--bs-color-accent, #7cc4ff); outline-offset: .45vw; background: rgba(24, 30, 46, .75); transform: scale(1.02); box-shadow: none; }
+.col-prev { position: absolute; left: 0; right: 0; top: 0; bottom: 8.4vw; }
+.col-tx { position: absolute; left: 2vw; right: 2vw; bottom: 1.7vw; }
+.col-tx h2 { font-family: var(--bs-font-title); font-size: 2.2vw; margin: 0 0 .5vw; }
+.col-tx small { display: block; font-weight: 700; font-size: .95vw; letter-spacing: .05em; color: var(--bs-color-textDim, #aab2c8); }
+.col-bar { display: block; position: relative; height: .28vw; margin-top: 1vw; border-radius: .2vw; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.col-bar::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: var(--bs-color-accent, #7cc4ff); border-radius: inherit; }
+.col-none { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 0 3vw; font-size: 1vw; color: var(--bs-color-textDim, #aab2c8); }
+/* Las tres últimas cartas, en abanico */
+.col-card { position: absolute; top: 2.2vw; left: 50%; }
+.col-card .sb-card { width: 10.4vw; font-size: .52vw; padding: .4vw; border-radius: .6vw; }
+.col-card .sb-card.sb-fa { padding: .3vw; }
+.col-card .sb-fim, .col-card .sb-holo, .col-card .sb-fgr, .col-card .sb-oglow, .col-card .sb-osvg { inset: .3vw; }
+.col-card .sb-fgr { top: auto; }
+.col-card .sb-rb { top: .6vw; left: .6vw; font-size: .42vw; padding: .2vw .45vw; }
+.col-card .sb-ftx { left: .8vw; right: .8vw; bottom: .7vw; }
+.col-card-0 { z-index: 3; transform: translateX(-50%); }
+.col-card-1 { z-index: 1; transform: translateX(-100%) rotate(-9deg); transform-origin: 100% 100%; }
+.col-card-2 { z-index: 2; transform: translateX(0) rotate(9deg); transform-origin: 0 100%; }
+/* Avatares */
+.col-avs { display: grid; grid-template-columns: repeat(4, 4.8vw); gap: 1.1vw; justify-content: center; align-content: start; padding-top: 2.4vw; }
+.col-avs .pf-avatar.vt-av { width: 4.8vw; font-size: 1.3vw; }
+/* Vitrina */
+.col-vt-prev { display: grid; place-items: center; background: radial-gradient(ellipse 45% 60% at 50% 30%, rgba(255, 241, 220, .12), transparent 70%); }
+.col-vt-prev img { height: 88%; max-width: 88%; object-fit: contain; filter: drop-shadow(0 1.2vw 1.6vw rgba(0, 0, 0, .6)); }
+.col-ped { position: relative; width: 14vw; height: 16vw; }
+.col-ped i { position: absolute; left: 0; right: 0; bottom: 2vw; height: 3.2vw; border-radius: 50%; background: linear-gradient(#1a1d26, #0b0c11); border: .15vw solid var(--bs-color-accent, #7cc4ff); }
+.col-ped b { position: absolute; left: 1vw; right: 1vw; bottom: 0; height: 3.6vw; border-radius: 0 0 50% 50% / 0 0 40% 40%; background: linear-gradient(90deg, #07080c, #191c25, #07080c); z-index: -1; }

@@ -1,5 +1,20 @@
 # Novedades de relicario
 
+## 1.7.0
+
+- **Mi colección:** tarjeta nueva en la fila del menú, justo detrás de las consolas. Junta tu **Álbum de cartas**, tus
+  **Avatares** (los que ganas con logros) y la **Vitrina**.
+- **Vitrina 3D:** pon modelos 3D en Relicario-datos\vitrina con el nombre «Nombre - Juego» (un .glb de Sketchfab, o la
+  carpeta del glTF descomprimida) y salen en grande sobre un pedestal con un foco. Stick derecho (o arrastrar con el
+  ratón) para girarlo, LT/RT (o la rueda) para acercar, ◀ ▶ para cambiar de modelo y A para abrir la ficha de su juego.
+  Si el modelo trae animación, se mueve. Editor de tema → Animaciones: «Vitrina: el modelo gira solo», «haz de luz del
+  foco», «polvo en la luz» y el color del «aro del pedestal».
+- **Sobres sin repetidas:** cada carta del sobre es una que aún no tienes (si ya tienes todas de una rareza, sale de
+  otra).
+- **Sobre de aluminio:** el sobre del día es una bolsa metalizada con bordes sellados y arrugas, con un brillo que se
+  mueve con el stick derecho o el ratón. Se abre **rasgando la tira de arriba**: sale luz por el corte y el sobre baja
+  para dejar las cartas. Editor de tema → Animaciones: «Sobres: sobre de aluminio» y «Sobres: abrir rasgando».
+
 ## 1.6.4
 
 - **Cartas de Arte:** nueva carta especial para pósters, anuncios de revista (los japoneses), páginas de artbook,
