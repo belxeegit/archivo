@@ -104,7 +104,8 @@
   // Busca el juego de una canción. 1.5.1: más estricto; si no hay uno seguro, mejor ninguno (sale con tu nombre y
   // su propia carátula) que uno equivocado. Devuelve el juego con .pair si se encontró por un nombre doble.
   const GENERIC = new Set(['super', 'music', 'collection', 'selection', 'sound', 'arrange', 'arranged', 'vol', 'volume', 'special', 'premium', 'box', 'best', 'digital', 'plus', 'track', 'tracks', 'disc', 'cd']);
-  const sameWords = (a, b) => { const x = a.split(' '), y = b.split(' '); return x.every((w) => y.includes(w)) || y.every((w) => x.includes(w)); };
+  // el álbum puede ser más completo que el nombre del archivo («Pokemon» → «Pokemon Y»), nunca menos
+  const sameWords = (k, al) => { const y = al.split(' '); return k.split(' ').every((w) => y.includes(w)); };
   function findGame(name, album) {
     const ix = gameIndex(), k = normT(name);
     const c = k.replace(/ /g, ''), sure = !!k && (ix.m.has(k) || ix.cm.has(c));
@@ -264,7 +265,7 @@
   });
 
   // 1.3.1: para el fondo animado (musica-viz.js): la carátula de lo que suena.
-  window.MusicaPantalla = { nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.art || a.cover : ''; },
+  window.MusicaPantalla = { nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.cover || a.art : ''; },
     // 1.3.1: y el juego de lo que suena (para poner su vídeo de fondo).
     nowGame: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return (a && a.game) || null; },
     // 1.5.1: para las pruebas (dónde cae una canción por su nombre y su álbum).
