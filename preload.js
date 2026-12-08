@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   quit: () => ipcRenderer.invoke('quit'),
   storeGet: (name) => ipcRenderer.invoke('store-get', name),
   listUserFiles: (dir) => ipcRenderer.invoke('list-user-files', dir),
+  avatarSkins: () => ipcRenderer.invoke('avatar-skins'), // 1.9.0: skins de avatares (usuario/avatares/<id>/)
+  avatarSkinsOpenDir: (id) => ipcRenderer.invoke('avatar-skins-open-dir', id),
   detector: (method, ...args) => ipcRenderer.invoke('detector', method, ...args),
   storeSet: (name, data) => ipcRenderer.invoke('store-set', name, data),
   listExt: () => ipcRenderer.invoke('list-ext'),

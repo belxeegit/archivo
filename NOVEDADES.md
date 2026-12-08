@@ -1,5 +1,29 @@
 # Novedades de relicario
 
+## 1.9.1
+
+- **Avatares de los sobres:** los personajes que no tienen logro también valen. Mete su imagen en
+  Relicario-datos\usuario\avatares con el nombre «Personaje - Juego» (por ejemplo **Quirrel - Hollow Knight.png**) o
+  haz una carpeta con ese nombre con varias imágenes. Salen en el sobre del día como carta **Avatar**: la primera te
+  da el personaje y, cuando ya es tuyo, empiezan a salir sus otras skins.
+  - En **Logros y avatares** salen junto a los logros: los tuyos detrás de los logros conseguidos y los que faltan,
+    con «???», al final. A para ponértelo o elegir skin.
+  - El filtro del álbum ahora se llama **Avatares y skins**.
+
+## 1.9.0
+
+- **Skins de avatares:** cada personaje puede tener todas las versiones que quieras. Haz una carpeta con su nombre
+  dentro de Relicario-datos\usuario\avatares (por ejemplo **avatares\knight** para El Caballero de Hollow Knight)
+  y mete ahí las imágenes. Se llaman como quieras: el nombre del archivo es el nombre de la skin.
+  - La **básica** es la de siempre (avatares\knight.png). Si no la tienes, la básica es la primera de la carpeta
+    por orden. Se gana con el logro, como hasta ahora.
+  - Las **demás** son cartas nuevas, **Skin** (marco rosa), que salen en el sobre del día. Solo salen de personajes
+    que ya tienes desbloqueados. En grande, A te la pone de avatar.
+  - En **Mi perfil → Logros y avatares**, A sobre un personaje con skins abre sus skins: las tuyas, y las que faltan
+    en silueta con candado. A se pone la que elijas. Botón para abrir su carpeta.
+  - En **Mi álbum** hay un filtro nuevo, **Skins de avatar**.
+  - Nada cambia si no haces carpetas: los avatares sueltos (link.png, samus.jpg…) siguen igual.
+
 ## 1.8.2
 
 - **Scroll de cine:** el índice de pestañas de la derecha es más estrecho y casi transparente, para que se vea el arte.

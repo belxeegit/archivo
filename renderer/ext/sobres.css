@@ -252,3 +252,14 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-v3d .sb-v3dimg b { font-family: var(--bs-font-title); font-size: 3vw; color: rgba(255, 255, 255, .5); }
 .sb-v3d .sb-rb { color: #9fd4ff; }
 .sb-v3d .sb-oglow { background: radial-gradient(circle at 50% 38%, rgba(124, 196, 255, .35), transparent 60%), linear-gradient(160deg, #141a2e, #070910); }
+
+/* 1.9.0 · Cartas «Skin» (versiones extra de tus avatares): marco rosa-violeta, la imagen entera sobre su fondo */
+.sb-c-skin { color: #ff9ae8; }
+.sb-skin { background: linear-gradient(150deg, #ffd6f6, #c23aa8 45%, #ff9ae8 60%, #5e1258); box-shadow: 0 0 3vw rgba(255, 110, 220, .45), 0 1.5vw 3vw rgba(0, 0, 0, .6); }
+.sb-skin .sb-fim .sb-blur { position: absolute; inset: -10%; width: 120%; height: 120%; object-fit: cover; filter: blur(1.2vw) brightness(.55) saturate(1.3); }
+.sb-skin .sb-fim .sb-skimg { position: relative; object-fit: contain; }
+.sb-skin .sb-holo { opacity: .5; }
+.sb-skin .sb-rb { color: #ff9ae8; }
+.sb-skin.sb-tilt .sb-holo { opacity: .65; }
+.sb-scene-skin img { box-shadow: 0 0 0 .3vw #ff7ae0, 0 2vw 6vw rgba(0, 0, 0, .7); border-radius: 1.2vw; }
+.sb-scene-skin .sb-scene-tx .hero-kicker { color: #ff9ae8; }
