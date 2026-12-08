@@ -225,6 +225,10 @@ En Explorar → **Sobres**, cada día que abres relicario te toca un sobre con 5
     por ejemplo `La Llanura de Hyrule - Ocarina of Time.jpg`.
   - **Personajes** (marco verde agua, 1.6.1): pon imágenes en `Relicario-datos\cartas\personajes` con el nombre
     «Nombre - Juego», por ejemplo `Solaire - Dark Souls.png`. Mejor en vertical.
+  - **Arte** (marco carmesí, 1.6.4): pósters, anuncios de revista, páginas de artbook, ilustraciones… en
+    `Relicario-datos\\cartas\\arte`, con el nombre «Nombre - Videojuego».
+  - Escenas, personajes y arte se relacionan solos con el juego de tu archivo por el nombre de después del guion;
+    en grande, A abre su ficha.
   - **Objetos míticos** (marco dorado): la Espada Maestra, el Estus, la chapa de Phoenix, la chistera de Layton, la
     Poké Ball… (21). Los dibujos son de relicario, no arte oficial. A en la carta lo enseña en grande.
 - La carta seleccionada se mueve: se inclina con el stick derecho o el ratón (se apaga en Editor de tema).

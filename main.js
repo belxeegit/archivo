@@ -1039,6 +1039,13 @@ de «Escena» que puede salir en el sobre del día. Llámalas «Título - Juego�
   La Llanura de Hyrule - Ocarina of Time.jpg
   Los tres días - Majora's Mask.png
 `,
+  arte: `Cartas de arte (relicario)
+Pon aquí arte de juegos que te guste: pósters, anuncios de revistas (los japoneses molan), páginas de artbook,
+ilustraciones oficiales, cartas… (JPG, PNG o WEBP). Cada imagen es una carta de «Arte» que puede salir en el sobre
+del día. Mejor en vertical. Llámalas «Título - Juego», por ejemplo:
+  Póster japonés - Ocarina of Time.jpg
+  Anuncio Dreamcast - Sonic Adventure.png
+`,
   personajes: `Cartas de personaje (relicario)
 Pon aquí imágenes (JPG, PNG o WEBP) de personajes que te gusten. Cada una se convierte en una carta
 de «Personaje» que puede salir en el sobre del día. Mejor en vertical. Llámalas «Nombre - Juego», por ejemplo:
