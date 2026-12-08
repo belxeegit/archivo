@@ -62,6 +62,13 @@
     norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
     // 1.1.3: para Relic. Abre una pestaña de la ficha abierta (si la tiene) y pone la banda sonora de un juego.
     tabsOf: (g) => tabsFor(g).map(([id]) => id),
+    // 1.8.0: estilos de la ficha (renderer/ext/ficha-estilos.js)
+    tabsWithLabels: () => (current() === 'detail' ? TABS.map(([id, label]) => ({ id, label })) : []),
+    get tab() { return tab; },
+    artOf: (g) => artOf(g), artLabel: (t) => ART_LABELS[t] || t,
+    openArt: (src) => { if (game) openArtViewer(src); },
+    boxPose: (p) => { boxHold = p ? { x: +p.x || 0, y: +p.y || 0 } : null; boxIdle = 0; },
+    get boxRot() { return { ...boxRot }; },
     setTab: (id) => { if (current() !== 'detail' || !TABS.some(([t]) => t === id)) return false; setTab(id); return true; },
     playSoundtrack: (g) => {
       const playable = albumsOf(g).flatMap((al) => al.tracks).filter((t) => t.url && PLAYABLE.test(t.src || t.url)).map((t) => ({ title: t.title, url: t.url, sub: t.sub || 0 }));
@@ -1004,13 +1011,14 @@
   }
   const REST = { y: 24, x: -3 }, REST_SIDE = REST, REST_TOP = { y: 14, x: -20 }; // con el lomo arriba se mira un poco desde arriba
   let boxRot = { ...REST }, boxIdle = 0, boxDrag = null;
+  let boxHold = null; // 1.8.0: postura fija pedida desde fuera (ficha «Caja física»: Lomo, Trasera…); null = vuelve a reposo
   function boxLoop(t) {
     const rot = current() === 'detail' && $('#detail-cover .box3d-rot');
     if (rot) {
       const s = Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
-      if (s.x || s.y) { boxRot.y += s.x * 3.2; boxRot.x = Math.max(-35, Math.min(35, boxRot.x - s.y * 2.2)); boxIdle = t; if (Saver && Saver.arm) Saver.arm(); }
-      else if (!boxDrag && t - boxIdle > 1600) {
-        const REST = rot.parentElement.classList.contains('has-top-spine') ? REST_TOP : REST_SIDE; // 0.28.11
+      if (s.x || s.y) { boxHold = null; boxRot.y += s.x * 3.2; boxRot.x = Math.max(-35, Math.min(35, boxRot.x - s.y * 2.2)); boxIdle = t; if (Saver && Saver.arm) Saver.arm(); }
+      else if (!boxDrag && (boxHold || t - boxIdle > 1600)) {
+        const REST = boxHold || (rot.parentElement.classList.contains('has-top-spine') ? REST_TOP : REST_SIDE); // 0.28.11
         // Vuelve a la postura de reposo por el camino corto.
         let dy = ((REST.y - boxRot.y) % 360 + 540) % 360 - 180;
         boxRot.y += dy * 0.08; boxRot.x += (REST.x - boxRot.x) * 0.08;
@@ -1028,7 +1036,7 @@
     if (!boxDrag) return;
     const dx = e.clientX - boxDrag.x, dy = e.clientY - boxDrag.y;
     if (Math.abs(dx) + Math.abs(dy) > 4) boxDrag.moved = true;
-    boxRot.y = boxDrag.ry + dx * 0.5; boxRot.x = Math.max(-35, Math.min(35, boxDrag.rx - dy * 0.3)); boxIdle = performance.now();
+    boxHold = null; boxRot.y = boxDrag.ry + dx * 0.5; boxRot.x = Math.max(-35, Math.min(35, boxDrag.rx - dy * 0.3)); boxIdle = performance.now();
   });
   addEventListener('pointerup', () => { if (boxDrag && boxDrag.moved) addEventListener('click', (e) => e.stopPropagation(), { capture: true, once: true }); boxDrag = null; });
 
@@ -1101,7 +1109,7 @@
 
   function openGame(g, versionId) {
     game = g; tab = 'info'; manualPage = 0; manualCount = g.manualPages.length;
-    boxRot = config.ui.reduceMotion ? { ...REST } : { y: REST.y + 50, x: REST.x }; boxIdle = 0; // entra girando hasta su postura
+    boxRot = config.ui.reduceMotion ? { ...REST } : { y: REST.y + 50, x: REST.x }; boxIdle = 0; boxHold = null; // entra girando hasta su postura
     verIdx = Math.max(0, g.versions.findIndex((v) => v.preferred));
     if (versionId) { const vi = g.versions.findIndex((v) => v.id === versionId); if (vi >= 0) verIdx = vi; }
     $('#detail-kicker').textContent = [platformOf(g).name, g.year, g.developer].filter(Boolean).join(' · ');
