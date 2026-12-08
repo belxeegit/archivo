@@ -5,6 +5,19 @@
 - **Álbum limpio y 2 sobres:** se quitan del álbum las cartas de carátulas de juegos de antes de la 1.10.0 (tus escenas,
   personajes, arte, avatares y objetos se quedan) y tienes 2 sobres listos para probar los nuevos.
 
+## 1.10.1
+
+- **Carátulas cambiadas, arreglado.** El catálogo del 7 de diciembre renumeró muchos juegos de GBA, PS1, PS2, DS,
+  Wii, PS3 y Xbox 360, y al actualizar, cada uno heredó la portada (y a veces el arte, manual o vídeo) del juego que
+  antes tenía su número: Phoenix Wright con la caja de Imagine Fashion Designer, Mundo Misterioso con Jewel Link…
+  Ahora lo tuyo solo pasa al mismo juego (misma consola y mismo título), y esas consolas se vuelven a bajar limpias
+  una vez al abrir relicario. Se ve bien en todas partes: Música, lista de juegos y ficha.
+- Si importaste Skraper en alguna de esas consolas (GBA), vuelve a importarlo una vez: no duplica nada.
+- Los manuales y caras de caja de ScreenScraper bajados antes del cambio de esas consolas se apartan a
+  «_otro-numero» (en manuales\ y cajas\) y se vuelven a bajar bien cuando los abras.
+- Tu diario: lo anotado en un juego renumerado vuelve a su juego (cada anotación guarda su título y consola).
+- Música: los nombres dobles («Pokemon Diamond & Pearl») salen con la caja del juego, no con la del disco de música.
+
 ## 1.10.0
 
 - **Sobres con tu arte:** se acabaron las cartas de carátulas de juegos. Todas las cartas del sobre son **full art** con
