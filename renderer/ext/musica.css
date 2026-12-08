@@ -144,3 +144,8 @@
 .screen > video.mu-video { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; pointer-events: none; z-index: 0;
   opacity: 0; transition: opacity 1.1s ease; filter: blur(var(--mu-video-blur, 1.1vw)) saturate(1.25) brightness(.6); }
 .screen > video.mu-video.act { opacity: var(--mu-video-opacity, .75); }
+/* 1.5.3: Cambiar juego */
+.mu-fx-songs { margin-top: .8vw; max-height: 7.5vw; overflow: auto; }
+.mu-fx-song { font-size: .85vw; padding: .4vw 1vw; opacity: .6; }
+.mu-fx-song.on { opacity: 1; background: rgba(255, 255, 255, .14); color: inherit; border-color: rgba(255, 255, 255, .6); }
+.mu-fx-now .mu-cov { box-shadow: 0 0 0 2px var(--bs-color-accent, #3ddc84); }

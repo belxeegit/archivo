@@ -1,10 +1,32 @@
 # Novedades de relicario
 
+## 1.5.3
+
+- **Música: «Cambiar juego».** Para asegurarte al 100 %: en cualquier juego de Música, botón «✎ Cambiar juego». Salen los
+  juegos del archivo que se parecen a su nombre (con su caja y consola); eliges el bueno y se queda así para siempre,
+  también en la miniatura de arriba. Puedes desmarcar canciones para mover solo algunas, buscar otro nombre con el
+  teclado, decir «No está en el archivo» (usa la carátula de la canción) o «Que se coloque sola otra vez».
+- Lo que eliges se guarda en usuario/musica.json y manda sobre lo automático. Lo automático sigue igual.
+- El logro de Pokémon Mundo Misterioso ahora da a **Grovyle** en vez de Chikorita (su imagen: usuario/avatares/grovyle.png).
+
 ## 1.5.2
 
 - Skraper: las imágenes que ScreenScraper da como plantilla verde (croma) sin arte ya no se importan. Pac-Man
   Collection de GBA salía con la caja entera verde fosforito. Al volver a importar, la verde se quita y vuelve la
   carátula buena.
+
+## 1.5.1
+
+- **Música: cada canción con su juego y su carátula.** Las canciones de Pokémon ya no caen todas en «Pokemon Y»:
+  «Pokemon Diamond & Pearl» va con Diamante, «Black and White» con Negra, «HeartGold & SoulSilver» con Oro HeartGold…
+  (los Pokémon del archivo están en español y ahora se reconocen en inglés). El álbum sale con tu nombre.
+- La comparación es más estricta: si no está claro qué juego es, la canción sale con su nombre y la carátula que trae
+  dentro (la misma del reproductor de arriba), nunca con la de otro juego. Un número o una letra de más ya no se
+  ignora («Pokemon Black» no es «Pokemon Black 2»; «Dark Souls» no es «Bleach - Dark Souls»).
+- Si el nombre no coincide del todo con el del archivo, manda la carátula que trae tu canción.
+- **Juegos sin carátula** (las tarjetas con una letra, como Hotel Dusk o Mario Hoops): se busca sola por internet,
+  en la Wikipedia y si no en la tienda de Steam, y solo se pone si el nombre es exactamente ese juego. Se guarda en
+  Relicario-datos/cache/musica-portadas.
 
 ## 1.5.0
 
