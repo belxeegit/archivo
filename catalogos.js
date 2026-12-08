@@ -11,28 +11,55 @@ const crypto = require('crypto');
 const BASE = process.env.ARCHIVO_CATALOGOS_URL || 'https://raw.githubusercontent.com/belxeegit/archivo/catalogos/catalogo/';
 
 // Pasa al catálogo nuevo lo que se añadió en local al anterior (importación de Skraper). Devuelve cuántos juegos tocó.
+// 1.10.1: antes se emparejaba solo por id, y cuando el catálogo semanal renumeró los juegos, cada juego heredó la
+// portada, el arte, el manual y el vídeo de OTRO (Phoenix Wright con la caja de Imagine Fashion Designer…). Ahora:
+//  - solo se pasa lo importado de verdad (archivos «<id>_sk_…» de Skraper), nunca el arte del propio catálogo;
+//  - y solo al MISMO juego: misma consola y mismo título (da igual que el id haya cambiado).
 const isLocal = (p) => typeof p === 'string' && /(^|\/)media\//.test(p) && !/^https?:/i.test(p);
+// Consolas que el catálogo del 7-dic de 2026 renumeró (los juegos cambiaron de número).
+const RENUMBERED = new Set(['gba', 'ps1', 'ps2', 'nds', 'wii', 'ps3', 'x360']);
+const isImport = (p) => isLocal(p) && /_sk_/.test(p.split('/').pop());
+const titleKey = (g) => String(g.platform || '') + '|' + String(g.title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 function carryLocal(prev, lib) {
-  const byId = new Map((prev.games || []).map((g) => [g.id, g]));
+  const byKey = new Map();
+  for (const o of prev.games || []) { const k = titleKey(o); if (!byKey.has(k) || o.id === undefined) byKey.set(k, o); }
+  const byId = new Map((prev.games || []).map((o) => [o.id, o]));
   let n = 0;
   for (const g of lib.games || []) {
-    const o = byId.get(g.id); if (!o) continue;
+    const same = byId.get(g.id), o = same && titleKey(same) === titleKey(g) ? same : byKey.get(titleKey(g)); if (!o) continue;
     let touched = false;
-    const addArt = (to, from) => { for (const a of from || []) if (a && isLocal(a.src) && !(to.art = to.art || []).some((x) => x.src === a.src)) { to.art.push(a); touched = true; } };
+    const addArt = (to, from) => { for (const a of from || []) if (a && isImport(a.src) && !(to.art = to.art || []).some((x) => x.src === a.src)) { to.art.push(a); touched = true; } };
     addArt(g, o.art);
     for (const ov of o.versions || []) {
       const v = (g.versions || []).find((x) => x.name === ov.name); if (!v) continue;
       addArt(v, ov.art);
-      for (const k of ['cover', 'logo']) if (isLocal(ov[k]) && v[k] !== ov[k]) { v[k] = ov[k]; touched = true; }
+      for (const k of ['cover', 'logo']) if (isImport(ov[k]) && v[k] !== ov[k]) { v[k] = ov[k]; touched = true; }
     }
-    for (const k of ['cover', 'logo', 'manual', 'video']) if (isLocal(o[k]) && g[k] !== o[k]) { g[k] = o[k]; touched = true; }
-    if (o.description && !g.description) { g.description = o.description; touched = true; }
+    for (const k of ['cover', 'logo', 'manual', 'video']) if (isImport(o[k]) && g[k] !== o[k]) { g[k] = o[k]; touched = true; }
+    if (o.description && !g.description && o.descriptionSk) { g.description = o.description; g.descriptionSk = true; touched = true; }
     if (touched) n++;
   }
   return n;
 }
 
 function createCatalogs({ net, dataDir, log = () => {} }) {
+  // 1.10.1: manuales y caras de caja de ScreenScraper se guardan con el número del juego. Los bajados antes de que el
+  // catálogo renumerase esa consola pueden ser de otro juego: se apartan a «_otro-numero» y se vuelven a bajar al verlos.
+  function setAside(id, cut) {
+    let n = 0;
+    for (const sub of ['manuales', 'cajas']) {
+      const d = path.join(dataDir(), sub); let names = [];
+      try { names = fs.readdirSync(d); } catch (e) { continue; }
+      for (const f of names) {
+        if (!f.startsWith(id + '-')) continue;
+        const full = path.join(d, f); let st; try { st = fs.statSync(full); } catch (e) { continue; }
+        if (!st.isFile() || st.mtimeMs >= cut) continue;
+        const to = path.join(d, '_otro-numero'); fs.mkdirSync(to, { recursive: true });
+        fs.renameSync(full, path.join(to, f)); n++;
+      }
+    }
+    if (n) log('Apartados por el cambio de números', id, n);
+  }
   const root = () => path.join(dataDir(), 'catalogos');
   const dirOf = (id) => path.join(root(), 'Archivo-biblioteca-' + id);
   const metaOf = (id) => { try { return JSON.parse(fs.readFileSync(path.join(dirOf(id), 'catalogo.json'), 'utf8')); } catch (e) { return null; } };
@@ -53,7 +80,7 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     return entries(index).map((e) => {
       const m = metaOf(e.id);
       return { id: e.id, name: e.name || e.id, year: e.year || 0, games: e.games || 0, bytes: e.bytes || 0,
-        installed: !!m, outdated: !!m && m.version !== versionOf(e) };
+        installed: !!m, outdated: !!m && (m.version !== versionOf(e) || !m.carry2) }; // carry2: 1.10.1, se vuelve a bajar una vez para limpiar
     });
   }
 
@@ -69,16 +96,23 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     if (!lib || !Array.isArray(lib.games)) throw new Error('El catálogo de ' + (e.name || id) + ' no es válido');
     const dir = dirOf(id);
     fs.mkdirSync(dir, { recursive: true });
+    const before = metaOf(id);
+    if (before && !before.carry2 && RENUMBERED.has(id)) {
+      const cut = before.version === versionOf(e) ? Date.parse(before.installed) || Date.now() : Date.now();
+      try { setAside(id, cut); } catch (err) { log('Apartar manuales/cajas', id, err.message); }
+    }
     // Lo que importaste de Skraper (arte en media/, manual, vídeo, descripción) se conserva al actualizar el catálogo.
     let out = json;
     try {
       const prev = JSON.parse(fs.readFileSync(path.join(dir, 'games.json'), 'utf8'));
-      if (carryLocal(prev, lib)) out = Buffer.from(JSON.stringify(lib));
+      // 1.10.1: en las consolas renumeradas, la primera vez se instala limpio (lo heredado puede ser de otro juego);
+      // lo de Skraper vuelve al reimportar (no duplica).
+      if (!(before && !before.carry2 && RENUMBERED.has(id)) && carryLocal(prev, lib)) out = Buffer.from(JSON.stringify(lib));
     } catch (err) { /* no había catálogo anterior */ }
     const tmp = path.join(dir, 'games.json.part');
     fs.writeFileSync(tmp, out);
     fs.renameSync(tmp, path.join(dir, 'games.json'));
-    fs.writeFileSync(path.join(dir, 'catalogo.json'), JSON.stringify({ id, version: versionOf(e), games: lib.games.length, installed: new Date().toISOString() }));
+    fs.writeFileSync(path.join(dir, 'catalogo.json'), JSON.stringify({ id, version: versionOf(e), games: lib.games.length, installed: new Date().toISOString(), carry2: true }));
     log('Catálogo instalado', id, lib.games.length);
     return { ok: true, id, name: e.name || id, games: lib.games.length };
   }

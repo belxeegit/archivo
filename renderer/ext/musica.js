@@ -113,7 +113,7 @@
     const ix = gameIndex(), k = normT(name);
     const c = k.replace(/ /g, ''), sure = !!k && (ix.m.has(k) || ix.cm.has(c));
     const byName = lookup(name); if (byName) return { g: best(byName), sure };
-    const byPair = lookupPair(name); if (byPair) return { g: best(byPair), pair: true };
+    const byPair = lookupPair(name); if (byPair) return { g: best(byPair), pair: true, sure: true }; // 1.10.1: con la caja del juego, no la del disco de música
     const al = normT(String(album || '').replace(OST_WORDS, ' ')).replace(OST_WORDS, ' ').replace(/\s+/g, ' ').trim();
     if (al && ix.m.has(al) && (!k || sameWords(k, al))) return { g: best(ix.m.get(al)), sure: true };
     // El álbum es el nombre de un juego y poco más («Donkey Kong Country Super Music Collection»). Solo si no choca
