@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 1.10.0
+
+- **Sobres con tu arte:** se acabaron las cartas de carátulas de juegos. Todas las cartas del sobre son **full art** con
+  lo que eliges tú: tus escenas, personajes y arte (Relicario-datos\cartas\…), tus avatares y skins, los objetos
+  míticos y los objetos 3D de la vitrina. Las cartas de juegos que ya tenías siguen en tu álbum.
+- **Cortar el sobre:** se abre cortándolo por arriba de izquierda a derecha, con una línea de luz que sigue el corte.
+  Con el ratón, arrastra por la tira de arriba; con el mando, mantén ▶. A lo corta de un tirón.
+- **Guardar las cartas:** cuando ya las has visto, RB (o el botón «Guardar en el álbum») las manda volando a tu álbum
+  y sale el siguiente sobre. Si no te quedan, la pantalla te dice a qué hora llega el siguiente.
+
 ## 1.9.3
 
 - **Fondo de los sobres:** rayos de luz sobre un collage de tus cartas. Detrás, las carátulas que ya tienes,

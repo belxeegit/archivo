@@ -163,28 +163,31 @@
   // ---------- El sobre ----------
   const lockedObjects = () => OBJS.filter((o) => !S.cards['o:' + o.id]);
   function rollRarity() { const x = Math.random(); return x < 0.06 ? 'leg' : x < 0.3 ? 'rar' : 'com'; }
+  // 1.10.0 (Juanjo): los sobres ya no traen carátulas de juegos. TODAS las cartas son full art con lo que eliges tú:
+  // escenas, personajes y arte (cartas\…), avatares y skins, objetos míticos y objetos 3D. Las cartas de juegos que ya
+  // tenías siguen en tu álbum.
+  function specialPool() {
+    return [...scenes.map((x) => ({ k: x.key, r: 'esc' })), ...chars.map((x) => ({ k: x.key, r: 'per' })), ...arts.map((x) => ({ k: x.key, r: 'art' })),
+      ...skins.map((x) => ({ k: x.key, r: 'skin' })), ...models3d.map((x) => ({ k: x.key, r: 'v3d' })), ...OBJS.map((o) => ({ k: 'o:' + o.id, r: 'obj' }))];
+  }
   function makePack() {
-    const used = new Set(), slots = [];
-    const rs = [0, 1, 2, 3, 4].map(rollRarity);
-    if (!rs.some((r) => r !== 'com')) rs[4] = 'rar'; // al menos una rara
-    // Cartas especiales: escenas, personajes, arte y objetos míticos. Como mucho dos por sobre.
-    let extra = [];
-    const lockedO = lockedObjects();
-    // 1.7.0 (Juanjo): sin repetidas. Solo salen especiales que aún no tienes.
-    if (lockedO.length && Math.random() < 0.22) extra.push({ k: 'o:' + rnd(lockedO).id, r: 'obj' });
-    for (const [list, r] of [[scenes, 'esc'], [chars, 'per'], [arts, 'art'], [models3d, 'v3d'], [skins, 'skin']]) {
-      const free = list.filter((x) => !S.cards[x.key]);
-      if (free.length && Math.random() < 0.3) extra.push({ k: rnd(free).key, r });
+    const all = specialPool(), used = new Set(), slots = [];
+    if (!all.length) return slots;
+    for (let n = 0; n < 5; n++) {
+      // Sin repetidas mientras queden nuevas. Se elige primero el tipo al azar, para que los 21 objetos no tapen a tus escenas.
+      const fresh = all.filter((c) => !S.cards[c.k] && !used.has(c.k));
+      let c = null;
+      if (fresh.length) {
+        const kinds = [...new Set(fresh.map((x) => x.r))], kind = rnd(kinds);
+        c = rnd(fresh.filter((x) => x.r === kind));
+      } else {
+        const left = all.filter((x) => !used.has(x.k)); if (!left.length) break;
+        c = rnd(left); // ya las tienes todas: sale repetida (X la cambia si aparece alguna nueva)
+      }
+      used.add(c.k); slots.push({ ...c });
     }
-    extra.sort(() => Math.random() - 0.5); extra = extra.slice(0, 2);
-    for (const r of rs) {
-      if (extra.length && r === 'com') { slots.push(extra.shift()); continue; }
-      const g = pickNewGame(r, used); if (!g) continue;
-      used.add('g:' + g.id); slots.push({ k: 'g:' + g.id, r: rarityOf(g) });
-    }
-    while (extra.length) { const i = slots.findIndex((c) => c.r === 'com'); if (i < 0) break; slots[i] = extra.shift(); }
-    const ORDER = { com: 0, rar: 1, esc: 2, per: 2, art: 2, skin: 2, obj: 3, v3d: 3, leg: 4 };
-    slots.sort((a, b) => ORDER[a.r] - ORDER[b.r]);
+    const ORDER = { esc: 0, per: 0, art: 0, skin: 1, obj: 2, v3d: 2 };
+    slots.sort((a, b) => (ORDER[a.r] || 0) - (ORDER[b.r] || 0));
     return slots;
   }
   function addCard(c, today) {
@@ -206,9 +209,11 @@
   }
   const nextAt = () => S.refAt + (bank() + 1) * PACK_MS;
   const packReady = () => bank() > 0;
-  // Tras abrir un sobre se ven sus cartas aunque quede otro por abrir.
+  // 1.10.0: tras abrir un sobre sus cartas se quedan a la vista hasta que las guardas en el álbum (RB o el botón);
+  // luego sale el siguiente sobre o, si no hay, cuándo llega. view(): 'fan' | 'pack' | 'wait'.
   let showFan = false;
-  const intro = () => packReady() && !(showFan && S.today);
+  const view = () => (S.today && !S.today.saved && (S.today.cards || []).length ? 'fan' : packReady() ? 'pack' : 'wait');
+  const intro = () => view() === 'pack';
   // «a las 07:30» (y «mañana» si ya no es hoy) para el próximo sobre.
   function nextText() {
     const n = new Date(nextAt()), hm = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
@@ -224,7 +229,7 @@
     S.last = today; S.packs = (S.packs || 0) + 1;
     const cards = makePack();
     for (const c of cards) addCard(c, today);
-    S.today = { date: today, at: Date.now(), num: S.packs, cards };
+    S.today = { date: today, at: Date.now(), num: S.packs, cards, saved: false };
     save();
     return S.today;
   }
@@ -236,10 +241,7 @@
     let nc = null;
     if (c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'v3d' || c.r === 'skin') { const f = listByR(c.r).filter((s) => !S.cards[s.key] && !used.has(s.key)); if (f.length) nc = { k: rnd(f).key, r: c.r }; }
     if (c.r === 'obj') { const f = lockedObjects().filter((o) => !used.has('o:' + o.id)); if (f.length) nc = { k: 'o:' + rnd(f).id, r: 'obj' }; }
-    if (!nc) {
-      const r = c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'obj' || c.r === 'v3d' || c.r === 'skin' ? 'rar' : c.r;
-      for (let k = 0; k < 60 && !nc; k++) { const g = pickGame(r, used); if (g && !S.cards['g:' + g.id]) nc = { k: 'g:' + g.id, r: rarityOf(g) }; }
-    }
+    if (!nc) { const f = specialPool().filter((x) => !S.cards[x.k] && !used.has(x.k)); if (f.length) nc = { ...rnd(f) }; } // 1.10.0: otra carta tuya, de cualquier tipo
     if (!nc) return false;
     const old = S.cards[c.k]; if (old && old.n > 1) old.n--;
     addCard(nc, iso());
@@ -247,7 +249,9 @@
     t.cards[i] = nc; save();
     return true;
   }
-  const totalCards = () => { if (!pools) buildPools(); return pools.byId.size + scenes.length + chars.length + arts.length + models3d.length + skins.length + OBJS.length; };
+  // 1.10.0: las cartas de juegos ya no salen: cuentan solo las que ya tenías.
+  const ownedGames = () => Object.keys(S.cards).filter((k) => k.startsWith('g:') && pools && pools.byId.get(k.slice(2))).length;
+  const totalCards = () => { if (!pools) buildPools(); return ownedGames() + scenes.length + chars.length + arts.length + models3d.length + skins.length + OBJS.length; };
   // Las cartas de imágenes que ya no están en su carpeta (borradas o renombradas) no cuentan.
   const ownedCount = () => Object.keys(S.cards).filter((k) => !/^[epavk]:/.test(k) || sceneByKey(k)).length;
   const objCount = () => OBJS.filter((o) => S.cards['o:' + o.id]).length;
@@ -359,22 +363,24 @@
       <div class="sb-ang"></div><div class="sb-pfoot">5 CARTAS<span>${d.getDate()} · ${MES_L[d.getMonth()].slice(0, 3).toUpperCase()} · ${d.getFullYear()}</span></div>`;
     if (!foilOn()) return `<div class="sb-pack">${inner}</div>`;
     return `<div class="sb-foilwrap"><div class="sb-pack sb-foil"><div class="sb-wrinkle"></div>${inner}<div class="sb-crimp sb-crimp-bot"></div><div class="sb-shine"></div><div class="sb-slit"></div></div>
-      <div class="sb-cap"><div class="sb-crimp"></div><div class="sb-shine"></div></div></div>`;
+      <div class="sb-cap"><div class="sb-crimp"></div><div class="sb-shine"></div></div>${tearOn() ? '<div class="sb-cutline"><i></i><b></b><em>✂</em></div>' : ''}</div>`;
   }
   function paintPack(el, anim) {
-    packEl = el; el.classList.add('sb-screen');
-    if (intro()) {
-      const d = new Date(), left = bank();
+    packEl = el; el.classList.add('sb-screen'); el.classList.remove('sb-saving'); cutState = null;
+    const v = view();
+    if (v === 'pack' || v === 'wait') {
+      const d = new Date(), left = bank(), wait = v === 'wait';
       put(el, `<div class="sb-intro">
-        <div class="hero-kicker sb-kick">Sobre nº ${(S.packs || 0) + 1} · ${DIAS[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}</div>
-        <h1 class="hero-title sb-big">Tu sobre<br>${d.getHours() < 14 ? 'de la mañana' : d.getHours() < 21 ? 'de la tarde' : 'de la noche'}</h1>
-        <p class="sb-p">5 cartas de juegos al azar de tu archivo. Al menos una es <b class="sb-c-rar">rara</b> y, con suerte, sale una <b class="sb-c-leg">legendaria</b>, una de tus <b class="sb-c-esc">escenas</b>, un <b class="sb-c-per">personaje</b>, una carta de <b class="sb-c-art">arte</b>, un <b class="sb-c-obj">objeto mítico</b>, un <b class="sb-c-obj">objeto 3D</b> para tu vitrina o una <b class="sb-c-skin">skin</b> de tus avatares.</p>
+        <div class="hero-kicker sb-kick">${wait ? 'Cartas guardadas en tu álbum' : `Sobre nº ${(S.packs || 0) + 1} · ${DIAS[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}`}</div>
+        <h1 class="hero-title sb-big">${wait ? 'Sin sobres<br>por ahora' : `Tu sobre<br>${d.getHours() < 14 ? 'de la mañana' : d.getHours() < 21 ? 'de la tarde' : 'de la noche'}`}</h1>
+        <p class="sb-p">${wait ? `El siguiente llega ${nextText()}. Mientras, mira tu álbum con Y.` : `5 cartas full art con tu arte: tus <b class="sb-c-esc">escenas</b>, <b class="sb-c-per">personajes</b> y <b class="sb-c-art">arte</b>, <b class="sb-c-skin">avatares y skins</b>, <b class="sb-c-obj">objetos míticos</b> y <b class="sb-c-obj">objetos 3D</b> para tu vitrina.${foilOn() && tearOn() ? ' <b>Córtalo por arriba</b> de izquierda a derecha (▶ o arrastrando con el ratón), o pulsa A.' : ''}`}</p>
         <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Objetos', `${objCount()}<small> / ${OBJS.length}</small>`)}${stat('Sobres', `${left}<small> / ${PACK_MAX}</small>`)}</div>
-        <p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 12 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p></div>
-        <div class="sb-packwrap"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml((S.packs || 0) + 1)}</button></div>`);
+        ${wait ? '' : `<p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 12 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p>`}</div>
+        <div class="sb-packwrap${wait ? ' sb-wait' : ''}"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml(wait ? S.packs || 0 : (S.packs || 0) + 1)}</button></div>`);
       paintBg(el, 'pack', false);
       const b = el.querySelector('.sb-packbtn');
-      b.onclick = () => doOpen();
+      b.onclick = () => { if (!wait && !(cutState && cutState.done)) doOpen(); else if (wait) B.toast(`El siguiente sobre llega ${nextText()}`); };
+      if (!wait) wireCut(b);
       setTimeout(() => B.focus(b));
       return;
     }
@@ -386,10 +392,11 @@
         return `<div class="sb-slot" style="--d:${d};--ad:${Math.abs(d)};--i:${i}" data-nav data-i="${i}">${cardHtml(c)}${tag}</div>`;
       }).join('')}</div>
       <div class="sb-next">Sobre nº ${t.num} · ${packReady() ? `Te ${bank() > 1 ? `quedan ${bank()} sobres` : 'queda otro sobre'}` : `El próximo, ${nextText()}`}${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>
-      ${packReady() ? `<button type="button" class="museo-chip sb-another" data-nav data-act="another">✉ Abrir ${bank() > 1 ? 'otro' : 'el otro'} sobre</button>` : ''}`);
-    paintBg(el, 'fan', t.cards.some((c) => c.r === 'leg'));
-    const another = el.querySelector('[data-act="another"]');
-    if (another) another.onclick = () => { showFan = false; B.play('accept'); paintPack(packEl, false); B.hints(); };
+      <button type="button" class="museo-chip sb-another sb-savebtn" data-nav data-act="save">📒 Guardar en el álbum${packReady() ? ' y abrir el siguiente' : ''}</button>
+      <div class="sb-albumdock" aria-hidden="true"><span>📒</span><b>Mi álbum</b></div>`);
+    paintBg(el, 'fan', t.cards.some((c) => c.r === 'leg' || c.r === 'obj' || c.r === 'v3d'));
+    const saveB = el.querySelector('[data-act="save"]');
+    if (saveB) saveB.onclick = () => saveCards();
     fitCovers(el);
     el.querySelectorAll('.sb-slot').forEach((s) => {
       s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); });
@@ -408,17 +415,62 @@
     B.hints();
   }
   const stat = (k, v) => `<div class="sb-stat"><small>${k}</small><b>${v}</b></div>`;
-  function doOpen() {
+  // ---------- 1.10.0: cortar el sobre por arriba, de izquierda a derecha (como en Pokémon TCG Pocket) ----------
+  // Con el ratón: arrastra por la tira de arriba. Con mando: mantén ▶ (o el stick). A lo corta de un tirón.
+  let cutState = null; // { p: 0..1, auto }
+  function setCut(b, p) {
+    const w = b.querySelector('.sb-foilwrap'); if (!w) return;
+    const prev = cutState ? cutState.p : 0;
+    p = Math.max(prev, Math.min(1, p));
+    cutState = { ...(cutState || {}), p };
+    w.style.setProperty('--cut', p.toFixed(3));
+    w.classList.toggle('sb-cutting', p > 0);
+    if (Math.floor(p * 6) > Math.floor(prev * 6)) B.play('move'); // un «ris» cada trocito
+    if (p >= 1 && !cutState.done) { cutState.done = true; setTimeout(() => doOpen(true), 120); }
+  }
+  function wireCut(b) {
+    cutState = null;
+    if (!(foilOn() && tearOn()) || document.documentElement.classList.contains('reduce-motion')) return;
+    const w = b.querySelector('.sb-foilwrap'); if (!w) return;
+    let drag = false, dragged = false;
+    const at = (e) => { const r = w.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+    w.addEventListener('pointerdown', (e) => { const r = w.getBoundingClientRect(); if (e.clientY - r.top < r.height * 0.3) { drag = true; e.preventDefault(); w.setPointerCapture(e.pointerId); } });
+    w.addEventListener('pointermove', (e) => { if (drag) { dragged = true; setCut(b, at(e)); } });
+    w.addEventListener('pointerup', () => { drag = false; });
+    // El clic que llega al soltar después de arrastrar no cuenta (si no, terminaría de cortar solo).
+    b.addEventListener('click', (e) => { if (dragged) { dragged = false; e.stopImmediatePropagation(); } }, true);
+  }
+  function autoCut(b) {
+    const t0 = performance.now(), from = cutState ? cutState.p : 0;
+    const step = (t) => { if (B.screen !== 'sobres' || (cutState && cutState.done)) return; const k = Math.min(1, (t - t0) / 520); setCut(b, from + (1 - from) * (1 - Math.pow(1 - k, 2))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  // Guardar las cartas: vuelan al álbum y sale el siguiente sobre (o cuándo llega).
+  function saveCards() {
+    const t = S.today; if (!t || t.saved || !packEl) return;
+    const fan = packEl.querySelector('.sb-fan');
+    t.saved = true; save(); B.play('accept');
+    const reduce = document.documentElement.classList.contains('reduce-motion');
+    const done = () => { if (B.screen !== 'sobres') return; showFan = false; fanFocus = -1; paintPack(packEl, false); B.hints(); if (packReady()) B.toast('Cartas guardadas · ¡Otro sobre!'); };
+    if (!fan || reduce) { done(); return; }
+    packEl.classList.add('sb-saving');
+    setTimeout(done, 1250);
+  }
+  function doOpen(cut) {
     if (!packReady()) return;
+    if (!cut && !(cutState && cutState.done)) {
+      const bb = packEl && packEl.querySelector('.sb-packbtn');
+      if (bb && foilOn() && tearOn() && bb.querySelector('.sb-foilwrap') && !document.documentElement.classList.contains('reduce-motion')) { autoCut(bb); return; }
+    }
     if (!pools) buildPools();
-    if (!pools.byId.size) { B.toast('Aún no hay juegos con carátula en tu archivo'); return; }
+    if (!specialPool().length) { B.toast('Pon tus imágenes en Relicario-datos\\cartas (escenas, personajes o arte) para que salgan cartas'); return; }
     const b = packEl && packEl.querySelector('.sb-packbtn');
     const reduce = document.documentElement.classList.contains('reduce-motion');
     openPack(); fanFocus = -1; showFan = true;
     B.play('accept');
     if (b && !reduce && tearOn() && b.querySelector('.sb-foilwrap')) {
       // Se rasga la tira de arriba, sale un poco de luz por el corte y el sobre baja para dejar salir las cartas.
-      b.classList.add('sb-tearing'); B.play('move');
+      b.classList.add('sb-tearing', 'sb-cutdone'); B.play('move');
       setTimeout(() => { if (B.screen === 'sobres') b.classList.add('sb-tear-down'); }, 950);
       setTimeout(() => { if (B.screen === 'sobres') paintPack(packEl, true); }, 1500);
     } else if (b && !reduce) { b.classList.add('sb-tear'); setTimeout(() => { if (B.screen === 'sobres') paintPack(packEl, true); }, 650); }
@@ -471,20 +523,24 @@
   function closeScene() { sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
 
   B.registerScreen('sobres', {
-    render: (el) => { showFan = false; ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
+    render: (el) => { showFan = false; cutState = null; el.classList.remove('sb-saving'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
     onShow: () => { if (packEl && B.screen === 'sobres') paintPack(packEl, false); },
     get crumb() { return S.today && !intro() ? ['Explorar', 'Sobres', `Sobre nº ${S.today.num}`] : ['Explorar', 'Sobres']; },
     hints: () => {
       if (document.getElementById('sb-scene')) return sceneHints();
-      if (intro()) return [['A', 'Abrir sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
-      if (B.focused && B.focused.dataset.act === 'another') return [['A', 'Abrir el sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
+      if (intro()) return foilOn() && tearOn() ? [['▶', 'Cortar'], ['A', 'Abrir de un tirón'], ['Y', 'Mi álbum'], ['B', 'Volver']] : [['A', 'Abrir sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
+      if (view() === 'wait') return [['Y', 'Mi álbum'], ['B', 'Volver']];
+      if (B.focused && B.focused.dataset.act === 'save') return [['A', 'Guardar en el álbum'], ['Y', 'Mi álbum'], ['B', 'Volver']];
       const c = S.today && S.today.cards[fanFocus];
       const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('v:') ? 'Verlo en la vitrina' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : c.k.startsWith('k:') ? 'Ver la skin' : 'Ver la escena';
-      return [['◀ ▶', 'Carta'], ['A', a], ...(c && c.rep && !c.swapped ? [['X', 'Cambiar repetida']] : []), ['Y', 'Mi álbum'], ['B', 'Volver']];
+      return [['◀ ▶', 'Carta'], ['A', a], ...(c && c.rep && !c.swapped ? [['X', 'Cambiar repetida']] : []), ['RB', 'Guardar cartas'], ['Y', 'Mi álbum'], ['B', 'Volver']];
     },
     onAction: (a) => {
       if (document.getElementById('sb-scene')) return sceneAction(a);
       if (a === 'music') { B.openScreen('sobres-album'); return true; }
+      // 1.10.0: cortar con ▶ (mantenido) y guardar con RB
+      if (a === 'right' && intro() && B.focused && B.focused.classList.contains('sb-packbtn') && foilOn() && tearOn()) { setCut(B.focused, (cutState ? cutState.p : 0) + 0.09); return true; }
+      if (a === 'next' && view() === 'fan') { saveCards(); return true; }
       if (a === 'mark') {
         const c = S.today && !intro() && S.today.cards[fanFocus];
         if (c && c.rep && !c.swapped) { if (swapCard(fanFocus)) { B.play('accept'); paintPack(packEl, false); B.toast('Cambiada por otra carta'); } else B.toast('No quedan cartas nuevas para cambiarla'); }
@@ -501,7 +557,8 @@
     const owned = new Map();
     for (const k of Object.keys(S.cards)) if (k.startsWith('g:')) { const g = pools.byId.get(k.slice(2)); if (g) owned.set(g.platform, (owned.get(g.platform) || 0) + 1); }
     const list = [{ id: 'all', name: 'Todas', have: ownedCount(), tot: totalCards() }];
-    for (const p of B.library.platforms || []) { const tot = (pools.per.get(p.id) || []).length; if (tot) list.push({ id: p.id, name: p.name, have: owned.get(p.id) || 0, tot }); }
+    // 1.10.0: las cartas de juegos ya no salen en los sobres: solo se ven las consolas de las que ya tenías alguna.
+    for (const p of B.library.platforms || []) { const have = owned.get(p.id) || 0; if (have) list.push({ id: p.id, name: p.name, have, tot: have }); }
     list.push({ id: 'esc', name: 'Escenas', have: scenes.filter((s) => S.cards[s.key]).length, tot: scenes.length });
     list.push({ id: 'per', name: 'Personajes', have: chars.filter((s) => S.cards[s.key]).length, tot: chars.length });
     list.push({ id: 'art', name: 'Arte', have: arts.filter((s) => S.cards[s.key]).length, tot: arts.length });
@@ -518,7 +575,6 @@
     const gap = (n) => `<div class="sb-gap"><b>?</b><small>Nº ${String(n).padStart(3, '0')}</small></div>`;
     if (albumFilter === 'esc' || albumFilter === 'per' || albumFilter === 'art' || albumFilter === 'v3d' || albumFilter === 'skin') cards = listByR(albumFilter).map((s, i) => (S.cards[s.key] ? cardHtml({ k: s.key, r: albumFilter }, 'data-nav data-k="' + esc(s.key) + '"') : gap(i + 1)));
     else if (albumFilter === 'obj') cards = OBJS.map((o, i) => (S.cards['o:' + o.id] ? cardHtml({ k: 'o:' + o.id, r: 'obj' }, 'data-nav data-k="o:' + o.id + '"') : gap(i + 1)));
-    else if (albumFilter !== 'all' && (pools.per.get(albumFilter) || []).length <= 1500) cards = pools.per.get(albumFilter).map((g, i) => (S.cards['g:' + g.id] ? cardHtml({ k: 'g:' + g.id, r: rarityOf(g) }, `data-nav data-k="g:${esc(g.id)}"`) : gap(i + 1)));
     else {
       const ks = Object.keys(S.cards).filter((k) => (albumFilter === 'all' || (k.startsWith('g:') && (pools.byId.get(k.slice(2)) || {}).platform === albumFilter)));
       const ORD = { leg: 0, obj: 1, v3d: 1, art: 2, skin: 3, per: 3, esc: 4, rar: 5, com: 6 };
@@ -617,7 +673,7 @@
   // ---------- Tarjetas de Explorar ----------
   B.registerExplore({ id: 'sobres', icon: '✉', name: 'Sobres', color: '#3d3388', open: () => B.openScreen('sobres'),
     meta: () => (packReady() ? (bank() > 1 ? `¡${bank()} sobres sin abrir!` : '¡Tienes un sobre sin abrir!') : `${ownedCount().toLocaleString('es')} cartas · el próximo, ${nextText()}`),
-    text: () => 'Cada 12 horas, un sobre con 5 cartas que aún no tienes: normales, legendarias full art, tus escenas, personajes y arte, y algún objeto mítico.' });
+    text: () => 'Cada 12 horas, un sobre con 5 cartas full art de tu arte, tus avatares y tus objetos. Se pueden juntar hasta 2.' });
 
   // ---------- Al arrancar ----------
   ready.then(() => {
