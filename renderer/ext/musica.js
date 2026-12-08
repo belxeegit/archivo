@@ -13,13 +13,14 @@
 
   // ---------- Datos ----------
   let songs = [], albums = [], byFile = new Map(), byUrl = new Map(), loaded = null, folder = '';
-  let user = { fav: [], recent: [], plays: {} };
+  let user = { fav: [], recent: [], plays: {}, fix: {} }; // 1.5.3: fix = {canción: id del juego, o '' = ninguno del archivo}
   // Lo guardado se junta con lo que haya cambiado mientras se leía (no se pisa).
   Promise.resolve(B.store.get('musica')).then((d) => {
     if (!d || typeof d !== 'object') return;
     const plays = { ...(d.plays || {}) };
     for (const [k, v] of Object.entries(user.plays)) plays[k] = (plays[k] || 0) + v;
-    user = { ...d, fav: [...new Set([...(d.fav || []), ...user.fav])], recent: [...new Set([...user.recent, ...(d.recent || [])])].slice(0, 12), plays };
+    user = { ...d, fav: [...new Set([...(d.fav || []), ...user.fav])], recent: [...new Set([...user.recent, ...(d.recent || [])])].slice(0, 12), plays, fix: { ...(d.fix || {}), ...user.fix } };
+    if (raw.length && Object.keys(user.fix).length) build(raw); // tus correcciones mandan
   }).catch(() => {});
   window.addEventListener('beforeunload', () => { if (saveT) { clearTimeout(saveT); B.store.set('musica', user); } });
   let saveT = 0;
@@ -100,6 +101,8 @@
     return lookup(left.join(' ') + tail) || lookup([...left.slice(0, -1), ...right].join(' ')) || (tail && lookup(left.join(' '))) || null;
   }
   // El mejor de varios juegos con el mismo nombre: con portada y el más antiguo.
+  let byId = null;
+  const gameById = (id) => { const gs = B.library.games || []; if (!byId || byId.n !== gs.length) { byId = new Map(gs.map((g) => [String(g.id), g])); byId.n = gs.length; } return byId.get(String(id)) || null; };
   const best = (list) => list.slice().sort((a, b) => (!!b.cover - !!a.cover) || ((a.year || 9999) - (b.year || 9999)))[0];
   // Busca el juego de una canción. 1.5.1: más estricto; si no hay uno seguro, mejor ninguno (sale con tu nombre y
   // su propia carátula) que uno equivocado. Devuelve el juego con .pair si se encontró por un nombre doble.
@@ -147,7 +150,10 @@
     songs = items.map((it) => {
       const t = it.tags || {};
       const { theme, game: gname } = splitName(it.title);
-      const f = findGame(gname || t.album || '', t.album), g = f && f.g;
+      // 1.5.3: si tú le dijiste el juego («Cambiar juego»), manda eso siempre
+      const own = user.fix && Object.prototype.hasOwnProperty.call(user.fix, it.file || it.url) ? user.fix[it.file || it.url] : undefined;
+      const ownG = own ? gameById(own) : null;
+      const f = own !== undefined && (ownG || own === '') ? (ownG ? { g: ownG, sure: true } : null) : findGame(gname || t.album || '', t.album), g = f && f.g;
       const gameName = niceTitle(g && !f.pair ? g.title : (gname || cleanAlbum(t.album) || 'Sin juego'));
       const composers = splitPeople(t.composer || t.artist || t.albumArtist);
       return { id: it.file || it.url, url: it.url, file: it.file, title: theme || t.title || it.title, tagTitle: t.title || '',
@@ -376,6 +382,7 @@
       lists.q = up;
       return `<h1 class="mu-h1">Cola</h1><div class="mu-btns" style="margin-bottom:1vw"><button type="button" class="mu-btn" data-nav data-k="mine">Volver a mi música de fondo</button></div><p class="mu-meta">${up.length} ${up.length === 1 ? 'canción' : 'canciones'}${q.shuffle ? ' · aleatorio' : ''} · ${q.repeat === 'one' ? 'repite esta' : q.repeat === 'all' ? 'repite todo' : 'sin repetir'}</p>${songRows(up, 'q')}`;
     }
+    if (v.type === 'fix') return fixHtml(v);
     if (v.type === 'album') {
       const a = albumOf(v.key); if (!a) return '';
       lists.a = a.songs;
@@ -383,10 +390,43 @@
       return `<header class="mu-head mu-album-head">${cover(a, 'big')}<div><div class="hero-kicker">${esc(kick)}</div><h1 class="mu-h1 big">${esc(a.title)}</h1>
         <p class="mu-meta">${a.composers.length ? `<b>${esc(a.composers.join(', '))}</b> · ` : ''}${a.songs.length} ${a.songs.length === 1 ? 'canción' : 'canciones'}</p>
         <div class="mu-btns"><button type="button" class="mu-btn on" data-nav data-k="playall" data-ctx="a">▶ Escuchar</button><button type="button" class="mu-btn" data-nav data-k="shuffle" data-ctx="a">⤨ Aleatorio</button>
-        <button type="button" class="mu-btn" data-nav data-k="enqueue" data-ctx="a">＋ A la cola</button>${a.game ? '<button type="button" class="mu-btn" data-nav data-k="ficha">Ver ficha</button>' : ''}</div></div></header>
+        <button type="button" class="mu-btn" data-nav data-k="enqueue" data-ctx="a">＋ A la cola</button>${a.game ? '<button type="button" class="mu-btn" data-nav data-k="ficha">Ver ficha</button>' : ''}<button type="button" class="mu-btn" data-nav data-k="fix">✎ Cambiar juego</button></div></div></header>
         ${songRows(a.songs, 'a')}`;
     }
     return '';
+  }
+  // 1.5.3: «Cambiar juego»: tú eliges de qué juego es (y qué canciones). Se guarda en usuario/musica.json y manda siempre.
+  function candidates(q) {
+    const ix = gameIndex(), ws = normT(q).split(' ').filter(Boolean); if (!ws.length) return [];
+    const out = [];
+    for (const t of ix.keys) {
+      const ts = ix.tok.get(t); let n = 0; for (const w of ws) if (ts.includes(w)) n++;
+      if (!n) continue;
+      const sc = n / Math.max(ws.length, ts.length) + (t === ws.join(' ') ? 1 : 0) + (n === ws.length ? 0.5 : 0);
+      for (const g of ix.m.get(t)) out.push([sc, g]);
+    }
+    out.sort((a, b) => b[0] - a[0] || (!!b[1].cover - !!a[1].cover) || a[1].title.localeCompare(b[1].title));
+    const seen = new Set(), res = [];
+    for (const [, g] of out) { const k = normT(g.title) + '|' + g.platform; if (seen.has(k)) continue; seen.add(k); res.push(g); if (res.length >= 24) break; }
+    return res;
+  }
+  function fixHtml(v) {
+    const a = albumOf(v.key) || {}, list = v.ids.map((id) => byFile.get(id)).filter(Boolean);
+    v.name = v.name || a.title || '';
+    const q = v.q || v.name, gs = candidates(q), anyOwn = v.ids.some((id) => user.fix[id] !== undefined);
+    return `<header class="mu-head"><div><div class="hero-kicker">Cambiar juego</div><h1 class="mu-h1">¿De qué juego ${list.length === 1 ? 'es esta canción' : 'son estas canciones'}?</h1>
+      <p class="mu-meta">Elige el juego y se quedará así siempre. ${list.length > 1 ? 'Desmarca las canciones que no sean de él.' : ''}</p>
+      ${list.length > 1 ? `<div class="mu-btns mu-fx-songs">${list.map((s, i) => `<button type="button" class="mu-btn mu-fx-song ${v.pick.includes(s.id) ? 'on' : ''}" data-nav data-k="fx-song" data-i="${i}">${v.pick.includes(s.id) ? '✓ ' : ''}${esc(s.title)}</button>`).join('')}</div>` : ''}
+      <div class="mu-btns" style="margin-top:.8vw"><button type="button" class="mu-btn" data-nav data-k="fx-search">⌕ Buscar otro nombre</button>
+      <button type="button" class="mu-btn" data-nav data-k="fx-none">No está en el archivo (carátula de la canción)</button>
+      ${anyOwn ? '<button type="button" class="mu-btn" data-nav data-k="fx-auto">Que se coloque sola otra vez</button>' : ''}</div></div></header>
+      <h2 class="mu-h2">Juegos que se parecen a «${esc(q)}» <small>${gs.length ? gs.length : 'ninguno: busca otro nombre'}</small></h2>
+      <div class="mu-grid">${gs.map((g) => `<button type="button" class="mu-card ${a.game && a.game.id === g.id ? 'mu-fx-now' : ''}" data-nav data-k="fx-game" data-i="${esc(g.id)}">${cover({ key: '', title: g.title, game: g, cover: g.cover, platform: g.platform })}
+        <b>${esc(niceTitle(g.title))}</b><small>${esc(platName(g.platform))}${g.year ? ' · ' + g.year : ''}${a.game && a.game.id === g.id ? ' · ahora' : ''}</small></button>`).join('')}</div>`;
+  }
+  function repaintFix(b) {
+    const i = b.dataset.i; paintBody(true);
+    const t = root.querySelector(`.mu-body [data-k="fx-song"][data-i="${i}"]`); if (t) B.focus(t);
   }
   const plays = (a) => a.songs.reduce((n, s) => n + (user.plays[s.id] || 0), 0);
 
@@ -486,6 +526,24 @@
     if (k === 'playall') return playList(lists[b.dataset.ctx] || [], 0, false);
     if (k === 'shuffle') return playList(lists[b.dataset.ctx] || [], 0, true);
     if (k === 'enqueue') { const l = lists[b.dataset.ctx] || []; M.enqueue(l.map(item)); B.play('accept'); B.toast(`${l.length} ${l.length === 1 ? 'canción' : 'canciones'} a la cola`); return; }
+    if (k === 'fix') { const a = view && albumOf(view.key); if (a) { B.play('accept'); go({ type: 'fix', key: a.key, ids: a.songs.map((x) => x.id), pick: a.songs.map((x) => x.id), q: '' }); } return; }
+    if (k === 'fx-song') { const id = view.ids[+i]; view.pick = view.pick.includes(id) ? view.pick.filter((x) => x !== id) : [...view.pick, id]; B.play('move'); repaintFix(b); return; }
+    if (k === 'fx-search') { B.play('accept'); B.nameEditor(root.querySelector('.mu-body'), { label: 'Nombre del juego', value: view.q || view.name || '' }, (q) => { view.q = q; paintBody(); focusFirst('.mu-body [data-k="fx-game"]'); }); return; }
+    if (k === 'fx-game' || k === 'fx-none' || k === 'fx-auto') {
+      if (!view.pick.length) { B.toast('Elige al menos una canción'); return; }
+      const v = view;
+      for (const id of v.pick) { if (k === 'fx-auto') delete user.fix[id]; else user.fix[id] = k === 'fx-none' ? '' : i; }
+      save(); build(raw); B.play('accept');
+      const s0 = byFile.get(v.pick[0]);
+      views.pop(); // fuera del buscador
+      const prev = views.pop();
+      view = s0 ? { type: 'album', key: s0.albumKey } : (prev ? prev.view : null);
+      if (!view && prev) section = prev.section;
+      paintBody(); root.querySelector('.mu-body').scrollTop = 0; focusFirst('.mu-btn');
+      paintMini(nowSong()); paintPlayer();
+      B.toast(k === 'fx-auto' ? 'Vuelve a colocarse sola' : 'Guardado: se quedará así');
+      return;
+    }
     if (k === 'ficha') { const a = view && albumOf(view.key); if (a && a.game) { B.play('accept'); B.openGame(a.game); } return; }
     if (k === 'reload') { B.play('accept'); load(true).then(() => { paint(); focusFirst(); B.toast(songs.length ? `${songs.length} canciones` : 'No hay canciones en la carpeta'); }); return; }
     if (k === 'mine') { B.play('accept'); M.backToMine(); setTimeout(() => { paintBody(); focusFirst(); }, 100); return; }
@@ -526,6 +584,7 @@
     onShow: () => { if (root && B.screen === 'musica') { paintPlayer(); if (section === 'cola' || (view && view.type === 'album')) paintBody(true); if (!tick) progress(); } },
     get crumb() { return ['Música']; },
     hints: () => {
+      if (B.nameEditorOpen && B.nameEditorOpen()) return [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Guardar'], ['B', 'Cancelar']];
       const f = B.focused, k = f && f.dataset.k, c = M.current();
       const h = [['A', k === 'song' ? 'Escuchar' : k === 'radio' ? 'Radio' : 'Elegir']];
       if (k === 'song') h.push(['X', focusedSong() && isFav(focusedSong()) ? 'Quitar ♥' : 'Favorita']);
@@ -534,6 +593,7 @@
       return h;
     },
     onAction(a) {
+      if (B.nameEditorAction && B.nameEditorAction(a)) return true;
       if (a === 'back') { if (goBack()) { B.play('back'); return true; } return false; }
       if (a === 'music') { M.toggle(); setTimeout(() => { paintPlayer(); B.hints(); }, 60); return true; }
       if (a === 'musicHold') { B.play('accept'); B.openScreen('musica-ahora'); return true; }

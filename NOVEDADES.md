@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 1.5.3
+
+- **Música: «Cambiar juego».** Para asegurarte al 100 %: en cualquier juego de Música, botón «✎ Cambiar juego». Salen los
+  juegos del archivo que se parecen a su nombre (con su caja y consola); eliges el bueno y se queda así para siempre,
+  también en la miniatura de arriba. Puedes desmarcar canciones para mover solo algunas, buscar otro nombre con el
+  teclado, decir «No está en el archivo» (usa la carátula de la canción) o «Que se coloque sola otra vez».
+- Lo que eliges se guarda en usuario/musica.json y manda sobre lo automático. Lo automático sigue igual.
+
 ## 1.5.1
 
 - **Música: cada canción con su juego y su carátula.** Las canciones de Pokémon ya no caen todas en «Pokemon Y»:

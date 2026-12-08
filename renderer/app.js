@@ -24,6 +24,8 @@
     registerScreen: (name, def) => { ext.screens[name] = def; }, // {render(el), onAction(a)?, hints?, crumb?}
     registerExplore: (x) => ext.explore.push(x),     // 1.1: tarjeta de Explorar {id, icon, name, color, open(), meta(), text(), show()?}
     openScreen: (name) => openExtScreen(name),
+    // 1.5.3: teclado en pantalla para escribir (el de las estanterías). nameEditorAction(a) devuelve true si se lo queda.
+    nameEditor: (host, opts, done) => nameEditor(host, opts, done), nameEditorAction: (a) => nameEditorAction(a), nameEditorOpen: () => !!nameEd,
     back: () => pop(),
     on: (ev, fn) => (ext.events[ev] = ext.events[ev] || []).push(fn), // 'action' (devuelve true para quedársela), 'platform-select', 'game-select', 'game-open', 'tab'
     refresh: () => refreshAll(),
