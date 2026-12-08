@@ -9,6 +9,12 @@
 - Lo que eliges se guarda en usuario/musica.json y manda sobre lo automático. Lo automático sigue igual.
 - El logro de Pokémon Mundo Misterioso ahora da a **Grovyle** en vez de Chikorita (su imagen: usuario/avatares/grovyle.png).
 
+## 1.5.2
+
+- Skraper: las imágenes que ScreenScraper da como plantilla verde (croma) sin arte ya no se importan. Pac-Man
+  Collection de GBA salía con la caja entera verde fosforito. Al volver a importar, la verde se quita y vuelve la
+  carátula buena.
+
 ## 1.5.1
 
 - **Música: cada canción con su juego y su carátula.** Las canciones de Pokémon ya no caen todas en «Pokemon Y»:

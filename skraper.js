@@ -74,6 +74,28 @@ function isRender3d(f) {
     return [a(1, 1), a(w - 2, 1), a(1, h - 2), a(w - 2, h - 2)].every((v) => v < 16);
   } catch (e) { return false; }
 }
+// 1.5.2: algunas imágenes de ScreenScraper son una plantilla verde (croma) sin arte (Pac-Man Collection de GBA salía
+// con la caja verde fosforito). Si casi toda la imagen (80 %) es verde croma puro, no se importa.
+const chromaSeen = new Map();
+function isChroma(f) {
+  if (chromaSeen.has(f)) return chromaSeen.get(f);
+  let out = false;
+  try {
+    const { nativeImage } = require('electron');
+    const img = nativeImage.createFromPath(f).resize({ width: 48, height: 48 });
+    const bmp = img.toBitmap(); // BGRA
+    let green = 0, seen = 0;
+    for (let i = 0; i < bmp.length; i += 4) {
+      if (bmp[i + 3] < 128) continue; // transparente: no cuenta
+      seen++;
+      if (bmp[i + 1] > 200 && bmp[i] < 60 && bmp[i + 2] < 60) green++;
+    }
+    out = seen > 0 && green / seen > 0.8;
+  } catch (e) { out = false; }
+  chromaSeen.set(f, out);
+  return out;
+}
+const isImage = (ext) => ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
 async function walk(dir, out = []) {
   let ents = [];
   try { ents = await fsp.readdir(dir, { withFileTypes: true }); } catch (e) { return out; }
@@ -106,6 +128,7 @@ function findBases(root, known) {
 // Con gamelist.xml se usan sus datos y rutas; sin él (Skraper puede bajar solo imágenes) se empareja cada archivo
 // de media por su nombre, que es el de la ROM.
 async function importSkraper(root, lib, libDir, progress = () => {}) {
+  chromaSeen.clear(); // la caché solo vale para esta importación
   // Índice de versiones por consola: nombre normalizado → [juego, versión].
   const byPlat = new Map();
   for (const g of lib.games) for (const v of g.versions || []) {
@@ -181,8 +204,10 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       v.art = v.art || []; g.art = g.art || [];
       const now = new Set(); // lo que entra en esta importación no se quita aunque se llame igual en otra carpeta
       const sums = new Set(); // 0.28.9: imágenes idénticas (mismo contenido) entran una sola vez
+      let skipped = false; // 1.5.2: alguna se descartó por ser croma: hay que limpiar lo viejo aunque no entre nada
       for (let [f, kind] of found) {
         const ext = path.extname(f).toLowerCase();
+        if (isImage(ext) && isChroma(f)) { skipped = true; continue; }
         if (kind === 'box_front' && ext === '.png' && !/2d|front|cover/i.test(path.basename(path.dirname(f))) && isRender3d(f)) kind = 'box_3d';
         const safe = (stem.replace(/[^\w.-]+/g, '_').slice(-40)) + '_' + norm(path.basename(path.dirname(f))).slice(0, 12) + '_' + norm(path.basename(f, ext)).slice(-6);
         const rel = ['media', g.platform, kind, `${g.id}_sk_${safe}${ext}`].join('/');
@@ -213,7 +238,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
         if (kind === 'logo') { const old = v.logo; v.logo = rel; if (!g.logo || g.logo === old) g.logo = rel; }
       }
       // 0.28.9: al volver a importar, lo que trajo Skraper antes para este juego y ya no está se quita (no se acumula).
-      if (now.size) {
+      if (now.size || skipped) {
         const pre = `${g.id}_sk_${stem.replace(/[^\w.-]+/g, '_').slice(-40)}_`;
         const stale = (src) => typeof src === 'string' && !now.has(src) && src.startsWith(`media/${g.platform}/`) && path.basename(src).startsWith(pre);
         v.art = v.art.filter((a) => !stale(a.src)); g.art = g.art.filter((a) => !stale(a.src));
@@ -233,4 +258,4 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
   return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames };
 }
 
-module.exports = { importSkraper, _test: { norm, kindOf, decode } };
+module.exports = { importSkraper, _test: { norm, kindOf, decode, isChroma } };
