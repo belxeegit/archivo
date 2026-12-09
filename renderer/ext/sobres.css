@@ -372,3 +372,16 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-gold-txt { color: #ffe7b0; }
 .sb-saving .sb-nt { opacity: 0; transition: opacity .25s; }
 .reduce-motion .sb-justflip::after, .reduce-motion .sb-down-gold .sb-back-em { animation: none; }
+
+/* 1.13.0: álbum con todas las cartas. Las que faltan salen a contraluz: silueta oscura sobre un brillo
+   del color de su tipo, con el nombre y el juego en gris. Se apaga en Editor de tema → «Álbum: ver a contraluz…». */
+.sb-midof { font-family: var(--bs-font-title); font-size: 1.5vw; font-weight: 700; color: #8e97ad; margin: -.4vw 0 1.4vw; }
+.sb-esc { --tc: #c99bff; } .sb-per { --tc: #6fe6c8; } .sb-artc { --tc: #ff8b8b; } .sb-skin { --tc: #ff9bd5; } .sb-v3d { --tc: #9fc4ff; }
+.sb-card.sb-miss { background: #14161d !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 .8vw 1.6vw rgba(0, 0, 0, .5) !important; }
+.sb-miss .sb-holo, .sb-miss .sb-fgr, .sb-miss .sb-oglow { display: none; }
+.sb-miss .sb-fim, .sb-miss .sb-osvg { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--tc) 30%, #0b0c10), #07080b 70%); }
+.sb-miss .sb-fim img, .sb-miss .sb-osvg img { filter: grayscale(1) contrast(3.2) brightness(.5); mix-blend-mode: multiply; opacity: .95; }
+.sb-miss.sb-artc .sb-fim img { border-color: transparent !important; background: transparent; }
+.sb-miss .sb-rb { color: #7b8294 !important; }
+.sb-miss .sb-ft-t { color: #8a90a0 !important; text-shadow: none; }
+.sb-miss .sb-ft-m { color: #5d6475 !important; }
