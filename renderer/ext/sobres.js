@@ -501,7 +501,8 @@
     B.play(isGold(c) ? 'accept' : 'move');
     const reveal = () => {
       const back = slot.querySelector('.sb-back'); if (back) back.remove();
-      slot.classList.remove('sb-down', 'sb-down-gold');
+      // 1.12.1: sb-turned evita que vuelva a arrancar la animación de reparto (sb-flip), que la dejaba en negro y la escondía un momento.
+      slot.classList.add('sb-turned'); slot.classList.remove('sb-down', 'sb-down-gold');
       const old = slot.querySelector('.sb-nt, .sb-tag'); if (old) old.remove();
       const d = new DOMParser().parseFromString(`<body>${tagHtml(c)}</body>`, 'text/html').body.firstElementChild;
       if (d) { d.classList.add('sb-nt-in'); slot.appendChild(d); }
@@ -510,10 +511,13 @@
       refreshFanInfo(); B.hints();
     };
     if (reduceMotion() || !card || !card.animate) { reveal(); return; }
-    card.animate([{ transform: 'perspective(60vw) rotateY(0deg)' }, { transform: 'perspective(60vw) rotateY(90deg)' }], { duration: quick ? 130 : 170, easing: 'ease-in' }).finished
+    // 1.12.1: la primera media vuelta se queda de canto (fill) hasta que empieza la segunda, sin un fotograma de vuelta a 0°.
+    const half = card.animate([{ transform: 'perspective(60vw) rotateY(0deg)' }, { transform: 'perspective(60vw) rotateY(90deg)' }], { duration: quick ? 130 : 170, easing: 'ease-in', fill: 'forwards' });
+    half.finished
       .then(() => {
         reveal();
-        card.animate([{ transform: 'perspective(60vw) rotateY(-90deg)', filter: 'brightness(1.8)' }, { transform: 'perspective(60vw) rotateY(0deg)', filter: 'brightness(1)' }], { duration: quick ? 180 : 240, easing: 'ease-out' });
+        card.animate([{ transform: 'perspective(60vw) rotateY(-90deg)', filter: 'brightness(1.25)' }, { transform: 'perspective(60vw) rotateY(0deg)', filter: 'brightness(1)' }], { duration: quick ? 180 : 240, easing: 'ease-out' });
+        half.cancel();
         if (!quick && isGold(c) && B.screen === 'sobres') setTimeout(() => { if (B.screen === 'sobres' && packEl && packEl.contains(slot)) showHero(slot, c); }, 260);
       }).catch(() => reveal());
   }
