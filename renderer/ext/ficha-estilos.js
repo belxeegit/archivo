@@ -83,6 +83,7 @@
   const CART = { n64: 'n64', snes: 'snes', sfc: 'sfc', nes: 'nes', famicom: 'fc', gb: 'gb', gbc: 'gb', gba: 'gba', md: 'md', megadrive: 'md',
     nds: 'ds', '3ds': 'ds', switch: 'sw', sms: 'md', gg: 'gb', ngp: 'gb', ws: 'gb', pce: 'gb', vb: 'gb', n3ds: 'ds' };
   const CART_NAME = { n64: 'Cartucho', snes: 'Cartucho', sfc: 'Cartucho', nes: 'Cartucho', fc: 'Cartucho', gb: 'Cartucho', gba: 'Cartucho', md: 'Cartucho', ds: 'Tarjeta', sw: 'Tarjeta' };
+  const supportName = (g) => { const k = CART[g.platform]; return k ? CART_NAME[k] : 'Disco'; };
   function supportHtml(g) {
     const media = findArt(g, 'media', 'media_scan');
     const label = findArt(g, 'media_label') || coverNow(g);
@@ -202,15 +203,17 @@
   // resto del arte: al elegir una cambia la grande; A la abre en el visor) y las pestañas en columna con su icono.
   const BIG = ['box_front', 'fanart', 'artwork', 'box_back', 'box_full', 'media', 'media_label', 'title_screen', 'screenshot', 'flyer', 'map'];
   function buildPestanas(g, d) {
-    const seen = new Set(), list = [];
-    const add = (src, type) => { if (src && !seen.has(src) && list.length < 8) { seen.add(src); list.push({ src, type }); } };
-    add(coverNow(g), 'box_front');
-    const all = artList(g).filter((a) => a.type !== 'video' && a.type !== 'logo');
-    for (const t of BIG) all.filter((a) => a.type === t).slice(0, t === 'box_front' ? 1 : 2).forEach((a) => add(a.src, a.type)); // de cada tipo, como mucho 2
+    const list = [];
+    const first = coverNow(g) || (artList(g).find((x) => BIG.includes(x.type)) || {}).src;
+    if (first) list.push({ src: first, type: 'box_front' });
     const a = document.createElement('div');
     a.className = 'fe-x fe-art';
-    a.innerHTML = `<div class="fe-art-fill"></div><img class="fe-art-big" alt="">
-      <div class="fe-thumbs">${list.map((x, i) => `<button type="button" class="fe-thumb" data-nav data-i="${i}" title="${esc(B.artLabel(x.type))}" style="background-image:url('${esc(x.src)}')"></button>`).join('')}</div>`;
+    // 1.10.3 (Juanjo): sin la tira de miniaturas (ya está todo en la pestaña Arte); en su sitio, un icono que abre la
+    // caja y el cartucho en 3D.
+    const v3 = window.Visor3D ? `<button type="button" class="fe-3d" data-nav title="Ver la caja y el ${esc(supportName(g).toLowerCase())} en 3D">
+      <svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M24 5 41 14.5v19L24 43 7 33.5v-19Z"/><path d="M7 14.5 24 24l17-9.5M24 24v19"/></svg>
+      <span>Ver en 3D</span></button>` : '';
+    a.innerHTML = `<div class="fe-art-fill"></div><img class="fe-art-big" alt="">${v3}`;
     d.insertBefore(a, d.firstChild);
     const big = a.querySelector('.fe-art-big'), fill = a.querySelector('.fe-art-fill');
     let shown = '';
@@ -223,32 +226,14 @@
       isTall(src).then((t) => { if (shown === src) { a.classList.toggle('tall', t); big.src = src; } });
       fill.style.backgroundImage = `url("${src}")`;
     };
-    const show = (i) => {
-      const x = list[i]; if (!x) return;
-      showSrc(x.src, x.type);
-      a.querySelectorAll('.fe-thumb').forEach((t) => t.classList.toggle('on', +t.dataset.i === i));
-    };
-    a.querySelectorAll('.fe-thumb').forEach((t) => {
-      t.addEventListener('bs-focus', () => show(+t.dataset.i));
-      t.addEventListener('mouseenter', () => show(+t.dataset.i));
-      t.onclick = () => B.openArt(list[+t.dataset.i].src);
-    });
     big.onclick = () => B.openArt(shown);
-    show(0);
+    const b3 = a.querySelector('.fe-3d');
+    if (b3) b3.onclick = () => { B.play && B.play('accept'); window.Visor3D.open(g); };
+    if (list[0]) showSrc(list[0].src, list[0].type);
     // Al entrar, si la carátula elegida es apaisada y hay otra vertical (otra región), se enseña esa a sangre.
     posterArt(g).then((p) => {
-      if (!a.isConnected || !p.portrait || p.src === list[0].src || a.querySelector('.fe-thumb.focused')) return;
-      if (!list.some((x) => x.src === p.src)) {
-        list.splice(1, 0, { src: p.src, type: 'box_front' });
-        const th = document.createElement('button');
-        th.type = 'button'; th.className = 'fe-thumb'; th.dataset.nav = ''; th.title = 'Portada';
-        th.style.backgroundImage = `url('${p.src}')`;
-        a.querySelector('.fe-thumbs').insertBefore(th, a.querySelector('.fe-thumb').nextSibling);
-        a.querySelectorAll('.fe-thumb').forEach((t, i) => { t.dataset.i = i; });
-        th.addEventListener('bs-focus', () => show(+th.dataset.i)); th.addEventListener('mouseenter', () => show(+th.dataset.i));
-        th.onclick = () => B.openArt(p.src);
-      }
-      show(list.findIndex((x) => x.src === p.src));
+      if (!a.isConnected || !p.portrait || !list[0] || p.src === list[0].src) return;
+      showSrc(p.src, 'box_front');
     });
   }
 
