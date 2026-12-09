@@ -3466,7 +3466,11 @@
       const t = window.RelicarioVitrina.previewThumb();
       if (t) return `<div class="col-vt-prev mg-vt"><img src="${esc(t.src)}" alt=""${t.locked ? ' class="vt-sil"' : ''}></div>`;
     }
-    if ((x.id === 'album' || x.id === 'sobres') && window.RelicarioSobres && window.RelicarioSobres.recentHtml) {
+    // 1.16.1: en Sobres, solo el sobre (sin cartas).
+    if (x.id === 'sobres' && window.RelicarioSobres && window.RelicarioSobres.packHtml) {
+      try { return `<div class="mg-pack"><div class="mg-pack-glow"></div><div class="mg-pack-in">${window.RelicarioSobres.packHtml()}</div></div><div class="mg-timer"></div>`; } catch (e) { /* sigue */ }
+    }
+    if (x.id === 'album' && window.RelicarioSobres && window.RelicarioSobres.recentHtml) {
       const c = window.RelicarioSobres.recentHtml(3);
       if (c.length) return `<div class="mg-cards">${c.map((h, i) => `<div class="col-card col-card-${i}">${h}</div>`).join('')}</div>`;
     }
@@ -3489,7 +3493,31 @@
     if (window.RelicarioSobres && window.RelicarioSobres.fitCovers) window.RelicarioSobres.fitCovers(host);
     host.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openHubItem(items[+b.dataset.hub]); });
     host._mgItems = items;
+    paintPackTimer(host);
     setTimeout(() => focus(host.querySelector('[data-hub]'), true));
+  }
+  // 1.16.1: en el panel de Sobres, cuánto falta para el siguiente (cuenta atrás que se mueve cada segundo).
+  let packTimerT = null;
+  function paintPackTimer(host) {
+    clearInterval(packTimerT);
+    const el = host.querySelector('.mg-timer'), S = window.RelicarioSobres;
+    if (!el || !S || !S.status) return;
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      if (!el.isConnected) { clearInterval(packTimerT); return; }
+      const st = S.status(), dots = Array.from({ length: st.max }, (_, i) => `<i class="${i < st.ready ? 'on' : ''}"></i>`).join('');
+      let main, sub;
+      if (!st.nextAt) { main = '<b class="mg-t-ready">Listo</b>'; sub = `Tienes ${st.ready} sobres guardados. Abre uno para que vuelva a contar`; }
+      else {
+        const ms = Math.max(0, st.nextAt - Date.now()), h = Math.floor(ms / 3600e3), m = Math.floor(ms / 60e3) % 60, sec = Math.floor(ms / 1e3) % 60;
+        const at = new Date(st.nextAt), hm = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+        main = `<b>${pad(h)}:${pad(m)}:${pad(sec)}</b>`;
+        sub = `${at.toDateString() === new Date().toDateString() ? 'hoy' : 'mañana'} a las ${hm}`;
+      }
+      el.innerHTML = `<span class="mg-t-k">Siguiente sobre</span>${main}<span class="mg-t-sub">${esc(sub)}</span><span class="mg-t-dots">${dots}<em>${st.ready} de ${st.max} guardados</em></span>`;
+    };
+    tick();
+    packTimerT = setInterval(tick, 1000);
   }
   function openHubItem(x) { if (!x) return; Theme.play('accept'); x.open(); }
   window.Boxshelf.registerScreen('apartado', {
