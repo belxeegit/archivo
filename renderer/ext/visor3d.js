@@ -1,0 +1,403 @@
+// relicario 1.10.3 — Visor 3D de la caja y el cartucho (o disco) del juego.
+// Se abre con el icono «Ver en 3D» de la ficha «Pestañas laterales» (pedido de Juanjo: en vez de la tira de arte,
+// que ya está en la pestaña Arte). La caja se hace con las mismas caras que la caja 3D de la ficha (portada,
+// contraportada, lomo o la caja desplegada de Skraper); el cartucho tiene la forma de su consola y lleva la foto
+// «Cartucho / disco» de Skraper o, si no hay, la «Carátula del soporte» (o la portada) como pegatina.
+// Stick derecho o ratón: girar · LT/RT o rueda: zoom · ◀ ▶: Caja / Cartucho / Juntos · X: centrar · B: volver.
+// Usa three.js (renderer/vendor/three, licencia MIT). No toca nada del resto de la app.
+(() => {
+  const B = window.Boxshelf;
+  if (!B) return;
+  const esc = (s) => B.esc(s);
+  const reduce = () => document.documentElement.classList.contains('reduce-motion');
+  const put = (el, html) => el.replaceChildren(...new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.childNodes);
+  const platOf = (g) => (B.library.platforms || []).find((p) => p.id === g.platform) || {};
+  let T3 = null;
+  const three = () => (T3 = T3 || (async () => {
+    const base = new URL('vendor/three/', document.baseURI).href;
+    const [THREE, { RoomEnvironment }] = await Promise.all([import(base + 'three.module.min.js'), import(base + 'RoomEnvironment.js')]);
+    return { THREE, RoomEnvironment };
+  })());
+
+  // ---------- Medidas reales (mm) ----------
+  // Cartuchos: ancho × alto × grueso, zona de la pegatina (fracciones desde arriba a la izquierda) y color del plástico.
+  const CARTS = {
+    n64: { w: 116, h: 75, d: 19, r: [9, 9, 3, 3], lbl: [0.09, 0.1, 0.91, 0.86], col: '#8b8d92', grip: true },
+    sfc: { w: 135, h: 121, d: 20, r: [16, 16, 4, 4], lbl: [0.1, 0.07, 0.9, 0.6], col: '#a7a8ac' },
+    nes: { w: 120, h: 133, d: 17, r: [4, 4, 4, 4], lbl: [0.08, 0.05, 0.92, 0.52], col: '#8d8d8d' },
+    fc: { w: 108, h: 73, d: 16, r: [5, 5, 5, 5], lbl: [0.1, 0.12, 0.9, 0.72], col: '#c8b48a' },
+    gb: { w: 57, h: 65, d: 8, r: [2, 7, 3, 3], lbl: [0.12, 0.3, 0.88, 0.92], col: '#9c9da1', notch: true },
+    gba: { w: 57, h: 35, d: 8, r: [7, 7, 2, 2], lbl: [0.1, 0.14, 0.9, 0.86], col: '#3b3d43' },
+    ds: { w: 35, h: 33, d: 4, r: [2, 2, 2, 2], lbl: [0.1, 0.24, 0.9, 0.92], col: '#2c2d31' },
+    sw: { w: 21, h: 31, d: 3.4, r: [2, 2, 2, 2], lbl: [0.1, 0.12, 0.9, 0.92], col: '#202124' },
+    md: { w: 69, h: 110, d: 19, r: [5, 5, 3, 3], lbl: [0.1, 0.12, 0.9, 0.6], col: '#161616' },
+  };
+  const CART_OF = { n64: 'n64', snes: 'sfc', sfc: 'sfc', nes: 'nes', famicom: 'fc', gb: 'gb', gbc: 'gb', gba: 'gba', md: 'md', megadrive: 'md',
+    nds: 'ds', '3ds': 'ds', n3ds: 'ds', switch: 'sw', sms: 'md', gg: 'gb', ngp: 'gb', ws: 'gb', pce: 'gb', vb: 'gb' };
+  const CART_NAME = { ds: 'Tarjeta', sw: 'Tarjeta' };
+  // Cajas: lado largo (mm) y grueso respecto al lado largo (el mismo reparto que la caja 3D de la ficha).
+  const BOX_MM = { nes: 185, famicom: 125, snes: 185, sfc: 185, n64: 175, md: 280, megadrive: 280, gb: 125, gbc: 125, gba: 125,
+    ps1: 142, psx: 142, saturn: 280, dc: 190, ps2: 190, gc: 190, wii: 190, ps3: 170, ps4: 170, x360: 190, xbox: 190, nds: 137, '3ds': 137, switch: 170 };
+  const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
+    ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075, nds: 0.11, '3ds': 0.11, switch: 0.065 };
+  const PLASTIC = { ps2: '#141416', gc: '#141416', ps3: '#1c3d7a', ps4: '#1f4fa8', x360: '#2f8f3a', xbox: '#2f8f3a', wii: '#e9e9ea', switch: '#d62a1f',
+    nds: '#202022', '3ds': '#e9e9ea', dc: '#141416', ps1: '#141416', psx: '#141416', saturn: '#141416', md: '#141416', megadrive: '#141416' };
+
+  // ---------- Imágenes → texturas ----------
+  const loadImg = (src) => new Promise((res) => {
+    if (!src) return res(null);
+    const im = new Image();
+    im.crossOrigin = 'anonymous'; // el protocolo boxshelf:// lo permite: sin esto, WebGL no puede usar la imagen
+    im.onload = () => res(im.naturalWidth ? im : null);
+    im.onerror = () => res(null);
+    im.src = src;
+  });
+  // Recorte (en píxeles de la imagen) y giro: 0, 90 (a la derecha) o -90.
+  function canvasOf(im, crop, rot = 0, max = 2048) {
+    const [sx, sy, sw, sh] = crop || [0, 0, im.naturalWidth, im.naturalHeight];
+    const k = Math.min(1, max / Math.max(sw, sh));
+    const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+    const cv = document.createElement('canvas');
+    cv.width = rot ? h : w; cv.height = rot ? w : h;
+    const x = cv.getContext('2d');
+    if (rot) { x.translate(cv.width / 2, cv.height / 2); x.rotate((rot * Math.PI) / 180); x.drawImage(im, sx, sy, sw, sh, -w / 2, -h / 2, w, h); } else x.drawImage(im, sx, sy, sw, sh, 0, 0, w, h);
+    return cv;
+  }
+  function avgColor(src, region) {
+    try {
+      const N = 48, cv = document.createElement('canvas'); cv.width = cv.height = N;
+      const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, N, N);
+      const d = x.getImageData(0, 0, N, N).data, [x0, y0, x1, y1] = region || [0, 0, N, N];
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let y = y0; y < y1; y++) for (let xx = x0; xx < x1; xx++) { const i = (y * N + xx) * 4; if (d[i + 3] < 200) continue; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      return n ? `rgb(${(r / n) | 0},${(g / n) | 0},${(b / n) | 0})` : null;
+    } catch (e) { return null; }
+  }
+  const coverFit = (x, im, X, Y, W, H) => {
+    const s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s;
+    x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.drawImage(im, X + (W - w) / 2, Y + (H - h) / 2, w, h); x.restore();
+  };
+  const roundRect = (x, X, Y, W, H, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); };
+
+  // ---------- Modelos ----------
+  // Lo que enseña la caja de la ficha (misma versión, mismas caras). Se lee de la ficha al abrir el visor.
+  function facesFromFicha(g) {
+    const q = (s) => document.querySelector('#detail-cover ' + s);
+    const src = (el) => (el && el.getAttribute('src')) || '';
+    const box = q('.box3d');
+    return {
+      cover: src(q('.b3-front img')) || src(q('img.dc-cover')) || g.cover || '',
+      back: src(q('.b3-back > img:not(.b3-back-logo)')),
+      spine: src(q('.b3-spine > img')),
+      full: (box && box.dataset.full) || '',
+    };
+  }
+  // Primero el arte de la versión elegida; luego el del juego (la foto del cartucho puede estar solo ahí).
+  const artOf = (g) => { let l = []; try { l = B.artOf(g) || []; } catch (e) { l = []; } return [...l, ...(g.art || [])]; };
+  const findArt = (g, ...t) => { const l = artOf(g); for (const k of t) { const a = l.find((x) => x.type === k); if (a) return a.src; } return ''; };
+
+  async function makeBox(THREE, g, F) {
+    const [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
+    if (!cov) return null;
+    const cr = cov.naturalWidth / cov.naturalHeight, land = cr > 1.1; // caja apaisada (N64 europea…): el lomo va arriba
+    const long = BOX_MM[g.platform] || 190;
+    const W = land ? long : long * cr, H = land ? long / cr : long;
+    let backC = back ? canvasOf(back) : null, spineC = null, depth = (BOX_DEPTH[g.platform] || 0.09) * long;
+    if (spine) {
+      const sl = spine.naturalWidth > spine.naturalHeight;
+      // De lado (caja vertical) el lomo va de pie; arriba (caja apaisada) va tumbado.
+      spineC = canvasOf(spine, null, land ? (sl ? 0 : -90) : (sl ? -90 : 0));
+      const a = Math.min(spine.naturalWidth, spine.naturalHeight) / Math.max(spine.naturalWidth, spine.naturalHeight);
+      if (a > 0.03 && a < 0.5) depth = a * (land ? W : H);
+    }
+    // Caja desplegada de Skraper (contraportada | lomo | portada): de ahí salen las caras que falten.
+    if (full && (!backC || !spineC)) {
+      const FW = full.naturalWidth, FH = full.naturalHeight;
+      const rw = FH / cr, rs = FW - 2 * rw, fw = FH * cr, sw = FW - 2 * fw;
+      if (land && FW > FH && rs > rw * 0.02 && rs < rw * 0.5) {
+        if (!backC) backC = canvasOf(full, [0, 0, rw, FH], 90);
+        if (!spineC) { spineC = canvasOf(full, [rw, 0, rs, FH], -90); depth = (rs / FH) * W; }
+      } else if (FW > FH && sw > fw * 0.02 && sw < fw * 0.5) {
+        if (!backC) backC = canvasOf(full, [0, 0, fw, FH]);
+        if (!spineC) { spineC = canvasOf(full, [fw, 0, sw, FH]); depth = (sw / FH) * H; }
+      }
+    }
+    // Cantos: plástico del color de la consola, o el cartón del color del borde de la portada.
+    const plastic = PLASTIC[g.platform];
+    const N = 48, edge = (r) => avgColor(cov, r) || '#111';
+    const tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const mat = (o) => new THREE.MeshStandardMaterial({ roughness: plastic ? 0.32 : 0.62, metalness: 0, ...o });
+    const plain = (c) => mat({ color: new THREE.Color(c) });
+    // Sin contraportada: la portada oscurecida con el título; sin lomo: color del canto con el título.
+    const title = String(g.title || '').replace(/ - /g, ': ');
+    if (!backC) {
+      backC = document.createElement('canvas'); backC.width = 900; backC.height = Math.round(900 / cr);
+      const x = backC.getContext('2d'); coverFit(x, cov, 0, 0, backC.width, backC.height);
+      x.fillStyle = 'rgba(8,9,14,.78)'; x.fillRect(0, 0, backC.width, backC.height);
+      x.fillStyle = '#fff'; x.font = `700 ${Math.round(backC.width / 18)}px sans-serif`; x.textAlign = 'center'; x.fillText(title.slice(0, 34), backC.width / 2, backC.height * 0.18);
+    }
+    const sideCol = plastic || edge([0, 0, 3, N]);
+    if (!spineC) {
+      spineC = document.createElement('canvas');
+      const L = 1400, S = Math.max(60, Math.round((L * depth) / (land ? W : H)));
+      spineC.width = land ? L : S; spineC.height = land ? S : L;
+      const x = spineC.getContext('2d'); x.fillStyle = sideCol; x.fillRect(0, 0, spineC.width, spineC.height);
+      x.fillStyle = '#fff'; x.font = `700 ${Math.round(S * 0.42)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (land) x.fillText(title.slice(0, 40), L / 2, S / 2); else { x.translate(S / 2, L / 2); x.rotate(Math.PI / 2); x.fillText(title.slice(0, 40), 0, 0); }
+    }
+    const geo = new THREE.BoxGeometry(W, H, depth);
+    const frontT = tex(canvasOf(cov)), backT = tex(backC), spineT = tex(spineC);
+    // Orden de caras de BoxGeometry: +x, -x, +y, -y, +z (frente), -z (dorso).
+    const mats = land
+      ? [plain(plastic || edge([N - 3, 0, N, N])), plain(plastic || edge([0, 0, 3, N])), mat({ map: spineT }), plain(plastic || edge([0, N - 3, N, N])), mat({ map: frontT }), mat({ map: backT })]
+      : [plain(plastic || edge([N - 3, 0, N, N])), mat({ map: spineT }), plain(plastic || edge([0, 0, N, 3])), plain(plastic || edge([0, N - 3, N, N])), mat({ map: frontT }), mat({ map: backT })];
+    const mesh = new THREE.Mesh(geo, mats);
+    mesh.castShadow = true;
+    const grp = new THREE.Group(); grp.add(mesh);
+    grp.userData = { size: [W, H, depth] };
+    return grp;
+  }
+
+  function cartShape(THREE, c) {
+    const { w, h } = c, [tl, tr, br, bl] = c.r, s = new THREE.Shape();
+    const x0 = -w / 2, x1 = w / 2, y0 = -h / 2, y1 = h / 2;
+    s.moveTo(x0 + bl, y0); s.lineTo(x1 - br, y0); s.quadraticCurveTo(x1, y0, x1, y0 + br);
+    if (c.notch) { s.lineTo(x1, y1 - 6); s.lineTo(x1 - 6, y1); } else { s.lineTo(x1, y1 - tr); s.quadraticCurveTo(x1, y1, x1 - tr, y1); }
+    s.lineTo(x0 + tl, y1); s.quadraticCurveTo(x0, y1, x0, y1 - tl); s.lineTo(x0, y0 + bl); s.quadraticCurveTo(x0, y0, x0 + bl, y0);
+    return s;
+  }
+  async function makeCart(THREE, g, F) {
+    const kind = CART_OF[g.platform];
+    const photo = await loadImg(findArt(g, 'media'));
+    const label = await loadImg(findArt(g, 'media_label') || F.cover);
+    if (!kind) return makeDisc(THREE, g, photo, label);
+    const c = { ...CARTS[kind] };
+    // Con foto del cartucho, la forma sigue la proporción de la foto (hay cartuchos de muchos tamaños).
+    if (photo) c.h = c.w * (photo.naturalHeight / photo.naturalWidth);
+    const body = (photo && avgColor(photo)) || c.col;
+    const shape = cartShape(THREE, c);
+    const bev = Math.min(c.d * 0.18, 1.6);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: c.d - 2 * bev, bevelEnabled: true, bevelThickness: bev, bevelSize: bev * 0.7, bevelSegments: 3, curveSegments: 18 });
+    geo.translate(0, 0, -(c.d - 2 * bev) / 2);
+    const plasticM = new THREE.MeshStandardMaterial({ color: new THREE.Color(body), roughness: 0.55, metalness: 0.02 });
+    const grp = new THREE.Group();
+    const m = new THREE.Mesh(geo, plasticM); m.castShadow = true; grp.add(m);
+    // Cara de delante: la foto entera, o el plástico con la pegatina.
+    const S = 1600, cv = document.createElement('canvas'); cv.width = S; cv.height = Math.round((S * c.h) / c.w);
+    const x = cv.getContext('2d');
+    x.fillStyle = body; x.fillRect(0, 0, cv.width, cv.height);
+    if (photo) x.drawImage(photo, 0, 0, cv.width, cv.height);
+    else {
+      if (c.grip) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 6; for (let i = 0; i < 9; i++) { const yy = cv.height * (0.02 + i * 0.008) * 1; x.beginPath(); x.moveTo(cv.width * 0.2, yy + i * 4); x.lineTo(cv.width * 0.8, yy + i * 4); x.stroke(); } }
+      const [a, b, cc, d] = c.lbl, X = a * cv.width, Y = b * cv.height, W2 = (cc - a) * cv.width, H2 = (d - b) * cv.height;
+      x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18; x.fillStyle = '#fff'; roundRect(x, X, Y, W2, H2, 18); x.fill(); x.restore();
+      if (label) { x.save(); roundRect(x, X + 6, Y + 6, W2 - 12, H2 - 12, 14); x.clip(); coverFit(x, label, X + 6, Y + 6, W2 - 12, H2 - 12); x.restore(); }
+    }
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const face = new THREE.ShapeGeometry(shape, 18);
+    const pos = face.attributes.position, uv = face.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + c.w / 2) / c.w, (pos.getY(i) + c.h / 2) / c.h);
+    const front = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, metalness: 0.02 }));
+    front.position.z = c.d / 2 + 0.05; grp.add(front);
+    // Detrás: plástico con una pegatina pequeña sin texto.
+    const bcv = document.createElement('canvas'); bcv.width = 512; bcv.height = Math.round((512 * c.h) / c.w);
+    const bx = bcv.getContext('2d'); bx.fillStyle = body; bx.fillRect(0, 0, bcv.width, bcv.height);
+    bx.fillStyle = 'rgba(255,255,255,.55)'; roundRect(bx, bcv.width * 0.3, bcv.height * 0.55, bcv.width * 0.4, bcv.height * 0.18, 10); bx.fill();
+    bx.strokeStyle = 'rgba(0,0,0,.15)'; bx.lineWidth = 4; for (let i = 0; i < 3; i++) { bx.beginPath(); bx.arc(bcv.width / 2, bcv.height * 0.3, 14 + i * 2, 0, 7); bx.stroke(); }
+    const btex = new THREE.CanvasTexture(bcv); btex.colorSpace = THREE.SRGBColorSpace;
+    const backF = new THREE.Mesh(face.clone(), new THREE.MeshStandardMaterial({ map: btex, roughness: 0.55 }));
+    backF.rotation.y = Math.PI; backF.position.z = -c.d / 2 - 0.05; grp.add(backF);
+    grp.userData = { size: [c.w, c.h, c.d], name: CART_NAME[kind] || 'Cartucho' };
+    return grp;
+  }
+  function makeDisc(THREE, g, photo, label) {
+    const R = 60, r = 7.5, T = 1.2, img = photo || label;
+    const grp = new THREE.Group();
+    const edge = new THREE.Mesh(new THREE.CylinderGeometry(R, R, T, 128, 1, true), new THREE.MeshStandardMaterial({ color: 0xcfd3da, metalness: 0.7, roughness: 0.25 }));
+    edge.rotation.x = Math.PI / 2; grp.add(edge);
+    const S = 1600, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#d9dce2'; x.fillRect(0, 0, S, S);
+    if (img) {
+      x.save(); x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, 7); x.clip();
+      // Foto del disco (ya es redonda) o la pegatina/portada encajada en el círculo.
+      if (photo) x.drawImage(photo, 0, 0, S, S); else coverFit(x, label, 0, 0, S, S);
+      x.restore();
+    }
+    x.fillStyle = 'rgba(225,230,238,.9)'; x.beginPath(); x.arc(S / 2, S / 2, S * 0.17, 0, 7); x.fill(); // anillo transparente del centro
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const top = new THREE.Mesh(new THREE.RingGeometry(r, R, 128, 1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, side: THREE.FrontSide }));
+    top.position.z = T / 2; grp.add(top);
+    const back = new THREE.Mesh(new THREE.RingGeometry(r, R, 128, 1), new THREE.MeshPhysicalMaterial({ color: 0xe6e8ee, metalness: 1, roughness: 0.12, iridescence: 1, iridescenceIOR: 1.6 }));
+    back.rotation.y = Math.PI; back.position.z = -T / 2; grp.add(back);
+    grp.userData = { size: [2 * R, 2 * R, T], name: 'Disco' };
+    return grp;
+  }
+
+  // ---------- Escena ----------
+  let V = null;
+  async function stage() {
+    if (V) return V;
+    const { THREE, RoomEnvironment } = await three();
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.domElement.className = 'v3-canvas';
+    const scene = new THREE.Scene();
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.7;
+    const key = new THREE.DirectionalLight(0xfff4e6, 2.2); key.position.set(250, 420, 380); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -400, right: 400, top: 400, bottom: -400, near: 10, far: 2000 }); key.shadow.bias = -0.0005;
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9cc8ff, 1.1); rim.position.set(-300, 200, -300); scene.add(rim);
+    // Suelo invisible que solo recoge la sombra.
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    const cam = new THREE.PerspectiveCamera(30, 16 / 9, 1, 6000);
+    const holder = new THREE.Group(); scene.add(holder);
+    V = { THREE, renderer, scene, cam, floor, holder, clock: new THREE.Clock() };
+    return V;
+  }
+  function dispose(obj) {
+    if (!obj) return;
+    obj.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const mt of ms) { if (mt.map) mt.map.dispose(); mt.dispose(); }
+    });
+  }
+
+  // ---------- Pantalla ----------
+  const MODES = [['caja', 'Caja'], ['soporte', 'Cartucho'], ['juntos', 'Juntos']];
+  let el = null, g0 = null, faces = null, objs = { caja: null, soporte: null }, mode = 'caja', tok = 0, raf = 0;
+  const view = { yaw: -0.45, pitch: 0.12, zoom: 1, tYaw: -0.45, tPitch: 0.12, tZoom: 1, last: 0 };
+  const resetView = () => { view.tYaw = -0.45; view.tPitch = 0.12; view.tZoom = 1; view.last = performance.now(); };
+
+  function open(g) {
+    if (!g) return;
+    g0 = g; faces = facesFromFicha(g); mode = 'caja';
+    B.openScreen('visor3d');
+  }
+  window.Visor3D = { open, view };
+
+  function paint(host) {
+    el = host; host.classList.add('v3-screen');
+    const g = g0, p = platOf(g), logo = B.logoOf(g);
+    const supName = CART_OF[g.platform] ? CART_NAME[CART_OF[g.platform]] || 'Cartucho' : 'Disco';
+    put(host, `<div class="v3-stage"></div>
+      <div class="v3-head">${logo ? `<img class="v3-logo" src="${esc(logo)}" alt="">` : `<h1 class="v3-title">${esc(String(g.title).replace(/ - /g, ': '))}</h1>`}
+        <div class="hero-kicker v3-kick">${esc([p.name, g.year].filter(Boolean).join(' · '))}</div></div>
+      <div class="v3-modes">${MODES.map(([id, l]) => `<button type="button" class="v3-mode" data-nav data-mode="${id}">${esc(id === 'soporte' ? supName : l)}</button>`).join('')}</div>
+      <p class="v3-load">Montando la caja…</p>`);
+    host.querySelectorAll('.v3-mode').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); b.addEventListener('bs-focus', () => setMode(b.dataset.mode)); });
+    const bd = B.backdropOf(g); B.setBackground('v3-' + g.id, (bd && bd.src) || g.cover, p.color || '#05060a', bd && bd.kind);
+    build(g);
+    setTimeout(() => B.focus(host.querySelector(`.v3-mode[data-mode="${mode}"]`)));
+  }
+  async function build(g) {
+    const my = ++tok;
+    let v;
+    try { v = await stage(); } catch (e) { console.error(e); B.toast('Este equipo no puede dibujar en 3D'); return; }
+    if (my !== tok) return;
+    const st = el.querySelector('.v3-stage'); st.appendChild(v.renderer.domElement); wirePointer(v.renderer.domElement);
+    for (const k of ['caja', 'soporte']) { if (objs[k]) { v.holder.remove(objs[k]); dispose(objs[k]); objs[k] = null; } }
+    const [caja, sop] = await Promise.all([makeBox(v.THREE, g, faces).catch((e) => { console.warn('visor3d caja', e); return null; }), makeCart(v.THREE, g, faces).catch((e) => { console.warn('visor3d soporte', e); return null; })]);
+    if (my !== tok) { dispose(caja); dispose(sop); return; }
+    objs = { caja, soporte: sop };
+    for (const o of [caja, sop]) if (o) v.holder.add(o);
+    const ld = el.querySelector('.v3-load'); if (ld) ld.hidden = true;
+    if (!caja) { el.querySelector('[data-mode="caja"]').remove(); el.querySelector('[data-mode="juntos"]').remove(); if (mode !== 'soporte') setMode('soporte'); }
+    layout(true);
+    startLoop();
+  }
+  function setMode(m) {
+    if (!MODES.some((x) => x[0] === m) || !el) return;
+    if (m !== mode) { mode = m; resetView(); layout(); }
+    el.querySelectorAll('.v3-mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === mode));
+  }
+  // Coloca los objetos: uno solo en el centro, o los dos a tamaño real (la caja detrás, el cartucho delante).
+  const place = { caja: { x: 0, z: 0, show: 1 }, soporte: { x: 0, z: 0, show: 0 } };
+  let frameR = 200;
+  function layout(now) {
+    const c = objs.caja, s = objs.soporte;
+    const sz = (o) => (o ? o.userData.size : [0, 0, 0]);
+    if (mode === 'juntos' && c && s) {
+      const [cw] = sz(c), [sw, , sd] = sz(s);
+      Object.assign(place.caja, { x: -sw * 0.35, z: 0, show: 1 });
+      Object.assign(place.soporte, { x: cw / 2 + sw * 0.15, z: sz(c)[2] / 2 + sd + 20, show: 1 });
+      frameR = Math.max(cw + sw, sz(c)[1]) * 0.75;
+    } else {
+      const k = mode === 'soporte' || !c ? 'soporte' : 'caja', o = objs[k];
+      Object.assign(place[k], { x: 0, z: 0, show: 1 }); place[k === 'caja' ? 'soporte' : 'caja'].show = 0;
+      frameR = Math.max(...sz(o).slice(0, 2)) * 0.8 || 100;
+    }
+    if (now) view.frame = frameR;
+  }
+  function wirePointer(cv) {
+    if (cv.dataset.wired) return; cv.dataset.wired = '1';
+    let drag = null;
+    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      view.tYaw += (e.clientX - drag.x) * 0.008; view.tPitch = Math.max(-1.2, Math.min(1.2, view.tPitch + (e.clientY - drag.y) * 0.006));
+      drag = { x: e.clientX, y: e.clientY }; view.last = performance.now();
+    });
+    cv.addEventListener('pointerup', () => { drag = null; });
+    cv.addEventListener('wheel', (e) => { view.tZoom = Math.max(0.5, Math.min(3.5, view.tZoom * (e.deltaY < 0 ? 1.1 : 0.9))); view.last = performance.now(); e.preventDefault(); }, { passive: false });
+  }
+  const startLoop = () => { if (!raf) raf = requestAnimationFrame(loop); };
+  let zoomHeld = 0, zoomT = 0;
+  function loop(t) {
+    raf = 0;
+    if (B.screen !== 'visor3d' || !V || !el || !el.isConnected) return; // fuera del visor no se dibuja
+    const v = V, cv = v.renderer.domElement, host = cv.parentElement, w = host ? host.clientWidth : 0, h = host ? host.clientHeight : 0;
+    if (w && h && (cv.width !== Math.round(w * v.renderer.getPixelRatio()) || cv.height !== Math.round(h * v.renderer.getPixelRatio()))) { v.renderer.setSize(w, h, false); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    const dt = Math.min(0.05, v.clock.getDelta());
+    const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
+    if (Math.abs(st.x) + Math.abs(st.y) > 0.05) { view.tYaw += st.x * dt * 2.8; view.tPitch = Math.max(-1.2, Math.min(1.2, view.tPitch + st.y * dt * 1.8)); view.last = t; }
+    if (zoomHeld) { view.tZoom = Math.max(0.5, Math.min(3.5, view.tZoom * (1 + zoomHeld * dt * 1.5))); view.last = t; }
+    if (!reduce() && t - view.last > 3500) view.tYaw += dt * 0.3; // quieto, gira despacio solo
+    const k = reduce() ? 1 : 1 - Math.pow(0.002, dt);
+    view.yaw += (view.tYaw - view.yaw) * k; view.pitch += (view.tPitch - view.pitch) * k; view.zoom += (view.tZoom - view.zoom) * k;
+    view.frame = (view.frame || frameR) + (frameR - (view.frame || frameR)) * k;
+    let lift = 0;
+    for (const key of ['caja', 'soporte']) {
+      const o = objs[key], P = place[key]; if (!o) continue;
+      o.userData.s = (o.userData.s ?? P.show) + (P.show - (o.userData.s ?? P.show)) * k;
+      const s = Math.max(0.0001, o.userData.s); o.visible = s > 0.02; o.scale.setScalar(s);
+      o.userData.x = (o.userData.x ?? P.x) + (P.x - (o.userData.x ?? P.x)) * k; o.userData.z = (o.userData.z ?? P.z) + (P.z - (o.userData.z ?? P.z)) * k;
+      const H = o.userData.size[1]; lift = Math.max(lift, P.show ? H / 2 : 0);
+      o.position.set(o.userData.x, (H / 2) * s, o.userData.z);
+    }
+    v.holder.rotation.y = view.yaw;
+    // Cámara: mira al centro de los objetos, desde un poco arriba; el giro vertical sube y baja la cámara.
+    const R = view.frame / Math.tan((v.cam.fov * Math.PI) / 360) / view.zoom;
+    const cy = lift, ph = Math.max(-1.2, Math.min(1.2, view.pitch));
+    v.cam.aspect = w && h ? w / h : 16 / 9;
+    v.cam.position.set(0, cy + Math.sin(ph) * R, Math.cos(ph) * R);
+    v.cam.lookAt(0, cy, 0);
+    v.floor.visible = ph > -0.05;
+    v.cam.updateProjectionMatrix();
+    v.renderer.render(v.scene, v.cam);
+    raf = requestAnimationFrame(loop);
+  }
+
+  B.registerScreen('visor3d', {
+    render: (host) => { if (g0) paint(host); },
+    onShow: () => startLoop(),
+    get crumb() { return g0 ? [String(g0.title).replace(/ - /g, ': '), 'En 3D'] : ['En 3D']; },
+    hints: () => [['◀ ▶', g0 && CART_OF[g0.platform] ? 'Caja / ' + (CART_NAME[CART_OF[g0.platform]] || 'cartucho').toLowerCase() : 'Caja / disco'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['X', 'Centrar'], ['B', 'Volver']],
+    onAction: (a) => {
+      if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') {
+        const ids = [...el.querySelectorAll('.v3-mode')].map((b) => b.dataset.mode), i = ids.indexOf(mode);
+        const n = ids[(i + (a === 'right' || a === 'next' ? 1 : -1) + ids.length) % ids.length];
+        B.focus(el.querySelector(`.v3-mode[data-mode="${n}"]`)); setMode(n); B.play('move'); return true;
+      }
+      if (a === 'up' || a === 'down' || a === 'accept') return true;
+      if (a === 'pagePrev' || a === 'pageNext') { zoomHeld = a === 'pageNext' ? 1 : -1; clearTimeout(zoomT); zoomT = setTimeout(() => { zoomHeld = 0; }, 180); return true; }
+      if (a === 'mark') { resetView(); return true; }
+      return false;
+    },
+  });
+})();

@@ -214,3 +214,10 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .reduce-motion.ficha-carrusel .tab-body.fe-from-r, .reduce-motion.ficha-carrusel .tab-body.fe-from-l { animation: none; }
 .reduce-motion.ficha-cine [data-screen="detail"] .detail { scroll-behavior: auto; }
 .reduce-motion.ficha-caja .detail-cover .dc-main, .reduce-motion.ficha-caja .fe-inside { transition: none; }
+/* 1.10.3: icono «Ver en 3D» donde estaba la tira de miniaturas (abre el visor de caja y cartucho). */
+.ficha-pestanas .fe-3d { all: unset; position: absolute; z-index: 2; left: var(--fe-pl, 6vw); bottom: 2vw; cursor: pointer; display: flex; align-items: center; gap: .7vw;
+  padding: .55vw 1.2vw .55vw .7vw; border-radius: 999px; font-size: 1vw; font-weight: 600; color: #fff; background: rgba(8, 9, 14, .45);
+  backdrop-filter: blur(.5vw); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); transition: transform .2s, box-shadow .2s, background .2s; }
+.ficha-pestanas .fe-3d svg { font-size: 2.1vw; }
+.ficha-pestanas .fe-3d:hover { background: rgba(8, 9, 14, .65); }
+.ficha-pestanas .fe-3d.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); transform: scale(1.06); }
