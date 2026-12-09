@@ -338,9 +338,9 @@
   // 1.7.0 (Juanjo): sobre de aluminio como los de verdad (bordes sellados, arrugas, brillo que sigue la inclinación)
   // que se abre rasgando la tira de arriba. Editor de tema → «Sobres: sobre de aluminio» y «Sobres: abrir rasgando».
   const foilOn = () => !(window.Theme && Theme.json && Theme.json.packFoil === false);
-  // 1.9.3 (Juanjo eligió «rayos sobre collage»): de fondo, tus carátulas desenfocadas moviéndose despacio y un foco
-  // con rayos detrás del sobre, dorado si en el sobre sale una legendaria. Editor de tema → Animaciones → Sobres: fondo.
-  const bgMode = () => (window.Theme && Theme.json && Theme.json.packBg) || 'ambos';
+  // 1.9.3: de fondo, tus carátulas desenfocadas moviéndose despacio (y rayos si los activas). 1.10.4: Juanjo quitó los
+  // rayos (no le encantan): de serie, solo collage. Editor de tema → Animaciones → Sobres: fondo.
+  const bgMode = () => (window.Theme && Theme.json && Theme.json.packBg) || 'collage';
   let collageCovers = null;
   function collage() {
     if (collageCovers) return collageCovers;

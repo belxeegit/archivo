@@ -1940,8 +1940,8 @@
     { group: 'Animaciones', label: 'Música: vídeo del juego de fondo', get: (j) => (j.musicVideo !== false ? 'Sí' : 'No'), set: (j) => { j.musicVideo = j.musicVideo === false; } }, // 1.3.1
     { group: 'Animaciones', label: 'Sobres: cartas que se mueven', get: (j) => (j.cardTilt !== false ? 'Sí' : 'No'), set: (j) => { j.cardTilt = j.cardTilt === false; } }, // 1.6.3
     { group: 'Animaciones', label: 'Sobres: sobre de aluminio', get: (j) => (j.packFoil !== false ? 'Sí' : 'No'), set: (j) => { j.packFoil = j.packFoil === false; } }, // 1.7.0
-    { group: 'Animaciones', label: 'Sobres: fondo', get: (j) => ({ ambos: 'Rayos sobre collage', collage: 'Solo collage', rayos: 'Solo rayos', no: 'No' })[j.packBg || 'ambos'] || 'Rayos sobre collage',
-      set: (j, d) => { const l = ['ambos', 'collage', 'rayos', 'no']; j.packBg = l[(Math.max(0, l.indexOf(j.packBg || 'ambos')) + d + l.length) % l.length]; } }, // 1.9.3
+    { group: 'Animaciones', label: 'Sobres: fondo', get: (j) => ({ ambos: 'Rayos sobre collage', collage: 'Solo collage', rayos: 'Solo rayos', no: 'No' })[j.packBg || 'collage'] || 'Solo collage',
+      set: (j, d) => { const l = ['ambos', 'collage', 'rayos', 'no']; j.packBg = l[(Math.max(0, l.indexOf(j.packBg || 'collage')) + d + l.length) % l.length]; } }, // 1.9.3; 1.10.4: de serie, solo collage
     { group: 'Animaciones', label: 'Sobres: abrir rasgando', get: (j) => (j.packTear !== false ? 'Sí' : 'No'), set: (j) => { j.packTear = j.packTear === false; } }, // 1.7.0
     // 1.7.0: Vitrina 3D (renderer/ext/vitrina.js)
     { group: 'Animaciones', label: 'Vitrina: el modelo gira solo', get: (j) => ((j.vitrina || {}).spin !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.spin = j.vitrina.spin === false; } },

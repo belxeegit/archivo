@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.10.4
+
+- **Sobres sin rayos:** el fondo de la pantalla de sobres es solo el collage de carátulas desenfocadas. Si algún día
+  quieres los rayos, están en Editor de tema → Animaciones → Sobres: fondo.
+
 ## 1.10.2
 
 - **Álbum limpio y 2 sobres:** se quitan del álbum las cartas de carátulas de juegos de antes de la 1.10.0 (tus escenas,
