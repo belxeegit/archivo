@@ -610,7 +610,7 @@
   let sceneGame = null; // juego de la carta especial abierta en grande (A abre su ficha)
   let sceneSkin = null; // 1.9.0: skin abierta en grande (A te la pones)
   function showSkin(s) {
-    overlay('sb-scene-skin', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${s.isAvatar ? 'Avatar nuevo' : 'Skin de avatar · ' + esc(s.who)}${s.game ? ' · ' + esc(s.game) : ''}</div><h2>${esc(s.title)}</h2></div>`);
+    overlay('sb-scene-skin', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${s.isAvatar ? 'Avatar nuevo' : 'Skin de avatar · ' + esc(s.who)}${s.game ? ' · ' + esc(s.game) : ''}</div><h2>${esc(s.title)}</h2>${(() => { const f = s.isAvatar && window.Profile && window.Profile.frase ? window.Profile.frase(s.avatar) : ''; return f ? `<q class="av-frase sb-frase">${esc(f)}</q>` : ''; })()}</div>`);
     sceneSkin = s; B.hints();
   }
   function showScene(s) {

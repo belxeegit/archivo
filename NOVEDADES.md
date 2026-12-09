@@ -1,5 +1,19 @@
 # Novedades de relicario
 
+## 1.16.0
+
+- **Cada avatar tiene su frase:** los 741 avatares (los 140 de logros y los 601 de los sobres) llevan una frase propia,
+  casi siempre una cita sacada de su juego («No me interesa.», «Hesitation is defeat.», «¡Alabado sea el Sol!»). Si la
+  traducción quedaba rara, va en inglés, como en el original. Sale en cursiva y entre comillas en tres sitios: debajo de
+  tu nombre en **Mi perfil**, en cada tarjeta de **Logros y avatares** y en la pantalla de **Avatar nuevo** cuando te
+  sale uno en un sobre.
+- Están todas en `renderer/ext/avatar-frases.js`: puedes cambiar, quitar o añadir las que quieras. Los avatares de sobre
+  se buscan por el nombre de la imagen («Zote - Hollow Knight»), sin importar mayúsculas, tildes ni los «:» que Windows no
+  deja poner.
+- **Frases tuyas:** para un avatar que no esté en la lista (o para cambiar la de uno que sí), crea un archivo de texto
+  junto a su imagen en `Relicario-datos/usuario/avatares/` con el mismo nombre: `Zote - Hollow Knight.txt` o `link.txt`.
+  Si el personaje tiene carpeta, vale un `frase.txt` dentro. Se usa la primera línea, y la tuya manda sobre la de la app.
+  Un avatar sin frase sale igual que antes, sin nada.
 ## 1.15.0
 
 - **Cartuchos modelados en 3D:** en «Ver en 3D» de la ficha, el cartucho ya no es un bloque plano con la foto encima:
