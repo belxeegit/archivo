@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.10.4
+
+- **Sobres sin rayos:** el fondo de la pantalla de sobres es solo el collage de carátulas desenfocadas. Si algún día
+  quieres los rayos, están en Editor de tema → Animaciones → Sobres: fondo.
+
 ## 1.10.3
 
 - **Ver en 3D** (ficha «Pestañas laterales»): la tira de miniaturas de abajo a la izquierda ya no sale (todo ese arte
