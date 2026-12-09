@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 1.16.0
+
+- **Cada avatar tiene su frase:** los 741 avatares (los 140 de logros y los 601 de los sobres) llevan una frase propia,
+  casi siempre una cita sacada de su juego («No me interesa.», «Hesitation is defeat.», «¡Alabado sea el Sol!»). Si la
+  traducción quedaba rara, va en inglés, como en el original. Sale en cursiva y entre comillas en tres sitios: debajo de
+  tu nombre en **Mi perfil**, en cada tarjeta de **Logros y avatares** y en la pantalla de **Avatar nuevo** cuando te
+  sale uno en un sobre.
+- Están todas en `renderer/ext/avatar-frases.js`: puedes cambiar, quitar o añadir las que quieras. Los avatares de sobre
+  se buscan por el nombre de la imagen («Zote - Hollow Knight»), sin importar mayúsculas, tildes ni los «:» que Windows no
+  deja poner.
+
 ## 1.13.1
 
 - **Silenciar la música:** arriba a la derecha, al lado de la canción que suena, hay un botón redondo con un altavoz.

@@ -224,13 +224,15 @@
     return extraCache;
   }
   // 1.16.0 · Frase propia de cada avatar (avatar-frases.js). Los de sobre se buscan por «personaje - juego».
-  const normFr = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const normFr = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[:?*"<>|/\\]/g, '').replace(/\s+/g, ' ').trim();
+  let frIdx = null, frSrc = null;
   function fraseOf(id) {
     const F = window.RelicarioFrases || {}, av = avatarById(id);
     if (!av) return '';
-    if (F[av.id]) return F[av.id];
-    const want = [normFr(av.id), normFr(av.name + (av.from ? ' - ' + av.from : '')), normFr(av.name)];
-    for (const k of Object.keys(F)) if (want.includes(normFr(k))) return F[k];
+    if (frSrc !== F) { frSrc = F; frIdx = new Map(); for (const k of Object.keys(F)) if (!frIdx.has(normFr(k))) frIdx.set(normFr(k), F[k]); }
+    // Primero el id y «Personaje - Juego» exactos; el nombre solo, al final (hay nombres repetidos, como Clive o Axel).
+    const raw = av.extra ? ((skinDirs[av.id] && skinDirs[av.id].dir) || imageNames[av.id] || '') : '';
+    for (const k of [av.id, raw, av.name + (av.from ? ' - ' + av.from : ''), av.name]) { const f = k && frIdx.get(normFr(k)); if (f) return f; }
     return '';
   }
   const fraseHtml = (id, cls) => { const f = fraseOf(id); return f ? `<q class="av-frase ${cls || ''}">${esc(f)}</q>` : ''; };
