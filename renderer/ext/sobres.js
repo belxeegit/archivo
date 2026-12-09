@@ -800,7 +800,7 @@
   ready.then(() => {
     setTimeout(() => {
       bank(); const slot = String(S.refAt); // un aviso por sobre nuevo, no por día
-      if (packReady() && S.toastDay !== slot && B.screen !== 'sobres') { S.toastDay = slot; save(); setTimeout(() => B.toast('✉ Tienes un sobre nuevo en Explorar → Sobres'), 1500); }
+      if (packReady() && S.toastDay !== slot && B.screen !== 'sobres') { S.toastDay = slot; save(); setTimeout(() => B.toast('✉ Tienes un sobre nuevo en ' + (B.menuPath ? B.menuPath('sobres') : 'Explorar → Sobres')), 1500); }
     }, 9000);
   });
 })();

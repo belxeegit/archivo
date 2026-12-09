@@ -1,5 +1,21 @@
 # Novedades de relicario
 
+## 1.14.0
+
+- **Menú agrupado:** las tarjetas que iban detrás de las consolas se reparten en tres apartados: **Descubrir**
+  (Buscar, Sagas, Estudios, Compositores, Un día como hoy, Museo de consolas y Ruleta), **Leer y escuchar** (Música,
+  Revistas de la época y Galería de manuales) y **Mi colección** (Mis estanterías, Sobres, Álbum de cartas, Avatares
+  y Vitrina 3D).
+- Se elige cómo en Ajustes → Pantalla y tema → **Agrupar el menú**:
+  - **Apartados** (de serie): tras las consolas solo hay tres tarjetas; cada una abre una pantalla con paneles grandes.
+  - **Pestañas arriba:** Consolas · Descubrir · Leer y escuchar · Mi colección; LB/RB (Q/E) cambia de pestaña.
+  - **Fila con rótulos:** la fila de siempre, ordenada por apartados con su nombre encima; LT/RT (Re Pág/Av Pág) salta
+    de un apartado a otro.
+  - **Sin agrupar (como antes).**
+- Las tarjetas de los apartados llevan carátulas en abanico (de juegos que tienen que ver: con banda sonora en Música,
+  con manual en Manuales, de tus estanterías…).
+- El perfil, Relic y Ajustes siguen donde estaban.
+
 ## 1.12.1
 
 - **Sobres:** al girar una carta ya no parpadea ni desaparece un momento; se da la vuelta de una vez.

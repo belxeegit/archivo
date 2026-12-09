@@ -245,7 +245,7 @@
         const own = game ? ostTracks([game]) : [];
         if (own.length) { key = 'g-' + game.id; tracks = own; } else if (game) forPlat(platformOf(game));
       } else if (scr === 'games') forPlat(currentPlatform);
-      else if (scr === 'platforms' && railP) forPlat(lib.platforms[railP.sel]);
+      else if (scr === 'platforms' && railP) forPlat(railPlats()[railP.sel]);
       Music.setContext(tracks.length ? key : null, tracks);
     }, delay);
   }
@@ -550,36 +550,44 @@
 
   // ---------- Consolas ----------
   let railP = null, currentPlatform = null;
+  // 1.14.0: lo que enseña la fila (menuView(), más abajo): consolas + tarjetas, según «Agrupar el menú» en Ajustes.
+  let menu = null;
+  const railPlats = () => (menu ? menu.plats : lib.platforms);
   function buildPlatformRail(sel = 0) {
-    railP = new Rail($('#platform-rail'), lib.platforms.length + EXPLORE.length, (k) => {
-      if (k >= lib.platforms.length) {
-        const x = EXPLORE[k - lib.platforms.length], n = document.createElement('div');
+    menu = menuView();
+    const PL = menu.plats, XS = menu.items;
+    paintMenuTabs();
+    railP = new Rail($('#platform-rail'), PL.length + XS.length, (k) => {
+      if (k >= PL.length) {
+        const x = XS[k - PL.length], n = document.createElement('div');
         n.className = 'platform-card explore-card';
         n.dataset.explore = x.id;
         n.style.setProperty('--platform-color', x.color);
         n.innerHTML = `<span class="explore-icon">${x.icon}</span><b class="platform-name">${esc(x.name)}</b><span class="platform-meta">${esc(x.meta())}</span>`;
+        if (menu.mode !== 'no') decorateMenuCard(n, x, menu.groupAt[k - PL.length]);
         return n;
       }
-      const p = lib.platforms[k], n = document.createElement('div');
+      const p = PL[k], n = document.createElement('div');
       n.className = 'platform-card';
       n.style.setProperty('--platform-color', p.color);
       n.innerHTML = `${p.logo ? `<img class="platform-logo" src="${esc(p.logo)}" alt="">` : ''}${p.photo ? `<img class="platform-photo" src="${esc(p.photo)}" alt="">` : ''}${p.icon ? `<img class="platform-icon" src="${esc(p.icon)}" alt="">` : ''}
         <b class="platform-name">${esc(p.name)}</b><span class="platform-meta">${esc([p.maker, p.year].filter(Boolean).join(' · '))}</span>`;
       const ph = n.querySelector('.platform-photo');
       if (ph) cleanPhoto(p.photo).then((u) => { if (u && u !== ph.src) ph.src = u; });
+      if (k === 0 && menu.mode === 'rotulos') decorateMenuCard(n, null, { name: 'Consolas', first: true });
       return n;
     }, {
       ...railOpts('platforms'),
       onSelect: (i) => {
-        if (i >= lib.platforms.length) {
-          const x = EXPLORE[i - lib.platforms.length];
-          setHero('platforms', 'Explorar', x.name, x.text());
+        if (i >= PL.length) {
+          const x = XS[i - PL.length], ga = menu.groupAt[i - PL.length];
+          setHero('platforms', x.kicker || (ga && ga.name) || 'Explorar', x.name, x.text());
           rotateArt('x-' + x.id, lib.games, x.color);
           Theme.tint(null, x.color);
           stopBgTrailer();
           return;
         }
-        const p = lib.platforms[i]; if (!p) return;
+        const p = PL[i]; if (!p) return;
         const n = gamesOf(p.id).length;
         setHero('platforms', [p.maker, p.year].filter(Boolean).join(' · '), p.name,
           `${n.toLocaleString('es')} ${n === 1 ? 'juego' : 'juegos'} en el archivo · ${p.media === 'digital' ? 'tu biblioteca digital' : 'formato ' + (p.media === 'disc' ? 'disco' : 'cartucho')}`, p.logo);
@@ -590,7 +598,7 @@
         musicContext(1200);
         emit('platform-select', p);
       },
-      onAccept: (i) => (i >= lib.platforms.length ? EXPLORE[i - lib.platforms.length].open() : (platformIntro(lib.platforms[i]), openPlatform(lib.platforms[i].id))),
+      onAccept: (i) => (i >= PL.length ? XS[i - PL.length].open() : (platformIntro(PL[i]), openPlatform(PL[i].id))),
     });
     railP.set(sel);
   }
@@ -1640,6 +1648,8 @@
       : s === 'detail' || s === 'viewer' ? [game && platformOf(game).name, game && game.title]
       : ext.screens[s] ? ext.screens[s].crumb || [s]
       : ['Ajustes', settingsSection && (SECTIONS.find(([id]) => id === settingsSection) || [])[1]];
+    // 1.14.0: con el menú agrupado, «Explorar» pasa a ser el apartado (Descubrir, Leer y escuchar, Mi colección).
+    if (parts[0] === 'Explorar' && menuMode() !== 'no') { const x = EXPLORE.find((y) => y.name === parts[1]); parts[0] = (MENU_GROUPS.find((g) => g.id === (x ? groupIdOf(x) : 'descubrir')) || {}).name || parts[0]; }
     $('#crumb').innerHTML = parts.filter(Boolean).map((p) => `<span${p === 'relicario' ? ' class="brand"' : ''}>${esc(p)}</span>`).join('<i>›</i>');
   }
   function extTabHints() {
@@ -1654,7 +1664,7 @@
   }
   function renderHints() {
     let h = {
-      platforms: [['A', 'Entrar'], ...(window.Relic && window.Relic.enabled() ? [['▲', 'Relic']] : []), ...(railP && lib.platforms[railP.sel] && (lib.platforms[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
+      platforms: [['A', 'Entrar'], ...(window.Relic && window.Relic.enabled() ? [['▲', 'Relic']] : []), ...menuHints(), ...(railP && railPlats()[railP.sel] && (railPlats()[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
       games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
       detail: (game && game.versions.length > 1 ? [['LT RT', 'Versión']] : []).concat(tab === 'manual' && game && (game.manualPages.length || game.manualUrl) ? [['LB RB', 'Pestaña'], ['▲ ▼', 'Página'], ['A', 'Ampliar'], ['B', 'Volver']]
         : tab === 'musica' ? [['LB RB', 'Pestaña'], ['A', 'Escuchar'], ['Y', 'Siguiente pista'], ['B', 'Volver']]
@@ -1744,16 +1754,17 @@
 
     // Consolas: X abre el anuncio o vídeo de la consola (platforms[].trailers, de YouTube).
     if (scr === 'platforms' && action === 'mark') {
-      const p = railP && lib.platforms[railP.sel];
+      const p = railP && railPlats()[railP.sel];
       if (p && p.trailers && p.trailers.length) { Theme.play('accept'); stopBgTrailer(); Music.duck(true); api.openTrailer(p.trailers[0].url).finally(() => Music.duck(false)); }
       return;
     }
+    if (scr === 'platforms' && menuAction(action)) return; // 1.14.0: LB/RB pestañas, LT/RT apartados
     if (scr === 'platforms' || scr === 'games') {
       const rail = scr === 'platforms' ? railP : railG;
       const [back, fwd] = railAxis();
       if (rail.mode === 'rail' && action === back) return rail.step(-1);
       if (rail.mode === 'rail' && action === fwd) return rail.step(1);
-      if (action === 'accept' && rail.count) { if (!(scr === 'platforms' && consoleBoot(lib.platforms[rail.sel]))) Theme.play('accept'); return rail.onAccept(rail.sel); }
+      if (action === 'accept' && rail.count) { if (!(scr === 'platforms' && consoleBoot(railPlats()[rail.sel]))) Theme.play('accept'); return rail.onAccept(rail.sel); }
       if (scr === 'games' && (action === 'prev' || action === 'next')) {
         const sib = currentPlatform.siblings;
         if (sib) { // p. ej. el año anterior o siguiente en la línea del tiempo
@@ -1763,7 +1774,7 @@
         if (!currentPlatform.games) {
           const i = lib.platforms.indexOf(currentPlatform);
           const n = lib.platforms[(i + (action === 'next' ? 1 : -1) + lib.platforms.length) % lib.platforms.length];
-          railP.set(lib.platforms.indexOf(n));
+          if (railPlats() !== lib.platforms) { menuTab = 0; buildPlatformRail(lib.platforms.indexOf(n)); } else railP.set(lib.platforms.indexOf(n));
           Theme.play('move'); return openPlatform(n.id, true);
         }
         return;
@@ -2698,7 +2709,7 @@
   const conSoundsOn = () => Theme.json.consoleSounds !== false && config.ui.sounds !== false;
   function activePid() {
     const sc = current();
-    if (sc === 'platforms') return railP && railP.sel < lib.platforms.length ? lib.platforms[railP.sel].id : null;
+    if (sc === 'platforms') return railP && railP.sel < railPlats().length ? railPlats()[railP.sel].id : null;
     if (sc === 'games') return currentPlatform && !currentPlatform.games ? currentPlatform.id : null;
     if (sc === 'detail' || sc === 'viewer') return game && game.platform;
     if (sc === 'museo') return (lib.platforms[museoI] || {}).id;
@@ -2974,7 +2985,7 @@
     },
   });
   function openMuseo() {
-    if (railP && railP.sel < lib.platforms.length) museoI = railP.sel;
+    if (railP && railP.sel < railPlats().length) museoI = Math.max(0, lib.platforms.indexOf(railPlats()[railP.sel]));
     window.Boxshelf.openScreen('museo');
   }
 
@@ -3260,6 +3271,235 @@
       text: () => 'Todos los manuales de una consola, para hojearlos uno detrás de otro.' },
   ];
   const EXPLORE = EXPLORE_ALL.filter((x) => !x.hidden && (!x.show || x.show()));
+
+  // ---------- 1.14.0: agrupar el menú ----------
+  // Las tarjetas de detrás de las consolas se reparten en tres apartados. Se elige en Ajustes → Pantalla y tema →
+  // «Agrupar el menú» (config.ui.menuGroups):
+  //  · 'apartados' (de serie): tras las consolas solo van Descubrir, Leer y escuchar y Mi colección; cada una abre una
+  //    pantalla con paneles grandes (pantalla 'apartado').
+  //  · 'pestanas': arriba, Consolas · Descubrir · Leer y escuchar · Mi colección; LB/RB cambia de pestaña y la fila
+  //    enseña solo lo de esa pestaña.
+  //  · 'rotulos': la fila de siempre, ordenada por apartados con su rótulo encima; LT/RT salta de apartado.
+  //  · 'no': como antes de la 1.14 (sin tocar nada).
+  // Una tarjeta nueva de una extensión que no esté en ningún apartado va a Descubrir.
+  const MENU_MODES = [['apartados', 'Apartados'], ['pestanas', 'Pestañas arriba'], ['rotulos', 'Fila con rótulos'], ['no', 'Sin agrupar (como antes)']];
+  const menuMode = () => { const v = config.ui && config.ui.menuGroups; return MENU_MODES.some(([id]) => id === v) ? v : 'apartados'; };
+  const MG_ICON = {
+    descubrir: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><path d="M30 18l-4 10-8 4 4-10z"/></svg>',
+    leer: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M8 12c6-2 11-2 16 2v24c-5-4-10-4-16-2zM40 12c-6-2-11-2-16 2v24c5-4 10-4 16-2z"/></svg>',
+    mio: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="7" y="11" width="18" height="26" rx="3" transform="rotate(-10 16 24)"/><rect x="22" y="9" width="18" height="26" rx="3" transform="rotate(9 31 22)"/></svg>',
+  };
+  const MENU_GROUPS = [
+    { id: 'descubrir', name: 'Descubrir', color: '#2b4c7e', sub: 'Para recorrer el archivo',
+      ids: ['buscar', 'tiempo', 'sagas', 'estudios', 'musica', 'hoy', 'museo', 'ruleta'] },
+    { id: 'leer', name: 'Leer y escuchar', color: '#1f6b4a', sub: 'Lo que se lee y se oye',
+      ids: ['escuchar', 'revistas', 'manuales'] },
+    { id: 'mio', name: 'Mi colección', color: '#3a2f66', sub: 'Todo lo que has ido consiguiendo',
+      ids: ['estanterias', 'sobres', 'coleccion'] },
+  ];
+  const groupIdOf = (x) => (MENU_GROUPS.find((g) => g.ids.includes(x.id)) || MENU_GROUPS[0]).id;
+  function menuGroups() {
+    return MENU_GROUPS.map((g) => ({ ...g, icon: MG_ICON[g.id],
+      items: EXPLORE.filter((x) => groupIdOf(x) === g.id).sort((a, b) => (g.ids.indexOf(a.id) + 1 || 99) - (g.ids.indexOf(b.id) + 1 || 99)) }))
+      .filter((g) => g.items.length);
+  }
+  // Dentro de la pantalla de Mi colección, «Mi colección» (álbum, avatares y vitrina) se abre en sus tres partes.
+  function hubItems(g) {
+    const out = [];
+    for (const x of g.items) {
+      if (x.id !== 'coleccion') { out.push(x); continue; }
+      const S = window.RelicarioSobres, P = window.Profile;
+      if (ext.screens['sobres-album']) out.push({ id: 'album', name: 'Álbum de cartas', open: () => window.Boxshelf.openScreen('sobres-album'),
+        meta: () => (S ? `${S.owned().toLocaleString('es')} de ${S.total().toLocaleString('es')} cartas` : 'Tus cartas') });
+      if (ext.screens.logros) out.push({ id: 'avatares', name: 'Avatares', open: () => window.Boxshelf.openScreen('logros'),
+        meta: () => { const all = P && P.ACHIEVEMENTS ? P.ACHIEVEMENTS.filter((a) => a.avatar) : []; const un = (P && P.data && P.data.unlocked) || {};
+          return all.length ? `${all.filter((a) => un[a.id]).length} de ${all.length} · se ganan con logros` : 'Se ganan con logros'; } });
+      if (ext.screens.vitrina) out.push({ id: 'vitrina', name: 'Vitrina 3D', open: () => window.Boxshelf.openScreen('vitrina'), meta: () => 'Tus modelos 3D, en un pedestal' });
+      if (!out.some((y) => ['album', 'avatares', 'vitrina'].includes(y.id))) out.push(x);
+    }
+    return out;
+  }
+  let menuTab = 0; const menuTabSel = {};
+  function menuView() {
+    const m = menuMode();
+    if (m === 'no') return { mode: m, plats: lib.platforms, items: EXPLORE, groupAt: [] };
+    const gs = menuGroups();
+    if (m === 'apartados') {
+      const items = gs.map((g) => ({ id: 'grupo-' + g.id, icon: g.icon, name: g.name, color: g.color, kicker: 'Apartado', group: g,
+        open: () => openHub(g.id),
+        meta: () => { const l = hubItems(g); return l.slice(0, 3).map((x) => x.name).join(', ') + (l.length > 3 ? '…' : ''); },
+        text: () => `${g.sub}: ${hubItems(g).map((x, i) => (i ? x.name.toLowerCase() : x.name)).join(', ')}.` }));
+      return { mode: m, plats: lib.platforms, items, groupAt: [], groups: gs };
+    }
+    if (m === 'rotulos') {
+      const items = [], groupAt = [];
+      gs.forEach((g) => g.items.forEach((x, i) => { items.push(x); groupAt.push({ name: g.name, id: g.id, first: i === 0 }); }));
+      return { mode: m, plats: lib.platforms, items, groupAt, groups: gs };
+    }
+    menuTab = Math.max(0, Math.min(menuTab, gs.length));
+    if (!menuTab) return { mode: m, plats: lib.platforms, items: [], groupAt: [], groups: gs };
+    const g = gs[menuTab - 1];
+    return { mode: m, plats: [], items: g.items, groupAt: g.items.map(() => ({ name: g.name, id: g.id })), groups: gs };
+  }
+  // Pestañas de arriba (solo en 'pestanas'). Con el ratón también se puede pulsar cada una.
+  function paintMenuTabs() {
+    const host = screenEl('platforms'); if (!host) return;
+    let el = host.querySelector('#menu-tabs');
+    if (!menu || menu.mode !== 'pestanas') { if (el) el.remove(); document.body.classList.remove('menu-pestanas'); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'menu-tabs'; host.prepend(el); }
+    document.body.classList.add('menu-pestanas');
+    const names = ['Consolas', ...menu.groups.map((g) => g.name)];
+    el.innerHTML = `<span class="mt-key">LB</span>${names.map((n, i) => `<button type="button" class="mt-tab${i === menuTab ? ' on' : ''}" data-mt="${i}">${esc(n)}</button>`).join('')}<span class="mt-key">RB</span>`;
+    el.querySelectorAll('[data-mt]').forEach((b) => { b.onclick = () => switchMenuTab(+b.dataset.mt - menuTab); });
+  }
+  function switchMenuTab(d) {
+    if (!d || !menu || menu.mode !== 'pestanas') return;
+    const n = menu.groups.length + 1;
+    menuTabSel[menuTab] = railP ? railP.sel : 0;
+    menuTab = ((menuTab + d) % n + n) % n;
+    Theme.play('move');
+    buildPlatformRail(menuTabSel[menuTab] || 0);
+    renderHints();
+  }
+  // Primer elemento de cada apartado en la fila (consolas = 0), para LT/RT en 'rotulos'.
+  function groupStarts() {
+    const st = [0];
+    menu.groupAt.forEach((ga, i) => { if (ga && ga.first) st.push(menu.plats.length + i); });
+    return st;
+  }
+  function menuAction(a) {
+    if (!menu || !railP) return false;
+    if (menu.mode === 'pestanas' && (a === 'prev' || a === 'next')) { switchMenuTab(a === 'next' ? 1 : -1); return true; }
+    if (menu.mode === 'rotulos' && (a === 'pagePrev' || a === 'pageNext')) {
+      const st = groupStarts(), s = railP.sel;
+      const to = a === 'pageNext' ? st.find((x) => x > s) : [...st].reverse().find((x) => x < s);
+      if (to != null) railP.step(to - s);
+      return true;
+    }
+    return false;
+  }
+  function menuHints() {
+    if (!menu) return [];
+    if (menu.mode === 'pestanas') return [['LB RB', 'Apartado']];
+    if (menu.mode === 'rotulos') return [['LT RT', 'Apartado']];
+    return [];
+  }
+  // Para avisos como «Tienes un sobre nuevo en …»: dónde está una tarjeta según cómo esté agrupado el menú.
+  function menuPathOf(id) {
+    const m = menuMode(), x = EXPLORE.find((y) => y.id === id);
+    if (!x || m === 'no') return 'Explorar → ' + (x ? x.name : id);
+    const g = MENU_GROUPS.find((y) => y.id === groupIdOf(x));
+    return `${g.name} → ${x.name}`;
+  }
+  window.Boxshelf.menuPath = (id) => menuPathOf(id);
+
+  // Arte de cada tarjeta y panel: carátulas que tengan que ver (o al azar, siempre las mismas para cada tarjeta).
+  let mgPool = null;
+  const hashStr = (t) => { let h = 2166136261; for (const c of String(t)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  function pickCovers(seed, n, from) {
+    const pool = (from || (mgPool = mgPool || lib.games.filter((g) => g.cover))).filter((g) => g.cover);
+    if (!pool.length) return [];
+    const out = [], used = new Set(); let h = hashStr(seed);
+    for (let t = 0; out.length < Math.min(n, pool.length) && t < n * 8; t++) {
+      h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
+      const g = pool[h % pool.length];
+      if (!used.has(g)) { used.add(g); out.push(g.cover); }
+    }
+    return out;
+  }
+  function coversFor(id, n) {
+    try {
+      if (id === 'hoy') { const t = todayGames(); if (t.some((g) => g.cover)) return pickCovers(id, n, t); }
+      if (id === 'escuchar' || id === 'musica') { const t = lib.games.filter((g) => g.soundtracks && g.soundtracks.length); if (t.length >= n) return pickCovers(id, n, t); }
+      if (id === 'manuales') { const t = lib.games.filter(hasManual); if (t.length >= n) return pickCovers(id, n, t); }
+      if (id === 'sagas') { const l = sagas().list || []; const t = [...l].sort((a, b) => b.games.length - a.games.length).slice(0, 12).map((s) => s.games.find((g) => g.cover)).filter(Boolean); if (t.length >= n) return t.slice(0, n).map((g) => g.cover); }
+      if (id === 'estanterias' && shelves.length) { const t = shelves.flatMap(shelfGames); if (t.length >= n) return pickCovers(id, n, t); }
+    } catch (e) { /* si algo no está, al azar */ }
+    return pickCovers(id, n);
+  }
+  const fanHtml = (srcs) => srcs.map((src, i) => `<i class="mg-c mg-c${i}"><img src="${esc(src)}" alt="" decoding="async"></i>`).join('');
+  function decorateMenuCard(n, x, ga) {
+    n.classList.add('mg-card');
+    if (x && x.name.length > 15) n.classList.add('mg-long'); // nombres largos en una línea, sin pisar el arte
+    if (ga && ga.first && menu.mode === 'rotulos') { n.classList.add('mg-first'); n.insertAdjacentHTML('afterbegin', `<span class="mg-label">${esc(ga.name)}</span>`); }
+    if (!x) return;
+    const ids = x.group ? x.group.items.map((y) => y.id) : [x.id];
+    const srcs = x.group ? ids.slice(0, 3).map((id) => coversFor(id, 1)[0]).filter(Boolean) : coversFor(x.id, 3);
+    if (srcs.length < 3) srcs.push(...pickCovers(x.id + '+', 3 - srcs.length));
+    if (srcs.length) n.insertAdjacentHTML('beforeend', `<span class="mg-fan">${fanHtml(srcs.slice(0, 3))}</span>`);
+  }
+
+  // ----- Pantalla de un apartado (modo 'apartados') -----
+  let hubId = null;
+  function openHub(id) { hubId = id; window.Boxshelf.openScreen('apartado'); }
+  function hubArt(x) {
+    if (x.id === 'museo') {
+      const ps = lib.platforms.filter((p) => p.photo).slice(0, 4);
+      if (ps.length) return `<div class="mg-photos">${ps.map((p) => `<img data-photo="${esc(p.photo)}" src="${esc(p.photo)}" alt="">`).join('')}</div>`;
+    }
+    if (x.id === 'hoy') {
+      const d = new Date();
+      return `<div class="mg-day"><b>${d.getDate()}</b><span>${MONTHS_ES[d.getMonth()]}</span></div><div class="mg-fanp mg-fan-2">${fanHtml(coversFor('hoy', 2))}</div>`;
+    }
+    if (x.id === 'avatares' && window.Profile && window.Profile.avatarHtml && window.Profile.ACHIEVEMENTS) {
+      const P = window.Profile, un = (P.data && P.data.unlocked) || {}, all = P.ACHIEVEMENTS.filter((a) => a.avatar);
+      const show = [...all.filter((a) => un[a.id]), ...all.filter((a) => !un[a.id])].slice(0, 8);
+      return `<div class="col-avs mg-avs">${show.map((a) => P.avatarHtml(a.avatar.id, 'vt-av', !un[a.id])).join('')}</div>`;
+    }
+    if (x.id === 'vitrina' && window.RelicarioVitrina && window.RelicarioVitrina.previewThumb) {
+      const t = window.RelicarioVitrina.previewThumb();
+      if (t) return `<div class="col-vt-prev mg-vt"><img src="${esc(t.src)}" alt=""${t.locked ? ' class="vt-sil"' : ''}></div>`;
+    }
+    if ((x.id === 'album' || x.id === 'sobres') && window.RelicarioSobres && window.RelicarioSobres.recentHtml) {
+      const c = window.RelicarioSobres.recentHtml(3);
+      if (c.length) return `<div class="mg-cards">${c.map((h, i) => `<div class="col-card col-card-${i}">${h}</div>`).join('')}</div>`;
+    }
+    // Sin cartas todavía: tres cartas boca abajo (el dorso de los sobres). Vitrina vacía: su pedestal.
+    if (x.id === 'album' || x.id === 'sobres') return '<div class="mg-dorsos"><i></i><i></i><i></i></div>';
+    if (x.id === 'vitrina') return '<div class="col-vt-prev mg-vt"><div class="col-ped"><i></i><b></b></div></div>';
+    return `<div class="mg-fanp">${fanHtml(coversFor(x.id, 4))}</div>`;
+  }
+  function paintHub(host) {
+    const g = menuGroups().find((y) => y.id === hubId) || menuGroups()[0];
+    if (!g) return;
+    const items = hubItems(g), n = items.length;
+    const cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4;
+    host.classList.add('mg-hub-screen');
+    host.innerHTML = `<div class="mg-hub" style="--cols:${cols};--rows:${Math.ceil(n / cols)}">
+      <div class="mg-head"><div class="hero-kicker">Apartado</div><h1 class="mg-h1">${esc(g.name)}</h1><p>${esc(g.sub)}</p></div>
+      <div class="mg-grid">${items.map((x, i) => `<button type="button" class="mg-panel mg-p-${esc(x.id)}" data-nav data-hub="${i}">
+        <div class="mg-art">${hubArt(x)}</div><div class="mg-tx"><h2>${esc(x.name)}</h2><small>${esc(x.meta ? x.meta() : '')}</small></div></button>`).join('')}</div></div>`;
+    host.querySelectorAll('.mg-photos img').forEach((im) => cleanPhoto(im.dataset.photo).then((u) => { if (u && im.isConnected) im.src = u; }));
+    if (window.RelicarioSobres && window.RelicarioSobres.fitCovers) window.RelicarioSobres.fitCovers(host);
+    host.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openHubItem(items[+b.dataset.hub]); });
+    host._mgItems = items;
+    setTimeout(() => focus(host.querySelector('[data-hub]'), true));
+  }
+  function openHubItem(x) { if (!x) return; Theme.play('accept'); x.open(); }
+  window.Boxshelf.registerScreen('apartado', {
+    render: (host) => paintHub(host),
+    onShow: (host) => { // al volver, se repinta (cifras nuevas) sin perder dónde estabas
+      const f = focused && focused.dataset && focused.dataset.hub;
+      paintHub(host);
+      if (f != null) setTimeout(() => focus(host.querySelector(`[data-hub="${f}"]`), true));
+    },
+    get crumb() { const g = MENU_GROUPS.find((y) => y.id === hubId); return [g ? g.name : 'Apartado']; },
+    hints: () => [['A', 'Entrar'], ['B', 'Volver']],
+    onAction: (a) => {
+      if (a === 'accept' && focused && focused.dataset.hub != null) { const el = screenEl('apartado'); openHubItem(el && el._mgItems && el._mgItems[+focused.dataset.hub]); return true; }
+      return false;
+    },
+  });
+  window.Boxshelf.registerSetting({
+    label: 'Agrupar el menú', section: 'pantalla',
+    value: () => (MENU_MODES.find(([id]) => id === menuMode()) || MENU_MODES[0])[1],
+    change: (d) => {
+      const i = MENU_MODES.findIndex(([id]) => id === menuMode());
+      config.ui.menuGroups = MENU_MODES[(i + d + MENU_MODES.length) % MENU_MODES.length][0];
+      menuTab = 0;
+      if (railP) buildPlatformRail(0);
+    },
+  });
 
   // ---------- Pantalla de inicio ----------
   // ---------- Salvapantallas ----------
@@ -3730,7 +3970,7 @@
     if (splashDone) splashDone();
     if (openThis) {
       const pi = lib.platforms.findIndex((p) => p.id === openThis.platform);
-      railP.set(pi);
+      if (railPlats() !== lib.platforms) { menuTab = 0; buildPlatformRail(pi); } else railP.set(pi);
       openPlatform(openThis.platform);
       railG.set(games.indexOf(openThis));
       openGame(openThis);
