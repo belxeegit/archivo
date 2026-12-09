@@ -15,6 +15,18 @@
 - Las tarjetas de los apartados llevan carátulas en abanico (de juegos que tienen que ver: con banda sonora en Música,
   con manual en Manuales, de tus estanterías…).
 - El perfil, Relic y Ajustes siguen donde estaban.
+## 1.13.1
+
+- **Silenciar la música:** arriba a la derecha, al lado de la canción que suena, hay un botón redondo con un altavoz.
+  Púlsalo (o **L3**, el stick izquierdo, en el mando; **S** en el teclado) y la música de fondo se queda en silencio;
+  la barra pone «Música en silencio». Vuelve a pulsarlo y sigue por donde iba. Se acuerda al cerrar la app.
+
+## 1.13.0
+
+- **Mi álbum con todas las cartas:** ahora salen todas, también las que aún no tienes. Las tuyas, a color como siempre;
+  las que faltan, a contraluz: una silueta oscura sobre un brillo del color de su tipo, con el nombre y el juego en gris,
+  en su sitio y con su número. Arriba pone cuántas tienes «de» cuántas hay. Se puede apagar en Editor de tema →
+  «Álbum: ver a contraluz las cartas que faltan» (entonces vuelve como antes, con huecos «?»).
 
 ## 1.12.1
 
