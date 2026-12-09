@@ -6,6 +6,10 @@
 //  · Mi álbum: todas tus cartas por consola y por tipo, con huecos para las que faltan.
 //  1.9.0: cartas «Skin»: las versiones extra de tus avatares (usuario/avatares/<id>/), solo de personajes desbloqueados.
 //  1.6.1: sin vitrina; los objetos míticos son solo cartas de los sobres (los que ya tenías pasan a tu álbum).
+//  1.11.0 (Juanjo): las cartas salen boca abajo (dorso negro y dorado con el angelito) y se giran una a una con A
+//    (X las gira todas). Las doradas (objetos míticos y 3D) avisan con luz en el dorso y suben un momento al centro al
+//    girarlas. Vuelven a poder salir repetidas. Debajo de cada carta: «¡Nueva!» o «×2 repetida».
+//    Editor de tema → Animaciones: «Sobres: cartas boca abajo», «Sobres: pueden salir repetidas», «Sobres: cartel ¡Nueva!».
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
 (() => {
   const B = window.Boxshelf, api = window.boxshelf || {};
@@ -22,6 +26,9 @@
   const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const rnd = (a) => a[Math.floor(Math.random() * a.length)];
   // Pinta HTML ya escapado (todo lo que viene de fuera pasa por esc). DOMParser no ejecuta nada de lo que lea.
+  // 1.11.0: opciones del Editor de tema (todas activadas de serie).
+  const themeOn = (k) => !(window.Theme && Theme.json && Theme.json[k] === false);
+  const flipOn = () => themeOn('packFlip'), repeatsOn = () => themeOn('packRepeats'), newTagOn = () => themeOn('packNewTag');
   const put = (el, html) => el.replaceChildren(...new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.childNodes);
 
   // ---------- Datos guardados ----------
@@ -183,10 +190,13 @@
     for (let n = 0; n < 5; n++) {
       // Sin repetidas mientras queden nuevas. Se elige primero el tipo al azar, para que los 21 objetos no tapen a tus escenas.
       const fresh = all.filter((c) => !S.cards[c.k] && !used.has(c.k));
+      const byKind = (l) => { const kinds = [...new Set(l.map((x) => x.r))], kind = rnd(kinds); return rnd(l.filter((x) => x.r === kind)); };
       let c = null;
-      if (fresh.length) {
-        const kinds = [...new Set(fresh.map((x) => x.r))], kind = rnd(kinds);
-        c = rnd(fresh.filter((x) => x.r === kind));
+      // 1.11.0 (Juanjo): pueden salir repetidas. Aun así, algo más de la mitad de las veces sale una que no tienes.
+      const anyLeft = all.filter((x) => !used.has(x.k));
+      if (repeatsOn() && anyLeft.length && (!fresh.length || Math.random() >= 0.55)) c = byKind(anyLeft);
+      else if (fresh.length) {
+        c = byKind(fresh);
       } else {
         const left = all.filter((x) => !used.has(x.k)); if (!left.length) break;
         c = rnd(left); // ya las tienes todas: sale repetida (X la cambia si aparece alguna nueva)
@@ -237,6 +247,7 @@
     const cards = makePack();
     for (const c of cards) addCard(c, today);
     S.today = { date: today, at: Date.now(), num: S.packs, cards, saved: false };
+    if (flipOn()) S.today.down = cards.map(() => 1); // 1.11.0: boca abajo hasta que las giras
     save();
     return S.today;
   }
@@ -395,11 +406,13 @@
     put(el, `<div class="sb-top"><div class="hero-kicker sb-kick" id="sb-kick"></div><h1 class="sb-name" id="sb-name"></h1></div>
       <div class="sb-fan${anim ? ' sb-anim' : ''}">${t.cards.map((c, i) => {
         const n = t.cards.length, mid = (n - 1) / 2, d = i - mid;
-        const tag = c.swapped ? '<div class="sb-tag sb-new">CAMBIADA</div>' : c.rep ? '<div class="sb-tag sb-rep">REPETIDA · X para cambiarla</div>' : '<div class="sb-tag sb-new">NUEVA</div>';
-        return `<div class="sb-slot" style="--d:${d};--ad:${Math.abs(d)};--i:${i}" data-nav data-i="${i}">${cardHtml(c)}${tag}</div>`;
+        const down = isDown(i);
+        const tag = down ? '' : tagHtml(c);
+        const card = down ? cardHtml(c).replace(/<\/div>\s*$/, backHtml() + '</div>') : cardHtml(c);
+        return `<div class="sb-slot${down ? ' sb-down' + (isGold(c) ? ' sb-down-gold' : '') : ''}" style="--d:${d};--ad:${Math.abs(d)};--i:${i}" data-nav data-i="${i}">${card}${tag}</div>`;
       }).join('')}</div>
-      <div class="sb-next">Sobre nº ${t.num} · ${packReady() ? `Te ${bank() > 1 ? `quedan ${bank()} sobres` : 'queda otro sobre'}` : `El próximo, ${nextText()}`}${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}</div>
-      <button type="button" class="museo-chip sb-another sb-savebtn" data-nav data-act="save">📒 Guardar en el álbum${packReady() ? ' y abrir el siguiente' : ''}</button>
+      <div class="sb-next">${nextLine()}</div>
+      <button type="button" class="museo-chip sb-another sb-savebtn" data-nav data-act="save">${saveLabel()}</button>
       <div class="sb-albumdock" aria-hidden="true"><span>📒</span><b>Mi álbum</b></div>`);
     paintBg(el, 'fan', t.cards.some((c) => c.r === 'leg' || c.r === 'obj' || c.r === 'v3d'));
     const saveB = el.querySelector('[data-act="save"]');
@@ -407,9 +420,10 @@
     fitCovers(el);
     el.querySelectorAll('.sb-slot').forEach((s) => {
       s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); });
-      s.onclick = () => openCard(t.cards[+s.dataset.i]);
+      s.onclick = () => { if (hero) { endHero(); return; } const i = +s.dataset.i; if (isDown(i)) flipCard(i); else openCard(t.cards[i]); };
     });
-    const best = t.cards.reduce((bi, c, i, a) => (c.r === 'leg' || ((c.r === 'obj' || c.r === 'v3d') && a[bi].r !== 'leg') ? i : bi), Math.floor((t.cards.length - 1) / 2));
+    const firstDown = t.cards.findIndex((c, j) => isDown(j));
+    const best = firstDown >= 0 ? firstDown : t.cards.reduce((bi, c, i, a) => (c.r === 'leg' || ((c.r === 'obj' || c.r === 'v3d') && a[bi].r !== 'leg') ? i : bi), Math.floor((t.cards.length - 1) / 2));
     const i = fanFocus >= 0 && fanFocus < t.cards.length ? fanFocus : best;
     setTimeout(() => B.focus(el.querySelector(`.sb-slot[data-i="${i}"]`)), anim ? 50 : 0);
   }
@@ -417,9 +431,98 @@
     const t = S.today, c = t && t.cards[fanFocus]; if (!c || !packEl) return;
     const x = cardInfo(c) || {};
     const k = packEl.querySelector('#sb-kick'), n = packEl.querySelector('#sb-name');
+    if (isDown(fanFocus)) { // 1.11.0: aún boca abajo
+      if (k) { k.textContent = `Sobre nº ${t.num}`; k.className = 'hero-kicker sb-kick'; }
+      if (n) n.textContent = 'Gira tus cartas';
+      B.hints(); return;
+    }
     if (k) { k.textContent = (c.r === 'leg' ? '¡Legendaria!' : c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : RN[c.r]) + (c.rep ? ' · repetida' : ''); k.className = `hero-kicker sb-kick sb-k-${c.r}`; }
     if (n) n.textContent = c.k.startsWith('g:') && x.g ? nice(x.g.title) : x.title || '';
     B.hints();
+  }
+  // ---------- 1.11.0: cartas boca abajo que se giran una a una ----------
+  const isDown = (i) => !!(S.today && S.today.down && S.today.down[i] && !S.today.saved);
+  const anyDown = () => !!(S.today && !S.today.saved && (S.today.cards || []).some((c, i) => isDown(i)));
+  const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg');
+  const backHtml = () => `<div class="sb-back"><div class="sb-back-fr"></div><div class="sb-back-fr2"></div><i class="sb-back-c" style="left:.55vw;top:.55vw"></i><i class="sb-back-c" style="right:.55vw;top:.55vw"></i><i class="sb-back-c" style="left:.55vw;bottom:.55vw"></i><i class="sb-back-c" style="right:.55vw;bottom:.55vw"></i><div class="sb-back-em"></div><div class="sb-back-l"></div><div class="sb-back-w">relicario</div></div>`;
+  // Debajo de la carta: «¡Nueva!» (letra de título, dorado) o «×2 repetida». Con el cartel desactivado, las etiquetas de antes.
+  function tagHtml(c) {
+    if (c.swapped) return '<div class="sb-tag sb-new">CAMBIADA</div>';
+    const n = Math.max(2, (S.cards[c.k] && S.cards[c.k].n) || 2);
+    if (!newTagOn()) return c.rep ? `<div class="sb-tag sb-rep">REPETIDA${repeatsOn() ? ` · ×${n}` : ' · X para cambiarla'}</div>` : '<div class="sb-tag sb-new">NUEVA</div>';
+    return c.rep ? `<div class="sb-nt sb-nt-rep">×${n}<small>repetida</small></div>` : '<div class="sb-nt sb-nt-new">¡Nueva!</div>';
+  }
+  function nextLine() {
+    const t = S.today; if (!t) return '';
+    if (anyDown()) {
+      const left = t.cards.filter((c, i) => isDown(i)), gold = left.some(isGold);
+      return `Quedan ${left.length} por girar${gold ? ' · <b class="sb-gold-txt">una desprende luz dorada</b>' : ''}`;
+    }
+    const nw = t.cards.filter((c) => !c.rep).length, rp = t.cards.length - nw;
+    const head = newTagOn() && flipOn() ? `<b class="sb-gold-txt">${nw} ${nw === 1 ? 'nueva' : 'nuevas'}</b>${rp ? ` · ${rp} ${rp === 1 ? 'repetida' : 'repetidas'}` : ''} · ` : '';
+    return `${head}Sobre nº ${t.num} · ${packReady() ? `Te ${bank() > 1 ? `quedan ${bank()} sobres` : 'queda otro sobre'}` : `El próximo, ${nextText()}`}${S.streak > 1 ? ` · Racha de ${S.streak} días` : ''}`;
+  }
+  const saveLabel = () => (anyDown() ? '✦ Girar todas' : `📒 Guardar en el álbum${packReady() ? ' y abrir el siguiente' : ''}`);
+  function refreshFanInfo() {
+    if (!packEl) return;
+    const n = packEl.querySelector('.sb-next'); if (n) put(n, nextLine());
+    const b = packEl.querySelector('.sb-savebtn'); if (b) b.textContent = saveLabel();
+  }
+  const reduceMotion = () => document.documentElement.classList.contains('reduce-motion');
+  let hero = null; // { slot, timer } mientras una carta dorada está en grande en el centro
+  function endHero() {
+    if (!hero) return false;
+    clearTimeout(hero.timer);
+    hero.slot.classList.remove('sb-hero');
+    if (packEl) { packEl.classList.remove('sb-heroing'); const cap = packEl.querySelector('.sb-herocap'); if (cap) cap.remove(); }
+    hero = null; B.hints();
+    return true;
+  }
+  function showHero(slot, c) {
+    if (!packEl || reduceMotion()) return;
+    endHero();
+    const x = cardInfo(c) || {};
+    const cap = document.createElement('div'); cap.className = 'sb-herocap';
+    const k = document.createElement('div'); k.className = `hero-kicker sb-kick sb-k-${c.r}`;
+    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
+    const h = document.createElement('h1'); h.textContent = x.title || '';
+    cap.append(k, h); packEl.appendChild(cap);
+    packEl.classList.add('sb-heroing'); slot.classList.add('sb-hero');
+    hero = { slot, timer: setTimeout(endHero, 1700) };
+    B.hints();
+  }
+  // Gira una carta: media vuelta, se cambia el dorso por la cara y termina de girar con un destello.
+  function flipCard(i, quick) {
+    const t = S.today; if (!isDown(i) || !packEl) return;
+    t.down[i] = 0; save();
+    const slot = packEl.querySelector(`.sb-slot[data-i="${i}"]`); if (!slot) return;
+    const card = slot.querySelector('.sb-card'), c = t.cards[i];
+    B.play(isGold(c) ? 'accept' : 'move');
+    const reveal = () => {
+      const back = slot.querySelector('.sb-back'); if (back) back.remove();
+      slot.classList.remove('sb-down', 'sb-down-gold');
+      const old = slot.querySelector('.sb-nt, .sb-tag'); if (old) old.remove();
+      const d = new DOMParser().parseFromString(`<body>${tagHtml(c)}</body>`, 'text/html').body.firstElementChild;
+      if (d) { d.classList.add('sb-nt-in'); slot.appendChild(d); }
+      card.classList.add('sb-justflip'); setTimeout(() => card.classList.remove('sb-justflip'), 900);
+      if (fanFocus === i) title();
+      refreshFanInfo(); B.hints();
+    };
+    if (reduceMotion() || !card || !card.animate) { reveal(); return; }
+    card.animate([{ transform: 'perspective(60vw) rotateY(0deg)' }, { transform: 'perspective(60vw) rotateY(90deg)' }], { duration: quick ? 130 : 170, easing: 'ease-in' }).finished
+      .then(() => {
+        reveal();
+        card.animate([{ transform: 'perspective(60vw) rotateY(-90deg)', filter: 'brightness(1.8)' }, { transform: 'perspective(60vw) rotateY(0deg)', filter: 'brightness(1)' }], { duration: quick ? 180 : 240, easing: 'ease-out' });
+        if (!quick && isGold(c) && B.screen === 'sobres') setTimeout(() => { if (B.screen === 'sobres' && packEl && packEl.contains(slot)) showHero(slot, c); }, 260);
+      }).catch(() => reveal());
+  }
+  // X (o el botón): gira las que queden, una detrás de otra. then: lo que se hace al terminar (p. ej. guardar).
+  function flipAll(then) {
+    endHero();
+    const idx = (S.today ? S.today.cards : []).map((c, i) => i).filter(isDown);
+    const step = reduceMotion() ? 0 : 160;
+    idx.forEach((i, n) => setTimeout(() => { if (B.screen === 'sobres') flipCard(i, true); }, n * step));
+    if (then) setTimeout(() => { if (B.screen === 'sobres') then(); }, idx.length * step + (step ? 650 : 0));
   }
   const stat = (k, v) => `<div class="sb-stat"><small>${k}</small><b>${v}</b></div>`;
   // ---------- 1.10.0: cortar el sobre por arriba, de izquierda a derecha (como en Pokémon TCG Pocket) ----------
@@ -455,6 +558,8 @@
   // Guardar las cartas: vuelan al álbum y sale el siguiente sobre (o cuándo llega).
   function saveCards() {
     const t = S.today; if (!t || t.saved || !packEl) return;
+    endHero();
+    if (anyDown()) { flipAll(); return; } // 1.11.0: el botón primero las gira todas
     const fan = packEl.querySelector('.sb-fan');
     t.saved = true; save(); B.play('accept');
     const reduce = document.documentElement.classList.contains('reduce-motion');
@@ -530,7 +635,7 @@
   function closeScene() { sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
 
   B.registerScreen('sobres', {
-    render: (el) => { showFan = false; cutState = null; el.classList.remove('sb-saving'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
+    render: (el) => { endHero(); showFan = false; cutState = null; el.classList.remove('sb-saving'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
     onShow: () => { if (packEl && B.screen === 'sobres') paintPack(packEl, false); },
     get crumb() { return S.today && !intro() ? ['Explorar', 'Sobres', `Sobre nº ${S.today.num}`] : ['Explorar', 'Sobres']; },
     hints: () => {
@@ -538,16 +643,21 @@
       if (intro()) return foilOn() && tearOn() ? [['▶', 'Cortar'], ['A', 'Abrir de un tirón'], ['Y', 'Mi álbum'], ['B', 'Volver']] : [['A', 'Abrir sobre'], ['Y', 'Mi álbum'], ['B', 'Volver']];
       if (view() === 'wait') return [['Y', 'Mi álbum'], ['B', 'Volver']];
       if (B.focused && B.focused.dataset.act === 'save') return [['A', 'Guardar en el álbum'], ['Y', 'Mi álbum'], ['B', 'Volver']];
+      if (hero) return [['A', 'Seguir'], ['B', 'Volver']];
+      if (isDown(fanFocus)) return [['◀ ▶', 'Carta'], ['A', 'Girar'], ['X', 'Girar todas'], ['RB', 'Girar y guardar'], ['Y', 'Mi álbum'], ['B', 'Volver']];
       const c = S.today && S.today.cards[fanFocus];
       const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('v:') ? 'Verlo en la vitrina' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : c.k.startsWith('k:') ? 'Ver la skin' : 'Ver la escena';
-      return [['◀ ▶', 'Carta'], ['A', a], ...(c && c.rep && !c.swapped ? [['X', 'Cambiar repetida']] : []), ['RB', 'Guardar cartas'], ['Y', 'Mi álbum'], ['B', 'Volver']];
+      return [['◀ ▶', 'Carta'], ['A', a], ...(anyDown() ? [['X', 'Girar todas']] : c && c.rep && !c.swapped && !repeatsOn() ? [['X', 'Cambiar repetida']] : []), ['RB', anyDown() ? 'Girar y guardar' : 'Guardar cartas'], ['Y', 'Mi álbum'], ['B', 'Volver']];
     },
     onAction: (a) => {
       if (document.getElementById('sb-scene')) return sceneAction(a);
+      if (hero && view() === 'fan') { if (a !== 'back') { endHero(); return true; } endHero(); } // la carta dorada en grande: cualquier botón sigue
       if (a === 'music') { B.openScreen('sobres-album'); return true; }
       // 1.10.0: cortar con ▶ (mantenido) y guardar con RB
       if (a === 'right' && intro() && B.focused && B.focused.classList.contains('sb-packbtn') && foilOn() && tearOn()) { setCut(B.focused, (cutState ? cutState.p : 0) + 0.09); return true; }
-      if (a === 'next' && view() === 'fan') { saveCards(); return true; }
+      if (a === 'next' && view() === 'fan') { if (anyDown()) flipAll(() => saveCards()); else saveCards(); return true; }
+      if (a === 'mark' && view() === 'fan' && anyDown()) { flipAll(); return true; }
+      if (a === 'mark' && repeatsOn()) return true; // con repetidas permitidas ya no se cambian
       if (a === 'mark') {
         const c = S.today && !intro() && S.today.cards[fanFocus];
         if (c && c.rep && !c.swapped) { if (swapCard(fanFocus)) { B.play('accept'); paintPack(packEl, false); B.toast('Cambiada por otra carta'); } else B.toast('No quedan cartas nuevas para cambiarla'); }

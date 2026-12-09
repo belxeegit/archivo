@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 1.11.0
+
+- **Sobres con más personalidad:** las 5 cartas salen **boca abajo**, con un dorso nuevo (negro, filete dorado y el
+  angelito), y las giras tú **una a una** con A (X las gira todas; RB las gira y las guarda). Si en el sobre viene una
+  carta dorada (objeto mítico u objeto 3D), su dorso desprende luz y, al girarla, sube un momento al centro en grande.
+- **Vuelven las repetidas:** pueden salir cartas que ya tienes (algo más de la mitad de las veces sale una nueva).
+- Debajo de cada carta pone **«¡Nueva!»** en dorado o **«×2 repetida»** en gris, para que no se confunda con la
+  etiqueta del tipo de carta.
+- Todo se puede quitar en Editor de tema → Animaciones: «Sobres: cartas boca abajo», «Sobres: pueden salir repetidas»
+  y «Sobres: cartel ¡Nueva!».
+
 ## 1.10.5
 
 - **Ver en 3D:** el lomo de las cajas apaisadas (N64…) va bien puesto arriba, con la imagen de Skraper como en la

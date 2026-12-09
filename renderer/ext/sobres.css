@@ -321,3 +321,54 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-wait .sb-packbtn { filter: grayscale(.8) brightness(.55); }
 .sb-wait .sb-pglow { opacity: .25; }
 .sb-wait .sb-cutline { display: none; }
+
+/* ---------- 1.11.0: cartas boca abajo, giro una a una y cartel ¡Nueva! ---------- */
+.sb-back { position: absolute; inset: 0; border-radius: .85vw; overflow: hidden; z-index: 30;
+  background: radial-gradient(85% 60% at 50% 44%, #1b2236 0%, #0e121d 58%, #07090f 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.sb-back::before { content: ""; position: absolute; inset: 0; opacity: .9;
+  background: repeating-radial-gradient(circle at 50% 44%, rgba(214, 182, 110, .11) 0 1px, transparent 1.5px .5vw);
+  -webkit-mask: radial-gradient(circle at 50% 44%, #000 0, #000 30%, transparent 62%); mask: radial-gradient(circle at 50% 44%, #000 0, #000 30%, transparent 62%); }
+.sb-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, transparent 30%, rgba(255, 240, 210, .09) 46%, rgba(255, 240, 210, .02) 54%, transparent 64%); }
+.sb-back-fr { position: absolute; inset: .75vw; border: 1px solid rgba(214, 182, 110, .6); border-radius: .45vw; }
+.sb-back-fr2 { position: absolute; inset: 1.05vw; border: 1px solid rgba(214, 182, 110, .22); border-radius: .3vw; }
+.sb-back-c { position: absolute; width: .42vw; height: .42vw; background: #d6b66e; transform: rotate(45deg); box-shadow: 0 0 .5vw rgba(214, 182, 110, .6); }
+.sb-back-em { position: absolute; left: 50%; top: 44%; width: 5.4vw; height: 5.4vw; margin: -2.7vw 0 0 -2.7vw; border-radius: 50%;
+  background: #000 var(--rel-angelito) center / 100% no-repeat;
+  box-shadow: 0 0 0 1px rgba(214, 182, 110, .85), 0 0 0 .38vw rgba(7, 9, 15, .9), 0 0 0 calc(.38vw + 1px) rgba(214, 182, 110, .35), 0 0 3vw rgba(214, 182, 110, .2); }
+.sb-back-l { position: absolute; left: 50%; bottom: calc(15% + 1.5vw); width: 3vw; margin-left: -1.5vw; height: 1px; background: linear-gradient(90deg, transparent, rgba(214, 182, 110, .7), transparent); }
+.sb-back-w { position: absolute; left: 0; right: 0; bottom: 15%; text-align: center; font-family: var(--bs-font-title); font-size: .82vw; letter-spacing: .42em; padding-left: .42em;
+  background: linear-gradient(180deg, #fff1cc, #c9a457); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sb-down .sb-card > *:not(.sb-back) { visibility: hidden; }
+.sb-down .sb-card { background: #0e121d !important; }
+.sb-down .sb-card, .sb-down.focused .sb-card { box-shadow: 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }
+.sb-down.focused .sb-card { box-shadow: 0 0 0 1px rgba(255, 230, 180, .6), 0 0 2vw rgba(180, 200, 255, .2), 0 2vw 3.5vw rgba(0, 0, 0, .75) !important; }
+.sb-down-gold .sb-card, .sb-down-gold.focused .sb-card { box-shadow: 0 0 0 1px rgba(255, 214, 140, .75), 0 0 1.6vw rgba(255, 196, 90, .6), 0 0 5vw rgba(255, 170, 40, .28), 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }
+.sb-down-gold .sb-back { box-shadow: inset 0 0 1.4vw rgba(255, 200, 110, .35), inset 0 0 0 1px rgba(255, 220, 150, .4); }
+.sb-down-gold .sb-back-em { animation: sb-backpulse 2.4s ease-in-out infinite; }
+@keyframes sb-backpulse { 50% { box-shadow: 0 0 0 1px rgba(255, 220, 150, 1), 0 0 0 .38vw rgba(7, 9, 15, .9), 0 0 0 calc(.38vw + 1px) rgba(255, 210, 120, .6), 0 0 4vw rgba(255, 190, 80, .55); } }
+.sb-anim .sb-slot.sb-down .sb-card { animation: none; }
+/* destello al girarla */
+.sb-justflip::after { content: ""; position: absolute; inset: 0; z-index: 31; border-radius: inherit; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .35) 47%, rgba(255, 255, 255, .05) 53%, transparent 62%) -30vw 0 / 100% 100% no-repeat;
+  animation: sb-glint .8s ease-out forwards; }
+@keyframes sb-glint { from { background-position: -16vw 0; opacity: 1; } to { background-position: 16vw 0; opacity: 0; } }
+/* la carta dorada sube un momento al centro */
+.sb-heroing .sb-slot:not(.sb-hero) { opacity: .18; filter: blur(2px) saturate(.6); transition: opacity .3s, filter .3s; }
+.sb-slot.sb-hero, .sb-slot.sb-hero.focused { z-index: 50; transform: translateX(0) translateY(-2.2vw) scale(1.36); }
+.sb-hero .sb-card { box-shadow: 0 0 0 1px rgba(255, 230, 170, .7), 0 0 2.5vw rgba(255, 196, 90, .45), 0 2.5vw 4vw rgba(0, 0, 0, .8) !important; }
+.sb-hero .sb-nt, .sb-hero .sb-tag { opacity: 0; }
+.sb-heroing .sb-top, .sb-heroing .sb-next, .sb-heroing .sb-savebtn { opacity: 0; transition: opacity .2s; }
+.sb-herocap { position: absolute; left: 0; right: 0; bottom: max(80px, 5vw); text-align: center; animation: sb-fade .3s ease both; }
+.sb-herocap h1 { font-family: var(--bs-font-title); font-size: 2.1vw; margin-top: .3vw; }
+/* cartel ¡Nueva! / ×2 repetida: debajo de la carta, sin caja, en letra de título */
+.sb-nt { position: absolute; left: 0; right: 0; top: calc(100% + .9vw); text-align: center; pointer-events: none; white-space: nowrap; font-family: var(--bs-font-title); }
+.sb-nt-new { font-size: 1.5vw; background: linear-gradient(180deg, #fff4d2 10%, #f3c35a 60%, #c98a1e); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 .7vw rgba(255, 190, 80, .55)); }
+.sb-nt-new::after { content: ""; display: block; margin: .35vw auto 0; width: 4vw; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #ffd36b, transparent); box-shadow: 0 0 .6vw #ffc23a; }
+.sb-nt-rep { font-size: 1.25vw; color: #7f889c; }
+.sb-nt-rep small { font-family: inherit; font-size: .8vw; margin-left: .4vw; color: #5d6578; }
+.sb-nt-in { animation: sb-ntin .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes sb-ntin { from { opacity: 0; transform: translateY(.8vw) scale(.8); } }
+.sb-gold-txt { color: #ffe7b0; }
+.sb-saving .sb-nt { opacity: 0; transition: opacity .25s; }
+.reduce-motion .sb-justflip::after, .reduce-motion .sb-down-gold .sb-back-em { animation: none; }
