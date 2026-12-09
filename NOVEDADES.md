@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.15.0
+
+- **Cartuchos modelados en 3D:** en «Ver en 3D» de la ficha, el cartucho ya no es un bloque plano con la foto encima:
+  tiene la forma real de su consola, hecha pieza a pieza. Nintendo 64 (canal de la pegatina, paneles laterales, muescas
+  de abajo, estrías y tornillos detrás, ranura del conector), Super Nintendo, NES, Game Boy / Color, Game Boy Advance,
+  DS y 3DS. La pegatina sale de la «Carátula del soporte» de Skraper o, si no hay, se recorta sola de la foto del
+  cartucho; si tampoco hay foto, se usa la portada. El color del plástico se mide en la foto (los cartuchos de colores
+  salen de su color). Se puede volver al de antes en Editor de tema → «Visor 3D: cartucho modelado».
+
 ## 1.14.1
 
 - **Mi álbum:** los apartados de la izquierda (Todas, Escenas, Personajes, Arte…) ya se eligen también con clic.
