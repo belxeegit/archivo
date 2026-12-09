@@ -5,6 +5,14 @@
 - **Sobres sin rayos:** el fondo de la pantalla de sobres es solo el collage de carátulas desenfocadas. Si algún día
   quieres los rayos, están en Editor de tema → Animaciones → Sobres: fondo.
 
+## 1.10.3
+
+- **Ver en 3D** (ficha «Pestañas laterales»): la tira de miniaturas de abajo a la izquierda ya no sale (todo ese arte
+  está en la pestaña Arte). En su sitio hay un icono **Ver en 3D** que abre la caja y el cartucho (o el disco) del
+  juego en 3D. La caja lleva portada, contraportada y lomo (o la caja desplegada de Skraper); el cartucho tiene la
+  forma de su consola y lleva la foto «Cartucho / disco» de Skraper o, si no hay, la pegatina o la portada.
+  Stick derecho o ratón para girar, LT/RT o rueda para acercar, ◀ ▶ para Caja / Cartucho / Juntos, X centra.
+
 ## 1.10.2
 
 - **Álbum limpio y 2 sobres:** se quitan del álbum las cartas de carátulas de juegos de antes de la 1.10.0 (tus escenas,
