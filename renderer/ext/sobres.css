@@ -118,7 +118,7 @@
 .sb-side { flex: none; width: 22vw; display: flex; flex-direction: column; min-height: 0; }
 .sb-mid { font-size: 3vw; margin: .3em 0 .6em; }
 .sb-filters { overflow: hidden; display: flex; flex-direction: column; gap: .5vw; min-height: 0; }
-.sb-filter { padding: .8vw 1vw; border-radius: .75vw; background: rgba(14, 17, 28, .55); font-weight: 700; font-size: 1vw; }
+.sb-filter { cursor: pointer; padding: .8vw 1vw; border-radius: .75vw; background: rgba(14, 17, 28, .55); font-weight: 700; font-size: 1vw; }
 .sb-filter.on { background: rgba(124, 196, 255, .18); box-shadow: inset .2vw 0 0 var(--bs-color-accent, #7cc4ff); }
 .sb-filter > div { display: flex; justify-content: space-between; gap: 1vw; }
 .sb-filter > div span:last-child { color: #aab2c8; white-space: nowrap; }
@@ -385,3 +385,4 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-miss .sb-rb { color: #7b8294 !important; }
 .sb-miss .sb-ft-t { color: #8a90a0 !important; text-shadow: none; }
 .sb-miss .sb-ft-m { color: #5d6475 !important; }
+.sb-filter:not(.on):hover { background: rgba(124, 196, 255, .09); } /* 1.14.1: se elige con clic */

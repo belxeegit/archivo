@@ -715,7 +715,7 @@
     const cnt = { leg: 0, rar: 0, rep: 0 };
     for (const [k, v] of Object.entries(S.cards)) { if (v.n > 1) cnt.rep += v.n - 1; if (k.startsWith('g:')) { const g = pools.byId.get(k.slice(2)); if (g) { const r = rarityOf(g); if (r === 'leg') cnt.leg++; if (r === 'rar') cnt.rar++; } } }
     put(el, `<aside class="sb-side"><div class="hero-kicker sb-kick">Mi álbum</div><h1 class="hero-title sb-mid">${ownedCount().toLocaleString('es')} ${ownedCount() === 1 ? 'carta' : 'cartas'}</h1>${miss ? `<div class="sb-midof">de ${totalCards().toLocaleString('es')}</div>` : ''}
-      <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
+      <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}" data-f="${esc(f.id)}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
       ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'skin' ? 'avatares' : albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
       <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div>`);
@@ -723,13 +723,15 @@
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     el.querySelectorAll('.sb-grid [data-miss]').forEach((b) => { b.onclick = () => B.toast('Aún no la tienes · sale en los sobres'); });
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();
+    // 1.14.1: los apartados de la izquierda también se eligen con clic (con mando, LB/RB)
+    el.querySelectorAll('.sb-filter[data-f]').forEach((b) => { b.onclick = () => { if (b.dataset.f === albumFilter) return; albumFilter = b.dataset.f; B.play('move'); paintAlbum(el); }; });
     setTimeout(() => B.focus(el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')));
   }
   B.registerScreen('sobres-album', {
     render: (el) => { ready.then(() => loadScenes()).then(() => { paintAlbum(el); B.hints(); }); },
     onShow: () => { if (albumEl && B.screen === 'sobres-album') paintAlbum(albumEl); },
     get crumb() { return ['Explorar', 'Sobres', 'Mi álbum']; },
-    hints: () => (document.getElementById('sb-scene') ? sceneHints() : [['LB RB', 'Consola'], ['A', 'Ver'], ['B', 'Volver']]),
+    hints: () => (document.getElementById('sb-scene') ? sceneHints() : [['LB RB', 'Apartado'], ['A', 'Ver'], ['B', 'Volver']]),
     onAction: (a) => {
       if (document.getElementById('sb-scene')) return sceneAction(a);
       if (a === 'prev' || a === 'next') {
@@ -807,7 +809,7 @@
   ready.then(() => {
     setTimeout(() => {
       bank(); const slot = String(S.refAt); // un aviso por sobre nuevo, no por día
-      if (packReady() && S.toastDay !== slot && B.screen !== 'sobres') { S.toastDay = slot; save(); setTimeout(() => B.toast('✉ Tienes un sobre nuevo en Explorar → Sobres'), 1500); }
+      if (packReady() && S.toastDay !== slot && B.screen !== 'sobres') { S.toastDay = slot; save(); setTimeout(() => B.toast('✉ Tienes un sobre nuevo en ' + (B.menuPath ? B.menuPath('sobres') : 'Explorar → Sobres')), 1500); }
     }, 9000);
   });
 })();

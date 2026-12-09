@@ -1,0 +1,316 @@
+// relicario 1.15.0 — Cartuchos modelados en 3D para el visor «Ver en 3D» (visor3d.js).
+// Pedido de Juanjo: el cartucho con su forma real, no un bloque plano con la foto encima. Cada consola tiene su
+// modelo hecho con geometría propia (three.js, sin modelos ni arte de nadie): carcasa con cantos redondeados, el hueco
+// de la pegatina, estrías, tornillos y la ranura del conector. La pegatina sale, por este orden, de la «Carátula del
+// soporte» de Skraper, recortada de la foto «Cartucho / disco» (busca sola dónde está la pegatina en la foto) o de la
+// portada. El color del plástico se mide en la foto (hay cartuchos de colores); si no hay foto, el de la consola.
+// Medidas en milímetros: x a la derecha, y hacia arriba, z hacia delante (la cara de la pegatina). Centro en el medio.
+// Expone window.RelicarioCartuchos = { has(tipo), build(THREE, tipo, { photo, label, cover }) }.
+(() => {
+  // ---------- Formas ----------
+  // Rectángulo con cada esquina redondeada a su medida: [arriba izq, arriba der, abajo der, abajo izq].
+  function rr(path, x0, y0, x1, y1, r) {
+    const [tl, tr, br, bl] = Array.isArray(r) ? r : [r, r, r, r];
+    path.moveTo(x0 + bl, y0); path.lineTo(x1 - br, y0); if (br) path.quadraticCurveTo(x1, y0, x1, y0 + br);
+    path.lineTo(x1, y1 - tr); if (tr) path.quadraticCurveTo(x1, y1, x1 - tr, y1);
+    path.lineTo(x0 + tl, y1); if (tl) path.quadraticCurveTo(x0, y1, x0, y1 - tl);
+    path.lineTo(x0, y0 + bl); if (bl) path.quadraticCurveTo(x0, y0, x0 + bl, y0);
+    return path;
+  }
+  const holeRR = (THREE, x0, y0, x1, y1, r) => rr(new THREE.Path(), x0, y0, x1, y1, r);
+
+  // ---------- Materiales ----------
+  let NOISE = null;
+  // Grano fino del plástico (bumpMap compartido por todos los modelos: no se libera).
+  function noiseTex(THREE) {
+    if (NOISE) return NOISE;
+    const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+    const x = cv.getContext('2d'), im = x.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) { const v = 118 + Math.random() * 20; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+    x.putImageData(im, 0, 0);
+    NOISE = new THREE.CanvasTexture(cv); NOISE.wrapS = NOISE.wrapT = THREE.RepeatWrapping; NOISE.repeat.set(0.06, 0.06);
+    return NOISE;
+  }
+  const plastic = (THREE, col, o = {}) => new THREE.MeshPhysicalMaterial({
+    color: new THREE.Color(col), roughness: 0.58, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.55,
+    bumpMap: noiseTex(THREE), bumpScale: 0.35, ...o,
+  });
+  // Un tono más oscuro o más claro del plástico (para tornillos, fondos de ranura…).
+  const shade = (THREE, col, k) => { const c = new THREE.Color(col); c.multiplyScalar(k); return c; };
+
+  // ---------- Piezas ----------
+  // Extruye una forma de z0 a z1 con el canto redondeado (bev = radio aproximado del redondeo).
+  function slab(THREE, shape, z0, z1, bev, mat, seg = 4) {
+    const bt = Math.min(bev, (z1 - z0) / 2 - 0.01);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.01, z1 - z0 - 2 * bt), bevelEnabled: bt > 0, bevelThickness: bt, bevelSize: bt * 0.92, bevelSegments: seg, curveSegments: 20 });
+    geo.translate(0, 0, z0 + bt);
+    const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
+  // Estrías: barritas redondeadas en una cara (side = 1 delante, -1 detrás), horizontales o verticales.
+  function ribs(THREE, grp, mat, { x0, x1, y0, y1, n, z, out = 0.45, thick = 0.7, vertical = false, side = 1 }) {
+    for (let i = 0; i < n; i++) {
+      const t = n === 1 ? 0.5 : i / (n - 1);
+      const s = new THREE.Shape();
+      if (vertical) { const x = x0 + (x1 - x0) * t; rr(s, x - thick / 2, y0, x + thick / 2, y1, thick / 2 - 0.01); } else { const y = y0 + (y1 - y0) * t; rr(s, x0, y - thick / 2, x1, y + thick / 2, thick / 2 - 0.01); }
+      const m = side > 0 ? slab(THREE, s, z - 0.3, z + out, Math.min(out, thick) * 0.45, mat, 2) : slab(THREE, s, z - out, z + 0.3, Math.min(out, thick) * 0.45, mat, 2);
+      grp.add(m);
+    }
+  }
+  // Tornillo de seguridad: cabeza un poco hundida con su ranura.
+  function screw(THREE, grp, col, x, y, z, r = 2, side = -1) {
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.6, 32), new THREE.MeshStandardMaterial({ color: shade(THREE, col, 0.55), roughness: 0.4, metalness: 0.6 }));
+    head.rotation.x = Math.PI / 2; head.position.set(x, y, z + side * 0.05); grp.add(head);
+    const hole = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, 0.5, 32, 1, true), new THREE.MeshStandardMaterial({ color: shade(THREE, col, 0.45), roughness: 0.8, side: THREE.DoubleSide }));
+    hole.rotation.x = Math.PI / 2; hole.position.set(x, y, z + side * 0.1); grp.add(hole);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(r * 1.3, r * 0.28, 0.2), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 }));
+    slot.position.set(x, y, z + side * 0.36); slot.rotation.z = 0.6; grp.add(slot);
+  }
+  // Ranura del conector, abajo.
+  function slot(THREE, grp, w, y, d, col = 0x0b0b0c) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, d), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }));
+    m.position.set(0, y + 0.3, 0); grp.add(m);
+  }
+  // Flecha en relieve (triángulo redondeado) que apunta hacia abajo, como las de los cartuchos portátiles.
+  function arrow(THREE, grp, mat, x, y, z, s) {
+    const sh = new THREE.Shape(); sh.moveTo(x - s, y + s * 0.6); sh.lineTo(x + s, y + s * 0.6); sh.lineTo(x, y - s * 0.7); sh.closePath();
+    grp.add(slab(THREE, sh, z - 0.2, z + 0.35, 0.15, mat, 2));
+  }
+
+  // ---------- Pegatina ----------
+  // Busca en la foto del cartucho el rectángulo de la pegatina: lo que no es del color del plástico dentro de la zona
+  // donde suele estar (fracciones [x0, y0, x1, y1] desde arriba a la izquierda). Si no lo ve claro, usa esa zona.
+  function findLabel(photo, zone) {
+    const W = 220, H = Math.max(8, Math.round((W * photo.naturalHeight) / photo.naturalWidth));
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(photo, 0, 0, W, H);
+    let d; try { d = x.getImageData(0, 0, W, H).data; } catch (e) { return null; }
+    const at = (px, py) => { const i = (py * W + px) * 4; return [d[i], d[i + 1], d[i + 2], d[i + 3]]; };
+    // Plástico: la media de dos franjas a los lados, fuera de la pegatina.
+    let pr = 0, pg = 0, pb = 0, pn = 0;
+    const strip = (fx0, fx1) => { for (let py = Math.round(H * 0.3); py < H * 0.7; py++) for (let px = Math.round(W * fx0); px < W * fx1; px++) { const c = at(px, py); if (c[3] < 200) continue; pr += c[0]; pg += c[1]; pb += c[2]; pn++; } };
+    strip(Math.max(0.02, zone[0] - 0.12), Math.max(0.03, zone[0] - 0.04)); strip(Math.min(0.97, zone[2] + 0.04), Math.min(0.98, zone[2] + 0.12));
+    if (!pn) return { body: null, rect: zone };
+    const body = [pr / pn, pg / pn, pb / pn];
+    const X0 = Math.max(0, Math.round((zone[0] - 0.08) * W)), X1 = Math.min(W, Math.round((zone[2] + 0.08) * W));
+    const Y0 = Math.max(0, Math.round((zone[1] - 0.08) * H)), Y1 = Math.min(H, Math.round((zone[3] + 0.08) * H));
+    const diff = (c) => c[3] > 200 && Math.abs(c[0] - body[0]) + Math.abs(c[1] - body[1]) + Math.abs(c[2] - body[2]) > 70;
+    const runOf = (prof, n, thr) => { let best = [0, -1], s = -1; for (let i = 0; i <= n; i++) { if (i < n && prof[i] > thr) { if (s < 0) s = i; } else if (s >= 0) { if (i - s > best[1] - best[0]) best = [s, i]; s = -1; } } return best; };
+    const cols = []; for (let px = X0; px < X1; px++) { let k = 0; for (let py = Y0; py < Y1; py++) if (diff(at(px, py))) k++; cols.push(k / (Y1 - Y0)); }
+    const [cx0, cx1] = runOf(cols, cols.length, 0.3);
+    const rows = []; for (let py = Y0; py < Y1; py++) { let k = 0; for (let px = X0 + cx0; px < X0 + cx1; px++) if (diff(at(px, py))) k++; rows.push(k / Math.max(1, cx1 - cx0)); }
+    const [ry0, ry1] = runOf(rows, rows.length, 0.3);
+    const rect = [(X0 + cx0) / W, (Y0 + ry0) / H, (X0 + cx1) / W, (Y0 + ry1) / H];
+    const area = (r) => Math.max(0, r[2] - r[0]) * Math.max(0, r[3] - r[1]);
+    const ok = area(rect) > area(zone) * 0.35 && area(rect) < area(zone) * 1.6;
+    return { body: `rgb(${body.map((v) => v | 0).join(',')})`, rect: ok ? rect : zone };
+  }
+  const coverFit = (x, im, X, Y, W, H) => {
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s = Math.max(W / iw, H / ih), w = iw * s, h = ih * s;
+    x.drawImage(im, X + (W - w) / 2, Y + (H - h) / 2, w, h);
+  };
+  const containFit = (x, im, X, Y, W, H) => {
+    const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, s = Math.min(W / iw, H / ih), w = iw * s, h = ih * s;
+    x.drawImage(im, X + (W - w) / 2, Y + (H - h) / 2, w, h);
+  };
+  // Textura de la pegatina con su proporción (lw × lh mm).
+  function labelCanvas(src, lw, lh) {
+    const S = 1400, cv = document.createElement('canvas');
+    cv.width = lw >= lh ? S : Math.round((S * lw) / lh); cv.height = lw >= lh ? Math.round((S * lh) / lw) : S;
+    const x = cv.getContext('2d'); x.fillStyle = '#e9e7e2'; x.fillRect(0, 0, cv.width, cv.height);
+    if (src.whole) { x.filter = 'blur(28px) brightness(.8)'; coverFit(x, src.img, -40, -40, cv.width + 80, cv.height + 80); x.filter = 'none'; containFit(x, src.img, 0, 0, cv.width, cv.height); } else if (src.crop) { const [a, b, c, d] = src.crop, im = src.img, iw = im.naturalWidth, ih = im.naturalHeight; x.drawImage(im, a * iw, b * ih, (c - a) * iw, (d - b) * ih, 0, 0, cv.width, cv.height); } else if (src.img) coverFit(x, src.img, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  // La pegatina: una lámina finísima con las esquinas redondeadas, un poco satinada.
+  function addLabel(THREE, grp, src, x0, y0, x1, y1, z, r = 1.2, side = 1) {
+    if (!src || !src.img) return;
+    const lw = x1 - x0, lh = y1 - y0;
+    const tex = new THREE.CanvasTexture(labelCanvas(src, lw, lh)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const sh = rr(new THREE.Shape(), x0, y0, x1, y1, r), geo = new THREE.ShapeGeometry(sh, 12);
+    const p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / lw, (p.getY(i) - y0) / lh);
+    const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35 }));
+    m.position.z = z; if (side < 0) { m.rotation.y = Math.PI; m.position.z = z; }
+    m.receiveShadow = true; grp.add(m);
+  }
+
+  // ---------- Modelos ----------
+  // Cada uno: medidas, zona de la pegatina en mm (para buscarla en la foto) y cómo se monta.
+  const M = {};
+
+  // Nintendo 64: canal central para la pegatina abierto por abajo, paneles laterales, muescas abajo a los lados,
+  // estrías arriba detrás, dos tornillos y la ranura del conector.
+  M.n64 = {
+    w: 116, h: 75, d: 18, col: '#8f9196', name: 'Cartucho',
+    label: [-24.5, -29, 24.5, 26],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 2.4;
+      // Contorno visto de frente (con las muescas de abajo), metido hacia dentro «k» mm.
+      const outline = (k, sh = new THREE.Shape()) => {
+        const x1 = hw - k, y0 = -hh + k, y1 = hh - k, nx = 4.5, ny = 11, f = 3.5;
+        sh.moveTo(-x1 + nx, y0); sh.lineTo(x1 - nx, y0); sh.lineTo(x1 - nx, y0 + ny - f); sh.quadraticCurveTo(x1 - nx, y0 + ny, x1 - nx + f, y0 + ny);
+        sh.lineTo(x1 - 1, y0 + ny); sh.quadraticCurveTo(x1, y0 + ny, x1, y0 + ny + 1);
+        sh.lineTo(x1, y1 - 9); sh.quadraticCurveTo(x1, y1, x1 - 9, y1); sh.lineTo(-x1 + 9, y1); sh.quadraticCurveTo(-x1, y1, -x1, y1 - 9);
+        sh.lineTo(-x1, y0 + ny + 1); sh.quadraticCurveTo(-x1, y0 + ny, -x1 + 1, y0 + ny); sh.lineTo(-x1 + nx - f, y0 + ny);
+        sh.quadraticCurveTo(-x1 + nx, y0 + ny, -x1 + nx, y0 + ny - f); sh.closePath();
+        return sh;
+      };
+      // Concha de atrás (casi todo el grosor).
+      grp.add(slab(THREE, outline(b), -d / 2, d / 2 - 2.2, b, mat, 6));
+      // Concha de delante: paneles laterales y franja de arriba, con el canal central abierto por abajo.
+      const cw = 29.5, ct = 29.5, k = 0.9, front = new THREE.Shape();
+      {
+        const x1 = hw - b * 0.55, y0 = -hh + b * 0.55, y1 = hh - b * 0.55, nx = 4.5, ny = 11, f = 3.5;
+        front.moveTo(-cw, y0); front.lineTo(-cw, ct - 3); front.quadraticCurveTo(-cw, ct, -cw + 3, ct); front.lineTo(cw - 3, ct); front.quadraticCurveTo(cw, ct, cw, ct - 3);
+        front.lineTo(cw, y0); front.lineTo(x1 - nx, y0); front.lineTo(x1 - nx, y0 + ny - f); front.quadraticCurveTo(x1 - nx, y0 + ny, x1 - nx + f, y0 + ny);
+        front.lineTo(x1 - 1, y0 + ny); front.quadraticCurveTo(x1, y0 + ny, x1, y0 + ny + 1);
+        front.lineTo(x1, y1 - 9); front.quadraticCurveTo(x1, y1, x1 - 9, y1); front.lineTo(-x1 + 9, y1); front.quadraticCurveTo(-x1, y1, -x1, y1 - 9);
+        front.lineTo(-x1, y0 + ny + 1); front.quadraticCurveTo(-x1, y0 + ny, -x1 + 1, y0 + ny); front.lineTo(-x1 + nx - f, y0 + ny);
+        front.quadraticCurveTo(-x1 + nx, y0 + ny, -x1 + nx, y0 + ny - f); front.lineTo(-x1 + nx, y0); front.closePath();
+      }
+      grp.add(slab(THREE, front, d / 2 - 3.8, d / 2, k, mat, 4));
+      addLabel(THREE, grp, lab, this.label[0], this.label[1], this.label[2], this.label[3], d / 2 - 2.2 + 0.06, 1.6);
+      // Detrás: estrías arriba, tornillos abajo y un rebaje donde va la pegatina trasera (sin pegatina).
+      ribs(THREE, grp, mat, { x0: -34, x1: 34, y0: hh - 15, y1: hh - 5, n: 7, z: -d / 2, side: -1, thick: 0.9, out: 0.55 });
+      const rec = new THREE.Shape(); rr(rec, -38, -hh + 16, 38, hh - 20, 3); rec.holes.push(holeRR(THREE, -35, -hh + 19, 35, hh - 23, 2));
+      grp.add(slab(THREE, rec, -d / 2 - 0.35, -d / 2 + 0.3, 0.3, mat, 3));
+      for (const s of [-1, 1]) screw(THREE, grp, col, s * 46, -hh + 21, -d / 2, 2, -1);
+      slot(THREE, grp, w - 26, -hh, d - 7);
+    },
+  };
+
+  // Super Nintendo (Europa / Super Famicom): canto de arriba curvado, pegatina arriba, hombros abajo.
+  M.sfc = {
+    w: 134, h: 120, d: 20, col: '#a9aaae', name: 'Cartucho',
+    label: [-54, 8, 54, 52],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 2.6;
+      const outline = (k) => {
+        const s = new THREE.Shape(), x1 = hw - k, y0 = -hh + k, y1 = hh - k, nx = 6, ny = 16;
+        s.moveTo(-x1 + nx, y0); s.lineTo(x1 - nx, y0); s.lineTo(x1 - nx, y0 + ny - 4); s.quadraticCurveTo(x1 - nx, y0 + ny, x1 - nx + 4, y0 + ny);
+        s.lineTo(x1, y0 + ny); s.lineTo(x1, y1 - 16); s.quadraticCurveTo(x1, y1 - 4, x1 - 16, y1 - 3);
+        s.quadraticCurveTo(0, y1 + 3, -x1 + 16, y1 - 3); s.quadraticCurveTo(-x1, y1 - 4, -x1, y1 - 16);
+        s.lineTo(-x1, y0 + ny); s.lineTo(-x1 + nx - 4, y0 + ny); s.quadraticCurveTo(-x1 + nx, y0 + ny, -x1 + nx, y0 + ny - 4); s.closePath();
+        return s;
+      };
+      grp.add(slab(THREE, outline(b), -d / 2, d / 2 - 1.2, b, mat, 6));
+      // Marco de la pegatina en relieve.
+      const L = this.label, fr = new THREE.Shape(); rr(fr, L[0] - 4, L[1] - 4, L[2] + 4, L[3] + 4, 5); fr.holes.push(holeRR(THREE, L[0] - 0.8, L[1] - 0.8, L[2] + 0.8, L[3] + 0.8, 2.5));
+      grp.add(slab(THREE, fr, d / 2 - 1.6, d / 2, 0.6, mat, 3));
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 1.2 + 0.06, 1.8);
+      // Abajo delante: dos hendiduras para los dedos (estrías verticales a los lados).
+      for (const s of [-1, 1]) ribs(THREE, grp, mat, { x0: s * 40, x1: s * 56, y0: -hh + 22, y1: -8, n: 6, z: d / 2 - 1.2, vertical: true, thick: 0.9, out: 0.6 });
+      ribs(THREE, grp, mat, { x0: -40, x1: 40, y0: hh - 20, y1: hh - 8, n: 6, z: -d / 2, side: -1, thick: 1, out: 0.6 });
+      for (const s of [-1, 1]) screw(THREE, grp, col, s * 30, -hh + 28, -d / 2, 2.2, -1);
+      slot(THREE, grp, w - 34, -hh, d - 8);
+    },
+  };
+
+  // NES: rectangular y alto, pegatina arriba, estrías horizontales en la mitad de abajo.
+  M.nes = {
+    w: 120, h: 133, d: 17, col: '#8e8e8e', name: 'Cartucho',
+    label: [-48, 2, 48, 58],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 1.8;
+      const body = new THREE.Shape(); rr(body, -hw + b, -hh + b, hw - b, hh - b, [3, 3, 1.5, 1.5]);
+      grp.add(slab(THREE, body, -d / 2, d / 2 - 1, b, mat, 5));
+      const L = this.label, fr = new THREE.Shape(); rr(fr, -hw + 4, L[1] - 5, hw - 4, hh - 4, 2.5); fr.holes.push(holeRR(THREE, L[0] - 0.8, L[1] - 0.8, L[2] + 0.8, L[3] + 0.8, 1.5));
+      grp.add(slab(THREE, fr, d / 2 - 1.4, d / 2, 0.5, mat, 3));
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 1 + 0.06, 1);
+      ribs(THREE, grp, mat, { x0: -hw + 10, x1: hw - 10, y0: -hh + 14, y1: -14, n: 11, z: d / 2 - 1, thick: 1.4, out: 0.8 });
+      ribs(THREE, grp, mat, { x0: -40, x1: 40, y0: hh - 22, y1: hh - 8, n: 6, z: -d / 2, side: -1, thick: 1.2, out: 0.6 });
+      for (const s of [-1, 1]) screw(THREE, grp, col, s * 44, -hh + 18, -d / 2, 2.2, -1);
+      slot(THREE, grp, w - 18, -hh, d - 6);
+    },
+  };
+
+  // Game Boy / Game Boy Color: esquina de arriba a la derecha cortada, franja de arriba con la flecha, pegatina abajo.
+  M.gb = {
+    w: 57, h: 65, d: 8, col: '#9c9da1', name: 'Cartucho',
+    label: [-23, -27.5, 23, 15],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 1;
+      const outline = (k) => { const s = new THREE.Shape(), x1 = hw - k, y0 = -hh + k, y1 = hh - k;
+        s.moveTo(-x1 + 1, y0); s.lineTo(x1 - 1, y0); s.quadraticCurveTo(x1, y0, x1, y0 + 1); s.lineTo(x1, y1 - 6.5); s.quadraticCurveTo(x1, y1 - 5, x1 - 1.2, y1 - 4);
+        s.lineTo(x1 - 4.5, y1 - 0.6); s.quadraticCurveTo(x1 - 5.2, y1, x1 - 6.5, y1); s.lineTo(-x1 + 1.5, y1); s.quadraticCurveTo(-x1, y1, -x1, y1 - 1.5); s.lineTo(-x1, y0 + 1); s.quadraticCurveTo(-x1, y0, -x1 + 1, y0); s.closePath(); return s; };
+      grp.add(slab(THREE, outline(b), -d / 2, d / 2 - 0.7, b, mat, 4));
+      const L = this.label, fr = new THREE.Shape(); rr(fr, -hw + 2.5, -hh + 2.5, hw - 2.5, L[3] + 3, 1.2); fr.holes.push(holeRR(THREE, L[0] - 0.5, L[1] - 0.5, L[2] + 0.5, L[3] + 0.5, 1));
+      grp.add(slab(THREE, fr, d / 2 - 1, d / 2, 0.3, mat, 2));
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 0.7 + 0.04, 0.8);
+      // Arriba delante: raya en relieve y la flecha hacia abajo.
+      ribs(THREE, grp, mat, { x0: -22, x1: 16, y0: hh - 6, y1: hh - 6, n: 1, z: d / 2 - 0.7, thick: 0.7, out: 0.4 });
+      arrow(THREE, grp, mat, 0, L[3] + 6, d / 2 - 0.7, 2.4);
+      ribs(THREE, grp, mat, { x0: -20, x1: 20, y0: hh - 14, y1: hh - 5, n: 6, z: -d / 2, side: -1, thick: 0.7, out: 0.4 });
+      screw(THREE, grp, col, 0, -hh + 22, -d / 2, 1.4, -1);
+      slot(THREE, grp, w - 12, -hh, d - 3);
+    },
+  };
+
+  // Game Boy Advance: apaisado, esquinas de arriba muy redondas, labio de agarre arriba detrás.
+  M.gba = {
+    w: 57, h: 35, d: 8, col: '#3d3f45', name: 'Cartucho',
+    label: [-24, -13, 24, 12],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 1;
+      const body = new THREE.Shape(); rr(body, -hw + b, -hh + b, hw - b, hh - b, [6.5, 6.5, 1, 1]);
+      grp.add(slab(THREE, body, -d / 2 + 1.2, d / 2 - 0.6, b, mat, 4));
+      // Labio de arriba: más grueso por detrás.
+      const lip = new THREE.Shape(); rr(lip, -hw + b, hh - 9, hw - b, hh - b, [6.5, 6.5, 1.5, 1.5]);
+      grp.add(slab(THREE, lip, -d / 2, d / 2 - 2, b, mat, 4));
+      const L = this.label, fr = new THREE.Shape(); rr(fr, -hw + 2, -hh + 2, hw - 2, hh - 3.5, [5, 5, 0.8, 0.8]); fr.holes.push(holeRR(THREE, L[0] - 0.4, L[1] - 0.4, L[2] + 0.4, L[3] + 0.4, 1));
+      grp.add(slab(THREE, fr, d / 2 - 1, d / 2, 0.3, mat, 2));
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 0.6 + 0.04, 0.9);
+      ribs(THREE, grp, mat, { x0: -18, x1: 18, y0: hh - 7.5, y1: hh - 3, n: 4, z: -d / 2, side: -1, thick: 0.6, out: 0.35 });
+      screw(THREE, grp, col, 0, -hh + 9, -d / 2 + 1.2, 1.3, -1);
+      slot(THREE, grp, w - 10, -hh, d - 4);
+    },
+  };
+
+  // Tarjeta de DS: fina, con el escalón arriba a la derecha y los contactos dorados detrás.
+  const card = (tab) => ({
+    w: 35, h: 33, d: 3.8, col: tab ? '#d9dadc' : '#2d2e32', name: 'Tarjeta',
+    label: [-14.5, -13.5, 14.5, 11.5],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 0.45;
+      const outline = (k) => { const s = new THREE.Shape(), x1 = hw - k, y0 = -hh + k, y1 = hh - k;
+        s.moveTo(-x1 + 1, y0); s.lineTo(x1 - 1, y0); s.quadraticCurveTo(x1, y0, x1, y0 + 1);
+        if (tab) { s.lineTo(x1, y1 - 7); s.lineTo(x1 + 0.9, y1 - 6.5); s.lineTo(x1 + 0.9, y1 - 4.5); s.lineTo(x1, y1 - 4); }
+        s.lineTo(x1, y1 - 2.6); s.lineTo(x1 - 1.2, y1 - 1.4); s.lineTo(x1 - 8, y1 - 1.4); s.quadraticCurveTo(x1 - 8.8, y1 - 1.4, x1 - 9.2, y1 - 0.8); s.quadraticCurveTo(x1 - 9.6, y1, x1 - 10.5, y1);
+        s.lineTo(-x1 + 1, y1); s.quadraticCurveTo(-x1, y1, -x1, y1 - 1); s.lineTo(-x1, y0 + 1); s.quadraticCurveTo(-x1, y0, -x1 + 1, y0); s.closePath(); return s; };
+      grp.add(slab(THREE, outline(b), -d / 2, d / 2 - 0.35, b, mat, 3));
+      const L = this.label, fr = new THREE.Shape(); rr(fr, -hw + 1.2, -hh + 1.2, hw - 1.2, hh - 2.2, 0.8); fr.holes.push(holeRR(THREE, L[0] - 0.3, L[1] - 0.3, L[2] + 0.3, L[3] + 0.3, 0.6));
+      grp.add(slab(THREE, fr, d / 2 - 0.6, d / 2, 0.15, mat, 2));
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 0.35 + 0.03, 0.6);
+      arrow(THREE, grp, mat, -hw + 4, hh - 3.6, d / 2 - 0.2, 0.9);
+      // Detrás: ventanas de los contactos, abajo.
+      const win = new THREE.Mesh(new THREE.BoxGeometry(w - 6, 4.2, 0.3), new THREE.MeshStandardMaterial({ color: shade(THREE, col, 0.4), roughness: 0.9 }));
+      win.position.set(0, -hh + 3.4, -d / 2 + 0.1); grp.add(win);
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd4a94a, metalness: 1, roughness: 0.28 });
+      for (let i = 0; i < 17; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.05, 3.6, 0.2), gold); p.position.set(-hw + 3.6 + i * ((w - 7.2) / 16), -hh + 3.4, -d / 2 + 0.02); grp.add(p); }
+      const bk = new THREE.Shape(); rr(bk, -hw + 2, -hh + 7, hw - 2, hh - 3, 1); bk.holes.push(holeRR(THREE, -hw + 3, -hh + 8, hw - 3, hh - 4, 0.6));
+      grp.add(slab(THREE, bk, -d / 2 - 0.15, -d / 2 + 0.2, 0.1, mat, 2));
+    },
+  });
+  M.ds = card(false);
+  M['3ds'] = card(true);
+
+  // ---------- Montaje ----------
+  function build(THREE, kind, { photo, label, cover } = {}) {
+    const m = M[kind];
+    if (!m) return null;
+    const { w, h } = m, L = m.label;
+    const zone = [(L[0] + w / 2) / w, (h / 2 - L[3]) / h, (L[2] + w / 2) / w, (h / 2 - L[1]) / h];
+    let col = m.col, lab = null;
+    const found = photo ? findLabel(photo, zone) : null;
+    if (found && found.body) col = found.body;
+    // Pegatina: la de Skraper; si no, recortada de la foto; si no, la portada.
+    if (label) lab = { img: label };
+    else if (found) lab = { img: photo, crop: found.rect };
+    else if (cover) lab = { img: cover, whole: true };
+    const grp = new THREE.Group(), mat = plastic(THREE, shade(THREE, col, 0.8));
+    m.build(THREE, grp, mat, col, lab);
+    grp.userData = { size: [w, h, m.d], name: m.name };
+    return grp;
+  }
+  window.RelicarioCartuchos = { has: (k) => !!M[k], build, models: M };
+})();
