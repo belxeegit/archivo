@@ -176,6 +176,13 @@
     const photo = await loadImg(findArt(g, 'media'));
     const label = await loadImg(findArt(g, 'media_label') || F.cover);
     if (!kind) return makeDisc(THREE, g, photo, label);
+    // 1.15.0: cartucho modelado de verdad (cartuchos3d.js). Se apaga en Editor de tema → «Visor 3D: cartucho modelado».
+    const RC = window.RelicarioCartuchos, k3 = /^(3ds|n3ds)$/.test(g.platform) ? '3ds' : kind;
+    if (RC && RC.has(k3) && !(window.Theme && Theme.json && Theme.json.cart3d === false)) {
+      const [lab, cov] = await Promise.all([loadImg(findArt(g, 'media_label')), loadImg(F.cover)]);
+      const grp = RC.build(THREE, k3, { photo, label: lab, cover: cov });
+      if (grp) return grp;
+    }
     const c = { ...CARTS[kind] };
     // Con foto del cartucho, la forma sigue la proporción de la foto (hay cartuchos de muchos tamaños).
     if (photo) c.h = c.w * (photo.naturalHeight / photo.naturalWidth);
