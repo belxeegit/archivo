@@ -25,6 +25,9 @@ function dataDir() {
     const exe = process.env.PORTABLE_EXECUTABLE_DIR;
     dir = path.join(exe, DATA_NAME);
     old = [path.join(exe, ALEJ_DATA_NAME), path.join(exe, PREV_DATA_NAME), path.join(exe, OLD_DATA_NAME)];
+  } else if ((dir = chosenDataDir())) {
+    // 1.12: carpeta elegida en Ajustes → «Carpeta de mis datos» (p. ej. un disco externo). Sin migraciones.
+    return (dataDirCache = dir);
   } else {
     dir = path.join(app.getPath('userData'), DATA_NAME);
     // Al cambiar de nombre el programa, AppData también cambió de carpeta (AppData/Alejandria, Archivo, boxshelf).
@@ -60,6 +63,67 @@ function migrateData(dir, oldDirs) {
     }
   } catch (e) { console.warn('No se pudieron actualizar las rutas de los ajustes:', e.message); }
 }
+
+// ---------- 1.12: elegir dónde se guardan los datos (solo la versión instalada) ----------
+// Un archivo pequeño en AppData\Roaming\Relicario apunta a la carpeta elegida: { "dir": "E:\\Relicario-datos" }.
+// Si esa carpeta no está (disco desconectado), se avisa al arrancar y se puede reintentar, usar la de este PC
+// por esta vez (sin cambiar nada) o salir. Tras mover los datos, la carpeta antigua se borra al siguiente arranque.
+const dataPointerFile = () => path.join(app.getPath('userData'), 'donde-estan-mis-datos.json');
+const defaultDataDir = () => path.join(app.getPath('userData'), DATA_NAME);
+let dataDirMissing = null; // ruta elegida que no se encontró al arrancar
+let dataDirFallback = false; // «usar la de este PC por ahora»
+function readDataPointer() { try { return JSON.parse(fs.readFileSync(dataPointerFile(), 'utf8')) || {}; } catch (e) { return {}; } }
+function chosenDataDir() {
+  if (dataDirFallback) return null;
+  const p = readDataPointer();
+  if (!p.dir) return null;
+  if (fs.existsSync(path.join(p.dir, 'config.json'))) { dataDirMissing = null; return p.dir; }
+  dataDirMissing = p.dir;
+  return null;
+}
+// Al arrancar, antes de abrir la ventana: si el disco con los datos no está, se pregunta.
+function checkDataDirAtStart() {
+  if (process.env.BOXSHELF_DATA || process.env.PORTABLE_EXECUTABLE_DIR) return;
+  for (;;) {
+    dataDirCache = null; dataDir();
+    if (!dataDirMissing) break;
+    const r = dialog.showMessageBoxSync({
+      type: 'warning', title: 'Relicario', noLink: true, defaultId: 0, cancelId: 2,
+      message: 'No encuentro tu carpeta de datos',
+      detail: `Tus datos están en:\n${dataDirMissing}\n\n¿Está conectado el disco? Conéctalo y pulsa «Reintentar».\n\n«Usar la de este PC por ahora» abre relicario con la carpeta de AppData solo esta vez (no se borra ni se cambia nada de tu disco).`,
+      buttons: ['Reintentar', 'Usar la de este PC por ahora', 'Salir'],
+    });
+    if (r === 1) { dataDirFallback = true; dataDirCache = null; dataDirMissing = null; break; }
+    if (r === 2) { app.exit(0); return; }
+  }
+  // Tras mover los datos: se borra la carpeta antigua (ahora ya no la tiene abierta nadie).
+  const p = readDataPointer();
+  if (p.borrar && !dataDirFallback) {
+    const cur = path.resolve(dataDir()), old = path.resolve(p.borrar);
+    if (old !== cur && !cur.startsWith(old + path.sep) && fs.existsSync(path.join(cur, 'config.json'))) {
+      try { fs.rmSync(old, { recursive: true, force: true }); } catch (e) { console.warn('No se pudo borrar la carpeta antigua:', e.message); }
+    }
+    if (!fs.existsSync(old) || old === cur) { delete p.borrar; writeDataPointer(p); }
+  }
+}
+function writeDataPointer(p) {
+  fs.mkdirSync(path.dirname(dataPointerFile()), { recursive: true });
+  if (!p.dir) { try { fs.unlinkSync(dataPointerFile()); } catch (e) { /* no había */ } if (!p.borrar) return; }
+  fs.writeFileSync(dataPointerFile(), JSON.stringify(p, null, 2));
+}
+function listFiles(root) {
+  const out = [];
+  const walk = (rel) => {
+    for (const e of fs.readdirSync(path.join(root, rel), { withFileTypes: true })) {
+      const r = path.join(rel, e.name);
+      if (e.isDirectory()) { out.push({ rel: r, dir: true }); walk(r); }
+      else if (e.isFile()) out.push({ rel: r, size: fs.statSync(path.join(root, r)).size });
+    }
+  };
+  walk('');
+  return out;
+}
+const gb = (n) => (n < 1073741824 ? Math.max(1, Math.round(n / 1048576)).toLocaleString('es') + ' MB' : (n / 1073741824).toLocaleString('es', { maximumFractionDigits: 1 }) + ' GB');
 
 const DEFAULT_CONFIG = {
   theme: 'cine',
@@ -549,6 +613,7 @@ function trimBorders(img) {
 }
 
 app.whenReady().then(() => {
+  checkDataDirAtStart();
   ensureDataDir();
   // boxshelf://local/<ruta> sirve archivos locales (portadas, música, fuentes del tema).
   protocol.handle('boxshelf', async (req) => {
@@ -958,6 +1023,79 @@ ipcMain.handle('import-portable', async () => {
     dataDirCache = null;
     return { ok: true };
   } catch (e) { return { ok: false, error: e.message }; }
+});
+// 1.12: Ajustes → «Carpeta de mis datos». Elige carpeta, mueve los datos (copia, comprueba y la antigua se
+// borra al reiniciar) y relicario se reinicia usando la nueva. Si allí ya hay datos de relicario, se usan tal cual.
+let dataMoving = false;
+ipcMain.handle('data-dir-info', () => ({ dir: dataDir(), custom: !!readDataPointer().dir && !dataDirFallback, fallback: dataDirFallback, portable: !!process.env.PORTABLE_EXECUTABLE_DIR }));
+ipcMain.handle('data-dir-choose', async () => {
+  if (process.env.PORTABLE_EXECUTABLE_DIR) return { ok: false, error: 'La versión portable guarda los datos junto al .exe' };
+  if (dataMoving) return { ok: false, error: 'Ya se están moviendo los datos' };
+  const cur = dataDir();
+  const r = await dialog.showOpenDialog(win, { title: 'Elige dónde guardar tus datos de relicario (se creará Relicario-datos dentro)', defaultPath: path.dirname(cur), properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false, cancel: true };
+  let dst = r.filePaths[0];
+  if (path.basename(dst).toLowerCase() !== DATA_NAME.toLowerCase()) dst = path.join(dst, DATA_NAME);
+  const src = path.resolve(cur); dst = path.resolve(dst);
+  if (dst.toLowerCase() === src.toLowerCase()) return { ok: false, error: 'Tus datos ya están en esa carpeta' };
+  if (dst.toLowerCase().startsWith(src.toLowerCase() + path.sep)) return { ok: false, error: 'No puede ser una carpeta dentro de la de datos' };
+  const toDefault = dst.toLowerCase() === path.resolve(defaultDataDir()).toLowerCase();
+  const pointer = (extra = {}) => ({ ...readDataPointer(), dir: toDefault ? undefined : dst, ...extra });
+  const restart = () => setTimeout(() => { app.relaunch(); app.exit(0); }, 2500);
+  // Ya hay datos de relicario allí (otro PC, o el disco cambió de letra): se usan sin copiar nada.
+  if (fs.existsSync(path.join(dst, 'config.json'))) {
+    const a = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 1, title: 'Relicario',
+      message: 'En esa carpeta ya hay datos de relicario', detail: `${dst}\n\nrelicario usará esos datos y se reiniciará. Los de la carpeta actual no se tocan.`,
+      buttons: ['Usar esa carpeta', 'Cancelar'] });
+    if (a.response !== 0) return { ok: false, cancel: true };
+    const p = pointer(); delete p.borrar; writeDataPointer(p);
+    restart(); return { ok: true, used: true, dir: dst };
+  }
+  let files;
+  try { files = listFiles(src); } catch (e) { return { ok: false, error: 'No se pudo leer la carpeta actual: ' + e.message }; }
+  const total = files.reduce((n, f) => n + (f.size || 0), 0);
+  const wasEmpty = (() => { try { return !fs.readdirSync(dst).length; } catch (e) { return true; } })();
+  try {
+    fs.mkdirSync(dst, { recursive: true });
+    const free = (() => { try { const s = fs.statfsSync(dst); return s.bavail * s.bsize; } catch (e) { return Infinity; } })();
+    if (free < total + 200 * 1048576) return { ok: false, error: `No cabe: hacen falta ${gb(total)} y en ese disco quedan ${gb(free)}` };
+  } catch (e) { return { ok: false, error: 'No se puede escribir ahí: ' + e.message }; }
+  const a = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 1, title: 'Relicario',
+    message: `¿Mover tus datos (${gb(total)}) a esta carpeta?`,
+    detail: `De: ${src}\nA:  ${dst}\n\nSe copian, se comprueba que esté todo y relicario se reinicia usando la carpeta nueva. La carpeta antigua se borra al reiniciar, solo si la copia salió bien.\n\nNo cierres relicario mientras se copia.`,
+    buttons: ['Mover mis datos', 'Cancelar'] });
+  if (a.response !== 0) { try { if (!fs.readdirSync(dst).length) fs.rmdirSync(dst); } catch (e) { /* nada */ } return { ok: false, cancel: true }; }
+  dataMoving = true;
+  const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('data-dir-progress', t); };
+  try {
+    let done = 0, last = 0;
+    for (const f of files) {
+      const to = path.join(dst, f.rel);
+      if (f.dir) { await fs.promises.mkdir(to, { recursive: true }); continue; }
+      await fs.promises.mkdir(path.dirname(to), { recursive: true });
+      await fs.promises.copyFile(path.join(src, f.rel), to);
+      done += f.size;
+      if (Date.now() - last > 700) { last = Date.now(); send(`Moviendo tus datos… ${gb(done)} de ${gb(total)}`); }
+    }
+    // Comprobación: mismos archivos y mismos tamaños.
+    const bad = files.filter((f) => !f.dir && (() => { try { return fs.statSync(path.join(dst, f.rel)).size !== f.size; } catch (e) { return true; } })());
+    if (bad.length) throw new Error(`${bad.length} archivos no se copiaron bien (p. ej. ${bad[0].rel})`);
+    // Rutas de Ajustes que apuntaban dentro de la carpeta antigua (música, papel…) → a la nueva.
+    const cf = path.join(dst, 'config.json');
+    if (fs.existsSync(cf)) {
+      const esc = (p) => JSON.stringify(p).slice(1, -1), txt = fs.readFileSync(cf, 'utf8'), out = txt.split(esc(src)).join(esc(dst));
+      if (out !== txt) fs.writeFileSync(cf, out);
+    }
+    writeDataPointer(pointer({ borrar: src }));
+    send('Datos movidos. relicario se reinicia…');
+    restart();
+    return { ok: true, dir: dst, size: gb(total) };
+  } catch (e) {
+    dataMoving = false;
+    if (wasEmpty) { try { fs.rmSync(dst, { recursive: true, force: true }); } catch (e2) { /* nada */ } }
+    // Algo falló: se sigue usando la carpeta de siempre y no se borra nada de ella.
+    return { ok: false, error: 'No se pudieron mover los datos: ' + e.message + '. Tus datos siguen donde estaban.' };
+  }
 });
 ipcMain.handle('open-themes-dir', () => shell.openPath(path.join(dataDir(), 'themes')));
 ipcMain.handle('load-theme', (_e, name) => { watchTheme(name); return loadTheme(name); });

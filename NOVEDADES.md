@@ -1,5 +1,17 @@
 # Novedades de relicario
 
+## 1.12.0
+
+- **Elige dónde se guardan tus datos:** Ajustes → Cuentas y datos → **Carpeta de mis datos**. Eliges una carpeta (por
+  ejemplo en tu disco externo) y relicario crea dentro «Relicario-datos», copia allí todo (diario, cartas, música,
+  ajustes, temas, catálogos…), comprueba que esté entero y se reinicia usándola. La carpeta antigua de AppData se borra
+  al reiniciar, solo si la copia salió bien. Antes de copiar mira si cabe en el disco.
+- Si eliges una carpeta donde ya hay datos de relicario (otro PC, o el disco cambió de letra), los usa tal cual sin
+  copiar nada.
+- **Disco desconectado:** si al abrir relicario no está tu disco, te avisa y puedes conectarlo y darle a «Reintentar»,
+  abrir con la carpeta de este PC solo esa vez (sin tocar nada de tu disco) o salir.
+- Solo en la versión instalada: la portable sigue guardando los datos junto al .exe.
+
 ## 1.11.1
 
 - **Sobres sin objetos míticos:** ya no salen los objetos míticos dibujados (el Metroid y compañía), ni en los sobres ni
