@@ -8,6 +8,9 @@
   let list = [], order = [], pos = -1, volume = 0.5, shuffle = true, enabled = true;
   let mode = 'bg', ost = [], ostPos = -1, ostGame = null;
   let token = 0, ducked = false;
+  // 1.13: silencio (botón de arriba, L3 o S). Sigue sonando por debajo a volumen 0, así al quitarlo vuelve donde iba.
+  let muted = false;
+  const vol = () => (muted ? 0 : volume);
   const changeListeners = [];
   const notify = () => changeListeners.forEach((fn) => fn(api.current()));
 
@@ -58,7 +61,7 @@
       audio.volume = 0;
       try { await audio.play(); } catch (e) { return; }
     }
-    fadeTo(volume, 700);
+    fadeTo(vol(), 700);
     notify();
   }
   function onEnded() { mode === 'lib' ? playLib(libPos + (libRepeat === 'one' ? 0 : 1), true) : mode === 'ost' ? playOst(ostPos + 1) : mode === 'ctx' ? playCtx(ctxPos + 1) : playBg(pos + 1); }
@@ -112,7 +115,8 @@
     configure(cfg) {
       volume = cfg.volume; enabled = cfg.enabled;
       if (shuffle !== cfg.shuffle) { shuffle = cfg.shuffle; makeOrder(); }
-      if (!isPaused()) setVol(volume);
+      if ('muted' in cfg) muted = !!cfg.muted;
+      if (!isPaused()) setVol(vol());
       if (!enabled && mode !== 'ost' && mode !== 'lib') { audio.pause(); if (chipOn && window.Chip) window.Chip.stop(); }
     },
     start() { if (mode === 'bg' && isPaused() && list.length && enabled) playBg(pos + 1); },
@@ -144,15 +148,18 @@
     // Bajar del todo mientras suena un tráiler, y volver después.
     duck(on) {
       if (on && !isPaused()) { ducked = true; fadeTo(0, 300).then(() => { if (ducked) chipOn ? window.Chip.pause() : audio.pause(); }); }
-      else if (!on && ducked) { ducked = false; (chipOn ? window.Chip.resume() : audio.play()).then(() => fadeTo(volume, 600)).catch(() => {}); }
+      else if (!on && ducked) { ducked = false; (chipOn ? window.Chip.resume() : audio.play()).then(() => fadeTo(vol(), 600)).catch(() => {}); }
     },
     // Al cambiar de pantalla, la música baja un poco y vuelve (fundido corto). level = cuánto baja (0..1).
     dip(level = 0.45) {
       if (isPaused() || ducked || !enabled) return;
       const my = token;
-      fadeTo(volume * (1 - level), 220).then(() => { if (my === token && !ducked && !isPaused()) fadeTo(volume, 900); });
+      fadeTo(vol() * (1 - level), 220).then(() => { if (my === token && !ducked && !isPaused()) fadeTo(vol(), 900); });
     },
     onChange(fn) { changeListeners.push(fn); },
+    // 1.13: silenciar / quitar el silencio con un fundido corto.
+    setMuted(on) { muted = !!on; if (!isPaused() && !ducked) fadeTo(vol(), 400); notify(); return muted; },
+    get muted() { return muted; },
 
     // ---------- 1.3: pantalla Música ----------
     // Pone una lista (items = [{title, url, ...}]) empezando por start. shuffle: orden aleatorio (start va primero).
@@ -185,7 +192,7 @@
     toggle() {
       if (chipOn && window.Chip) { window.Chip.playing ? window.Chip.pause() : window.Chip.resume(); notify(); return; }
       if (!audio.getAttribute('src')) { if (list.length) playBg(pos + 1); return; }
-      if (audio.paused) audio.play().then(() => fadeTo(volume, 300)).catch(() => {}); else audio.pause();
+      if (audio.paused) audio.play().then(() => fadeTo(vol(), 300)).catch(() => {}); else audio.pause();
     },
     get libMode() { return mode === 'lib'; },
     queue() { return { items: libOrder.map((i) => libItems[i]), pos: libPos, shuffle: libShuffle, repeat: libRepeat, active: mode === 'lib' }; },

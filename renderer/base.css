@@ -423,6 +423,16 @@ body[data-screen="wrapped"] #bg-caption, body.splash-on #bg-caption { display: n
 
 /* ---------- 0.12: carátulas enteras, barra superior sin solapes ---------- */
 #status { flex: none; }
+/* 1.13: botón para silenciar la música, redondo como el del perfil, a la derecha de la canción */
+.music-mute { all: unset; box-sizing: border-box; flex: none; width: 2.3em; height: 2.3em; padding: .42em; margin-left: -.6em; border-radius: 50%; cursor: pointer;
+  display: inline-flex; color: var(--bs-color-text, #eee); border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); transition: border-color .2s, background .2s, color .2s; }
+.music-mute[hidden] { display: none; }
+.music-mute svg { width: 100%; height: 100%; display: block; }
+.music-mute .mm-x, .music-mute.on .mm-w { display: none; }
+.music-mute.on .mm-x { display: inline; }
+.music-mute:hover, .music-mute:focus-visible { border-color: var(--bs-color-accent, #8af); background: rgba(255, 255, 255, .1); }
+#music-indicator.muted .mi-title, #music-indicator.muted .eq { opacity: .45; }
+#music-indicator.muted .eq i { animation: none !important; }
 #music-indicator .mi-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* El nombre del juego del fondo solo en la pantalla de consolas (en otras pantallas chocaba con el contenido). */
 body:not([data-screen="platforms"]) #bg-caption { display: none; }
