@@ -177,3 +177,12 @@
 .sk-item small { font-size: .78vw; color: var(--bs-color-text-dim, #aab); }
 .sk-item.current small { color: color-mix(in oklab, var(--av) 50%, #fff); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .sk-dir { justify-self: start; align-self: start; }
+
+/* 1.16.0 · Frase de cada avatar: sobria, en cursiva, entre comillas españolas */
+.av-frase { display: block; font-style: italic; font-weight: 400; color: var(--bs-color-text-dim, #aab); line-height: 1.35; quotes: '«' '»'; }
+.av-frase::before { content: open-quote; opacity: .6; }
+.av-frase::after { content: close-quote; opacity: .6; }
+.pf-frase { font-size: .95em; max-width: 18em; margin-top: -.2em; color: color-mix(in oklab, var(--pf-c) 25%, #e6e8ee); }
+.ach-frase { font-size: .8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ach-item.focused .ach-frase { white-space: normal; }
+.sb-frase { font-size: 1.15vw; margin-top: .7vw; color: rgba(255, 255, 255, .72); }

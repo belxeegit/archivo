@@ -223,6 +223,17 @@
     extraCache = [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
     return extraCache;
   }
+  // 1.16.0 · Frase propia de cada avatar (avatar-frases.js). Los de sobre se buscan por «personaje - juego».
+  const normFr = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  function fraseOf(id) {
+    const F = window.RelicarioFrases || {}, av = avatarById(id);
+    if (!av) return '';
+    if (F[av.id]) return F[av.id];
+    const want = [normFr(av.id), normFr(av.name + (av.from ? ' - ' + av.from : '')), normFr(av.name)];
+    for (const k of Object.keys(F)) if (want.includes(normFr(k))) return F[k];
+    return '';
+  }
+  const fraseHtml = (id, cls) => { const f = fraseOf(id); return f ? `<q class="av-frase ${cls || ''}">${esc(f)}</q>` : ''; };
   const isExtra = (id) => { const av = avatarById(id); return !!(av && av.extra); };
   // Todas las skins de un personaje. En los de logro, la primera es la básica (la del logro) y el resto se ganan en los
   // sobres (clave k:<id>/<archivo>). En los de sobre no hay básica: todas son cartas (la suelta es k:<id>/).
@@ -425,6 +436,7 @@
         ${avatarHtml(prof.avatar, 'pf-avatar-xl')}
         <h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1>
         <div class="pf-sub">${av ? `${esc(av.name)}${av.from ? ' · ' + esc(av.from) : ''}` : 'Sin avatar todavía'}</div>
+        ${av ? fraseHtml(av.id, 'pf-frase') : ''}
         ${persona ? `<div class="pf-persona">${esc(persona)}</div>` : ''}
         <div class="pf-actions">
           <button type="button" class="btn" data-nav data-act="name">✎ Cambiar nombre</button>
@@ -515,6 +527,7 @@
           <div class="ach-text">
             <b class="ach-title">${own ? esc(av.name) : '???'}</b>
             <span class="ach-ref">Avatar de los sobres${av.from ? ' · ' + esc(av.from) : ''}</span>
+            ${own ? fraseHtml(av.id, 'ach-frase') : ''}
             <span class="ach-desc">${own ? (l.length > 1 ? '' : 'Ganado en un sobre') : 'Sale en los sobres'}</span>
             ${own && l.length > 1 ? `<span class="ach-skins">🎨 ${have} / ${l.length} skins</span>` : ''}
           </div>
@@ -536,7 +549,7 @@
             <b class="ach-title">${a.secret && !ok ? 'Logro secreto' : esc(a.title)}</b>
             <span class="ach-ref">${a.secret && !ok ? '???' : esc(a.ref || '')}</span>
             <span class="ach-desc">${a.secret && !ok ? 'Sigue jugando…' : esc(a.desc)}</span>
-            ${ok ? `<span class="ach-who">${esc(a.avatar.name)} <small>· ${esc(a.avatar.from)}</small></span>${skinsBadge(a.avatar.id)}${tierHtml(a, t)}
+            ${ok ? `<span class="ach-who">${esc(a.avatar.name)} <small>· ${esc(a.avatar.from)}</small></span>${fraseHtml(a.avatar.id, 'ach-frase')}${skinsBadge(a.avatar.id)}${tierHtml(a, t)}
                    <span class="ach-when">${esc(whenText(a))}</span>`
                  : a.secret ? '<span class="ach-n">🔒</span>'
                  : `<span class="ach-bar"><i style="width:${(p / a.goal) * 100}%"></i></span><span class="ach-n">${p} / ${a.goal}</span>`}
@@ -662,5 +675,7 @@
   window.Profile = { ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
     favConsole: () => favConsole(totals()), loadImages, startDate,
     // 1.9.0: skins para los sobres (sobres.js)
-    skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars };
+    skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
+    // 1.16.0: frase del avatar (sobres.js la enseña al ganarlo)
+    frase: fraseOf };
 })();
