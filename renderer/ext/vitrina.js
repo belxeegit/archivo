@@ -417,6 +417,8 @@
   // 1.7.1: para las cartas «Objeto 3D» de los sobres (su imagen es la miniatura del modelo) y para abrir un modelo.
   window.RelicarioVitrina = {
     thumbOfName: (name) => { const m = models.find((x) => x.name === name); return m ? thumbOf(m) : ''; },
+    // 1.14.0: miniatura para el panel «Vitrina 3D» de Mi colección (la de uno que tengas; si no, una silueta).
+    previewThumb: () => { const m = models.find((x) => owned(x) && thumbOf(x)) || models.find((x) => thumbOf(x)); return m ? { src: thumbOf(m), locked: !owned(m) } : null; },
     open: (name) => ensureList().then(() => { const i = models.findIndex((x) => x.name === name); if (i >= 0) idx = i; B.openScreen('vitrina'); }),
   };
   // Las miniaturas que falten se hacen al rato de arrancar, sin prisa, para que las cartas tengan su imagen.

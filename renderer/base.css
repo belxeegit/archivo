@@ -1069,6 +1069,7 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 /* 1.0.1: GIF de inicio (Relicario-datos/inicio/) a pantalla completa, un poco oscurecido y suavizado */
 #splash .splash-gif { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: auto; opacity: 0;
   filter: brightness(.55) saturate(1.1) blur(.6px); transform: scale(1.02); transition: opacity .8s ease; pointer-events: none; }
+#splash.gif-wait .splash-mosaic, #splash.gif-wait .splash-bg { opacity: 0; transition: none; } /* 1.14.1 */
 #splash.has-gif .splash-gif { opacity: 1; }
 #splash.has-gif .splash-mosaic, #splash.has-gif .splash-bg { opacity: 0; transition: opacity .6s ease; }
 #splash.has-gif::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, .55)); }
