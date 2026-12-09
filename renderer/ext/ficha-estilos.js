@@ -202,6 +202,8 @@
   // Media pantalla de arte a sangre a la izquierda (al entrar, la carátula vertical si hay; debajo, miniaturas del
   // resto del arte: al elegir una cambia la grande; A la abre en el visor) y las pestañas en columna con su icono.
   const BIG = ['box_front', 'fanart', 'artwork', 'box_back', 'box_full', 'media', 'media_label', 'title_screen', 'screenshot', 'flyer', 'map'];
+  let liftBtn = null;
+  addEventListener('resize', () => { if (liftBtn) liftBtn(); });
   function buildPestanas(g, d) {
     const list = [];
     const first = coverNow(g) || (artList(g).find((x) => BIG.includes(x.type)) || {}).src;
@@ -228,7 +230,18 @@
     };
     big.onclick = () => B.openArt(shown);
     const b3 = a.querySelector('.fe-3d');
-    if (b3) b3.onclick = () => { B.play && B.play('accept'); window.Visor3D.open(g); };
+    if (b3) {
+      b3.onclick = () => { B.play && B.play('accept'); window.Visor3D.open(g); };
+      // 1.10.5: la barra de ayudas de abajo ocupa todo el ancho y, con letra grande, tapaba el botón para el ratón.
+      const lift = () => {
+        const h = document.querySelector('#hints');
+        if (!b3.isConnected || !h) return;
+        const over = a.getBoundingClientRect().bottom - h.getBoundingClientRect().top;
+        b3.style.bottom = Math.max(0, over) + 14 + 'px';
+      };
+      requestAnimationFrame(lift); setTimeout(lift, 400);
+      liftBtn = lift;
+    }
     if (list[0]) showSrc(list[0].src, list[0].type);
     // Al entrar, si la carátula elegida es apaisada y hay otra vertical (otra región), se enseña esa a sangre.
     posterArt(g).then((p) => {

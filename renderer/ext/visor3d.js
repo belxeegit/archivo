@@ -88,7 +88,8 @@
     return {
       cover: src(q('.b3-front img')) || src(q('img.dc-cover')) || g.cover || '',
       back: src(q('.b3-back > img:not(.b3-back-logo)')),
-      spine: src(q('.b3-spine > img')),
+      // En las cajas apaisadas (N64…) la ficha pasa el lomo a la cara de arriba (.b3-top).
+      spine: src(q('.b3-spine > img')) || src(q('.b3-top > img.b3-topimg')),
       full: (box && box.dataset.full) || '',
     };
   }
@@ -106,7 +107,7 @@
     if (spine) {
       const sl = spine.naturalWidth > spine.naturalHeight;
       // De lado (caja vertical) el lomo va de pie; arriba (caja apaisada) va tumbado.
-      spineC = canvasOf(spine, null, land ? (sl ? 0 : -90) : (sl ? -90 : 0));
+      spineC = canvasOf(spine, null, land ? (sl ? 0 : -90) : (sl ? 90 : 0)); // como en la ficha: el lomo tumbado se gira a la derecha
       const a = Math.min(spine.naturalWidth, spine.naturalHeight) / Math.max(spine.naturalWidth, spine.naturalHeight);
       if (a > 0.03 && a < 0.5) depth = a * (land ? W : H);
     }
@@ -142,8 +143,12 @@
       const L = 1400, S = Math.max(60, Math.round((L * depth) / (land ? W : H)));
       spineC.width = land ? L : S; spineC.height = land ? S : L;
       const x = spineC.getContext('2d'); x.fillStyle = sideCol; x.fillRect(0, 0, spineC.width, spineC.height);
-      x.fillStyle = '#fff'; x.font = `700 ${Math.round(S * 0.42)}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-      if (land) x.fillText(title.slice(0, 40), L / 2, S / 2); else { x.translate(S / 2, L / 2); x.rotate(Math.PI / 2); x.fillText(title.slice(0, 40), 0, 0); }
+      // El título cabe entero en el lomo: se achica la letra si hace falta.
+      let fs = Math.round(S * 0.42);
+      x.font = `700 ${fs}px sans-serif`;
+      const tw = x.measureText(title).width; if (tw > L * 0.88) fs = Math.max(10, Math.floor((fs * L * 0.88) / tw));
+      x.fillStyle = '#fff'; x.font = `700 ${fs}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (land) x.fillText(title, L / 2, S / 2); else { x.translate(S / 2, L / 2); x.rotate(Math.PI / 2); x.fillText(title, 0, 0); }
     }
     const geo = new THREE.BoxGeometry(W, H, depth);
     const frontT = tex(canvasOf(cov)), backT = tex(backC), spineT = tex(spineC);
@@ -154,7 +159,7 @@
     const mesh = new THREE.Mesh(geo, mats);
     mesh.castShadow = true;
     const grp = new THREE.Group(); grp.add(mesh);
-    grp.userData = { size: [W, H, depth] };
+    grp.userData = { size: [W, H, depth], land };
     return grp;
   }
 
@@ -272,7 +277,13 @@
   const MODES = [['caja', 'Caja'], ['soporte', 'Cartucho'], ['juntos', 'Juntos']];
   let el = null, g0 = null, faces = null, objs = { caja: null, soporte: null }, mode = 'caja', tok = 0, raf = 0;
   const view = { yaw: -0.45, pitch: 0.12, zoom: 1, tYaw: -0.45, tPitch: 0.12, tZoom: 1, last: 0 };
-  const resetView = () => { view.tYaw = -0.45; view.tPitch = 0.12; view.tZoom = 1; view.last = performance.now(); };
+  // Postura de partida: la caja enseña su lomo (a la izquierda en las verticales, arriba en las apaisadas, como en la ficha).
+  const restPose = () => {
+    const c = objs.caja;
+    if (mode === 'soporte' || !c) return { y: -0.45, x: 0.12 };
+    return c.userData.land ? { y: -0.3, x: 0.38 } : { y: 0.45, x: 0.12 };
+  };
+  const resetView = (now) => { const p = restPose(); view.tYaw = p.y; view.tPitch = p.x; view.tZoom = 1; view.last = performance.now(); if (now) { view.yaw = p.y; view.pitch = p.x; view.zoom = 1; } };
 
   function open(g) {
     if (!g) return;
@@ -308,6 +319,7 @@
     for (const o of [caja, sop]) if (o) v.holder.add(o);
     const ld = el.querySelector('.v3-load'); if (ld) ld.hidden = true;
     if (!caja) { el.querySelector('[data-mode="caja"]').remove(); el.querySelector('[data-mode="juntos"]').remove(); if (mode !== 'soporte') setMode('soporte'); }
+    resetView(true);
     layout(true);
     startLoop();
   }

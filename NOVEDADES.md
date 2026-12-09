@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.10.5
+
+- **Ver en 3D:** el lomo de las cajas apaisadas (N64…) va bien puesto arriba, con la imagen de Skraper como en la
+  ficha. En las cajas verticales (GBA…) el lomo se lee de arriba abajo y la caja empieza enseñándolo. Si no hay
+  imagen del lomo, el título se ajusta para que quepa entero.
+- El botón **Ver en 3D** ya se puede pulsar con el ratón (la barra de ayudas de abajo lo tapaba).
+
 ## 1.10.4
 
 - **Sobres sin rayos:** el fondo de la pantalla de sobres es solo el collage de carátulas desenfocadas. Si algún día
