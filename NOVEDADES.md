@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 1.14.1
+
+- **Mi álbum:** los apartados de la izquierda (Todas, Escenas, Personajes, Arte…) ya se eligen también con clic.
+  Abajo ya no pone «LB RB Consola», sino «LB RB Apartado», que es lo que hacen.
+- **Inicio:** si tienes GIF en la carpeta inicio, ya no asoman un momento las carátulas antes de que salga el GIF.
+
 ## 1.13.1
 
 - **Silenciar la música:** arriba a la derecha, al lado de la canción que suena, hay un botón redondo con un altavoz.

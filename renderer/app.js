@@ -3602,14 +3602,22 @@
     el.querySelector('.splash-sub').textContent = (!sp.subtitle || /^el archivo de videojuegos$/i.test(sp.subtitle)) ? 'el gran archivo de los videojuegos' : sp.subtitle;
     splashMotion(el, sp);
     // 1.0.1: si hay GIF en Relicario-datos/inicio/, uno al azar de fondo, a pantalla completa (en vez del mosaico).
-    el.classList.remove('has-gif'); el.querySelector('.splash-gif')?.remove();
-    if (sp.gifs !== false && api.splashGifs) api.splashGifs().then((list) => {
-      if (!splashOpen || !list || !list.length) return;
-      const im = document.createElement('img'); im.className = 'splash-gif'; im.alt = '';
-      im.onload = () => { if (splashOpen) el.classList.add('has-gif'); };
-      im.src = list[Math.floor(Math.random() * list.length)];
-      el.querySelector('.splash-bg').after(im);
-    }).catch(() => {});
+    el.classList.remove('has-gif', 'gif-wait'); el.querySelector('.splash-gif')?.remove();
+    // 1.14.1: mientras se busca y carga el GIF no se enseñan las carátulas del mosaico (antes asomaban un momento).
+    // Si no hay GIF, falla o tarda más de 4 s, sale el mosaico como siempre.
+    if (sp.gifs !== false && api.splashGifs) {
+      el.classList.add('gif-wait');
+      const noGif = () => el.classList.remove('gif-wait');
+      const tm = setTimeout(noGif, 4000);
+      api.splashGifs().then((list) => {
+        if (!splashOpen || !list || !list.length) { clearTimeout(tm); noGif(); return; }
+        const im = document.createElement('img'); im.className = 'splash-gif'; im.alt = '';
+        im.onload = () => { clearTimeout(tm); if (splashOpen) el.classList.add('has-gif'); noGif(); };
+        im.onerror = () => { clearTimeout(tm); noGif(); };
+        im.src = list[Math.floor(Math.random() * list.length)];
+        el.querySelector('.splash-bg').after(im);
+      }).catch(() => { clearTimeout(tm); noGif(); });
+    }
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
     el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
     el.hidden = false;
