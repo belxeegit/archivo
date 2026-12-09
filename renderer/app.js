@@ -3466,7 +3466,11 @@
       const t = window.RelicarioVitrina.previewThumb();
       if (t) return `<div class="col-vt-prev mg-vt"><img src="${esc(t.src)}" alt=""${t.locked ? ' class="vt-sil"' : ''}></div>`;
     }
-    if ((x.id === 'album' || x.id === 'sobres') && window.RelicarioSobres && window.RelicarioSobres.recentHtml) {
+    // 1.16.1: en Sobres, solo el sobre (sin cartas).
+    if (x.id === 'sobres' && window.RelicarioSobres && window.RelicarioSobres.packHtml) {
+      try { return `<div class="mg-pack"><div class="mg-pack-in">${window.RelicarioSobres.packHtml()}</div></div>`; } catch (e) { /* sigue */ }
+    }
+    if (x.id === 'album' && window.RelicarioSobres && window.RelicarioSobres.recentHtml) {
       const c = window.RelicarioSobres.recentHtml(3);
       if (c.length) return `<div class="mg-cards">${c.map((h, i) => `<div class="col-card col-card-${i}">${h}</div>`).join('')}</div>`;
     }

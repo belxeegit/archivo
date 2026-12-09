@@ -69,14 +69,20 @@
 .mg-photos img { flex: 1; min-width: 0; height: 100%; object-fit: contain; object-position: center bottom; margin: 0 -2%;
   filter: drop-shadow(0 .8vw 1vw rgba(0, 0, 0, .6)); }
 /* Álbum, avatares y vitrina: como en la pantalla de Mi colección */
-.mg-cards { position: absolute; left: 0; right: 0; top: 0; height: 70%; }
-.mg-cards .col-card { top: 1.2vw; }
-.mg-cards .col-card .sb-card { width: 8.6vw; font-size: .44vw; }
+/* 1.16.1: cartas más pequeñas, que acaben por encima del título */
+.mg-cards { position: absolute; left: 0; right: 0; top: 0; height: 58%; }
+.mg-cards .col-card { top: .9vw; }
+.mg-cards .col-card .sb-card { width: 6vw; font-size: .3vw; }
+/* El sobre de aluminio, en pequeño y quieto */
+.mg-pack { position: absolute; left: 0; right: 0; top: 0; height: 64%; display: grid; place-items: center; pointer-events: none; }
+.mg-pack-in { width: 24.5vw; height: 36vw; flex: none; transform: scale(.24) rotate(-4deg); transform-origin: center; margin: -13.5vw -9.2vw;
+  filter: drop-shadow(0 2.4vw 3vw rgba(0, 0, 0, .6)); }
+.mg-pack-in .sb-cutline { display: none; }
 .mg-avs.col-avs { position: absolute; left: 0; right: 0; top: 0; padding-top: 1.6vw; grid-template-columns: repeat(4, 4vw); gap: .9vw; }
 .mg-avs.col-avs .pf-avatar.vt-av { width: 4vw; font-size: 1.1vw; }
 .mg-vt.col-vt-prev { position: absolute; left: 0; right: 0; top: 0; height: 68%; }
 /* Cartas boca abajo (dorso negro con filete dorado, como en los sobres) */
-.mg-dorsos { position: absolute; left: 0; right: 0; top: 0; height: 64%; }
+.mg-dorsos { position: absolute; left: 0; right: 0; top: 0; height: 56%; }
 .mg-dorsos i { position: absolute; top: 12%; left: 50%; height: 92%; aspect-ratio: 5 / 7; border-radius: .5vw; background: #0b0b0d;
   box-shadow: inset 0 0 0 .18vw #b8924a, inset 0 0 0 .5vw #0b0b0d, inset 0 0 0 .58vw rgba(184, 146, 74, .5), 0 .8vw 1.6vw rgba(0, 0, 0, .7); }
 .mg-dorsos i:nth-child(1) { transform: translateX(-120%) rotate(-9deg); }
