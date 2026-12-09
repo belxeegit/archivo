@@ -10,6 +10,8 @@
 //    (X las gira todas). Las doradas (objetos míticos y 3D) avisan con luz en el dorso y suben un momento al centro al
 //    girarlas. Vuelven a poder salir repetidas. Debajo de cada carta: «¡Nueva!» o «×2 repetida».
 //    Editor de tema → Animaciones: «Sobres: cartas boca abajo», «Sobres: pueden salir repetidas», «Sobres: cartel ¡Nueva!».
+//  1.11.1 (Juanjo): fuera los objetos míticos dibujados por Claude (no salen en sobres ni en el álbum; los meterá él
+//    más adelante). Los objetos 3D solo salen si hay modelos en tu carpeta de la Vitrina.
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
 (() => {
   const B = window.Boxshelf, api = window.boxshelf || {};
@@ -182,7 +184,7 @@
   // tenías siguen en tu álbum.
   function specialPool() {
     return [...scenes.map((x) => ({ k: x.key, r: 'esc' })), ...chars.map((x) => ({ k: x.key, r: 'per' })), ...arts.map((x) => ({ k: x.key, r: 'art' })),
-      ...skins.map((x) => ({ k: x.key, r: 'skin' })), ...models3d.map((x) => ({ k: x.key, r: 'v3d' })), ...OBJS.map((o) => ({ k: 'o:' + o.id, r: 'obj' }))];
+      ...skins.map((x) => ({ k: x.key, r: 'skin' })), ...models3d.map((x) => ({ k: x.key, r: 'v3d' }))]; // 1.11.1: sin objetos míticos
   }
   function makePack() {
     const all = specialPool(), used = new Set(), slots = [];
@@ -258,7 +260,6 @@
     const used = new Set(t.cards.map((x) => x.k));
     let nc = null;
     if (c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'v3d' || c.r === 'skin') { const f = listByR(c.r).filter((s) => !S.cards[s.key] && !used.has(s.key)); if (f.length) nc = { k: rnd(f).key, r: c.r }; }
-    if (c.r === 'obj') { const f = lockedObjects().filter((o) => !used.has('o:' + o.id)); if (f.length) nc = { k: 'o:' + rnd(f).id, r: 'obj' }; }
     if (!nc) { const f = specialPool().filter((x) => !S.cards[x.k] && !used.has(x.k)); if (f.length) nc = { ...rnd(f) }; } // 1.10.0: otra carta tuya, de cualquier tipo
     if (!nc) return false;
     const old = S.cards[c.k]; if (old && old.n > 1) old.n--;
@@ -269,9 +270,9 @@
   }
   // 1.10.0: las cartas de juegos ya no salen: cuentan solo las que ya tenías.
   const ownedGames = () => Object.keys(S.cards).filter((k) => k.startsWith('g:') && pools && pools.byId.get(k.slice(2))).length;
-  const totalCards = () => { if (!pools) buildPools(); return ownedGames() + scenes.length + chars.length + arts.length + models3d.length + skins.length + OBJS.length; };
+  const totalCards = () => { if (!pools) buildPools(); return ownedGames() + scenes.length + chars.length + arts.length + models3d.length + skins.length; };
   // Las cartas de imágenes que ya no están en su carpeta (borradas o renombradas) no cuentan.
-  const ownedCount = () => Object.keys(S.cards).filter((k) => !/^[epavk]:/.test(k) || sceneByKey(k)).length;
+  const ownedCount = () => Object.keys(S.cards).filter((k) => !k.startsWith('o:') && (!/^[epavk]:/.test(k) || sceneByKey(k))).length;
   const objCount = () => OBJS.filter((o) => S.cards['o:' + o.id]).length;
 
   // ---------- Cartas (HTML) ----------
@@ -391,8 +392,8 @@
       put(el, `<div class="sb-intro">
         <div class="hero-kicker sb-kick">${wait ? 'Cartas guardadas en tu álbum' : `Sobre nº ${(S.packs || 0) + 1} · ${DIAS[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}`}</div>
         <h1 class="hero-title sb-big">${wait ? 'Sin sobres<br>por ahora' : `Tu sobre<br>${d.getHours() < 14 ? 'de la mañana' : d.getHours() < 21 ? 'de la tarde' : 'de la noche'}`}</h1>
-        <p class="sb-p">${wait ? `El siguiente llega ${nextText()}. Mientras, mira tu álbum con Y.` : `5 cartas full art con tu arte: tus <b class="sb-c-esc">escenas</b>, <b class="sb-c-per">personajes</b> y <b class="sb-c-art">arte</b>, <b class="sb-c-skin">avatares y skins</b>, <b class="sb-c-obj">objetos míticos</b> y <b class="sb-c-obj">objetos 3D</b> para tu vitrina.${foilOn() && tearOn() ? ' <b>Córtalo por arriba</b> de izquierda a derecha (▶ o arrastrando con el ratón), o pulsa A.' : ''}`}</p>
-        <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Objetos', `${objCount()}<small> / ${OBJS.length}</small>`)}${stat('Sobres', `${left}<small> / ${PACK_MAX}</small>`)}</div>
+        <p class="sb-p">${wait ? `El siguiente llega ${nextText()}. Mientras, mira tu álbum con Y.` : `5 cartas full art con tu arte: tus <b class="sb-c-esc">escenas</b>, <b class="sb-c-per">personajes</b> y <b class="sb-c-art">arte</b>, <b class="sb-c-skin">avatares y skins</b>${models3d.length ? ' y <b class="sb-c-obj">objetos 3D</b> para tu vitrina' : ''}.${foilOn() && tearOn() ? ' <b>Córtalo por arriba</b> de izquierda a derecha (▶ o arrastrando con el ratón), o pulsa A.' : ''}`}</p>
+        <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Sobres', `${left}<small> / ${PACK_MAX}</small>`)}</div>
         ${wait ? '' : `<p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 12 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p>`}</div>
         <div class="sb-packwrap${wait ? ' sb-wait' : ''}"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml(wait ? S.packs || 0 : (S.packs || 0) + 1)}</button></div>`);
       paintBg(el, 'pack', false);
@@ -679,7 +680,6 @@
     list.push({ id: 'esc', name: 'Escenas', have: scenes.filter((s) => S.cards[s.key]).length, tot: scenes.length });
     list.push({ id: 'per', name: 'Personajes', have: chars.filter((s) => S.cards[s.key]).length, tot: chars.length });
     list.push({ id: 'art', name: 'Arte', have: arts.filter((s) => S.cards[s.key]).length, tot: arts.length });
-    list.push({ id: 'obj', name: 'Objetos míticos', have: objCount(), tot: OBJS.length });
     list.push({ id: 'v3d', name: 'Objetos 3D', have: models3d.filter((s) => S.cards[s.key]).length, tot: models3d.length });
     list.push({ id: 'skin', name: 'Avatares y skins', have: skins.filter((s) => S.cards[s.key]).length, tot: skins.length });
     return list;
@@ -696,7 +696,7 @@
       const ks = Object.keys(S.cards).filter((k) => (albumFilter === 'all' || (k.startsWith('g:') && (pools.byId.get(k.slice(2)) || {}).platform === albumFilter)));
       const ORD = { leg: 0, obj: 1, v3d: 1, art: 2, skin: 3, per: 3, esc: 4, rar: 5, com: 6 };
       cards = ks.map((k) => {
-        const r = k.startsWith('k:') ? (sceneByKey(k) ? 'skin' : null) : k.startsWith('v:') ? (sceneByKey(k) ? 'v3d' : null) : k.startsWith('e:') ? (sceneByKey(k) ? 'esc' : null) : k.startsWith('p:') ? (sceneByKey(k) ? 'per' : null) : k.startsWith('a:') ? (sceneByKey(k) ? 'art' : null) : k.startsWith('o:') ? (objById(k.slice(2)) ? 'obj' : null) : (pools.byId.get(k.slice(2)) ? rarityOf(pools.byId.get(k.slice(2))) : null);
+        const r = k.startsWith('k:') ? (sceneByKey(k) ? 'skin' : null) : k.startsWith('v:') ? (sceneByKey(k) ? 'v3d' : null) : k.startsWith('e:') ? (sceneByKey(k) ? 'esc' : null) : k.startsWith('p:') ? (sceneByKey(k) ? 'per' : null) : k.startsWith('a:') ? (sceneByKey(k) ? 'art' : null) : k.startsWith('o:') ? null : (pools.byId.get(k.slice(2)) ? rarityOf(pools.byId.get(k.slice(2))) : null);
         return r ? { k, r } : null;
       }).filter(Boolean).sort((a, b) => ORD[a.r] - ORD[b.r] || String(S.cards[b.k].d).localeCompare(S.cards[a.k].d))
         .map((c) => cardHtml(c, `data-nav data-k="${esc(c.k)}"`));

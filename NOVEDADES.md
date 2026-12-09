@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 1.11.1
+
+- **Sobres sin objetos míticos:** ya no salen los objetos míticos dibujados (el Metroid y compañía), ni en los sobres ni
+  en el álbum. Los meterás tú más adelante.
+- Los **objetos 3D** solo salen en los sobres si hay modelos en tu carpeta de la Vitrina (Relicario-datos\vitrina).
+
 ## 1.11.0
 
 - **Sobres con más personalidad:** las 5 cartas salen **boca abajo**, con un dorso nuevo (negro, filete dorado y el
