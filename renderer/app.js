@@ -204,7 +204,13 @@
     const mi = $('#music-indicator');
     mi.classList.toggle('playing', !!(cur && cur.playing));
     mi.classList.toggle('ost', !!(cur && cur.source === 'ost'));
-    mi.querySelector('.mi-title').textContent = cur ? cur.title : '';
+    // 1.13: en silencio, la barra lo dice y el botón de al lado cambia de icono.
+    const mute = Music.muted;
+    mi.classList.toggle('muted', mute);
+    mi.querySelector('.mi-title').textContent = cur ? (mute ? 'Música en silencio' : cur.title) : '';
+    const mb = $('#music-mute');
+    mb.hidden = !cur; mb.classList.toggle('on', mute); mb.setAttribute('aria-pressed', String(mute));
+    mb.title = mute ? 'Volver a poner la música (L3)' : 'Silenciar la música (L3)';
     if (cur && cur.playing && cur.title !== lastToast) {
       lastToast = cur.title;
       const el = $('#now-playing');
@@ -214,6 +220,13 @@
     if (current() === 'detail' && tab === 'musica') markPlaying();
   });
   let lastToast = '';
+  // 1.13: silenciar la música de fondo. Se recuerda al cerrar la app (config.music.muted).
+  function toggleMute() {
+    const on = Music.setMuted(!Music.muted);
+    config.music.muted = on; api.saveConfig(config);
+    toast(on ? 'Música en silencio' : 'Música activada');
+  }
+  $('#music-mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
 
   // ---------- Pantallas ----------
   const stack = [];
@@ -1699,6 +1712,7 @@
     if (Saver.open) { Saver.close(true); return; } // 1.2: en el modo vídeos abre la ficha del juego
     Saver.arm();
     if (action === 'song') { Music.next(); return; } // 1.0.2: R3 = otra canción, en cualquier pantalla
+    if (action === 'mute') { toggleMute(); return; } // 1.13: L3 / S = silenciar la música, en cualquier pantalla
     if (splashOpen) { closeSplash(action === 'music' || action === 'mark' ? dailyGame : null); return; }
     await handleAction(action);
     renderHints(); // las ayudas pueden cambiar según lo enfocado

@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 1.13.1
+
+- **Silenciar la música:** arriba a la derecha, al lado de la canción que suena, hay un botón redondo con un altavoz.
+  Púlsalo (o **L3**, el stick izquierdo, en el mando; **S** en el teclado) y la música de fondo se queda en silencio;
+  la barra pone «Música en silencio». Vuelve a pulsarlo y sigue por donde iba. Se acuerda al cerrar la app.
+
 ## 1.13.0
 
 - **Mi álbum con todas las cartas:** ahora salen todas, también las que aún no tienes. Las tuyas, a color como siempre;
