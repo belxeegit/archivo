@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 1.12.1
+
+- **Sobres:** al girar una carta ya no parpadea ni desaparece un momento; se da la vuelta de una vez.
+
 ## 1.12.0
 
 - **Elige dónde se guardan tus datos:** Ajustes → Cuentas y datos → **Carpeta de mis datos**. Eliges una carpeta (por
