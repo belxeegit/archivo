@@ -197,6 +197,7 @@
       }
     } catch (e) { /* en la web no hay carpeta */ }
     try { skinDirs = (api.avatarSkins ? await api.avatarSkins() : null) || {}; } catch (e) { skinDirs = {}; }
+    try { userFrases = (api.avatarFrases ? await api.avatarFrases() : null) || {}; } catch (e) { userFrases = {}; } frSrc = null; // 1.16.0
     extraCache = null;
   }
 
@@ -225,11 +226,11 @@
   }
   // 1.16.0 · Frase propia de cada avatar (avatar-frases.js). Los de sobre se buscan por «personaje - juego».
   const normFr = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[:?*"<>|/\\]/g, '').replace(/\s+/g, ' ').trim();
-  let frIdx = null, frSrc = null;
+  let frIdx = null, frSrc = null, userFrases = {}; // userFrases: las tuyas (avatares/*.txt), mandan sobre las de la app
   function fraseOf(id) {
     const F = window.RelicarioFrases || {}, av = avatarById(id);
     if (!av) return '';
-    if (frSrc !== F) { frSrc = F; frIdx = new Map(); for (const k of Object.keys(F)) if (!frIdx.has(normFr(k))) frIdx.set(normFr(k), F[k]); }
+    if (frSrc !== F) { frSrc = F; frIdx = new Map(); for (const k of Object.keys(userFrases)) frIdx.set(normFr(k), userFrases[k]); for (const k of Object.keys(F)) if (!frIdx.has(normFr(k))) frIdx.set(normFr(k), F[k]); }
     // Primero el id y «Personaje - Juego» exactos; el nombre solo, al final (hay nombres repetidos, como Clive o Axel).
     const raw = av.extra ? ((skinDirs[av.id] && skinDirs[av.id].dir) || imageNames[av.id] || '') : '';
     for (const k of [av.id, raw, av.name + (av.from ? ' - ' + av.from : ''), av.name]) { const f = k && frIdx.get(normFr(k)); if (f) return f; }

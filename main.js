@@ -1163,6 +1163,20 @@ ipcMain.handle('list-user-files', (_e, dir) => {
 // 1.9.0: skins de avatares. Cada subcarpeta de usuario/avatares (p. ej. avatares/knight/) guarda las versiones
 // de ese personaje: { knight: { dir: 'knight', files: [{ name, url }, …] } }. Solo imágenes; el resto se ignora.
 // 1.9.1: las carpetas de personajes sin logro («Quirrel - Hollow Knight») son avatares que se ganan en los sobres.
+// 1.16.0: frases tuyas para los avatares. «Personaje - Juego.txt» (o «link.txt») junto a la imagen, o «frase.txt» dentro
+// de la carpeta del personaje. Mandan sobre las que trae la app: { 'zote - hollow knight': 'texto' }.
+ipcMain.handle('avatar-frases', () => {
+  const base = path.join(dataDir(), 'usuario', 'avatares'), out = {};
+  const read = (f) => { try { return fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/)[0].trim().slice(0, 300); } catch (e) { return ''; } };
+  try {
+    for (const d of fs.readdirSync(base, { withFileTypes: true })) {
+      if (d.name.startsWith('.')) continue;
+      if (d.isFile() && /\.txt$/i.test(d.name)) { const t = read(path.join(base, d.name)); if (t) out[d.name.replace(/\.txt$/i, '').toLowerCase()] = t; }
+      else if (d.isDirectory()) { const t = read(path.join(base, d.name, 'frase.txt')); if (t) out[d.name.toLowerCase()] = t; }
+    }
+  } catch (e) { /* aún no hay carpeta */ }
+  return out;
+});
 ipcMain.handle('avatar-skins', () => {
   const base = path.join(dataDir(), 'usuario', 'avatares'), out = {};
   try {

@@ -10,6 +10,10 @@
 - Están todas en `renderer/ext/avatar-frases.js`: puedes cambiar, quitar o añadir las que quieras. Los avatares de sobre
   se buscan por el nombre de la imagen («Zote - Hollow Knight»), sin importar mayúsculas, tildes ni los «:» que Windows no
   deja poner.
+- **Frases tuyas:** para un avatar que no esté en la lista (o para cambiar la de uno que sí), crea un archivo de texto
+  junto a su imagen en `Relicario-datos/usuario/avatares/` con el mismo nombre: `Zote - Hollow Knight.txt` o `link.txt`.
+  Si el personaje tiene carpeta, vale un `frase.txt` dentro. Se usa la primera línea, y la tuya manda sobre la de la app.
+  Un avatar sin frase sale igual que antes, sin nada.
 
 ## 1.13.1
 
