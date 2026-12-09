@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.13.0
+
+- **Mi álbum con todas las cartas:** ahora salen todas, también las que aún no tienes. Las tuyas, a color como siempre;
+  las que faltan, a contraluz: una silueta oscura sobre un brillo del color de su tipo, con el nombre y el juego en gris,
+  en su sitio y con su número. Arriba pone cuántas tienes «de» cuántas hay. Se puede apagar en Editor de tema →
+  «Álbum: ver a contraluz las cartas que faltan» (entonces vuelve como antes, con huecos «?»).
+
 ## 1.12.1
 
 - **Sobres:** al girar una carta ya no parpadea ni desaparece un momento; se da la vuelta de una vez.

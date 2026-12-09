@@ -1956,6 +1956,7 @@
     { group: 'Animaciones', label: 'Sobres: cartas boca abajo', get: (j) => (j.packFlip !== false ? 'Sí' : 'No'), set: (j) => { j.packFlip = j.packFlip === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Sobres: pueden salir repetidas', get: (j) => (j.packRepeats !== false ? 'Sí' : 'No'), set: (j) => { j.packRepeats = j.packRepeats === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Sobres: cartel ¡Nueva!', get: (j) => (j.packNewTag !== false ? 'Sí' : 'No'), set: (j) => { j.packNewTag = j.packNewTag === false; } }, // 1.11.0
+    { group: 'Animaciones', label: 'Álbum: ver a contraluz las cartas que faltan', get: (j) => (j.albumMissing !== false ? 'Sí' : 'No'), set: (j) => { j.albumMissing = j.albumMissing === false; } }, // 1.13.0
     // 1.7.0: Vitrina 3D (renderer/ext/vitrina.js)
     { group: 'Animaciones', label: 'Vitrina: el modelo gira solo', get: (j) => ((j.vitrina || {}).spin !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.spin = j.vitrina.spin === false; } },
     { group: 'Animaciones', label: 'Vitrina: haz de luz del foco', get: (j) => ((j.vitrina || {}).beam !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.beam = j.vitrina.beam === false; } },
