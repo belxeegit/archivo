@@ -797,6 +797,7 @@
     },
     fitCovers: (el) => fitCovers(el),
     packHtml: () => packSvgHtml((S.packs || 0) + 1), // 1.16.1: el sobre, para el panel «Sobres» de Mi colección
+    status: () => { const n = bank(); return { ready: n, max: PACK_MAX, nextAt: n >= PACK_MAX ? 0 : nextAt() }; }, // 1.16.1: cuenta atrás del panel
     has: (k) => !!S.cards[k], // 1.7.1: ¿tienes esta carta? (la Vitrina pregunta por 'v:<modelo>')
     gameOfName: (n) => gameOfName(n), // «Nombre - Juego» → juego del archivo (también para la Vitrina)
   };

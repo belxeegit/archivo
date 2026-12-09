@@ -3,9 +3,9 @@
 ## 1.16.1
 
 - **Mi colección:** en los paneles de Sobres y Álbum las cartas ya no tapan el título. El panel de Sobres enseña solo
-  el sobre de aluminio, sin cartas.
+  el sobre de aluminio, sin cartas, con la cuenta atrás del siguiente sobre (y cuántos tienes guardados).
 - **Ajustes:** en pantallas grandes (2560 de ancho) el título «Ajustes» ya no se monta encima del avatar y la ruta de arriba.
-- **Botón de silenciar:** ya no se pega al título de la canción ni a la hora.
+- **Botón de silenciar:** ya no se pega al título de la canción ni a la hora, ni pisa el juego y la consola de debajo.
 
 ## 1.16.0
 

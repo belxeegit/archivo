@@ -394,7 +394,7 @@ body.app-enter #topbar, body.app-enter #hints, body.app-enter .screen.active { a
 .st-clock { font-weight: 700; letter-spacing: .04em; }
 
 /* Pie del arte que rota de fondo (qué juego es) */
-#bg-caption { position: fixed; right: var(--pad); top: calc(var(--topbar-h, 72px) / 2 + 1.4em); z-index: 1; display: grid; justify-items: end; gap: 2px; text-align: right;
+#bg-caption { position: fixed; right: var(--pad); top: calc(var(--topbar-h, 72px) / 2 + 2.1em); /* 1.16.1: más abajo, sin tocar el botón de silenciar */ z-index: 1; display: grid; justify-items: end; gap: 2px; text-align: right;
   font-size: .75em; color: var(--bs-color-text-dim, #aaa); opacity: 0; pointer-events: none; transition: opacity .8s; max-width: 30vw; }
 #bg-caption b { color: var(--bs-color-text, #eee); font-weight: 700; }
 #bg-caption.show { opacity: .85; }
