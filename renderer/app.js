@@ -1397,6 +1397,10 @@
     if (api.onSteamSynced) api.onSteamSynced((r) => toast(r.first ? `Tus ${r.games.toLocaleString('es')} juegos de Steam ya están: saldrán la próxima vez que abras relicario.` : 'Steam al día: los cambios se verán la próxima vez que abras relicario.'));
   }
   // ---------- Ajustes ----------
+  // 1.12: carpeta de datos elegible (disco externo). Aviso en pantalla mientras se mueven.
+  let dataDirInfo = null;
+  if (api.dataDirInfo) api.dataDirInfo().then((i) => { dataDirInfo = i; if (i && i.fallback) setTimeout(() => toast('Tu disco de datos no estaba: esta vez se usa la carpeta de este PC'), 3000); });
+  if (api.onDataDirProgress) api.onDataDirProgress((t) => toast(t));
   const settingsItems = [
     { label: 'Tema', value: () => config.theme, change: async (d) => {
         const i = state.themes.indexOf(config.theme);
@@ -1426,6 +1430,12 @@
         toast('Guías y revistas: ' + f);
       } }] : []),
     ...(api.catalogsList ? [{ label: 'Catálogos de consolas', value: () => 'descargar desde GitHub', accept: () => openExtScreen('catalogos') }] : []),
+    ...(api.dataDirChoose && !state.portable ? [{ label: 'Carpeta de mis datos', value: () => state.dataDir + (dataDirInfo && dataDirInfo.fallback ? '  (por esta vez: tu disco no estaba)' : ''), accept: async () => {
+        const r = await api.dataDirChoose();
+        if (!r || r.cancel) return;
+        if (!r.ok) { toast(r.error || 'No se pudo'); return; }
+        toast(r.used ? 'Usando los datos de ' + r.dir + '. relicario se reinicia…' : `Datos movidos a ${r.dir}. relicario se reinicia…`);
+      } }] : []),
     ...(api.importPortable && !state.portable ? [{ label: 'Traer mis datos de la versión portable', value: () => 'diario, ajustes, temas y bibliotecas', accept: async () => {
         const r = await api.importPortable();
         if (!r || r.cancel) return;
@@ -1576,7 +1586,7 @@
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
     'Tema': 'pantalla', 'Editor de tema': 'pantalla', 'Pantalla completa': 'pantalla', 'Salvapantallas': 'pantalla',
     'Reducir animaciones': 'accesibilidad', 'Foco más visible': 'accesibilidad', 'Texto de las fichas': 'accesibilidad', 'Girar la caja con el stick': 'accesibilidad',
-    'Cuentas': 'cuentas', 'Actualizaciones': 'cuentas', 'Traer mis datos de la versión portable': 'cuentas', 'Abrir carpeta de datos': 'cuentas',
+    'Cuentas': 'cuentas', 'Actualizaciones': 'cuentas', 'Carpeta de mis datos': 'cuentas', 'Traer mis datos de la versión portable': 'cuentas', 'Abrir carpeta de datos': 'cuentas',
     'Carpeta de Steam': 'diario', 'Carpeta de RetroArch': 'diario',
   };
   const sectionOf = (s) => s.section || SECTION_OF[s.label] || (['Créditos', 'Salir de relicario'].includes(s.label) ? '' : 'diario');

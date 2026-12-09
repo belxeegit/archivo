@@ -86,6 +86,9 @@ contextBridge.exposeInMainWorld('boxshelf', {
   addThemeFont: (name) => ipcRenderer.invoke('add-theme-font', name),
   openThemesDir: () => ipcRenderer.invoke('open-themes-dir'),
   importPortable: () => ipcRenderer.invoke('import-portable'),
+  dataDirInfo: () => ipcRenderer.invoke('data-dir-info'),
+  dataDirChoose: () => ipcRenderer.invoke('data-dir-choose'),
+  onDataDirProgress: (cb) => ipcRenderer.on('data-dir-progress', (_e, t) => cb(t)),
   onThemeChanged: (cb) => ipcRenderer.on('theme-changed', (_e, t) => cb(t)),
   // 1.4: biblioteca de Steam (steam.js)
   steamSync: () => ipcRenderer.invoke('steam-sync'),
