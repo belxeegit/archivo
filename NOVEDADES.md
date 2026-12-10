@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.16.3
+
+- **Ficha de pestañas:** la portada grande de la izquierda es la de la versión elegida y cambia al pasar de versión con
+  LT/RT. Antes, si la portada era apaisada (las europeas de Nintendo 64), ponía la vertical de otra región y no cambiaba.
+
 ## 1.16.2
 
 - **Kiosko de revistas:** en pantallas grandes (2560 de ancho) la línea «Revistas de la época…» ya no pisa el avatar ni la ruta,
