@@ -69,7 +69,9 @@ body.bg-game-art .bg-layer.act { opacity: calc(1 - var(--bs-bg-dim, 0.6)); }
 @keyframes bs-eq { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
 
 /* ---------- Pantallas ---------- */
-.screen { position: fixed; inset: 0; display: none; flex-direction: column; padding: 96px var(--pad) 80px; }
+.screen { position: fixed; inset: 0; display: none; flex-direction: column; padding: max(96px, calc(7vw - 38px)) var(--pad) 80px; }
+/* 1.16.2: a 2560 la barra de arriba crece con la pantalla; estas tres ya iban bien y no cambian. */
+.screen[data-screen="platforms"], .screen[data-screen="games"], .screen[data-screen="detail"] { padding-top: 96px; }
 .screen.active { display: flex; animation-duration: var(--bs-anim-screen-duration, 300ms);
   animation-timing-function: var(--ease); animation-fill-mode: both; }
 .transition-fade .screen.active { animation-name: bs-fade; }
