@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 1.16.2
+
+- **Kiosko de revistas:** en pantallas grandes (2560 de ancho) la línea «Revistas de la época…» ya no pisa el avatar ni la ruta,
+  y en «Seguir leyendo» la revista elegida ya no se corta por la izquierda ni se monta sobre el título.
+- **Más pantallas a 2560:** Estanterías, Museo, Catálogos, Cuentas, Créditos y Editor de tema dejan sitio para la barra de arriba.
+  A 1920 todo queda igual que antes.
+
 ## 1.16.1
 
 - **Mi colección:** en los paneles de Sobres y Álbum las cartas ya no tapan el título. El panel de Sobres enseña solo

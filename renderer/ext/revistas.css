@@ -4,11 +4,11 @@
 .rv-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 2vw; flex-shrink: 0; }
 .rv-head .hero-title { font-size: 2.6vw; margin: .15em 0 .3em; }
 .rv-tools { display: flex; flex-wrap: wrap; gap: .6em; margin: .4em 0 1em; }
-.rv-rows { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: .6vw 0 3vw; }
+.rv-rows { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: .6vw 1.6vw 3vw; margin: 0 -1.6vw; }
 .rv-row { margin: 0 0 2.4vw; }
-.rv-row h2 { font-size: 1.15vw; letter-spacing: .04em; margin: 0 0 .7vw; font-weight: 700; }
+.rv-row h2 { font-size: 1.15vw; letter-spacing: .04em; margin: 0 0 1.3vw; font-weight: 700; }
 .rv-row h2 small { font-weight: 400; opacity: .6; margin-left: .6em; font-size: .85em; }
-.rv-covers { display: flex; gap: 1.3vw; overflow-x: auto; scrollbar-width: none; padding: 1.1vw 1vw 1.1vw .4vw; margin: -1.1vw -1vw -1.1vw -.4vw; scroll-padding: 0 8vw; }
+.rv-covers { display: flex; gap: 1.3vw; overflow-x: auto; scrollbar-width: none; padding: 1.1vw 1.2vw 1.1vw 1.2vw; margin: -1.1vw -1.2vw -1.1vw -1.2vw; scroll-padding: 0 8vw; }
 .rv-issue { all: unset; flex: 0 0 auto; width: 10.5vw; display: flex; flex-direction: column; gap: .25vw; cursor: pointer; border-radius: 6px;
   transition: transform var(--bs-anim-focus-duration, 250ms) ease, opacity var(--bs-anim-focus-duration, 250ms) ease; opacity: .82; }
 .rv-issue b { font-size: .95vw; margin-top: .45vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
