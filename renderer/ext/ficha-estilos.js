@@ -242,12 +242,9 @@
       requestAnimationFrame(lift); setTimeout(lift, 400);
       liftBtn = lift;
     }
+    // 1.16.3 (Juanjo): la portada grande es siempre la de la versión elegida (LT/RT), aunque sea apaisada; antes,
+    // si era apaisada, se ponía la vertical de otra región y no cambiaba al cambiar de versión.
     if (list[0]) showSrc(list[0].src, list[0].type);
-    // Al entrar, si la carátula elegida es apaisada y hay otra vertical (otra región), se enseña esa a sangre.
-    posterArt(g).then((p) => {
-      if (!a.isConnected || !p.portrait || !list[0] || p.src === list[0].src) return;
-      showSrc(p.src, 'box_front');
-    });
   }
 
   // ---------- 5 · Carrusel de cartas ----------
