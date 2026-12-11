@@ -52,6 +52,8 @@
 .col-card .sb-ft-t { font-size: .74vw; }
 .col-card .sb-ft-m { font-size: .41vw; margin-top: .25vw; }
 .col-card .sb-hd { padding: .32vw .42vw .22vw; }
+/* 1.16.5 (Juanjo): en las cartas de Arte, el marco blanco a escala de la miniatura (la ilustración salía muy pequeña) */
+.col-card .sb-artc .sb-fim img { border-width: .3vw; border-bottom-width: 3vw; }
 .col-card-0 { z-index: 3; transform: translateX(-50%); }
 .col-card-1 { z-index: 1; transform: translateX(-100%) rotate(-9deg); transform-origin: 100% 100%; }
 .col-card-2 { z-index: 2; transform: translateX(0) rotate(9deg); transform-origin: 0 100%; }

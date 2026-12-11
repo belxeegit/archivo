@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 1.16.5
+
+- **Mi colección:** en las miniaturas de las cartas de Arte la ilustración vuelve a llenar la carta (el marco blanco de abajo
+  era el de la carta grande y la dejaba muy pequeña).
+
 ## 1.16.4
 
 - **Ficha de pestañas:** las portadas verticales ya no ocupan toda la mitad izquierda difuminadas: se ven grandes y enteras
