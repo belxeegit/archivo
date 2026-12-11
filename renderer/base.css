@@ -256,6 +256,16 @@ body.bg-game-art .bg-video.act { opacity: var(--bs-bg-video-opacity, .55); }
 .cover .badges { position: absolute; top: 6%; right: 6%; display: flex; gap: 4px; z-index: 1; }
 .trailer { display: grid; gap: 1em; justify-items: start; }
 .trailer video { width: 100%; max-height: 52vh; border-radius: 10px; background: #000; }
+/* 1.16.4: barra para ir a cualquier punto del vídeo (pulsar o arrastrar) */
+.trailer-seek { justify-self: stretch; display: flex; align-items: center; gap: .8em; margin: -.5em 0 0; font-size: .85em; font-variant-numeric: tabular-nums; color: var(--bs-color-textDim, #aab2c8); }
+.trailer-seek .ts-track { position: relative; flex: 1; height: 1.6em; cursor: pointer; touch-action: none; }
+.trailer-seek .ts-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: .36em; transform: translateY(-50%); border-radius: 99px; background: rgba(255, 255, 255, .16); transition: height .15s; }
+.trailer-seek .ts-fill { position: absolute; left: 0; top: 50%; height: .36em; transform: translateY(-50%); border-radius: 99px; background: var(--bs-color-accent, #8af); pointer-events: none; transition: height .15s; }
+.trailer-seek .ts-knob { position: absolute; top: 50%; width: 1em; height: 1em; border-radius: 50%; background: #fff; transform: translate(-50%, -50%) scale(.7); box-shadow: 0 1px 6px rgba(0, 0, 0, .6); pointer-events: none; transition: transform .15s; }
+.trailer-seek .ts-tip { position: absolute; bottom: 110%; transform: translateX(-50%); padding: .15em .5em; border-radius: 6px; background: rgba(0, 0, 0, .8); color: #fff; font-style: normal; font-size: .9em; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.trailer-seek .ts-track:hover::before, .trailer-seek .ts-track:hover .ts-fill, .trailer-seek.drag .ts-track::before, .trailer-seek.drag .ts-fill { height: .55em; }
+.trailer-seek .ts-track:hover .ts-knob, .trailer-seek.drag .ts-knob { transform: translate(-50%, -50%) scale(1); }
+.trailer-seek .ts-track:hover .ts-tip, .trailer-seek.drag .ts-tip { opacity: 1; }
 .trailer-list { display: flex; flex-wrap: wrap; gap: .6em; }
 .trailer-hint { font-size: .8em; color: var(--bs-color-text-dim, #999); }
 .credits { max-width: 60em; line-height: 1.6; padding: 1em; border-radius: 10px; }
@@ -434,6 +444,8 @@ body[data-screen="wrapped"] #bg-caption, body.splash-on #bg-caption { display: n
 .music-mute svg { width: 100%; height: 100%; display: block; }
 .music-mute .mm-x, .music-mute.on .mm-w { display: none; }
 .music-mute.on .mm-x { display: inline; }
+/* 1.16.4: pasar canción, igual que el de silenciar y pegado a él */
+#music-mute:not([hidden]) + .music-next { margin-left: -.35em; }
 .music-mute:hover, .music-mute:focus-visible { border-color: var(--bs-color-accent, #8af); background: rgba(255, 255, 255, .1); }
 #music-indicator.muted .mi-title, #music-indicator.muted .eq { opacity: .45; }
 #music-indicator.muted .eq i { animation: none !important; }

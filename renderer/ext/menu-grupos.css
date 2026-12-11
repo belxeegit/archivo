@@ -73,6 +73,17 @@
 .mg-cards { position: absolute; left: 0; right: 0; top: 0; height: 58%; }
 .mg-cards .col-card { top: .9vw; }
 .mg-cards .col-card .sb-card { width: 6vw; font-size: .3vw; }
+/* 1.16.4: letras y etiquetas a escala de estas cartas tan pequeñas */
+.mg-cards .col-card .sb-card { padding: .23vw; border-radius: .35vw; }
+.mg-cards .col-card .sb-card.sb-fa { padding: .18vw; }
+.mg-cards .col-card .sb-fim, .mg-cards .col-card .sb-holo, .mg-cards .col-card .sb-fgr, .mg-cards .col-card .sb-oglow, .mg-cards .col-card .sb-osvg { inset: .18vw; }
+.mg-cards .col-card .sb-fgr { top: auto; }
+.mg-cards .col-card .sb-rb { top: .35vw; left: .35vw; font-size: .25vw; padding: .12vw .28vw; }
+.mg-cards .col-card .sb-ftx { left: .46vw; right: .46vw; bottom: .4vw; }
+.mg-cards .col-card .sb-ft-t { font-size: .43vw; }
+.mg-cards .col-card .sb-ft-m { font-size: .24vw; margin-top: .15vw; }
+.mg-cards .col-card .sb-hd { padding: .2vw .25vw .14vw; }
+.mg-cards .col-card .sb-artc .sb-fim img { border-width: .18vw; border-bottom-width: 1.75vw; } /* 1.16.5 */
 /* El sobre de aluminio, en pequeño y quieto */
 /* 1.16.1: el sobre a la izquierda, con su halo, y a la derecha la cuenta atrás del siguiente */
 .mg-pack { position: absolute; left: 0; width: 46%; top: 0; height: 66%; display: grid; place-items: center; pointer-events: none; }
