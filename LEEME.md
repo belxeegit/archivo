@@ -363,7 +363,7 @@ npm run dist            # genera dist/Relicario-<versión>-portable.exe
 ```
 
 Estructura: `main.js` (proceso principal: archivos, ventana), `preload.js` (puente),
-`renderer/` (interfaz: `app.js` pantallas, fila virtual, ficha y navegación; `vendor/` pdf.js para los manuales, `input.js` mando y teclado,
+`renderer/` (interfaz: `app.js` pantallas, fila virtual, ficha y navegación; `vendor/` pdf.js para los manuales y Readability para leer noticias enteras, `input.js` mando y teclado,
 `music.js` música, `theme.js` aplicar temas, `base.css` estructura) y `defaults/`
 (lo que se copia a `Relicario-datos` la primera vez).
 

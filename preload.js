@@ -67,6 +67,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   revistaPage: (id, i) => ipcRenderer.invoke('revista-page', id, i),
   revistaCover: (id, dataUrl) => ipcRenderer.invoke('revista-cover', id, dataUrl),
   revistasOpenDir: () => ipcRenderer.invoke('revistas-open-dir'),
+  noticiasList: (force) => ipcRenderer.invoke('noticias-list', force), // 1.18.0: Noticias
+  noticiaArticle: (url) => ipcRenderer.invoke('noticia-article', url),
   ssManual: (g) => ipcRenderer.invoke('ss-manual', g),
   ssBox: (g) => ipcRenderer.invoke('ss-box', g),
   ssReady: () => ipcRenderer.invoke('ss-ready'),

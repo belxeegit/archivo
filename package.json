@@ -1,6 +1,6 @@
 {
   "name": "boxshelf",
-  "version": "1.17.1",
+  "version": "1.18.0",
   "description": "relicario",
   "main": "main.js",
   "scripts": {
@@ -41,6 +41,7 @@
       "steam.js",
       "huella.js",
       "revistas.js",
+      "noticias.js",
       "musica-tags.js",
       "musica-portadas.js"
     ],

@@ -1,5 +1,20 @@
 # Novedades de relicario
 
+## 1.18.0
+
+- **Noticias** (Explorar → Leer y escuchar): lo que pasa hoy en todo el mundo del videojuego, de 15 medios en español e
+  inglés (Vandal, 3DJuegos, Eurogamer.es, Hobby Consolas, Vida Extra, Blog PlayStation, IGN, Nintendo Life, Push Square,
+  Pure Xbox, Time Extension, VGC, Gematsu, GameSpot y PC Gamer). Es un panel aparte: la ficha de los juegos no cambia.
+- La noticia más contada sale en grande, tres al lado y el resto en una fila. Si varios medios cuentan lo mismo, sale una
+  sola vez con todos los medios. **LB/RB** cambian de sección: Portada, Mis sagas, Nintendo, PlayStation, Xbox, PC y Retro
+  (y Guardadas cuando guardas alguna).
+- **«Está en relicario»:** la noticia habla de un juego o una saga de tu archivo; **Y** te lleva a él. **Mis sagas** junta las
+  de las sagas de los juegos de tu diario, marcadas con ★.
+- **Leer:** resumen con la imagen grande; **A** la lee entera dentro de relicario (solo el texto y las fotos, sin anuncios),
+  **LB/RB** pasan a otro medio que cuenta lo mismo y **X** la guarda.
+- **X** en la portada: idioma (español + inglés, solo español o solo inglés) y qué medios quieres. Se miran al entrar, como
+  mucho cada 20 minutos; si no hay internet, salen las últimas que se bajaron.
+
 ## 1.17.1
 
 - **Sonidito al ponerte un avatar.** Mete un audio con el mismo nombre que su imagen en `Relicario-datos/usuario/avatares/`

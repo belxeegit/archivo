@@ -849,6 +849,10 @@ ipcMain.handle('revista-pages', (_e, id) => { try { return { ok: true, pages: re
 ipcMain.handle('revista-page', (_e, id, i) => { try { return { ok: true, ...revistas.page(String(id), +i || 0) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('revista-cover', (_e, id, dataUrl) => { try { return revistas.saveCover(String(id), dataUrl); } catch (e) { return ''; } });
 ipcMain.handle('revistas-open-dir', () => { fs.mkdirSync(revistas.root(), { recursive: true }); return shell.openPath(revistas.root()); });
+// 1.18.0: Noticias (noticias.js): RSS de 15 medios y la página entera de una noticia para leerla dentro.
+const noticias = require('./noticias');
+ipcMain.handle('noticias-list', async (_e, force) => { try { noticias.init(dataDir()); return await noticias.list(!!force); } catch (e) { logLine('Noticias:', e.message); return { ok: false, error: e.message, items: [] }; } });
+ipcMain.handle('noticia-article', async (_e, url) => { try { return await noticias.article(String(url || '')); } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('open-external', (_e, url) => { if (/^https:\/\//i.test(String(url))) shell.openExternal(String(url)); });
 ipcMain.handle('ss-manual', async (e, g) => {
   try { const f = await papel.manual(papelGame(g), (t) => { if (!e.sender.isDestroyed()) e.sender.send('papel-progress', t); }); return { ok: true, url: fileUrl('', f) }; }
