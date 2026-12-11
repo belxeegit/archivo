@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 1.17.1
+
+- **Sonidito al ponerte un avatar.** Mete un audio con el mismo nombre que su imagen en `Relicario-datos/usuario/avatares/`
+  (`link.ogg`, `Quirrel - Hollow Knight.mp3`…) o dentro de su carpeta (si hay varios, uno al azar). Vale .ogg, .mp3, .wav,
+  .m4a, .opus y .flac. Mientras suena, la música baja un poco. Si un personaje no tiene audio, suena un tintineo corto
+  (cada uno en su tono). Respeta «Sonidos» y su volumen en Ajustes.
+- **Wander sustituye a Agro** en el logro de Shadow of the Colossus («¡Agro!»). Si llevabas a Agro, ahora llevas a Wander.
+  El Wander de los sobres pasa a ser este (misma imagen y frase), así no sale repetido.
+
 ## 1.17.0
 
 - **Adivina la carátula** (Explorar → Descubrir): una carátula que se va desvelando en 6 intentos. Cada partida sale

@@ -135,7 +135,6 @@ window.RelicarioFrases = {
   mercy: "Heroes never die!",
   quiet: "Solo habla en la lengua de los parásitos.",
   felyne: "¡Hola, Meowster!",
-  agro: "Agro.",
   "2b": "Everything that lives is designed to end.",
   amaterasu: "Madre de todo. Diosa del sol. Un lobo blanco.",
   pit: "Sorry to keep you waiting!",
