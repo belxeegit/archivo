@@ -271,7 +271,9 @@
   });
 
   // 1.3.1: para el fondo animado (musica-viz.js): la carátula de lo que suena.
-  window.MusicaPantalla = { nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.cover || a.art : ''; },
+  window.MusicaPantalla = { // 2.1.0: lo que suena, para el panel de Música de los apartados (ext/paneles.js)
+    nowInfo: () => { const s = nowSong(); return s ? { title: s.title, game: s.gameName, composers: s.composers, cover: s.cover || s.art } : null; },
+    nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.cover || a.art : ''; },
     // 1.3.1: y el juego de lo que suena (para poner su vídeo de fondo).
     nowGame: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return (a && a.game) || null; },
     // 1.5.1: para las pruebas (dónde cae una canción por su nombre y su álbum).

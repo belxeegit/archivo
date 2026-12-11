@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 2.1.0
+
+- **Paneles de los apartados con personalidad.** Dentro de Descubrir, Leer y escuchar y Mi colección, cada panel ya no
+  es un abanico de carátulas: se dibuja según lo que es. Se elige en **Ajustes → Pantalla y tema → Paneles de los
+  apartados**:
+  - **Vista previa** (de serie): lo que hay dentro, en pequeño. El buscador con una saga escrita, la saga en su línea de
+    años, el estudio con sus juegos, el calendario de hoy, las consolas bajo un foco, la ruleta, la carátula pixelada del
+    reto, el disco que suena, tus revistas, los titulares de hoy, un manual abierto y tus estanterías.
+  - **Ilustración de línea**: un dibujo fino y sobrio sobre el color de cada sección.
+  - **Imagen a sangre**: el panel entero es una imagen con un detalle propio.
+  - **Carátulas (como antes)**: lo de siempre.
+- Sobres, Álbum, Avatares y Vitrina siguen con su dibujo de siempre. Los títulos y las cifras de los paneles no cambian.
+
 ## 2.0.0
 
 **relicario 2.0: el ágora de los videojuegos.** Desde la 1.0, relicario ya no es solo un archivo de fichas: es un sitio
