@@ -3340,7 +3340,7 @@
     { id: 'descubrir', name: 'Descubrir', color: '#2b4c7e', sub: 'Para recorrer el archivo',
       ids: ['buscar', 'tiempo', 'sagas', 'estudios', 'musica', 'hoy', 'museo', 'ruleta'] },
     { id: 'leer', name: 'Leer y escuchar', color: '#1f6b4a', sub: 'Lo que se lee y se oye',
-      ids: ['escuchar', 'revistas', 'manuales'] },
+      ids: ['escuchar', 'revistas', 'noticias', 'manuales'] },
     { id: 'mio', name: 'Mi colección', color: '#3a2f66', sub: 'Todo lo que has ido consiguiendo',
       ids: ['estanterias', 'sobres', 'coleccion'] },
   ];
