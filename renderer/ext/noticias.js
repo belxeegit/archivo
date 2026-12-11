@@ -626,6 +626,8 @@
     },
   });
 
+  // 2.1.0: los titulares de portada, para el panel de Noticias de los apartados (ext/paneles.js)
+  window.RelicarioNoticias = { top: (n) => (raw.items.length ? sectionStories('portada').slice(0, n).map((s) => ({ title: s.main.title, img: s.img, src: s.n > 1 ? `${s.n} medios` : s.main.srcName, ago: ago(s.at) })) : []) };
   B.registerExplore({ id: 'noticias', icon: '◉', name: 'Noticias', color: '#7a2e3a', open: () => B.openScreen('noticias'),
     meta: () => { const s = raw.items.length ? build() : []; return s.length ? `${s.length} noticias · ${ago(raw.at)}` : '15 medios en español e inglés'; },
     text: () => 'Lo que pasa hoy en todo el mundo del videojuego: Vandal, 3DJuegos, Eurogamer, IGN, Nintendo Life y diez medios más, en un solo sitio y con mando.' });

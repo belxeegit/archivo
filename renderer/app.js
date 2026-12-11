@@ -3479,7 +3479,16 @@
   // ----- Pantalla de un apartado (modo 'apartados') -----
   let hubId = null;
   function openHub(id) { hubId = id; window.Boxshelf.openScreen('apartado'); }
+  // 2.1.0: estilo de los paneles (Ajustes → «Paneles de los apartados»); el dibujo de cada uno está en renderer/ext/paneles.js.
+  const PANEL_STYLES = [['previa', 'Vista previa'], ['linea', 'Ilustración de línea'], ['sangre', 'Imagen a sangre'], ['caratulas', 'Carátulas (como antes)']];
+  const panelStyle = () => { const v = config.ui && config.ui.panelStyle; return PANEL_STYLES.some(([id]) => id === v) ? v : 'previa'; };
+  const panelCtx = { get lib() { return lib; }, coversFor: (id, n) => coversFor(id, n), pickCovers: (s, n, f) => pickCovers(s, n, f), sagas: () => sagas(),
+    entityList: (k) => entityList(k), todayGames: () => todayGames(), MONTHS_ES, cleanPhoto: (src) => cleanPhoto(src), shelves: () => shelves, shelfGames: (s) => shelfGames(s) };
   function hubArt(x) {
+    const ps = panelStyle();
+    if (ps !== 'caratulas' && window.RelicarioPaneles) {
+      try { const h = window.RelicarioPaneles.art(ps, x, panelCtx); if (h) return h; } catch (e) { console.warn('Paneles:', e); }
+    }
     if (x.id === 'museo') {
       const ps = lib.platforms.filter((p) => p.photo).slice(0, 4);
       if (ps.length) return `<div class="mg-photos">${ps.map((p) => `<img data-photo="${esc(p.photo)}" src="${esc(p.photo)}" alt="">`).join('')}</div>`;
@@ -3522,6 +3531,7 @@
         <div class="mg-art">${hubArt(x)}</div><div class="mg-tx"><h2>${esc(x.name)}</h2><small>${esc(x.meta ? x.meta() : '')}</small></div></button>`).join('')}</div></div>`;
     host.querySelectorAll('.mg-photos img').forEach((im) => cleanPhoto(im.dataset.photo).then((u) => { if (u && im.isConnected) im.src = u; }));
     if (window.RelicarioSobres && window.RelicarioSobres.fitCovers) window.RelicarioSobres.fitCovers(host);
+    if (window.RelicarioPaneles) { try { window.RelicarioPaneles.after(host); } catch (e) { console.warn('Paneles:', e); } }
     host.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openHubItem(items[+b.dataset.hub]); });
     host._mgItems = items;
     paintPackTimer(host);
@@ -3563,6 +3573,15 @@
     onAction: (a) => {
       if (a === 'accept' && focused && focused.dataset.hub != null) { const el = screenEl('apartado'); openHubItem(el && el._mgItems && el._mgItems[+focused.dataset.hub]); return true; }
       return false;
+    },
+  });
+  window.Boxshelf.registerSetting({
+    label: 'Paneles de los apartados', section: 'pantalla',
+    value: () => (PANEL_STYLES.find(([id]) => id === panelStyle()) || PANEL_STYLES[0])[1],
+    change: (d) => {
+      const i = PANEL_STYLES.findIndex(([id]) => id === panelStyle());
+      config.ui = config.ui || {};
+      config.ui.panelStyle = PANEL_STYLES[(i + d + PANEL_STYLES.length) % PANEL_STYLES.length][0];
     },
   });
   window.Boxshelf.registerSetting({

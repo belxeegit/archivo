@@ -321,6 +321,9 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     },
   });
 
+  // 2.1.0: portadas de tus revistas (las que ya están dibujadas), para el panel de Revistas de los apartados (ext/paneles.js)
+  window.RelicarioRevistas = { covers: (n) => allIssues().filter((i) => i.cover).slice(-n).map((i) => i.cover) };
+
   // ---------- Tarjeta de Explorar ----------
   B.registerExplore({ id: 'revistas', icon: '▥', name: 'Revistas de la época', color: '#7a5a2e', open: () => B.openScreen('revistas'),
     meta: () => (data.count ? `${data.count.toLocaleString('es')} ${data.count === 1 ? 'número' : 'números'}` : 'Tus revistas escaneadas'),
