@@ -136,9 +136,8 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .ficha-pestanas .fe-art-big { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; padding: 6vw 2.5vw 8vw calc(var(--fe-pl, 6vw) * .8); cursor: zoom-in;
   filter: drop-shadow(0 1.5vw 2.5vw rgba(0, 0, 0, .6)); opacity: 0; transition: opacity .45s ease; }
 .ficha-pestanas .fe-art-big.ld { opacity: 1; }
-/* Carátula vertical: a sangre en toda la media pantalla */
-.ficha-pestanas .fe-art.tall .fe-art-big { object-fit: cover; object-position: 50% 22%; padding: 0; filter: none; }
-.ficha-pestanas .fe-art.tall { -webkit-mask-image: linear-gradient(90deg, #000 70%, transparent); mask-image: linear-gradient(90deg, #000 70%, transparent); }
+/* 1.16.4 (Juanjo): la carátula vertical ya no va a sangre en toda la media pantalla (difuminada quedaba rara);
+   se ve grande y entera sobre su fondo desenfocado, como las cuadradas (Dreamcast, Game Boy…). */
 .ficha-pestanas .fe-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(5, 6, 10, .85), rgba(5, 6, 10, .3) 16%, transparent 26%, transparent 78%, rgba(5, 6, 10, .75)); }
 .ficha-pestanas .fe-thumbs { z-index: 2; }
 .ficha-pestanas [data-screen="detail"] .detail-panel { background: none; border: 0; backdrop-filter: none; box-shadow: none; padding: 0 0 0 1vw; }

@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 1.16.4
+
+- **Ficha de pestañas:** las portadas verticales ya no ocupan toda la mitad izquierda difuminadas: se ven grandes y enteras
+  sobre su fondo desenfocado, igual que las cuadradas (Dreamcast, Game Boy…).
+- **Pasar canción con el ratón:** botón redondo junto al de silenciar, arriba a la derecha. La Y sigue funcionando.
+- **Vídeo de la ficha (Tráilers):** barra grande debajo del vídeo; pulsa o arrastra en cualquier punto para ir ahí.
+- **Mi colección:** las miniaturas de las cartas llevan las letras a su tamaño (antes salían con las de la carta grande).
+
 ## 1.16.3
 
 - **Ficha de pestañas:** la portada grande de la izquierda es la de la versión elegida y cambia al pasar de versión con

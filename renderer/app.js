@@ -211,6 +211,7 @@
     const mb = $('#music-mute');
     mb.hidden = !cur; mb.classList.toggle('on', mute); mb.setAttribute('aria-pressed', String(mute));
     mb.title = mute ? 'Volver a poner la música (L3)' : 'Silenciar la música (L3)';
+    $('#music-next').hidden = !cur; // 1.16.4: el botón de pasar canción, junto al de silenciar
     if (cur && cur.playing && cur.title !== lastToast) {
       lastToast = cur.title;
       const el = $('#now-playing');
@@ -227,6 +228,7 @@
     toast(on ? 'Música en silencio' : 'Música activada');
   }
   $('#music-mute').addEventListener('click', (e) => { e.stopPropagation(); toggleMute(); });
+  $('#music-next').addEventListener('click', (e) => { e.stopPropagation(); Theme.play('accept'); Music.next(); });
 
   // ---------- Pantallas ----------
   const stack = [];
@@ -1227,7 +1229,8 @@
     }
     if (id === 'trailer') {
       return `<div class="trailer">
-        ${g.video ? `<video src="${esc(g.video)}" controls preload="metadata" data-nav></video>` : ''}
+        ${g.video ? `<video src="${esc(g.video)}" controls preload="metadata" data-nav></video>
+          <div class="trailer-seek" title="Pulsa en cualquier punto para ir ahí"><span class="ts-cur">0:00</span><div class="ts-track"><i class="ts-fill"></i><b class="ts-knob"></b><em class="ts-tip"></em></div><span class="ts-dur">0:00</span></div>` : ''}
         ${g.trailers.length ? `<div class="trailer-list">${g.trailers.map((t, i) => `<button class="btn trailer-btn" data-nav data-i="${i}">▶ ${esc(t.title || 'Tráiler')}</button>`).join('')}</div>
           <span class="trailer-hint">Los tráilers de YouTube se abren a pantalla completa; B o Esc para volver.</span>` : ''}</div>`;
     }
@@ -1248,6 +1251,33 @@
     const v = $('#tab-body video');
     if (v && !v.paused) v.pause();
     Music.duck(false); Ambient.duck(false);
+  }
+
+  // 1.16.4 (Juanjo): barra grande bajo el vídeo de la ficha; pulsando (o arrastrando) en cualquier punto, el vídeo va ahí.
+  function wireTrailerSeek(bar, v) {
+    if (!bar) return;
+    const track = bar.querySelector('.ts-track'), fill = bar.querySelector('.ts-fill'), knob = bar.querySelector('.ts-knob'), tip = bar.querySelector('.ts-tip');
+    const mmss = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+    const frac = (e) => { const r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width || 1))); };
+    const paint = () => {
+      const d = v.duration, p = d > 0 && isFinite(d) ? v.currentTime / d : 0;
+      fill.style.width = knob.style.left = (p * 100).toFixed(2) + '%';
+      bar.querySelector('.ts-cur').textContent = mmss(v.currentTime);
+      bar.querySelector('.ts-dur').textContent = d > 0 && isFinite(d) ? mmss(d) : '0:00';
+    };
+    const seek = (e) => { const d = v.duration; if (d > 0 && isFinite(d)) { v.currentTime = frac(e) * d; paint(); } };
+    v.addEventListener('timeupdate', paint); v.addEventListener('loadedmetadata', paint); v.addEventListener('seeked', paint);
+    let drag = false;
+    track.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); drag = true; track.setPointerCapture(e.pointerId); bar.classList.add('drag'); seek(e); });
+    track.addEventListener('pointermove', (e) => {
+      const d = v.duration;
+      if (d > 0 && isFinite(d)) { const f = frac(e); tip.textContent = mmss(f * d); tip.style.left = (f * 100).toFixed(2) + '%'; }
+      if (drag) seek(e);
+    });
+    const end = () => { drag = false; bar.classList.remove('drag'); };
+    track.addEventListener('pointerup', end); track.addEventListener('pointercancel', end);
+    bar.addEventListener('click', (e) => e.stopPropagation());
+    paint();
   }
 
   function wireTab(id) {
@@ -1293,6 +1323,7 @@
         v.onplay = () => { stopBgTrailer(); Music.duck(true); Ambient.duck(true); };
         v.onpause = v.onended = () => { Music.duck(false); Ambient.duck(false); };
         v.onclick = (e) => { e.preventDefault(); v.paused ? v.play() : v.pause(); };
+        wireTrailerSeek(body.querySelector('.trailer-seek'), v);
       }
       body.querySelectorAll('.trailer-btn').forEach((b) => (b.onclick = async () => {
         const t = game.trailers[+b.dataset.i];
