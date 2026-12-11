@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 1.17.0
+
+- **Adivina la carátula** (Explorar → Descubrir): una carátula que se va desvelando en 6 intentos. Cada partida sale
+  **borrosa** (se va enfocando), **pixelada** (gana resolución) o **aumentada** (un trozo con zoom que se va alejando).
+  Tras cada fallo, una pista: consola, año, género, estudio y primera letra. Respondes escribiendo con el teclado en
+  pantalla y eligiendo de la lista (solo nombres, sin carátulas, para que no te chive). X pasa un intento y LB/RB te dejan
+  volver a ver los anteriores.
+- **Reto diario:** el mismo juego todo el día, con racha de días seguidos. Acertarlo regala **un sobre de cartas** extra.
+  Después puedes jugar todas las partidas libres que quieras.
+- Salen más los juegos famosos: cuentan las regiones y carátulas que tiene en el catálogo, lo completa que está su ficha
+  y una lista de sagas conocidas (Zelda, Mario, Final Fantasy, Souls, Resident Evil, Layton, Ace Attorney…).
+- En Ajustes → Pantalla y tema → «Adivina la carátula» puedes dejar fija una de las tres formas (de serie, mezcla).
+
 ## 1.16.5
 
 - **Mi colección:** en las miniaturas de las cartas de Arte la ilustración vuelve a llenar la carta (el marco blanco de abajo
