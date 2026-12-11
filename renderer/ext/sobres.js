@@ -220,14 +220,17 @@
   // Los datos de antes de la 1.9.2 no lo tienen: se cuenta desde las 00:00 del día del último sobre abierto.
   const PACK_MS = 12 * 3600e3, PACK_MAX = 2;
   const openedAt = () => (!S.today ? 0 : S.today.at || new Date(S.today.date + 'T00:00:00').getTime() || 0);
-  function bank() {
+  // 1.17.0: sobres de regalo (el reto diario de «Adivina la carátula»). Se suman a los de las 12 h y se abren primero.
+  const extra = () => Math.max(0, +S.extra || 0);
+  const bank = () => timeBank() + extra();
+  function timeBank() {
     const now = Date.now();
     if (!S.refAt) S.refAt = S.today ? openedAt() || now - PACK_MS : now - PACK_MS;
     let n = Math.floor((now - S.refAt) / PACK_MS);
     if (n >= PACK_MAX) { S.refAt = now - PACK_MAX * PACK_MS; n = PACK_MAX; } // con 2 guardados no se sigue contando
     return Math.max(0, n);
   }
-  const nextAt = () => S.refAt + (bank() + 1) * PACK_MS;
+  const nextAt = () => S.refAt + (timeBank() + 1) * PACK_MS;
   const packReady = () => bank() > 0;
   // 1.10.0: tras abrir un sobre sus cartas se quedan a la vista hasta que las guardas en el álbum (RB o el botón);
   // luego sale el siguiente sobre o, si no hay, cuándo llega. view(): 'fan' | 'pack' | 'wait'.
@@ -242,7 +245,7 @@
   function openPack() {
     const today = iso();
     if (!packReady()) return S.today;
-    S.refAt += PACK_MS;
+    if (extra()) S.extra = extra() - 1; else S.refAt += PACK_MS;
     const y = new Date(); y.setDate(y.getDate() - 1);
     // La racha sigue siendo de días: el segundo sobre del mismo día no la cambia.
     if (S.last !== today) S.streak = S.last === iso(y) ? (S.streak || 0) + 1 : 1;
@@ -797,7 +800,9 @@
     },
     fitCovers: (el) => fitCovers(el),
     packHtml: () => packSvgHtml((S.packs || 0) + 1), // 1.16.1: el sobre, para el panel «Sobres» de Mi colección
-    status: () => { const n = bank(); return { ready: n, max: PACK_MAX, nextAt: n >= PACK_MAX ? 0 : nextAt() }; }, // 1.16.1: cuenta atrás del panel
+    status: () => { const n = bank(); return { ready: n, max: PACK_MAX, nextAt: timeBank() >= PACK_MAX ? 0 : nextAt() }; }, // 1.16.1: cuenta atrás del panel
+    // 1.17.0: regala sobres (premio del reto diario de «Adivina la carátula»).
+    grant: (n) => ready.then(() => { S.extra = extra() + Math.max(1, +n || 1); save(); return bank(); }),
     has: (k) => !!S.cards[k], // 1.7.1: ¿tienes esta carta? (la Vitrina pregunta por 'v:<modelo>')
     gameOfName: (n) => gameOfName(n), // «Nombre - Juego» → juego del archivo (también para la Vitrina)
   };
