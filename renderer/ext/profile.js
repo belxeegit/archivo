@@ -169,7 +169,7 @@
     { id: 'overwatch', title: '¡Los héroes nunca mueren!', ref: 'Overwatch (2016)', desc: 'Juega a Overwatch', saga: /overwatch/i, goal: 1, avatar: A('mercy', 'Mercy', 'Overwatch', '#f2d27a') },
     { id: 'mgsv', title: '…', ref: 'Metal Gear Solid V: The Phantom Pain (2015)', desc: 'Juega a Metal Gear Solid V', saga: /phantom pain|ground zeroes|metal gear solid v\b/i, goal: 1, avatar: A('quiet', 'Quiet', 'Metal Gear Solid V', '#4a5a3e') },
     { id: 'monsterhunter', title: '¡Miau! ¡Qué rico!', ref: 'Monster Hunter: World (2018)', desc: 'Juega a un Monster Hunter', saga: /monster hunter/i, goal: 1, avatar: A('felyne', 'Felyne', 'Monster Hunter', '#d9b382') },
-    { id: 'colossus', title: '¡Agro!', ref: 'Shadow of the Colossus (2005)', desc: 'Juega a Shadow of the Colossus o ICO', saga: /shadow of the colossus|\bico\b/i, goal: 1, avatar: A('agro', 'Agro', 'Shadow of the Colossus', '#6b4a2e') },
+    { id: 'colossus', title: '¡Agro!', ref: 'Shadow of the Colossus (2005)', desc: 'Juega a Shadow of the Colossus o ICO', saga: /shadow of the colossus|\bico\b/i, goal: 1, avatar: A('wander', 'Wander', 'Shadow of the Colossus', '#6b4a2e') }, // 1.17.1: antes Agro (lo pidió Juanjo)
     { id: 'nier', title: 'Gloria a la humanidad', ref: 'NieR: Automata (2017)', desc: 'Juega a un NieR', saga: /\bnier\b/i, goal: 1, avatar: A('2b', '2B', 'NieR: Automata', '#2a2a2a') },
     { id: 'okami', title: '¡Pincel celestial!', ref: 'Ōkami (2006)', desc: 'Juega a Ōkami', saga: /(^|[^a-z])[oō]kami/i, goal: 1, avatar: A('amaterasu', 'Amaterasu', 'Ōkami', '#f4f1ea') },
     // --- Secretos: no se ve qué piden hasta conseguirlos ---
@@ -198,7 +198,62 @@
     } catch (e) { /* en la web no hay carpeta */ }
     try { skinDirs = (api.avatarSkins ? await api.avatarSkins() : null) || {}; } catch (e) { skinDirs = {}; }
     try { userFrases = (api.avatarFrases ? await api.avatarFrases() : null) || {}; } catch (e) { userFrases = {}; } frSrc = null; // 1.16.0
+    try { sounds = (api.avatarSonidos ? await api.avatarSonidos() : null) || {}; } catch (e) { sounds = {}; } // 1.17.1
+    // 1.17.1: Agro ya no es avatar (su hueco es de Wander). Su imagen, si la tienes, no se vuelve avatar de sobre; y el
+    // Wander que tenías de sobre («Wander - Shadow of the Colossus») pasa a ser el del logro, con su imagen y skins.
+    for (const m of [images, imageNames, skinDirs, sounds]) {
+      for (const old of Object.keys(RETIRED)) delete m[old];
+      for (const [id, alias] of Object.entries(ALIAS)) if (m[alias] !== undefined) { if (m[id] === undefined) m[id] = m[alias]; delete m[alias]; }
+    }
     extraCache = null;
+  }
+  const RETIRED = { agro: 'wander' }; // avatar que se quitó -> el que lo sustituye
+  const ALIAS = { wander: 'wander - shadow of the colossus' }; // avatar de logro <- el mismo personaje que antes salía en sobres
+
+  // ---------- Sonidito al ponerte un avatar (1.17.1) ----------
+  // Tuyo: «<id>.ogg|mp3|wav» o «Personaje - Juego.mp3» junto a la imagen, o un audio dentro de su carpeta (uno al azar).
+  // Si no hay, suena un tintineo de serie (cada personaje en su tono). Respeta «Sonidos» y su volumen en Ajustes.
+  let sounds = {}, avAudio = null;
+  function soundOf(id) {
+    const av = avatarById(id);
+    const keys = [id];
+    if (av) { keys.push(((skinDirs[id] && skinDirs[id].dir) || imageNames[id] || '').toLowerCase()); if (av.from) keys.push((av.name + ' - ' + av.from).toLowerCase()); }
+    for (const k of keys) { const l = k && sounds[k]; if (l && l.length) return l[Math.floor(Math.random() * l.length)]; }
+    return '';
+  }
+  function avatarSound(id) {
+    const cfg = (B.config && B.config.ui) || {};
+    if (cfg.sounds === false) return;
+    const T = window.Theme && Theme.json || {};
+    const vol = Math.min(1, (cfg.volume ?? 0.5) * (T.soundVolume ?? 0.6) * 1.6);
+    if (avAudio) { avAudio.pause(); avAudio = null; }
+    const M = window.Music, url = soundOf(id);
+    if (url) {
+      const a = new Audio(url); a.volume = vol; avAudio = a;
+      let t = 0; const done = () => { clearTimeout(t); if (avAudio === a) avAudio = null; if (M && M.duck) M.duck(false); };
+      a.onended = done; a.onerror = done; t = setTimeout(() => { a.pause(); done(); }, 8000); // como mucho 8 s
+      if (M && M.duck) M.duck(true);
+      setTimeout(() => a.play().catch(done), 90);
+      return;
+    }
+    jingle(id, vol);
+  }
+  let ac = null;
+  function jingle(id, vol) {
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const root = 523.25 * Math.pow(2, ((h % 7) - 3) / 12); // cada personaje en un tono
+      const steps = [[0, 0], [4, 0.09], [7, 0.18], [12, 0.29]];
+      const t0 = ac.currentTime + 0.08, out = ac.createGain(); out.gain.value = 0.22 * vol; out.connect(ac.destination);
+      for (const [semi, at] of steps) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = (h >> 3) % 2 ? 'triangle' : 'sine'; o.frequency.value = root * Math.pow(2, semi / 12);
+        g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(1, t0 + at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + (semi === 12 ? 0.9 : 0.35));
+        o.connect(g).connect(out); o.start(t0 + at); o.stop(t0 + at + 1);
+      }
+    } catch (e) { /* sin audio */ }
   }
 
   // ---------- Skins (1.9.0) ----------
@@ -287,6 +342,7 @@
     const s = skinsOf(id).find((x) => x.file === file);
     if (!s || !skinOwned(s)) return false;
     prof.avatar = id; prof.skins = { ...(prof.skins || {}), [id]: file }; saveProf();
+    avatarSound(id); // 1.17.1
     return true;
   }
 
@@ -543,7 +599,7 @@
       <header class="ach-head"><h1>Logros y avatares</h1><span>${done} de ${ACHIEVEMENTS.length} desbloqueados · ${strictOn() ? 'solo cuentan los juegos detectados ⚡' : 'cuentan los juegos de tu diario'}</span></header>
       <div class="ach-grid">${list.slice(0, okN).map(achHtml).join('')}${exOwn.map((av, i) => exHtml(av, okN + i)).join('')}${list.slice(okN).map((x, i) => achHtml(x, okN + exOwn.length + i)).join('')}${exLocked.map((av, i) => exHtml(av, list.length + exOwn.length + i)).join('')}</div>
       <p class="ach-help">Las imágenes de los personajes no vienen con la app. Pon la tuya en <code>Relicario-datos/usuario/avatares/</code>
-        con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>. Personajes sin logro («Quirrel - Hollow Knight.png» o una carpeta con ese nombre) salen en los sobres.</p>
+        con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>. Personajes sin logro («Quirrel - Hollow Knight.png» o una carpeta con ese nombre) salen en los sobres. Su sonidito al ponértelo: un audio con el mismo nombre (<code>link.ogg</code>, .mp3 o .wav).</p>
     </div>`;
     function achHtml({ a, p, ok }, i) { return `
         <article class="ach-item ${ok ? 'ok' : 'locked'} ${ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : ''} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color};--i:${i}">
@@ -591,6 +647,7 @@
     if (!a) return;
     if (!prof.unlocked[a.id]) { D.toast(`Bloqueado · ${a.desc}`); return; }
     prof.avatar = a.avatar.id; saveProf();
+    avatarSound(a.avatar.id); // 1.17.1
     D.toast(`Tu avatar ahora es ${a.avatar.name}`);
     if (window.Theme) Theme.play('accept');
     B.refresh();
@@ -671,6 +728,10 @@
   const loaded = Promise.all([Promise.resolve(B.store.get('perfil')).catch(() => null), D.ready, loadImages()]).then(([p]) => {
     if (p && typeof p === 'object') prof = { ...prof, ...p, unlocked: { ...(p.unlocked || {}) }, tiers: { ...(p.tiers || {}) }, skins: { ...(p.skins || {}) } };
     if (prof.avatar === 'chikorita') prof.avatar = 'grovyle'; // 1.5.3: el de Mundo Misterioso ahora es Grovyle
+    // 1.17.1: quien llevaba a Agro (o a Wander del sobre) pasa a llevar a Wander.
+    if (RETIRED[prof.avatar]) prof.avatar = RETIRED[prof.avatar];
+    for (const [id, alias] of Object.entries(ALIAS)) { if (prof.avatar === alias) prof.avatar = id; if (prof.skins[alias] !== undefined && prof.skins[id] === undefined) prof.skins[id] = prof.skins[alias]; }
+    for (const old of Object.keys(RETIRED)) delete prof.skins[old];
     checkAchievements(true);
     D.onChange(() => checkAchievements(false));
   });
@@ -680,5 +741,7 @@
     // 1.9.0: skins para los sobres (sobres.js)
     skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
     // 1.16.0: frase del avatar (sobres.js la enseña al ganarlo)
-    frase: fraseOf };
+    frase: fraseOf,
+    // 1.17.1: sonidito del avatar
+    avatarSound };
 })();

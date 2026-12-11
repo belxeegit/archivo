@@ -1193,6 +1193,25 @@ ipcMain.handle('avatar-skins', () => {
   } catch (e) { /* aún no hay carpeta */ }
   return out;
 });
+// 1.17.1: sonidito de cada avatar al ponértelo. «link.ogg» o «Quirrel - Hollow Knight.mp3» junto a la imagen, o cualquier
+// .ogg/.mp3/.wav/.m4a/.opus dentro de la carpeta del personaje (si hay varios, uno al azar): { 'link': [url, …] }.
+ipcMain.handle('avatar-sonidos', () => {
+  const base = path.join(dataDir(), 'usuario', 'avatares'), out = {}, re = /\.(ogg|mp3|wav|m4a|opus|flac)$/i;
+  const push = (k, u) => { (out[k] = out[k] || []).push(u); };
+  try {
+    for (const d of fs.readdirSync(base, { withFileTypes: true })) {
+      if (d.name.startsWith('.')) continue;
+      if (d.isFile() && re.test(d.name)) push(d.name.replace(re, '').toLowerCase(), fileUrl(base, d.name));
+      else if (d.isDirectory()) {
+        try {
+          const dir = path.join(base, d.name);
+          for (const f of fs.readdirSync(dir, { withFileTypes: true })) if (f.isFile() && !f.name.startsWith('.') && re.test(f.name)) push(d.name.toLowerCase(), fileUrl(dir, f.name));
+        } catch (e) { /* carpeta sin permiso */ }
+      }
+    }
+  } catch (e) { /* aún no hay carpeta */ }
+  return out;
+});
 // Abre la carpeta de skins de un personaje (la crea si no está): usuario/avatares/<id>
 ipcMain.handle('avatar-skins-open-dir', (_e, id) => {
   const base = path.join(dataDir(), 'usuario', 'avatares');
