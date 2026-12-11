@@ -132,7 +132,7 @@
     G.guesses.push(t ? t.k : '');
     const ok = !!t && isRight(t);
     if (ok || G.guesses.length >= TRIES) finish(ok);
-    else { B.play(t ? 'back' : 'move'); if (G.daily) { Q.daily.guesses = G.guesses; save(); } }
+    else { B.play(t ? 'back' : 'move'); if (G.daily) { Q.daily.guesses = G.guesses; save(); } if (t && sameSaga(t.k)) B.toast('¡Caliente! Es de la misma saga'); }
     typed = ''; sugs = []; kbOpen = false; view = -1;
     paint();
   }
@@ -225,6 +225,20 @@
 
   // ---------- Pantalla ----------
   function titleOfKey(k) { build(); const t = titles.find((x) => x.k === k); return t ? t.title : k; }
+  // 2.1.1 (Juanjo): un fallo de la misma saga que el juego bueno sale en amarillo, para ir encaminando.
+  // Vale si comparten saga (la de Sagas) o si el título dicho lleva el nombre de la saga del bueno («Zelda II»).
+  function sameSaga(k) {
+    if (!k || !G) return false;
+    build();
+    const t = titles.find((x) => x.k === k); if (!t) return false;
+    const s = B.sagaOf ? B.sagaOf(G.g) : null; if (!s) return false;
+    if (t.games.some((x) => { const o = B.sagaOf(x); return o && o.key === s.key; })) return true;
+    // Sagas que el archivo separa (Zelda II va aparte de The Legend of Zelda): cuentan las palabras que dan nombre a la saga.
+    const STOP = new Set(['the', 'of', 'and', 'a', 'legend', 'super', 'new', 'game', 'games', 'adventure', 'adventures', 'world', 'series']);
+    const words = key(s.name || '').split(' ').filter((w) => w.length >= 3 && !STOP.has(w));
+    const have = new Set(key(t.title).split(' '));
+    return words.length > 0 && words.every((w) => have.has(w));
+  }
   function paint() {
     const el = root; if (!el || !G) return;
     el.classList.add('qz-screen');
@@ -233,8 +247,8 @@
     const steps = Array.from({ length: TRIES }, (_, i) => {
       const gs = G.guesses[i];
       if (i < n) {
-        const ok = done && G.won && i === n - 1;
-        return `<button type="button" class="qz-step ${ok ? 'ok' : 'past'}${view === i ? ' sel' : ''}" data-nav data-step="${i}"><div class="qz-mini"></div><b>${ok ? '✓' : '✕'}</b><span>${i + 1}</span></button>`;
+        const ok = done && G.won && i === n - 1, near = !ok && sameSaga(gs);
+        return `<button type="button" class="qz-step ${ok ? 'ok' : 'past'}${near ? ' saga' : ''}${view === i ? ' sel' : ''}" data-nav data-step="${i}"><div class="qz-mini"></div><b>${ok ? '✓' : near ? '≈' : '✕'}</b><span>${i + 1}</span></button>`;
       }
       if (!done && i === s) return `<button type="button" class="qz-step cur${view < 0 ? ' sel' : ''}" data-nav data-step="${i}"><em>Ahora</em><span>${i + 1}</span></button>`;
       return `<div class="qz-step fut"><em>${done ? '·' : '?'}</em><span>${i + 1}</span></div>`;
@@ -242,7 +256,7 @@
     const clues = CLUES.map(([k, fn], i) => (done || i < n
       ? `<div class="qz-clue"><span>${k}</span><b>${esc(fn(g))}</b></div>`
       : `<div class="qz-clue lock"><span>${k}</span><i>tras el intento ${i + 1}</i></div>`)).join('');
-    const fails = G.guesses.slice(0, done && G.won ? -1 : undefined).map((k) => (k ? `<span class="qz-fail">✕ <s>${esc(titleOfKey(k))}</s></span>` : '<span class="qz-fail skip">Intento pasado</span>')).join('');
+    const fails = G.guesses.slice(0, done && G.won ? -1 : undefined).map((k) => (k ? `<span class="qz-fail${sameSaga(k) ? ' saga' : ''}">${sameSaga(k) ? '≈' : '✕'} <s>${esc(titleOfKey(k))}</s>${sameSaga(k) ? '<em>misma saga</em>' : ''}</span>` : '<span class="qz-fail skip">Intento pasado</span>')).join('');
     const head = `<div class="qz-top"><div class="hero-kicker">${G.daily ? `Reto diario nº ${G.num} · ${longDate()}` : 'Partida libre'}</div>
       <div class="qz-streak"><i></i>${streakNow() ? `Racha de ${streakNow()} ${streakNow() === 1 ? 'día' : 'días'}` : 'Sin racha todavía'}</div></div>`;
     let side;
