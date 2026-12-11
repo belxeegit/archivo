@@ -1,6 +1,19 @@
 # Novedades de relicario
 
-## 1.18.0
+## 2.0.0
+
+**relicario 2.0: el ágora de los videojuegos.** Desde la 1.0, relicario ya no es solo un archivo de fichas: es un sitio
+donde quedarse un rato. Lo grande que ha llegado por el camino:
+
+- **Relic**, la IA que te contesta y te abre fichas, manuales y música.
+- **Kiosko** de revistas de la época, con lector para mando.
+- **Música** tipo Spotify con todas tus bandas sonoras y el vídeo del juego de fondo.
+- **Sobres de cartas**, el **Álbum**, **Mi colección** con la **Vitrina 3D**, avatares con frase y sonido, y 140 logros.
+- **Ficha nueva** con pestañas, cajas y cartuchos en 3D.
+- **Adivina la carátula**, el reto diario.
+- Y ahora **Noticias** de todo el mundo del videojuego (abajo).
+
+### Noticias
 
 - **Noticias** (Explorar → Leer y escuchar): lo que pasa hoy en todo el mundo del videojuego, de 15 medios en español e
   inglés (Vandal, 3DJuegos, Eurogamer.es, Hobby Consolas, Vida Extra, Blog PlayStation, IGN, Nintendo Life, Push Square,
