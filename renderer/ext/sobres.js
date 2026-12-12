@@ -323,14 +323,10 @@
         <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
         <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : x.kind === 'per' ? '✦ PERSONAJE' : x.kind === 'art' ? '✦ ARTE' : '◆ LEGENDARIA'}</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
-    // 2.3.1 (Juanjo): un avatar sale en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
-    if (x.kind === 'skin' && x.s.isAvatar) return `<div class="sb-card sb-skin sb-avc" ${attrs}>
-        <div class="sb-avk">✦ AVATAR</div><div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
-        <div class="sb-avn">${esc(x.title)}</div><div class="sb-avg">${esc(x.s.game || '')}</div></div>`;
-    if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-fa" ${attrs}>
-        <div class="sb-fim"><img class="sb-blur" src="${esc(x.img)}" alt=""><img class="sb-skimg" src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
-        <div class="sb-rb">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div>
-        <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.s.isAvatar ? x.s.game : x.s.who)}</span><span>${esc(x.num.replace(/^S · /, ''))}</span></div></div></div>`;
+    // 2.3.1 (Juanjo): avatares y skins salen en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
+    if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-avc${x.s.isAvatar ? '' : ' sb-avc-skin'}" ${attrs}>
+        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div><div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
+        <div class="sb-avn">${esc(x.title)}</div><div class="sb-avg">${esc(x.s.isAvatar ? x.s.game || '' : x.s.who || '')}</div></div>`;
     if (x.kind === 'v3d') return `<div class="sb-card sb-obj sb-v3d sb-fa" data-v3d="${esc(x.s.name)}" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg sb-v3dimg">${x.img ? `<img src="${esc(x.img)}" alt="">` : '<b>3D</b>'}</div>
         <div class="sb-rb">✦ OBJETO 3D</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^3D · /, ''))}</span></div></div></div>`;

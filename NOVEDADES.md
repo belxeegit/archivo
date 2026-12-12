@@ -1,10 +1,15 @@
 # Novedades de relicario
 
+## 2.3.2
+
+- **Las skins también salen en cuadrito**, igual que los avatares: arriba «✦ SKIN», la imagen y debajo el nombre
+  de la skin y de quién es.
+
 ## 2.3.1
 
 - **Los avatares de los sobres salen en un cuadrito**, más pequeño, sin el marco rosa de carta ni el fondo
   difuminado: arriba «✦ AVATAR», la imagen cuadrada y debajo el nombre y el juego. Arriba de la pantalla pone
-  «Avatar» (antes decía «Skin»). Las skins siguen como cartas.
+  «Avatar» (antes decía «Skin»).
 
 ## 2.3.0
 
