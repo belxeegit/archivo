@@ -1210,10 +1210,11 @@
     if (id === 'musica') {
       const albums = albumsOf(g);
       const ytBtn = `<button class="btn ost-yt" data-nav>▶ Buscar la banda sonora en YouTube</button>`;
-      if (!albums.length) return `<p class="empty">Todavía no hay banda sonora de este juego. Si tienes los archivos (mp3, flac, ogg… o de consola: SPC, NSF, GBS, VGM),
-        ponlos en <b>Relicario-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/</b> y aparecerán aquí.</p>${ytBtn}<div class="ost-live"></div>`;
+      const mine = mineHtml(g);
+      if (!albums.length) return `${mine}${mine ? '' : `<p class="empty">Todavía no hay banda sonora de este juego. Si tienes los archivos (mp3, flac, ogg… o de consola: SPC, NSF, GBS, VGM),
+        ponlos en <b>Relicario-datos/bandas-sonoras/${esc(g.platform)}/${esc(g.title)}/</b> y aparecerán aquí.</p>`}${ytBtn}<div class="ost-live"></div>`;
       const cur = Music.current();
-      return `${cur && cur.source === 'ost' ? '<button class="btn back-mine" data-nav data-act="mine">Volver a mi música</button>' : ''}
+      return `${mine}${cur && cur.source === 'ost' ? '<button class="btn back-mine" data-nav data-act="mine">Volver a mi música</button>' : ''}
         ${albums.map((al, ai) => `
         <section class="album">
           <header class="album-head">${al.cover ? `<img src="${esc(al.cover)}" alt="">` : ''}<div><b>${esc(al.title)}</b>
@@ -1340,7 +1341,8 @@
         Theme.play('accept');
         api.openTrailer('https://www.youtube.com/results?search_query=' + encodeURIComponent(`${game.title} ${platformOf(game).name || ''} OST`));
       }));
-      body.querySelectorAll('.track[data-nav]').forEach((el) => (el.onclick = () => {
+      wireMine(body, game);
+      body.querySelectorAll('.track[data-nav]:not(.mine-track)').forEach((el) => (el.onclick = () => {
         const al = albums[+el.dataset.a];
         const playable = al.tracks.filter((t) => t.url && PLAYABLE.test(t.src || t.url)).map((t) => ({ title: t.title, url: t.url, sub: t.sub || 0 }));
         const t = al.tracks[+el.dataset.t];
@@ -1358,12 +1360,36 @@
       }
     }
   }
+  // 2.4.0: tus canciones de este juego (las de tu pantalla Música, «Tema - Juego»), arriba del todo en la pestaña Música.
+  const mineOf = (g) => { try { return (window.MusicaPantalla && MusicaPantalla.forGame && MusicaPantalla.forGame(g)) || []; } catch (e) { return []; } };
+  function mineHtml(g) {
+    const list = mineOf(g); if (!list.length) return '';
+    const MP = window.MusicaPantalla, cov = list[0].art || list[0].cover || g.cover || '';
+    const comps = [...new Set(list.flatMap((s) => s.composers || []))].slice(0, 3).join(', ');
+    return `<section class="album mine-album">
+      <header class="album-head">${cov ? `<img src="${esc(cov)}" alt="">` : ''}<div><b>Tu música</b>
+        <span>${esc([`${list.length} ${list.length === 1 ? 'canción' : 'canciones'} de tu carpeta`, comps].filter(Boolean).join(' · '))}</span></div>
+        <div class="mine-btns"><button type="button" class="btn mine-all" data-nav>▶ Escuchar todas</button><button type="button" class="btn mine-open" data-nav>♫ Abrir en Música</button></div></header>
+      <ol class="tracks">${list.map((s, i) => `<li class="track mine-track${MP.isNow(s) ? ' playing' : ''}" data-nav data-m="${i}">
+        <span class="track-n">${i + 1}</span><span class="track-title">${esc(s.title)}</span><span class="track-extra" data-dur="${esc(s.url)}">${esc(MP.durOf(s))}</span></li>`).join('')}</ol>
+    </section>`;
+  }
+  function wireMine(body, g) {
+    const list = mineOf(g); if (!list.length) return;
+    const MP = window.MusicaPantalla;
+    const after = () => setTimeout(() => { if (game === g && tab === 'musica') markPlaying(); }, 120);
+    body.querySelectorAll('.mine-track').forEach((el) => (el.onclick = () => { MP.playSongs(list, +el.dataset.m); after(); }));
+    body.querySelectorAll('.mine-all').forEach((b) => (b.onclick = () => { MP.playSongs(list, 0); after(); }));
+    body.querySelectorAll('.mine-open').forEach((b) => (b.onclick = () => MP.openAlbum(list[0])));
+  }
   function markPlaying() {
+    const mineL = game ? mineOf(game) : [];
+    document.querySelectorAll('#tab-body .mine-track').forEach((el) => el.classList.toggle('playing', !!(mineL[+el.dataset.m] && MusicaPantalla.isNow(mineL[+el.dataset.m]))));
     const cur = Music.current();
-    document.querySelectorAll('#tab-body .track').forEach((el) => el.classList.remove('playing'));
+    document.querySelectorAll('#tab-body .track:not(.mine-track)').forEach((el) => el.classList.remove('playing'));
     if (!cur || cur.source !== 'ost' || cur.game !== game.id) return;
     const albums = albumsOf(game);
-    document.querySelectorAll('#tab-body .track').forEach((el) => {
+    document.querySelectorAll('#tab-body .track[data-a]:not(.mine-track)').forEach((el) => {
       const t = albums[+el.dataset.a].tracks[+el.dataset.t];
       if (t.title === cur.title && t.url) el.classList.toggle('playing', true);
     });

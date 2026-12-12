@@ -276,6 +276,23 @@
     nowCover: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return a ? a.cover || a.art : ''; },
     // 1.3.1: y el juego de lo que suena (para poner su vídeo de fondo).
     nowGame: () => { const s = nowSong(); const a = s && albumOf(s.albumKey); return (a && a.game) || null; },
+    // 2.4.0: tus canciones de un juego, para su ficha (pestaña Música). Valen las colocadas en ese juego y en otra
+    // copia con el mismo nombre (otra región u otra consola), así salen en todas sus fichas.
+    forGame: (g) => {
+      if (!g) return [];
+      ensure();
+      const k = normT(g.title);
+      return songs.filter((s) => s.game && (s.game.id === g.id || (k && normT(s.game.title) === k)))
+        .sort((x, y) => (x.track || 999) - (y.track || 999) || x.title.localeCompare(y.title, 'es'));
+    },
+    durOf: (s) => { wantDur([s]); return fmt(dur.get(s.url)); },
+    playSongs: (list, i) => playList(list, i || 0, false),
+    isNow: (s) => { const n = nowSong(); return !!(n && s && n.id === s.id); },
+    openAlbum: (s) => {
+      if (!s || !s.albumKey) return;
+      B.play('accept'); B.openScreen('musica');
+      setTimeout(() => { if (B.screen === 'musica' && root && albumOf(s.albumKey)) go({ type: 'album', key: s.albumKey }); }, 60);
+    },
     // 1.5.1: para las pruebas (dónde cae una canción por su nombre y su álbum).
     _place: (title, album) => { const { game } = splitName(title); const f = findGame(game || album || '', album); return f ? { title: f.g.title, platform: f.g.platform, pair: !!f.pair, sure: !!f.sure } : null; } };
 

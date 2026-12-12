@@ -202,6 +202,11 @@ body.bg-game-art .bg-layer.act { opacity: calc(1 - var(--bs-bg-dim, 0.6)); }
 .track.focused { background: rgba(255, 255, 255, .1); box-shadow: none; }
 .track.playing .track-n { color: var(--bs-color-accent, #8af); }
 .track.playing .track-title { color: var(--bs-color-accent, #8af); font-weight: 700; }
+/* 2.4.0: tus canciones de este juego, arriba en la pestaña Música */
+.mine-album .album-head { flex-wrap: wrap; }
+.mine-album .album-head > div:first-of-type { flex: 1; min-width: 10em; }
+.album-head .mine-btns { display: flex; gap: .5em; flex-wrap: wrap; }
+.mine-btns .btn { font-size: .85em; }
 .btn { font: inherit; font-weight: 700; color: inherit; background: rgba(255, 255, 255, .1); border: 0; padding: .6em 1.6em; border-radius: 99px; }
 .btn.focused { background: var(--bs-color-accent, #8af); color: var(--bs-color-on-accent, #111); box-shadow: none; }
 .back-mine { margin-bottom: 1em; }
