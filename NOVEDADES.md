@@ -6,6 +6,12 @@
   Katherine, el Príncipe y el Rey de Todo el Cosmos, el hombre de Valve…) ya tienen su frase, con el nombre exacto de
   su archivo. Heather, Joel, Judy, Leon, Kiryu y Jak & Daxter llevan la misma que tenían con el nombre corto.
 
+## 2.1.1
+
+- **Adivina la carátula:** si fallas con un juego de la **misma saga** que el bueno (dices Majora's Mask y era Ocarina
+  of Time), el fallo sale en **amarillo** con «misma saga», también en la miniatura de ese intento, y un aviso de
+  «¡Caliente!». Cuenta la saga de la pantalla Sagas y también las que el archivo separa (Zelda II con los demás Zelda).
+
 ## 2.1.0
 
 - **Paneles de los apartados con personalidad.** Dentro de Descubrir, Leer y escuchar y Mi colección, cada panel ya no

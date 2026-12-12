@@ -50,6 +50,10 @@
 .qz-clue.lock i { font-style: normal; color: #545d72; font-size: .88em; }
 .qz-fails { display: flex; flex-wrap: wrap; gap: .5em; margin-bottom: 1.1em; }
 .qz-fail { padding: .4em .8em; border-radius: 8px; background: rgba(224, 86, 91, .12); border: 1px solid rgba(224, 86, 91, .35); font-weight: 700; font-size: .8em; color: #f0b3b5; }
+.qz-fail.saga { background: rgba(240, 196, 64, .14); border-color: rgba(240, 196, 64, .5); color: #f3d27a; }
+.qz-fail.saga s { text-decoration: none; }
+.qz-fail em { font-style: normal; font-weight: 400; font-size: .85em; opacity: .8; margin-left: .5em; }
+.qz-step.saga > b { background: #e0b23a; color: #1a1406; }
 .qz-fail.skip { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .12); color: #8e97ad; }
 .qz-answer { border-radius: 10px; background: rgba(255, 255, 255, .95); padding: 0 1em; height: 2.9em; display: flex; align-items: center; cursor: text; }
 .qz-answer.focused { box-shadow: 0 0 0 4px var(--bs-color-accent, #7cc4ff); }
