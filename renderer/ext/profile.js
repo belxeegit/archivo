@@ -514,6 +514,8 @@
     const shelf = t.played.filter((x) => x.e.favorite || x.e.rating)
       .sort((a, b) => (b.e.favorite - a.e.favorite) || (b.e.rating || 0) - (a.e.rating || 0)).slice(0, 6);
     const recent = unlocked.slice().sort((a, b) => String(prof.unlocked[b.id]).localeCompare(prof.unlocked[a.id])).slice(0, 4);
+    // 2.5: tus últimos logros de RetroAchievements (si tienes la cuenta puesta) van delante de los de relicario.
+    const raChips = window.RelicarioRA ? window.RelicarioRA.chipsHtml(recent.length ? 2 : 4) : '';
     const stat = (label, v) => `<div class="pf-stat"><b>${v}</b><span>${label}</span></div>`;
     el.innerHTML = `<div class="pf" style="--pf-c:${av ? av.color : 'var(--bs-color-accent)'}">
       <aside class="pf-card">
@@ -539,6 +541,7 @@
           ${stat('Consolas', t.n.consoles)}${stat('Comentarios', t.n.comments)}${stat('Nota media', t.avg ? t.avg.toLocaleString('es', { maximumFractionDigits: 1 }) + ' ★' : '—')}
           ${stat('Detectados ⚡', Object.values(D.data.games).filter((e) => e.verified).length)}
           ${stat('Logros', `${unlocked.length}<small>/${ACHIEVEMENTS.length}</small>`)}
+          ${window.RelicarioRA ? window.RelicarioRA.statHtml() : ''}
         </div>
         <h2 class="pf-h">Vitrina</h2>
         ${shelf.length ? `<div class="pf-shelf">${shelf.map((x, i) => `
@@ -546,7 +549,7 @@
             <figcaption><b>${esc(x.title)}</b>${x.e.rating ? D.stars(x.e.rating) : ''}${x.e.favorite ? ' <span class="wr-heart">♥</span>' : ''}</figcaption></figure>`).join('')}</div>`
           : '<p class="empty">Aquí saldrán tus juegos favoritos y los de mejor nota. Márcalos en la pestaña Diario de cada ficha.</p>'}
         <h2 class="pf-h">Últimos logros</h2>
-        ${recent.length ? `<div class="pf-recent">${recent.map((a) => `<div class="pf-chip">${avatarHtml(a.avatar.id, 'pf-avatar-sm')}<span><b>${esc(a.title)}</b>${esc(a.avatar.name)}</span></div>`).join('')}</div>`
+        ${raChips || recent.length ? `<div class="pf-recent">${raChips}${recent.slice(0, raChips ? 2 : 4).map((a) => `<div class="pf-chip">${avatarHtml(a.avatar.id, 'pf-avatar-sm')}<span><b>${esc(a.title)}</b>${esc(a.avatar.name)}</span></div>`).join('')}</div>`
           : '<p class="empty">Marca tu primer juego como jugado (X en la fila de juegos) y desbloquearás tu primer avatar.</p>'}
       </section>
     </div>`;

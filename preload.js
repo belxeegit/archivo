@@ -100,6 +100,9 @@ contextBridge.exposeInMainWorld('boxshelf', {
   steamInfo: () => ipcRenderer.invoke('steam-info'),
   onSteamProgress: (cb) => ipcRenderer.on('steam-progress', (_e, t) => cb(t)),
   onSteamSynced: (cb) => ipcRenderer.on('steam-synced', (_e, r) => cb(r)),
+  // 2.5: RetroAchievements y Jugar (retro.js)
+  retro: (method, ...args) => ipcRenderer.invoke('retro', method, ...args),
+  onJugarCerrado: (cb) => ipcRenderer.on('jugar-cerrado', (_e, r) => cb(r)),
   // 1.1: escáner de carátulas con el móvil (escaner.js)
   escaner: (method, ...args) => ipcRenderer.invoke('escaner', method, ...args),
   onEscanerAbrir: (cb) => ipcRenderer.on('escaner-abrir', (_e, o) => cb(o)),
