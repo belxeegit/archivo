@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.2.1
+
+- **El panel de Tierlists ya va a juego con el resto** en Descubrir, en los tres estilos de «Paneles de los apartados»:
+  en Vista previa enseña las filas S, A y B de tu última tierlist con sus carátulas (si aún no tienes ninguna, una de
+  ejemplo con juegos conocidos); en Ilustración de línea, un dibujo de las filas; y a sangre, la fila S en grande.
+
 ## 2.2.0
 
 - **Tierlists y Top 10** (Explorar → Descubrir → Tierlists), tal cual las maquetas:

@@ -818,5 +818,12 @@
   B.registerExplore({ id: 'tierlists', icon: 'S', name: 'Tierlists', color: '#4a3a1c', open: () => B.openScreen('tierlists'),
     meta: () => { const n = D.lists.length; return n ? `${n} ${n === 1 ? 'guardada' : 'guardadas'}` : 'Aún sin ninguna'; },
     text: () => 'Ordena tus juegos en filas S, A, B, C y D o haz tu top 10, y guárdalo en imagen para compartirlo.' });
-  window.RelicarioTierlists = { get lists() { return D.lists; } };
+  // Para el panel del menú (paneles.js): las tres primeras filas de la última tierlist que tocaste, con sus carátulas.
+  function preview() {
+    const l = [...D.lists].filter((x) => x.kind === 'tier').sort((a, b) => (b.updated || 0) - (a.updated || 0))
+      .find((x) => x.rows.some((r) => r.items.length));
+    if (!l) return null;
+    return l.rows.slice(0, 3).map((r) => ({ label: r.label, color: r.color, covers: r.items.map(gameOf).map(coverOf).filter(Boolean).slice(0, 5) }));
+  }
+  window.RelicarioTierlists = { get lists() { return D.lists; }, preview, ROWS: TIERS };
 })();
