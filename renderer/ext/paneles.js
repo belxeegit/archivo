@@ -14,7 +14,7 @@
   const OWN = new Set(['sobres', 'album', 'avatares', 'vitrina', 'coleccion']); // ya tienen su dibujo
   // Color de cada sección (las del menú ya traen el suyo; este es el del trazo de color de la ilustración).
   const ACC = { buscar: '#8fb2ff', sagas: '#c7a6ff', estudios: '#9fdc9f', musica: '#ff9fd6', hoy: '#ffc06a', museo: '#a9c0ff', ruleta: '#ff8f86',
-    quiz: '#f0c75e', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a' };
+    quiz: '#f0c75e', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178' };
   const BASE = { quiz: '#8a6a1e', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a' };
 
   // ---------- Datos (siempre del archivo; si falta algo, se tira de otra cosa) ----------
@@ -62,6 +62,13 @@
   const manualGame = () => { const t = games().filter((g) => g.manualPages && g.manualPages.length); return t.length ? t[Math.floor(t.length / 3)] : null; };
   const pickGames = (seed, n, from) => { const srcs = C.pickCovers(seed, n, from); const m = new Map(games().map((g) => [g.cover, g])); return srcs.map((s) => m.get(s)).filter(Boolean); };
   const shelfPick = (n) => { try { const gs = C.shelves().flatMap(C.shelfGames).filter((g) => g.cover); return gs.length ? gs.slice(0, n) : pickGames('estanterias', n); } catch (e) { return pickGames('estanterias', n); } };
+  // 2.2.1: Tierlists. Las filas de tu última tierlist; si aún no tienes ninguna, una de ejemplo con juegos conocidos.
+  function tierRows() {
+    try { const p = window.RelicarioTierlists && window.RelicarioTierlists.preview(); if (p && p.some((r) => r.covers.length)) return p; } catch (e) { /* nada */ }
+    const T = (window.RelicarioTierlists && window.RelicarioTierlists.ROWS) || [{ label: 'S', color: '#e3c178' }, { label: 'A', color: '#c9d3e6' }, { label: 'B', color: '#9fb0cc' }];
+    const cs = C.pickCovers('tierlists', 10);
+    return [[0, 4], [4, 7], [7, 9]].map(([a, b], i) => ({ label: T[i].label, color: T[i].color, covers: cs.slice(a, b) }));
+  }
   const photos = (n) => (C.lib.platforms || []).filter((p) => p.photo).slice(0, n);
 
   // ---------- A · Vista previa ----------
@@ -147,6 +154,10 @@
       return fit(`<div class="pa-book"><div class="pa-pg"><h4>Cómo jugar</h4>${img(shotOf(g))}<i class="ln"></i><i class="ln" style="width:70%"></i></div>
         <div class="pa-pg"><h4>Controles</h4><i class="ln"></i><i class="ln" style="width:80%"></i><i class="ln"></i><i class="ln" style="width:60%"></i><i class="ln"></i><i class="ln" style="width:75%"></i></div></div>`);
     },
+    tierlists() {
+      const rows = tierRows(); if (!rows.some((r) => r.covers.length)) return '';
+      return fit(`<div class="pa-tk">${rows.map((r) => `<div class="pa-tk-row" style="--c:${esc(r.color)}"><b>${esc(r.label)}</b>${r.covers.slice(0, 5).map((s) => img(s)).join('')}</div>`).join('')}</div>`);
+    },
     estanterias() {
       const gs = shelfPick(9); if (!gs.length) return '';
       return fit(`<div class="pa-shelf"></div>${gs.map((g, i) => `<i class="pa-spine" style="left:${0.6 + i * 1.8}vw;height:${6.4 + ((i * 37) % 5) * 0.35}vw;background-image:${url(g.cover)}"></i>`).join('')}`);
@@ -173,6 +184,7 @@
     noticias: () => `<path d="M80 52v46M66 98h28" ${st}/><path d="M80 52l-14 46M80 52l14 46" ${st} opacity=".5"/><circle cx="80" cy="46" r="6" ${ac} fill="var(--pn-acc)"/><path d="M62 28a26 26 0 0 0 0 36M98 28a26 26 0 0 1 0 36" ${st}/><path d="M48 16a44 44 0 0 0 0 60M112 16a44 44 0 0 1 0 60" ${st} opacity=".5"/>`,
     manuales: () => `<path d="M80 24c-16-10-40-10-60-4v74c20-6 44-6 60 4 16-10 40-10 60-4V20c-20-6-44-6-60 4z" ${st}/><path d="M80 24v74" ${st}/><path d="M32 40c12-3 26-3 36 1M32 52c12-3 26-3 36 1M32 64c12-3 26-3 36 1" ${st} opacity=".5"/><rect x="92" y="36" width="36" height="24" rx="2" ${ac}/><path d="M92 70c12-3 26-3 36 1" ${st} opacity=".5"/>`,
     estanterias: () => `<path d="M14 98h132M14 56h132" ${st}/><path d="M22 98V66h10v32M34 98V62h12v36M48 98V68h8v30" ${st}/><path d="M60 98V64l10-2 6 36" ${ac}/><path d="M86 98V70h14v28M102 98V66h10v32" ${st}/><path d="M22 56V26h12v30M36 56V30h10v26M96 56V22h12v34M110 56V28h14v28" ${st} opacity=".6"/>`,
+    tierlists: () => [['S', 26, 4], ['A', 56, 3], ['B', 86, 2]].map(([l, y, n], i) => `<rect x="14" y="${y - 12}" width="132" height="24" rx="3" ${st} opacity=".35"/><path d="M16 ${y - 9}v18" ${i ? st : ac} stroke-width="4"/>${txt(30, y + 4, l, i ? '#f1ead8' : 'var(--pn-acc)').replace('font-size="8"', 'font-size="15"')}${Array.from({ length: n }, (_, k) => `<rect x="${46 + k * 22}" y="${y - 8}" width="16" height="16" rx="2" ${i || k ? st : ac}${i ? ' opacity=".7"' : ''}/>`).join('')}`).join(''),
     tiempo: () => `<circle cx="80" cy="58" r="40" ${st}/><path d="M80 30v28l18 12" ${ac}/>`,
   };
   function linea(x) {
@@ -241,6 +253,10 @@
       const p = (g.manualPages || [])[0];
       if (p) return `${full(p, '', 'filter:brightness(.4) blur(.3vw);inset:-6%')}${fit(`<div class="pc-page-real">${img(p)}</div>`)}`;
       return `<div class="pc-full" style="background:#1d2410"></div><div class="pc-page">${img(shotOf(g))}<div><h4>Cómo jugar</h4><i class="ln"></i><i class="ln" style="width:80%"></i><i class="ln"></i><i class="ln" style="width:60%"></i><i class="ln"></i></div></div>`;
+    },
+    tierlists() {
+      const r = tierRows()[0]; if (!r || !r.covers.length) return '';
+      return `<div class="pc-tk" style="--c:${esc(r.color)}"><b>${esc(r.label)}</b>${r.covers.slice(0, 3).map((s) => `<div style="background-image:${url(s)}"></div>`).join('')}</div>`;
     },
     estanterias() {
       const gs = shelfPick(7); if (!gs.length) return '';

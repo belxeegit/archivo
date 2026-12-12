@@ -1,5 +1,28 @@
 # Novedades de relicario
 
+## 2.2.1
+
+- **El panel de Tierlists ya va a juego con el resto** en Descubrir, en los tres estilos de «Paneles de los apartados»:
+  en Vista previa enseña las filas S, A y B de tu última tierlist con sus carátulas (si aún no tienes ninguna, una de
+  ejemplo con juegos conocidos); en Ilustración de línea, un dibujo de las filas; y a sangre, la fila S en grande.
+
+## 2.2.0
+
+- **Tierlists y Top 10** (Explorar → Descubrir → Tierlists), tal cual las maquetas:
+  - **Mis tierlists:** las que has guardado y cuatro formas de empezar una nueva: en blanco (con el buscador), de una
+    saga (la bandeja se llena sola), de una consola o un año, y de bandas sonoras (cada carátula suena al pasar).
+    Después eliges si es una tierlist o un top 10. X exporta, Y duplica y Start dos veces la borra.
+  - **Tierlist S, A, B, C, D:** A coge una carátula, la cruceta la mueve (también entre filas y a la bandeja) y A la
+    suelta; B cancela y X la quita de la lista. Con el ratón se arrastra, o se pulsa para coger y otra vez para
+    soltar. Y cambia el nombre de una fila y pulsando el título cambias el de la lista. La bandeja empieza con los 60
+    más conocidos; «Añadir más» busca el resto o cualquier juego del archivo.
+  - **Top 10:** el nº 1 bien grande, el 2 y el 3 algo menores y del 4 al 10 en lista. A en un hueco elige el juego,
+    A en uno puesto lo coge para cambiarlo de puesto, Y le escribe una nota.
+  - **Exportar imagen** (Start): vista previa y formato panorámico (2560 × 1440), vertical para el móvil
+    (1080 × 1920) o cuadrado (1440 × 1440), con o sin nombres y tu avatar. Se guarda en JPEG en
+    `Relicario-datos\tierlists\` y se abre la carpeta.
+  - Todo se guarda solo en `Relicario-datos\usuario\tierlists.json`.
+
 ## 2.1.3
 
 - **La barra de botones de abajo sube un poco.** Ya no va pegada al borde de la pantalla (unos 17 px más arriba a

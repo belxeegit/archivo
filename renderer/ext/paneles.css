@@ -145,3 +145,12 @@
 .pc-page-real img { width: 100%; height: 100%; object-fit: cover; }
 .pc-spines { position: absolute; inset: 0; display: flex; gap: .3vw; padding: 0 .3vw; background: #2a1f15; }
 .pc-spines i { flex: 1; background-size: auto 100%; background-position: center; box-shadow: inset -.25vw 0 .5vw rgba(0, 0, 0, .5); }
+
+/* 2.2.1: Tierlists (vista previa: tres filas S, A, B; a sangre: la fila S en grande) */
+.pa-tk { position: absolute; inset: 0; display: flex; flex-direction: column; gap: .35vw; }
+.pa-tk-row { flex: 1; display: flex; align-items: center; gap: .35vw; padding: .3vw .35vw .3vw 0; background: rgba(255, 255, 255, .05); border-left: .22vw solid var(--c); border-radius: .2vw; min-height: 0; }
+.pa-tk-row b { width: 2.3vw; flex: none; text-align: center; font-family: var(--bs-font-title); font-size: 1.7vw; line-height: 1; color: var(--c); }
+.pa-tk-row img, .pa-tk-row i { height: 100%; width: 2.5vw; flex: none; object-fit: cover; border-radius: .18vw; box-shadow: 0 .3vw .7vw rgba(0, 0, 0, .5); }
+.pc-tk { position: absolute; inset: 0; display: flex; }
+.pc-tk b { width: 24%; flex: none; display: flex; justify-content: center; padding-top: 1.2vw; background: var(--c); color: #15120a; font-family: var(--bs-font-title); font-size: 5.4vw; line-height: 1; }
+.pc-tk div { flex: 1; min-width: 0; background-size: cover; background-position: center top; box-shadow: inset .15vw 0 0 rgba(0, 0, 0, .5); }

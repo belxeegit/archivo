@@ -1546,6 +1546,20 @@ app.whenReady().then(() => setTimeout(() => {
 }, 6000));
 
 ipcMain.handle('open-data-dir', () => shell.openPath(dataDir()));
+// 2.2.0: imagen de una tierlist o un top 10 (ext/tierlists.js): JPEG en Relicario-datos/tierlists/ y se enseña en la carpeta.
+ipcMain.handle('tierlist-save', (_e, name, dataUrl) => {
+  try {
+    const m = /^data:image\/jpeg;base64,(.+)$/.exec(String(dataUrl || '')); if (!m) return '';
+    const dir = path.join(dataDir(), 'tierlists');
+    fs.mkdirSync(dir, { recursive: true });
+    const base = String(name || 'tierlist').replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 90) || 'tierlist';
+    let f = path.join(dir, base + '.jpg'), n = 2;
+    while (fs.existsSync(f)) f = path.join(dir, `${base} (${n++}).jpg`);
+    fs.writeFileSync(f, Buffer.from(m[1], 'base64'));
+    shell.showItemInFolder(f);
+    return f;
+  } catch (e) { return ''; }
+});
 ipcMain.handle('toggle-fullscreen', () => { win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
 ipcMain.handle('quit', () => app.quit());
 
