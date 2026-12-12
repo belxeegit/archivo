@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.3.1
+
+- **Los avatares de los sobres salen en un cuadrito**, más pequeño, sin el marco rosa de carta ni el fondo
+  difuminado: arriba «✦ AVATAR», la imagen cuadrada y debajo el nombre y el juego. Arriba de la pantalla pone
+  «Avatar» (antes decía «Skin»). Las skins siguen como cartas.
+
 ## 2.3.0
 
 - **21 avatares de logro cambiados por iconos.** Fuera los poco conocidos (Q*bert, CATS, Astro, Némesis, Space
