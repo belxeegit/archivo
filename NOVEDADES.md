@@ -8,6 +8,32 @@
   te lleva a su álbum en la pantalla Música. Valen también para las otras versiones del mismo juego. Debajo siguen
   igual las bandas sonoras, el botón de YouTube y los enlaces de siempre.
 
+## 2.3.2
+
+- **Las skins también salen en cuadrito**, igual que los avatares: arriba «✦ SKIN», la imagen y debajo el nombre
+  de la skin y de quién es.
+
+## 2.3.1
+
+- **Los avatares de los sobres salen en un cuadrito**, más pequeño, sin el marco rosa de carta ni el fondo
+  difuminado: arriba «✦ AVATAR», la imagen cuadrada y debajo el nombre y el juego. Arriba de la pantalla pone
+  «Avatar» (antes decía «Skin»).
+
+## 2.3.0
+
+- **21 avatares de logro cambiados por iconos.** Fuera los poco conocidos (Q*bert, CATS, Astro, Némesis, Space
+  Invader, la Ceniza, Sir Arthur, el Ancestro, la Oca, el Inspector, el gato de Stray, Felyne, P, Marin, Delilah,
+  BB, el Dr. Hakim, Quiet, Spamton, Zero y Tri). Entran:
+  - En los mismos logros: Bowser (deja 3 juegos a medias), Red (juega en 5 consolas), Tifa (10 juegos de 2015 en
+    adelante), Leon (3 de terror), y en los secretos Luigi (un juego de antes de 1980) y Joel (deja uno y termínalo).
+  - Con logro nuevo de su juego: Dante (Devil May Cry), Fox McCloud (Star Fox), Agente 47 (Hitman), Batman
+    (Batman Arkham), Mewtwo (Pokémon Rojo, Azul o Amarillo), Jin Kazama (Tekken), Ratchet (Ratchet & Clank),
+    Sackboy (LittleBigPlanet), Diddy Kong (Donkey Kong Country), Peach (Mario Party), Jak (Jak and Daxter),
+    Earthworm Jim, Meta Knight (Kirby Super Star), Tails (Sonic 2) y Shadow (Sonic Adventure 2).
+- Los 21 eran avatares de sobre: si ya tienes su imagen («Leon - Resident Evil 4.webp», con o sin tildes) o su
+  carpeta de skins, pasa a ser la del logro sola. Si ya lo habías sacado en un sobre, sigue siendo tuyo.
+- Si llevabas puesto uno de los que se van, pasas a llevar su sustituto (o, si su logro era de otro juego, a Link).
+
 ## 2.2.1
 
 - **El panel de Tierlists ya va a juego con el resto** en Descubrir, en los tres estilos de «Paneles de los apartados»:
