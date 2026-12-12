@@ -827,6 +827,12 @@ ipcMain.handle('ost-find', async (_e, g, refresh) => {
   catch (err) { logLine('Banda sonora:', err.message); return { ok: false, error: err.message, ...ost.links(gameArg(g)) }; }
 });
 ipcMain.handle('igdb-ready', () => { const e = accountsEnv(); return !!(e.IGDB_CLIENT_ID && e.IGDB_CLIENT_SECRET); });
+ipcMain.handle('igdb-scores', async (_e, g) => {
+  const e = accountsEnv();
+  if (!e.IGDB_CLIENT_ID || !e.IGDB_CLIENT_SECRET) return { ok: false, nokeys: true };
+  try { return { ok: true, data: await igdb.scores(gameArg(g)) }; }
+  catch (err) { logLine('Notas IGDB:', err.message); return { ok: false, error: err.message }; }
+});
 ipcMain.handle('igdb-characters', async (_e, g) => {
   try { return { ok: true, list: await igdb.characters(gameArg(g)) }; }
   catch (err) { logLine('Personajes:', err.message); return { ok: false, error: err.message }; }

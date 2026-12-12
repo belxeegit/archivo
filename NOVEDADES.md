@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 2.6.0
+
+- **Notas y duración en la ficha.** Arriba del todo en Info salen, en pequeño, la nota de la crítica (la media de las
+  reseñas de prensa, parecida a Metacritic, en verde, amarillo o rojo), la nota de los jugadores y las horas que se
+  tarda en terminarlo: historia, con extras y al 100 % (como HowLongToBeat). Salen de IGDB, así que hacen falta tus
+  claves en Ajustes → Cuentas → IGDB. Se guardan 30 días para no volver a preguntar.
+- Debajo, dos botones abren el juego en **Metacritic** y en **HowLongToBeat** en el navegador (funcionan aunque no
+  tengas las claves).
+
 ## 2.5.0
 
 - **RetroAchievements.** Pon tu usuario y tu clave web en Ajustes → Cuentas (la clave está en retroachievements.org →

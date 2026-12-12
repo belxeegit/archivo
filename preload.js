@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   wikiPhoto: (qid, file, name) => ipcRenderer.invoke('wiki-photo', qid, file, name),
   igdbReady: () => ipcRenderer.invoke('igdb-ready'),
   igdbCharacters: (g) => ipcRenderer.invoke('igdb-characters', g),
+  igdbScores: (g) => ipcRenderer.invoke('igdb-scores', g),
   ripsWatch: (g) => ipcRenderer.invoke('rips-watch', g),
   ripsStop: () => ipcRenderer.invoke('rips-stop'),
   ripsImport: (file, g) => ipcRenderer.invoke('rips-import', webUtils ? webUtils.getPathForFile(file) : file.path, g),
