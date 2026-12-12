@@ -40,9 +40,9 @@
     { id: 'cien', title: 'Would you kindly…', ref: 'BioShock (2007)', desc: 'Juega 100 juegos', stat: 'played', goal: 100, avatar: A('bigdaddy', 'Big Daddy', 'BioShock', '#b8862f') },
     { id: 'terminado', title: 'Tu princesa está en otro castillo', ref: 'Super Mario Bros. (1985)', desc: 'Termina tu primer juego', stat: 'finished', goal: 1, avatar: A('toad', 'Toad', 'Super Mario', '#e53935') },
     { id: 'terminados', title: 'Conglaturation!!!', ref: 'Ghostbusters de NES (1988)', desc: 'Termina 10 juegos', stat: 'finished', goal: 10, avatar: A('gamewatch', 'Mr. Game & Watch', 'Game & Watch', '#3a3a3a') },
-    { id: 'abandonados', title: '@!#?@!', ref: 'Q*bert (1982)', desc: 'Deja 3 juegos a medias', stat: 'dropped', goal: 3, avatar: A('qbert', 'Q*bert', 'Q*bert', '#ff7a2f') },
+    { id: 'abandonados', title: '¡Bwahahaha!', ref: 'Super Mario 64 (1996)', desc: 'Deja 3 juegos a medias', stat: 'dropped', goal: 3, avatar: A('bowser', 'Bowser', 'Super Mario', '#e6a21a') },
     { id: 'youdied', title: 'YOU DIED', ref: 'Dark Souls (2011)', desc: 'Deja 10 juegos a medias', stat: 'dropped', goal: 10, avatar: A('solaire', 'Solaire de Astora', 'Dark Souls', '#e0a526') },
-    { id: 'nomada', title: 'All your base are belong to us', ref: 'Zero Wing (1991)', desc: 'Juega en 5 consolas distintas', stat: 'consoles', goal: 5, avatar: A('cats', 'CATS', 'Zero Wing', '#6a7f3c') },
+    { id: 'nomada', title: '¡Te espera un mundo de sueños y aventuras con los Pokémon!', ref: 'Pokémon Rojo y Azul (1996)', desc: 'Juega en 5 consolas distintas', stat: 'consoles', goal: 5, avatar: A('red', 'Red', 'Pokémon', '#d23a2f') },
     { id: 'retro', title: '↑ ↑ ↓ ↓ ← → ← → B A', ref: 'El código Konami (1986)', desc: 'Juega 5 juegos de antes de 1990', stat: 'retro', goal: 5, avatar: A('simon', 'Simon Belmont', 'Castlevania', '#a0522d') },
     { id: 'critico', title: 'Hey! Listen!', ref: 'Ocarina of Time (1998)', desc: 'Escribe 10 comentarios', stat: 'comments', goal: 10, avatar: A('navi', 'Navi', 'The Legend of Zelda', '#8fd3ff') },
     { id: 'notas', title: '¡Protesto!', ref: 'Phoenix Wright: Ace Attorney (2001)', desc: 'Pon nota a 20 juegos', stat: 'rated', goal: 20, avatar: A('phoenix', 'Phoenix Wright', 'Ace Attorney', '#2b4fa8') },
@@ -73,7 +73,7 @@
     { id: 'rpg', title: '¡Has subido de nivel!', ref: 'Dragon Quest (1986)', desc: 'Juega 10 juegos de rol', genre: /rol|rpg/i, goal: 10, avatar: A('moguri', 'Moguri', 'Final Fantasy', '#f2e6ea') },
     { id: 'plataformas', title: '1-UP', ref: 'Super Mario Bros. (1985)', desc: 'Juega 10 juegos de plataformas', genre: /plataforma|platform/i, goal: 10, avatar: A('yoshi', 'Yoshi', 'Super Mario', '#5cc45a') },
     { id: 'lucha', title: 'Round 1… FIGHT!', ref: 'Street Fighter II (1991)', desc: 'Juega 5 juegos de lucha', genre: /lucha|fight/i, goal: 5, avatar: A('chunli', 'Chun-Li', 'Street Fighter', '#2f6fd6') },
-    { id: 'terror', title: 'Bienvenido al mundo del survival horror', ref: 'Resident Evil (1996)', desc: 'Juega 3 juegos de terror', genre: /terror|horror/i, goal: 3, avatar: A('nemesis', 'Némesis', 'Resident Evil 3', '#5b4a5a') },
+    { id: 'terror', title: '¿Adónde va todo el mundo? ¿Al bingo?', ref: 'Resident Evil 4 (2005)', desc: 'Juega 3 juegos de terror', genre: /terror|horror/i, goal: 3, avatar: A('leon', 'Leon', 'Resident Evil 4', '#8a6a4a') },
     { id: 'carreras', title: '¡Caparazón azul!', ref: 'Mario Kart 64 (1996)', desc: 'Juega 5 juegos de carreras', genre: /carrera|racing|conducci/i, goal: 5, avatar: A('lakitu', 'Lakitu', 'Mario Kart', '#f6d24a') },
     // --- Más sagas ---
     { id: 'dq', title: '¡Aparece un slime!', ref: 'Dragon Quest (1986)', desc: 'Juega 2 Dragon Quest', saga: /dragon quest|dragon warrior/i, goal: 2, avatar: A('slime', 'Slime', 'Dragon Quest', '#3fa7f0') },
@@ -96,11 +96,11 @@
     { id: 'layton', title: 'Todo puzle tiene una respuesta', ref: 'El profesor Layton (2007)', desc: 'Juega 2 del Profesor Layton', saga: /layton/i, goal: 2, avatar: A('layton', 'Profesor Layton', 'Profesor Layton', '#b07a4a') },
     { id: 'shenmue', title: '¿Sabes dónde hay marineros?', ref: 'Shenmue (1999)', desc: 'Juega a Shenmue', saga: /shenmue/i, goal: 1, avatar: A('ryo', 'Ryo Hazuki', 'Shenmue', '#6b5444') },
     { id: 'metalslug', title: 'Heavy Machine Gun!', ref: 'Metal Slug (1996)', desc: 'Juega 2 Metal Slug', saga: /metal slug/i, goal: 2, avatar: A('marco', 'Marco Rossi', 'Metal Slug', '#c2a25a') },
-    { id: 'ghosts', title: 'En calzoncillos', ref: "Ghosts 'n Goblins (1985)", desc: "Juega a un Ghosts 'n Goblins", saga: /ghosts ?'?n ?goblins|ghouls ?'?n ?ghosts|makaimura/i, goal: 1, avatar: A('arthur', 'Sir Arthur', "Ghosts 'n Goblins", '#c9ccd2') },
+    { id: 'dmc', title: 'Let\'s rock, baby!', ref: 'Devil May Cry 3 (2005)', desc: 'Juega a un Devil May Cry', saga: /devil may cry|\bdmc\b/i, goal: 1, avatar: A('dante', 'Dante', 'Devil May Cry', '#b3262e') },
     { id: 'smash', title: '¡Un nuevo rival se acerca!', ref: 'Super Smash Bros.', desc: 'Juega 2 Smash Bros.', saga: /smash bros/i, goal: 2, avatar: A('masterhand', 'Master Hand', 'Super Smash Bros.', '#f4f4f4') },
     { id: 'banjo', title: 'Guh-huh!', ref: 'Banjo-Kazooie (1998)', desc: 'Juega 2 de Banjo-Kazooie', saga: /banjo/i, goal: 2, avatar: A('banjo', 'Banjo', 'Banjo-Kazooie', '#b5763a') },
     // --- Juegos de ahora (2015 en adelante) ---
-    { id: 'nextgen', title: '¡Bip bup!', ref: 'Astro Bot (2024)', desc: 'Juega 10 juegos de 2015 en adelante', fn: (t) => t.played.filter((x) => x.year >= 2015).length, goal: 10, avatar: A('astro', 'Astro', 'Astro Bot', '#e9eef5') },
+    { id: 'nextgen', title: 'Let\'s mosey', ref: 'Final Fantasy VII Remake (2020)', desc: 'Juega 10 juegos de 2015 en adelante', fn: (t) => t.played.filter((x) => x.year >= 2015).length, goal: 10, avatar: A('tifa', 'Tifa', 'Final Fantasy VII', '#6b4a3a') },
     { id: 'souls', title: 'Let me solo her', ref: 'Elden Ring (2022)', desc: 'Juega 2 de FromSoftware (Souls, Bloodborne, Sekiro, Elden Ring)', saga: /elden ring|dark souls|demon'?s souls|bloodborne|sekiro|armored core vi/i, goal: 2, avatar: A('malenia', 'Malenia', 'Elden Ring', '#c8553d') },
     { id: 'botw', title: '¡Ya-ha-ha!', ref: 'Breath of the Wild (2017)', desc: 'Juega a Breath of the Wild o Tears of the Kingdom', saga: /breath of the wild|tears of the kingdom/i, goal: 1, avatar: A('korok', 'Korok', 'The Legend of Zelda', '#7cb342') },
     { id: 'hollow', title: 'Hallownest te espera', ref: 'Hollow Knight (2017)', desc: 'Juega a Hollow Knight', saga: /hollow knight(?!.*silksong)/i, goal: 1, avatar: A('knight', 'El Caballero', 'Hollow Knight', '#dfe6ee') },
@@ -119,7 +119,7 @@
     { id: 'splatoon', title: 'Stay fresh!', ref: 'Splatoon (2015)', desc: 'Juega a Splatoon', saga: /splatoon/i, goal: 1, avatar: A('inkling', 'Inkling', 'Splatoon', '#ff6ec7') },
     { id: 'stardew', title: 'Una carta del abuelo', ref: 'Stardew Valley (2016)', desc: 'Juega a Stardew Valley', saga: /stardew/i, goal: 1, avatar: A('junimo', 'Junimo', 'Stardew Valley', '#7ac143') },
     { id: 'bg3', title: 'Sí, lo del oso', ref: "Baldur's Gate 3 (2023)", desc: "Juega a Baldur's Gate 3", saga: /baldur'?s gate/i, goal: 1, avatar: A('astarion', 'Astarion', "Baldur's Gate 3", '#b9b4c7') },
-    { id: 'deathstranding', title: 'Keep on keeping on', ref: 'Death Stranding (2019)', desc: 'Juega a Death Stranding', saga: /death stranding/i, goal: 1, avatar: A('bb', 'BB', 'Death Stranding', '#d9a441') },
+    { id: 'marioparty', title: '¡Que empiece la fiesta!', ref: 'Mario Party (1998)', desc: 'Juega a un Mario Party', saga: /mario party/i, goal: 1, avatar: A('peach', 'Peach', 'Super Mario', '#f29ac0') },
     { id: 'odyssey', title: 'Jump up, super star!', ref: 'Super Mario Odyssey (2017)', desc: 'Juega a Super Mario Odyssey', saga: /mario odyssey/i, goal: 1, avatar: A('cappy', 'Cappy', 'Super Mario Odyssey', '#f5f5f5') },
     { id: 'p5', title: 'Take your heart', ref: 'Persona 5 (2016)', desc: 'Juega a Persona 5', saga: /persona 5/i, goal: 1, avatar: A('joker', 'Joker', 'Persona 5', '#d50000') },
     { id: 'balatro', title: 'Jimbo te da la bienvenida', ref: 'Balatro (2024)', desc: 'Juega a Balatro', saga: /balatro/i, goal: 1, avatar: A('jimbo', 'Jimbo', 'Balatro', '#e53935') },
@@ -129,14 +129,14 @@
     { id: 'majora', title: 'Te has topado con un terrible destino, ¿verdad?', ref: "Majora's Mask (2000)", desc: "Juega a Majora's Mask", saga: /majora/i, goal: 1, avatar: A('skullkid', 'Skull Kid', "Majora's Mask", '#8e4fb3') },
     { id: 'windwaker', title: '¡Tingle, Tingle, Kooloo-Limpah!', ref: 'The Wind Waker (2002)', desc: 'Juega a The Wind Waker', saga: /wind waker/i, goal: 1, avatar: A('tingle', 'Tingle', 'The Legend of Zelda', '#7cc242') },
     { id: 'twilight', title: 'Link… nos vemos…', ref: 'Twilight Princess (2006)', desc: 'Juega a Twilight Princess', saga: /twilight princess/i, goal: 1, avatar: A('midna', 'Midna', 'Twilight Princess', '#3e5a6e') },
-    { id: 'awakening', title: 'Despierta al Pez del Viento', ref: "Link's Awakening (1993)", desc: "Juega a Link's Awakening", saga: /link'?s awakening/i, goal: 1, avatar: A('marin', 'Marin', "Link's Awakening", '#e2574c') },
-    { id: 'echoes', title: 'Esta vez la heroína es Zelda', ref: 'Echoes of Wisdom (2024)', desc: 'Juega a Echoes of Wisdom', saga: /echoes of wisdom/i, goal: 1, avatar: A('tri', 'Tri', 'Echoes of Wisdom', '#f2d36b') },
+    { id: 'lbp', title: 'Play. Create. Share.', ref: 'LittleBigPlanet (2008)', desc: 'Juega a un LittleBigPlanet', saga: /little ?big ?planet|sackboy/i, goal: 1, avatar: A('sackboy', 'Sackboy', 'LittleBigPlanet', '#9a7350') },
+    { id: 'sa2', title: 'Live and Learn', ref: 'Sonic Adventure 2 (2001)', desc: 'Juega a Sonic Adventure 2 o Shadow the Hedgehog', saga: /sonic adventure 2|shadow the hedgehog/i, goal: 1, avatar: A('shadow', 'Shadow', 'Sonic the Hedgehog', '#2a2a2a') },
     { id: 'aceattorney', title: '¡Un momento!', ref: 'Phoenix Wright: Ace Attorney (2001)', desc: 'Juega 3 Ace Attorney', saga: /ace attorney|phoenix wright|apollo justice|gyakuten saiban/i, goal: 3, avatar: A('edgeworth', 'Miles Edgeworth', 'Ace Attorney', '#9b1c2c') },
     { id: 'apollo', title: '¡Estoy en plena forma!', ref: 'Apollo Justice: Ace Attorney (2007)', desc: 'Juega a Apollo Justice o Dual Destinies', saga: /apollo justice|dual destinies|spirit of justice/i, goal: 1, avatar: A('apollo', 'Apollo Justice', 'Ace Attorney', '#c8382e') },
     { id: 'danganronpa', title: 'Upupupu…', ref: 'Danganronpa (2010)', desc: 'Juega a Danganronpa', saga: /danganronpa/i, goal: 1, avatar: A('monokuma', 'Monokuma', 'Danganronpa', '#f4f4f4') },
     { id: 'ghosttrick', title: '¡Soy un fantasma!', ref: 'Ghost Trick (2010)', desc: 'Juega a Ghost Trick', saga: /ghost trick/i, goal: 1, avatar: A('missile', 'Missile', 'Ghost Trick', '#e39a3b') },
     { id: 'hoteldusk', title: 'Habitación 215', ref: 'Hotel Dusk: Room 215 (2007)', desc: 'Juega a Hotel Dusk', saga: /hotel dusk|last window/i, goal: 1, avatar: A('kylehyde', 'Kyle Hyde', 'Hotel Dusk', '#7a6a58') },
-    { id: 'zeroescape', title: 'Mi nombre es Zero', ref: '999: Nine Hours, Nine Persons, Nine Doors (2009)', desc: 'Juega a 999 o a un Zero Escape', saga: /\b999\b|nine hours|zero escape|virtue'?s last reward|zero time dilemma/i, goal: 1, avatar: A('zero', 'Zero', 'Zero Escape', '#2f2f2f') },
+    { id: 'sonic2', title: 'Miles «Tails» Prower', ref: 'Sonic the Hedgehog 2 (1992)', desc: 'Juega a Sonic 2', saga: /sonic (the hedgehog )?2\b/i, goal: 1, avatar: A('tails', 'Tails', 'Sonic the Hedgehog', '#f0a030') },
     { id: 'ff9', title: '¿Cómo demuestras que existes?', ref: 'Final Fantasy IX (2000)', desc: 'Juega a Final Fantasy IX', saga: /final fantasy (ix|9)\b/i, goal: 1, avatar: A('vivi', 'Vivi', 'Final Fantasy IX', '#3b4a8c') },
     { id: 'ff10', title: 'Escucha mi historia', ref: 'Final Fantasy X (2001)', desc: 'Juega a Final Fantasy X', saga: /final fantasy (x|10)(?![\w-])/i, goal: 1, avatar: A('tidus', 'Tidus', 'Final Fantasy X', '#e8c25a') },
     { id: 'ff12', title: 'Soy el protagonista', ref: 'Final Fantasy XII (2006)', desc: 'Juega a Final Fantasy XII', saga: /final fantasy (xii|12)\b/i, goal: 1, avatar: A('balthier', 'Balthier', 'Final Fantasy XII', '#a8743c') },
@@ -144,9 +144,9 @@
     { id: 'p3', title: 'Baby baby baby, oh!', ref: 'Persona 3 (2006)', desc: 'Juega a Persona 3', saga: /persona 3/i, goal: 1, avatar: A('aigis', 'Aigis', 'Persona 3', '#4f8fd8') },
     { id: 'bloodborne', title: 'Bienvenido a casa, buen cazador', ref: 'Bloodborne (2015)', desc: 'Juega a Bloodborne', saga: /bloodborne/i, goal: 1, avatar: A('muneca', 'La Muñeca', 'Bloodborne', '#b9a7a0') },
     { id: 'sekiro', title: 'Vacilar es la derrota', ref: 'Sekiro: Shadows Die Twice (2019)', desc: 'Juega a Sekiro', saga: /sekiro/i, goal: 1, avatar: A('isshin', 'Isshin', 'Sekiro', '#8a2b2b') },
-    { id: 'liesofp', title: 'Una mentira te hace humano', ref: 'Lies of P (2023)', desc: 'Juega a Lies of P', saga: /lies of p\b/i, goal: 1, avatar: A('pinocho', 'P', 'Lies of P', '#a38152') },
+    { id: 'ratchet', title: 'Un lombax y un robot', ref: 'Ratchet & Clank (2002)', desc: 'Juega a un Ratchet & Clank', saga: /ratchet/i, goal: 1, avatar: A('ratchet', 'Ratchet', 'Ratchet & Clank', '#e0a030') },
     { id: 'blasphemous', title: 'Todo es obra del Milagro', ref: 'Blasphemous (2019)', desc: 'Juega a Blasphemous', saga: /blasphemous/i, goal: 1, avatar: A('penitente', 'El Penitente', 'Blasphemous', '#8c1d1d') },
-    { id: 'darkest', title: 'La ruina ha llegado a nuestra familia', ref: 'Darkest Dungeon (2016)', desc: 'Juega a Darkest Dungeon', saga: /darkest dungeon/i, goal: 1, avatar: A('ancestro', 'El Ancestro', 'Darkest Dungeon', '#5a4a3a') },
+    { id: 'starfox', title: 'Can\'t let you do that, Star Fox!', ref: 'Star Fox 64 (1997)', desc: 'Juega a un Star Fox', saga: /star ?fox/i, goal: 1, avatar: A('fox', 'Fox McCloud', 'Star Fox', '#d9822b') },
     { id: 're4', title: '¿Qué estás comprando, extranjero?', ref: 'Resident Evil 4 (2005)', desc: 'Juega a Resident Evil 4', saga: /(resident evil|biohazard) 4/i, goal: 1, avatar: A('buhonero', 'El Buhonero', 'Resident Evil 4', '#4a3f6b') },
     { id: 're2', title: 'Toc… toc… toc…', ref: 'Resident Evil 2 (1998)', desc: 'Juega a Resident Evil 2', saga: /(resident evil|biohazard) 2\b/i, goal: 1, avatar: A('mrx', 'Mr. X', 'Resident Evil 2', '#3a3a3a') },
     { id: 'village', title: 'Bienvenido a mi castillo', ref: 'Resident Evil Village (2021)', desc: 'Juega a Resident Evil Village', saga: /(resident evil|biohazard) (village|8)/i, goal: 1, avatar: A('dimitrescu', 'Lady Dimitrescu', 'Resident Evil Village', '#e8e2da') },
@@ -158,17 +158,17 @@
     { id: 'inazuma', title: '¡Mano Celestial!', ref: 'Inazuma Eleven (2008)', desc: 'Juega 2 Inazuma Eleven', saga: /inazuma/i, goal: 2, avatar: A('markevans', 'Mark Evans', 'Inazuma Eleven', '#f28c1e') },
     { id: 'pmd', title: '¡Te has convertido en un Pokémon!', ref: 'Pokémon Mundo Misterioso (2005)', desc: 'Juega a un Pokémon Mundo Misterioso', saga: /pok[eé]mon.*(mundo misterioso|mystery dungeon)/i, goal: 1, avatar: A('grovyle', 'Grovyle', 'Pokémon Mundo Misterioso', '#4f9a4a') },
     { id: 'shovel', title: '¡Por la Pala!', ref: 'Shovel Knight (2014)', desc: 'Juega a Shovel Knight', saga: /shovel knight/i, goal: 1, avatar: A('shovelknight', 'Shovel Knight', 'Shovel Knight', '#3a7bd5') },
-    { id: 'deltarune', title: '¡[[BIG SHOT]]!', ref: 'Deltarune (2018)', desc: 'Juega a Deltarune', saga: /deltarune/i, goal: 1, avatar: A('spamton', 'Spamton', 'Deltarune', '#f2e14c') },
-    { id: 'goose', title: '¡HONK!', ref: 'Untitled Goose Game (2019)', desc: 'Juega a Untitled Goose Game', saga: /goose game/i, goal: 1, avatar: A('oca', 'La Oca', 'Untitled Goose Game', '#f5f5f5') },
-    { id: 'papers', title: 'Gloria a Arstotzka', ref: 'Papers, Please (2013)', desc: 'Juega a Papers, Please', saga: /papers,? please/i, goal: 1, avatar: A('inspector', 'El Inspector', 'Papers, Please', '#6b5a3e') },
-    { id: 'stray', title: 'Pulsa O para maullar', ref: 'Stray (2022)', desc: 'Juega a Stray', saga: /\bstray\b/i, goal: 1, avatar: A('gato', 'El gato', 'Stray', '#e0913a') },
-    { id: 'firewatch', title: '¿Henry? Cambio.', ref: 'Firewatch (2016)', desc: 'Juega a Firewatch', saga: /firewatch/i, goal: 1, avatar: A('delilah', 'Delilah', 'Firewatch', '#e86a3a') },
+    { id: 'kirbysuperstar', title: 'La venganza de Meta Knight', ref: 'Kirby Super Star (1996)', desc: 'Juega a Kirby Super Star', saga: /kirby super star|kirby'?s fun pak|super star ultra/i, goal: 1, avatar: A('metaknight', 'Meta Knight', 'Kirby', '#3a3f8c') },
+    { id: 'hitman', title: 'Good evening, 47.', ref: 'Hitman (2016)', desc: 'Juega a un Hitman', saga: /\bhitman\b/i, goal: 1, avatar: A('agente47', 'Agente 47', 'Hitman', '#8a1c22') },
+    { id: 'arkham', title: 'Welcome to the madhouse, Batman!', ref: 'Batman: Arkham Asylum (2009)', desc: 'Juega a un Batman Arkham', saga: /arkham/i, goal: 1, avatar: A('batman', 'Batman', 'Batman Arkham', '#3a4250') },
+    { id: 'pokemonrb', title: 'Mew dio a luz. Le llamamos Mewtwo.', ref: 'Pokémon Rojo y Azul (1996)', desc: 'Juega a Pokémon Rojo, Azul o Amarillo', saga: /pok[eé]mon.{0,12}\b(rojo|azul|amarillo|verde|red|blue|yellow|green)\b/i, goal: 1, avatar: A('mewtwo', 'Mewtwo', 'Pokémon', '#a98bc4') },
+    { id: 'dkc', title: 'Diddy\'s Kong Quest', ref: 'Donkey Kong Country 2 (1995)', desc: 'Juega a un Donkey Kong Country', saga: /donkey kong country/i, goal: 1, avatar: A('diddy', 'Diddy Kong', 'Donkey Kong Country', '#d8322b') },
     { id: 'isaac', title: 'Isaac y su madre vivían en una casita en la colina', ref: 'The Binding of Isaac (2011)', desc: 'Juega a The Binding of Isaac', saga: /binding of isaac/i, goal: 1, avatar: A('isaac', 'Isaac', 'The Binding of Isaac', '#e9c9b8') },
     { id: 'disco', title: 'Kim Kitsuragi apunta algo en su libreta', ref: 'Disco Elysium (2019)', desc: 'Juega a Disco Elysium', saga: /disco elysium/i, goal: 1, avatar: A('kim', 'Kim Kitsuragi', 'Disco Elysium', '#d8742a') },
-    { id: 'ittakestwo', title: '¡Soy el Dr. Hakim, el libro del amor!', ref: 'It Takes Two (2021)', desc: 'Juega a It Takes Two', saga: /it takes two/i, goal: 1, avatar: A('hakim', 'Dr. Hakim', 'It Takes Two', '#c0392b') },
+    { id: 'jak', title: 'El legado de los Precursores', ref: 'Jak and Daxter (2001)', desc: 'Juega a un Jak and Daxter', saga: /\bjak\b|daxter/i, goal: 1, avatar: A('jak', 'Jak', 'Jak and Daxter', '#c9b83a') },
     { id: 'overwatch', title: '¡Los héroes nunca mueren!', ref: 'Overwatch (2016)', desc: 'Juega a Overwatch', saga: /overwatch/i, goal: 1, avatar: A('mercy', 'Mercy', 'Overwatch', '#f2d27a') },
-    { id: 'mgsv', title: '…', ref: 'Metal Gear Solid V: The Phantom Pain (2015)', desc: 'Juega a Metal Gear Solid V', saga: /phantom pain|ground zeroes|metal gear solid v\b/i, goal: 1, avatar: A('quiet', 'Quiet', 'Metal Gear Solid V', '#4a5a3e') },
-    { id: 'monsterhunter', title: '¡Miau! ¡Qué rico!', ref: 'Monster Hunter: World (2018)', desc: 'Juega a un Monster Hunter', saga: /monster hunter/i, goal: 1, avatar: A('felyne', 'Felyne', 'Monster Hunter', '#d9b382') },
+    { id: 'ewj', title: 'Groovy!', ref: 'Earthworm Jim (1994)', desc: 'Juega a Earthworm Jim', saga: /earthworm jim/i, goal: 1, avatar: A('earthwormjim', 'Earthworm Jim', 'Earthworm Jim', '#e8e8e8') },
+    { id: 'tekken', title: 'GET READY FOR THE NEXT BATTLE!', ref: 'Tekken 3 (1997)', desc: 'Juega a un Tekken', saga: /tekken/i, goal: 1, avatar: A('jinkazama', 'Jin Kazama', 'Tekken', '#2b2b35') },
     { id: 'colossus', title: '¡Agro!', ref: 'Shadow of the Colossus (2005)', desc: 'Juega a Shadow of the Colossus o ICO', saga: /shadow of the colossus|\bico\b/i, goal: 1, avatar: A('wander', 'Wander', 'Shadow of the Colossus', '#6b4a2e') }, // 1.17.1: antes Agro (lo pidió Juanjo)
     { id: 'nier', title: 'Gloria a la humanidad', ref: 'NieR: Automata (2017)', desc: 'Juega a un NieR', saga: /\bnier\b/i, goal: 1, avatar: A('2b', '2B', 'NieR: Automata', '#2a2a2a') },
     { id: 'okami', title: '¡Pincel celestial!', ref: 'Ōkami (2006)', desc: 'Juega a Ōkami', saga: /(^|[^a-z])[oō]kami/i, goal: 1, avatar: A('amaterasu', 'Amaterasu', 'Ōkami', '#f4f1ea') },
@@ -177,9 +177,9 @@
     { id: 'rangos', secret: true, title: 'Rango S', ref: 'Bayonetta (2009)', desc: 'Pon 5 estrellas a 10 juegos', fn: (t) => t.n.perfect, goal: 10, avatar: A('bayonetta', 'Bayonetta', 'Bayonetta', '#2a2a3a') },
     { id: 'magikarp', secret: true, title: 'Magikarp usó Salpicadura… No ha tenido efecto', ref: 'Pokémon (1996)', desc: 'Pon media estrella a un juego', fn: (t) => t.n.halfStar, goal: 1, avatar: A('magikarp', 'Magikarp', 'Pokémon', '#f26b3a') },
     { id: 'deckard', secret: true, title: 'Stay a while and listen', ref: 'Diablo (1996)', desc: 'Escribe un comentario de más de 150 palabras', fn: (t) => (t.n.longest >= 150 ? 1 : 0), goal: 1, avatar: A('deckard', 'Deckard Cain', 'Diablo', '#8a7a5a') },
-    { id: 'invader', secret: true, title: 'Hola, mundo', ref: 'Space Invaders (1978)', desc: 'Juega a un juego de antes de 1980', fn: (t) => t.played.filter((x) => x.year && x.year < 1980).length, goal: 1, avatar: A('invader', 'Space Invader', 'Space Invaders', '#5cc45a') },
+    { id: 'invader', secret: true, title: 'Hola, mundo', ref: 'Mario Bros. (1983)', desc: 'Juega a un juego de antes de 1980', fn: (t) => t.played.filter((x) => x.year && x.year < 1980).length, goal: 1, avatar: A('luigi', 'Luigi', 'Super Mario', '#2e9e44') },
     { id: 'luna', secret: true, title: 'Amanecer del primer día. Quedan 72 horas', ref: "Majora's Mask (2000)", desc: 'Anota juegos en tu diario 3 días seguidos', fn: (t) => streakDays(t), goal: 3, avatar: A('luna', 'La Luna', "Majora's Mask", '#c98a4a') },
-    { id: 'ceniza', secret: true, title: 'Ni la muerte te detiene', ref: 'Dark Souls III (2016)', desc: 'Deja un juego a medias y termínalo después', fn: (t) => t.played.filter((x) => { const h = x.e.history || []; const i = h.findIndex((y) => y.status === 'abandonado'); return i >= 0 && h.slice(i + 1).some((y) => y.status === 'jugado'); }).length, goal: 1, avatar: A('ceniza', 'La Ceniza', 'Dark Souls III', '#8a8070') },
+    { id: 'ceniza', secret: true, title: 'Endure and survive', ref: 'The Last of Us (2013)', desc: 'Deja un juego a medias y termínalo después', fn: (t) => t.played.filter((x) => { const h = x.e.history || []; const i = h.findIndex((y) => y.status === 'abandonado'); return i >= 0 && h.slice(i + 1).some((y) => y.status === 'jugado'); }).length, goal: 1, avatar: A('joel', 'Joel', 'The Last of Us', '#6a5a46') },
   ];
   const AVATARS = ACHIEVEMENTS.map((a) => ({ ...a.avatar, ach: a }));
   const avatarById = (id) => AVATARS.find((a) => a.id === id) || extraAvatars().find((a) => a.id === id);
@@ -189,7 +189,7 @@
   const saveProf = () => B.store.set('perfil', prof);
   let images = {}, imageNames = {}; // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
   async function loadImages() {
-    images = {}; imageNames = {};
+    images = {}; imageNames = {}; aliasFound = {};
     try {
       for (const f of (B.listUserFiles ? await B.listUserFiles('avatares') : []) || []) {
         const m = /^(.+)\.(png|jpe?g|webp|gif|avif)$/i.exec(f.name);
@@ -203,12 +203,30 @@
     // Wander que tenías de sobre («Wander - Shadow of the Colossus») pasa a ser el del logro, con su imagen y skins.
     for (const m of [images, imageNames, skinDirs, sounds]) {
       for (const old of Object.keys(RETIRED)) delete m[old];
-      for (const [id, alias] of Object.entries(ALIAS)) if (m[alias] !== undefined) { if (m[id] === undefined) m[id] = m[alias]; delete m[alias]; }
+      for (const [id, alias] of Object.entries(ALIAS)) {
+        // 2.3.0: da igual cómo se escriba el archivo («Red - Pokemon» sin tilde, mayúsculas…)
+        const k = m[alias] !== undefined ? alias : Object.keys(m).find((x) => normFr(x) === normFr(alias));
+        if (k === undefined) continue;
+        if (m === images) aliasFound[id] = k;
+        if (m[id] === undefined) m[id] = m[k]; delete m[k];
+      }
     }
     extraCache = null;
   }
-  const RETIRED = { agro: 'wander' }; // avatar que se quitó -> el que lo sustituye
-  const ALIAS = { wander: 'wander - shadow of the colossus' }; // avatar de logro <- el mismo personaje que antes salía en sobres
+  // 2.3.0: 21 avatares poco conocidos se cambian por iconos. Los de logros generales los sustituye el nuevo del mismo
+  // logro; los de logros de un juego (que ahora son de otro juego) no tienen sustituto: quien los llevaba vuelve a su avatar de serie.
+  let aliasFound = {}; // id de logro -> nombre con el que estaba en tu carpeta como avatar de sobre
+  const RETIRED = { agro: 'wander', qbert: 'bowser', cats: 'red', astro: 'tifa', nemesis: 'leon', invader: 'luigi', ceniza: 'joel',
+    arthur: '', ancestro: '', oca: '', inspector: '', gato: '', felyne: '', pinocho: '', marin: '', delilah: '', bb: '', hakim: '',
+    quiet: '', spamton: '', zero: '', tri: '' }; // avatar que se quitó -> el que lo sustituye
+  // avatar de logro <- el mismo personaje que antes salía en sobres («Personaje - Juego» en minúsculas)
+  const ALIAS = { wander: 'wander - shadow of the colossus', dante: 'dante - devil may cry', red: 'red - pokémon', leon: 'leon - resident evil 4',
+    tifa: 'tifa - final fantasy vii', bowser: 'bowser - super mario', luigi: 'luigi - super mario', joel: 'joel - the last of us',
+    fox: 'fox mccloud - star fox', agente47: 'agent 47 - hitman', batman: 'batman - batman arkham', mewtwo: 'mewtwo - pokémon',
+    jinkazama: 'jin kazama - tekken', ratchet: 'ratchet - ratchet & clank', sackboy: 'sackboy - littlebigplanet',
+    diddy: 'diddy kong - donkey kong country', peach: 'peach - super mario', jak: 'jak - jak and daxter',
+    earthwormjim: 'earthworm jim - earthworm jim', metaknight: 'meta knight - kirby', tails: 'tails - sonic the hedgehog',
+    shadow: 'shadow - sonic the hedgehog' };
 
   // ---------- Sonidito al ponerte un avatar (1.17.1) ----------
   // Tuyo: «<id>.ogg|mp3|wav» o «Personaje - Juego.mp3» junto a la imagen, o un audio dentro de su carpeta (uno al azar).
@@ -287,7 +305,7 @@
     if (!av) return '';
     if (frSrc !== F) { frSrc = F; frIdx = new Map(); for (const k of Object.keys(userFrases)) frIdx.set(normFr(k), userFrases[k]); for (const k of Object.keys(F)) if (!frIdx.has(normFr(k))) frIdx.set(normFr(k), F[k]); }
     // Primero el id y «Personaje - Juego» exactos; el nombre solo, al final (hay nombres repetidos, como Clive o Axel).
-    const raw = av.extra ? ((skinDirs[av.id] && skinDirs[av.id].dir) || imageNames[av.id] || '') : '';
+    const raw = av.extra ? ((skinDirs[av.id] && skinDirs[av.id].dir) || imageNames[av.id] || '') : (ALIAS[av.id] || ''); // 2.3.0: el de sobre que era
     for (const k of [av.id, raw, av.name + (av.from ? ' - ' + av.from : ''), av.name]) { const f = k && frIdx.get(normFr(k)); if (f) return f; }
     return '';
   }
@@ -305,11 +323,18 @@
     });
     return out;
   }
-  const skinOwned = (s) => s.base || !!(window.RelicarioSobres && window.RelicarioSobres.has && window.RelicarioSobres.has(s.key));
+  const sobresHas = (k) => !!(k && window.RelicarioSobres && window.RelicarioSobres.has && window.RelicarioSobres.has(k));
+  // 2.3.0: las cartas que ya tenías de un personaje de sobre que ahora es de logro siguen valiendo (k:<nombre antiguo>/…)
+  const oldKey = (k) => { const m = /^k:([^/]+)\/(.*)$/.exec(k || ''); const al = m && (aliasFound[m[1]] || ALIAS[m[1]]); return al ? `k:${al}/${m[2]}` : ''; };
+  const skinOwned = (s) => s.base || sobresHas(s.key) || sobresHas(oldKey(s.key));
   // ¿Es tuyo el personaje? Los de logro, con el logro; los de sobre, con cualquiera de sus cartas.
   function avUnlocked(av) {
     if (!av) return false;
-    return av.extra ? skinsOf(av.id).some(skinOwned) : !!(av.ach && prof.unlocked[av.ach.id]);
+    if (av.extra) return skinsOf(av.id).some(skinOwned);
+    if (av.ach && prof.unlocked[av.ach.id]) return true;
+    // 2.3.0: si ya lo habías sacado en un sobre cuando era avatar de sobre, sigue siendo tuyo
+    const al = aliasFound[av.id] || ALIAS[av.id];
+    return !!(al && (sobresHas(`k:${al}/`) || ((skinDirs[av.id] && skinDirs[av.id].files) || []).some((f) => sobresHas(`k:${al}/${f.name}`))));
   }
   // La imagen que lleva el personaje: la skin elegida si la tienes; si no, la básica (o la primera tuya).
   function imgOf(id) {
@@ -325,7 +350,7 @@
     const out = [];
     const push = (av, s, first) => out.push({ key: s.key, name: s.file, url: s.url, title: first ? av.name : s.name, who: av.name, game: av.from, avatar: av.id, color: av.color, isAvatar: !!first });
     for (const av of AVATARS) {
-      if (!prof.unlocked[av.ach.id]) continue;
+      if (!avUnlocked(av)) continue;
       for (const s of skinsOf(av.id)) if (!s.base) push(av, s);
     }
     for (const av of extraAvatars()) {
@@ -603,7 +628,7 @@
     </div>`;
     function achHtml({ a, p, ok }, i) { return `
         <article class="ach-item ${ok ? 'ok' : 'locked'} ${ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : ''} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color};--i:${i}">
-          ${avatarHtml(a.avatar.id, 'pf-avatar-md', !ok)}
+          ${avatarHtml(a.avatar.id, 'pf-avatar-md', !ok && !avUnlocked(avatarById(a.avatar.id)))}
           <div class="ach-text">
             <b class="ach-title">${a.secret && !ok ? 'Logro secreto' : esc(a.title)}</b>
             <span class="ach-ref">${a.secret && !ok ? '???' : esc(a.ref || '')}</span>
@@ -645,7 +670,7 @@
   function useAvatar(achId) {
     const a = ACHIEVEMENTS.find((x) => x.id === achId);
     if (!a) return;
-    if (!prof.unlocked[a.id]) { D.toast(`Bloqueado · ${a.desc}`); return; }
+    if (!prof.unlocked[a.id] && !avUnlocked(avatarById(a.avatar.id))) { D.toast(`Bloqueado · ${a.desc}`); return; }
     prof.avatar = a.avatar.id; saveProf();
     avatarSound(a.avatar.id); // 1.17.1
     D.toast(`Tu avatar ahora es ${a.avatar.name}`);
@@ -729,7 +754,8 @@
     if (p && typeof p === 'object') prof = { ...prof, ...p, unlocked: { ...(p.unlocked || {}) }, tiers: { ...(p.tiers || {}) }, skins: { ...(p.skins || {}) } };
     if (prof.avatar === 'chikorita') prof.avatar = 'grovyle'; // 1.5.3: el de Mundo Misterioso ahora es Grovyle
     // 1.17.1: quien llevaba a Agro (o a Wander del sobre) pasa a llevar a Wander.
-    if (RETIRED[prof.avatar]) prof.avatar = RETIRED[prof.avatar];
+    if (Object.prototype.hasOwnProperty.call(RETIRED, prof.avatar)) prof.avatar = RETIRED[prof.avatar]; // 2.3.0: '' = el de serie
+    if (!prof.avatar) { const u = ACHIEVEMENTS.find((a) => prof.unlocked[a.id]); if (u) prof.avatar = u.avatar.id; } // 2.3.0
     for (const [id, alias] of Object.entries(ALIAS)) { if (prof.avatar === alias) prof.avatar = id; if (prof.skins[alias] !== undefined && prof.skins[id] === undefined) prof.skins[id] = prof.skins[alias]; }
     for (const old of Object.keys(RETIRED)) delete prof.skins[old];
     checkAchievements(true);
