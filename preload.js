@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   consoleSounds: () => ipcRenderer.invoke('console-sounds'),
   splashGifs: () => ipcRenderer.invoke('splash-gifs'),
   saveScreenshot: (name) => ipcRenderer.invoke('save-screenshot', name),
+  tierlistSave: (name, dataUrl) => ipcRenderer.invoke('tierlist-save', name, dataUrl), // 2.2.0: imagen de una tierlist
   openTrailer: (url) => ipcRenderer.invoke('open-trailer', url),
   onPlatformPhoto: (cb) => ipcRenderer.on('platform-photo', (_e, d) => cb(d)),
   importSkraper: (folder) => ipcRenderer.invoke('import-skraper', folder),
