@@ -756,6 +756,8 @@ const ACCOUNT_FIELDS = {
   'anthropic.apiKey': { env: 'RELICARIO_CLAUDE_KEY', secret: true },
   'steam.apiKey': { env: 'RELICARIO_STEAM_KEY', secret: true }, // 1.4: tu biblioteca de Steam (steam.js)
   'steam.id': { env: 'RELICARIO_STEAM_ID' }, // asistente de IA (renderer/ext/asistente.js)
+  'ra.user': { env: 'RELICARIO_RA_USER' }, // 2.5: RetroAchievements (retro.js)
+  'ra.apiKey': { env: 'RELICARIO_RA_KEY', secret: true },
 };
 const accountsFile = () => path.join(dataDir(), 'cuentas.json');
 function readSecret(v) {
@@ -793,6 +795,29 @@ setTimeout(async () => {
   const r = await steamSync();
   if (r && r.ok) sendWin('steam-synced', { ...r, first: !i });
 }, 25000);
+
+// ---------- RetroAchievements y Jugar (2.5): retro.js ----------
+const retro = require('./retro').createRetro({ net, dataDir, log: logLine, version: app.getVersion(), accounts: () => accountsEnv(), win: () => win });
+const retroGame = (g) => ({ id: String(g && g.id || ''), platform: String(g && g.platform || ''), title: String(g && g.title || ''),
+  prefer: String(g && g.prefer || ''), versions: Array.isArray(g && g.versions) ? g.versions.map(String).slice(0, 60) : [] });
+ipcMain.handle('retro', async (_e, method, ...a) => {
+  try {
+    switch (method) {
+      case 'ready': return retro.ready();
+      case 'index': return await retro.index(a[0]);
+      case 'game': return await retro.game(+a[0], !!a[1]);
+      case 'profile': return await retro.profile(!!a[0]);
+      case 'plan': return retro.plan(retroGame(a[0]));
+      case 'launch': return retro.launch(retroGame(a[0]));
+      case 'matchRom': { const g = retroGame(a[0]); return await retro.matchRom(g.platform, retro.findRom(g)); }
+      case 'overview': return retro.overview(a[0]);
+      case 'setEmu': return retro.setEmu(String(a[0]), String(a[1]));
+      case 'pick': return await retro.pick(String(a[0]), String(a[1] || ''));
+      case 'rescan': return retro.rescan();
+      default: return null;
+    }
+  } catch (e) { return { error: e.message }; }
+});
 
 // ---------- Banda sonora (MusicBrainz) y personajes (IGDB) ----------
 const ost = require('./ost').createOst({ net, dataDir, version: app.getVersion(), log: logLine });

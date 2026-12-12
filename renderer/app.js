@@ -758,8 +758,14 @@
   const BASE_TABS = [['info', 'Info'], ['arte', 'Arte'], ['manual', 'Manual'], ['papel', 'Papel'], ['musica', 'Música'], ['personajes', 'Personajes']];
   let TABS = BASE_TABS;
   // 1.0.3: la pestaña Personajes se puede esconder (Ajustes → Pestaña Personajes); de serie, escondida.
-  const tabsFor = (g) => [...BASE_TABS.filter(([id]) => id !== 'personajes' || config.ui.showCharacters), ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : []),
-    ...ext.tabs.filter((t) => !t.show || t.show(g)).map((t) => [t.id, t.label])];
+  // 2.5: una pestaña de extensión puede pedir ir detrás de otra ({after: 'musica'}); si no, va al final como siempre.
+  const tabsFor = (g) => {
+    const list = [...BASE_TABS.filter(([id]) => id !== 'personajes' || config.ui.showCharacters), ...(g.video || g.trailers.length ? [['trailer', 'Tráilers']] : [])];
+    const shown = ext.tabs.filter((t) => !t.show || t.show(g));
+    shown.filter((t) => !t.after).forEach((t) => list.push([t.id, t.label]));
+    shown.filter((t) => t.after).forEach((t) => { const i = list.findIndex(([id]) => id === t.after); list.splice(i < 0 ? list.length : i + 1, 0, [t.id, t.label]); });
+    return list;
+  };
   let game = null, tab = 'info', manualPage = 0, manualCount = 0, viewerList = [], viewerIndex = 0;
 
   // Manuales en PDF: se pintan dentro de la app con pdf.js, página a página.
@@ -1591,7 +1597,7 @@
         config.fullscreen = await api.toggleFullscreen();
       } },
     ...(api.saveTheme ? [{ label: 'Editor de tema', value: () => 'colores, fuentes, tamaños y animaciones', accept: () => openExtScreen('editor-tema') }] : []),
-    ...(api.accountsGet ? [{ label: 'Cuentas', value: () => 'ScreenScraper, IGDB, Steam', accept: () => openExtScreen('cuentas') }] : []),
+    ...(api.accountsGet ? [{ label: 'Cuentas', value: () => 'ScreenScraper, IGDB, Steam, RetroAchievements', accept: () => openExtScreen('cuentas') }] : []),
     // 1.4: tus juegos de Steam salen como una consola más (steam.js)
     ...(api.steamSync ? [{ label: 'Biblioteca de Steam', value: () => {
         const s = steamState;
@@ -1656,6 +1662,7 @@
     ['diario', 'Diario', 'detectar a qué juegas, Steam y RetroArch'],
     ['cuentas', 'Cuentas y datos', 'IGDB, ScreenScraper, actualizaciones y tus datos'],
     ['movil', 'Móvil', 'escáner de carátulas con el móvil'],
+    ['jugar', 'Jugar y RetroAchievements', 'tus emuladores, tus ROMs y tus logros'],
   ];
   const SECTION_OF = {
     'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
@@ -2208,6 +2215,8 @@
       ['igdb.clientId', 'Client ID'], ['igdb.clientSecret', 'Client Secret', true]]],
     ['Steam', 'Tu clave (steamcommunity.com/dev/apikey) y tu perfil', [
       ['steam.apiKey', 'Clave de API', true], ['steam.id', 'Tu perfil (SteamID64 o enlace)']]],
+    ['RetroAchievements', 'Tu usuario y tu clave web (retroachievements.org → Settings → Keys)', [
+      ['ra.user', 'Usuario'], ['ra.apiKey', 'Clave web (Web API Key)', true]]],
   ];
   const OSK_FULL = 'abcdefghijklmnopqrstuvwxyz0123456789-_.@!#$%&*+=?/'.split('');
   let acc = {}, accEdit = null;

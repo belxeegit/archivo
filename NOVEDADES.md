@@ -1,5 +1,24 @@
 # Novedades de relicario
 
+## 2.5.0
+
+- **RetroAchievements.** Pon tu usuario y tu clave web en Ajustes → Cuentas (la clave está en retroachievements.org →
+  Settings → Keys). En la ficha sale una pestaña nueva, **Logros**, detrás de Música, en los juegos que tienen logros:
+  tu progreso, tus puntos y todas las insignias en cuadrícula (las que te faltan, en gris). La que eliges sale en
+  grande con su descripción, sus puntos, lo rara que es y cuándo la conseguiste. En tu perfil sale una tarjeta con tus
+  puntos, los juegos que has dominado y tu ranking, y tus últimos logros de RetroAchievements van delante de los de
+  relicario.
+- **Jugar.** Si relicario encuentra tu ROM, en la ficha sale un botón «Jugar» al lado de «Ver en 3D». Abre el juego
+  con RetroArch (con el núcleo de esa consola) o con el emulador que elijas: Dolphin, PCSX2, DuckStation, PPSSPP,
+  melonDS o Flycast. Mientras juegas, la música de relicario se calla. Al cerrar el emulador, relicario mira si has
+  ganado logros nuevos y te lo dice.
+- **Ajustes → Jugar y RetroAchievements → Emuladores y ROMs.** Eliges tu carpeta de ROMs (con una subcarpeta por
+  consola, como la de Skraper), dónde está RetroArch y el emulador de cada consola (◀ ▶). La primera vez que eliges
+  un emulador aparte te pide su programa. Las ROMs se reconocen por el nombre del archivo y, en las consolas de
+  cartucho, también por su huella, igual que hace RetroAchievements.
+- relicario no trae ni descarga ROMs ni emuladores: los pones tú. Los logros se ganan con la sesión de
+  RetroAchievements iniciada dentro del emulador, y relicario nunca guarda tu contraseña.
+
 ## 2.4.0
 
 - **Tu música, en la ficha de cada juego.** En la pestaña Música salen arriba del todo las canciones de tu carpeta que

@@ -1,0 +1,335 @@
+// relicario 2.5 — RetroAchievements y «Jugar» con tus emuladores (proceso principal).
+//
+// RetroAchievements: la API web (retroachievements.org/API/API_*.php) con tu usuario y tu clave web
+// (retroachievements.org → Settings → Keys). Solo se LEE: tus logros, tu perfil y la lista de juegos con logros de cada
+// consola. La sesión para GANAR logros la inicias tú una vez dentro del emulador (RetroArch, Dolphin, PCSX2…): relicario
+// nunca guarda tu contraseña.
+//
+// Jugar: relicario no trae ni descarga ROMs ni emuladores. Busca tus ROMs en la carpeta que elijas (una subcarpeta por
+// consola, como la de Skraper) y abre el juego con RetroArch (con el núcleo de esa consola) o con el programa que elijas.
+// Se guarda en Relicario-datos/usuario/jugar.json; las listas de RA, en Relicario-datos/retroachievements/.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+
+const API = process.env.RELICARIO_RA_API || 'https://retroachievements.org/API';
+const MEDIA = 'https://media.retroachievements.org';
+const isWin = process.platform === 'win32';
+
+// Consola de relicario → id de consola en RetroAchievements (solo las que tienen logros).
+const RA_CONSOLE = { md: 1, n64: 2, snes: 3, gb: 4, gba: 5, gbc: 6, nes: 7, pce: 8, segacd: 9, '32x': 10, sms: 11, ps1: 12,
+  lynx: 13, ngp: 14, gg: 15, gc: 16, nds: 18, ps2: 21, vb: 28, saturn: 39, dc: 40, psp: 41, ws: 53 };
+
+// Emuladores que se pueden elegir por consola. El primero es el de serie. «core» = núcleo de RetroArch;
+// «exe» = programa aparte (lo eliges tú la primera vez) con sus argumentos ({rom} = el archivo del juego).
+const RA_CORE = (core, name) => ({ id: 'ra:' + core, kind: 'retroarch', core, name: 'RetroArch', sub: name });
+const EXE = (id, name, args, hint) => ({ id: 'exe:' + id, kind: 'exe', name, args, hint });
+const DOLPHIN = EXE('dolphin', 'Dolphin', ['-b', '-e', '{rom}'], /^dolphin.*\.exe$/i);
+const PCSX2 = EXE('pcsx2', 'PCSX2', ['-batch', '-fullscreen', '--', '{rom}'], /^pcsx2.*\.exe$/i);
+const DUCK = EXE('duckstation', 'DuckStation', ['-batch', '-fullscreen', '--', '{rom}'], /^duckstation.*\.exe$/i);
+const PPSSPP = EXE('ppsspp', 'PPSSPP', ['--fullscreen', '{rom}'], /^ppsspp.*\.exe$/i);
+const MELON = EXE('melonds', 'melonDS', ['{rom}'], /^melonds.*\.exe$/i);
+const FLYCAST = EXE('flycast', 'Flycast', ['{rom}'], /^flycast.*\.exe$/i);
+const EMULATORS = {
+  nes: [RA_CORE('mesen_libretro', 'Mesen'), RA_CORE('fceumm_libretro', 'FCEUmm'), RA_CORE('nestopia_libretro', 'Nestopia')],
+  snes: [RA_CORE('snes9x_libretro', 'Snes9x'), RA_CORE('bsnes_libretro', 'bsnes')],
+  n64: [RA_CORE('mupen64plus_next_libretro', 'Mupen64Plus-Next'), RA_CORE('parallel_n64_libretro', 'ParaLLEl N64')],
+  gb: [RA_CORE('gambatte_libretro', 'Gambatte'), RA_CORE('sameboy_libretro', 'SameBoy'), RA_CORE('mgba_libretro', 'mGBA')],
+  gbc: [RA_CORE('gambatte_libretro', 'Gambatte'), RA_CORE('sameboy_libretro', 'SameBoy'), RA_CORE('mgba_libretro', 'mGBA')],
+  gba: [RA_CORE('mgba_libretro', 'mGBA'), RA_CORE('vbam_libretro', 'VBA-M')],
+  nds: [RA_CORE('melondsds_libretro', 'melonDS DS'), RA_CORE('desmume_libretro', 'DeSmuME'), MELON],
+  gc: [DOLPHIN, RA_CORE('dolphin_libretro', 'Dolphin')],
+  wii: [DOLPHIN, RA_CORE('dolphin_libretro', 'Dolphin')],
+  ps1: [RA_CORE('swanstation_libretro', 'SwanStation'), RA_CORE('mednafen_psx_hw_libretro', 'Beetle PSX HW'), DUCK],
+  ps2: [PCSX2, RA_CORE('pcsx2_libretro', 'LRPS2')],
+  psp: [RA_CORE('ppsspp_libretro', 'PPSSPP'), PPSSPP],
+  dc: [RA_CORE('flycast_libretro', 'Flycast'), FLYCAST],
+  md: [RA_CORE('genesis_plus_gx_libretro', 'Genesis Plus GX'), RA_CORE('picodrive_libretro', 'PicoDrive')],
+  sms: [RA_CORE('genesis_plus_gx_libretro', 'Genesis Plus GX'), RA_CORE('picodrive_libretro', 'PicoDrive')],
+  gg: [RA_CORE('genesis_plus_gx_libretro', 'Genesis Plus GX')],
+  saturn: [RA_CORE('mednafen_saturn_libretro', 'Beetle Saturn'), RA_CORE('yabasanshiro_libretro', 'YabaSanshiro')],
+  pce: [RA_CORE('mednafen_pce_fast_libretro', 'Beetle PCE Fast')],
+};
+// Nombres de subcarpeta (Skraper, EmulationStation, Recalbox, RetroBat…) de cada consola.
+const FOLDERS = { nes: ['nes', 'famicom', 'fc'], snes: ['snes', 'sfc', 'superfamicom', 'supernintendo'], n64: ['n64', 'nintendo64'],
+  gb: ['gb', 'gameboy'], gbc: ['gbc', 'gameboycolor'], gba: ['gba', 'gameboyadvance'], nds: ['nds', 'ds'], gc: ['gc', 'gamecube', 'ngc'],
+  wii: ['wii'], ps1: ['psx', 'ps1', 'playstation'], ps2: ['ps2', 'playstation2'], psp: ['psp'], dc: ['dreamcast', 'dc'],
+  md: ['megadrive', 'genesis', 'md'], sms: ['mastersystem', 'sms'], gg: ['gamegear', 'gg'], saturn: ['saturn'], pce: ['pcengine', 'tg16', 'pce'] };
+const ROM_EXT = new Set(['.nes', '.unf', '.unif', '.fds', '.sfc', '.smc', '.fig', '.swc', '.z64', '.n64', '.v64', '.gb', '.gbc', '.gba', '.nds',
+  '.iso', '.cue', '.chd', '.gcm', '.rvz', '.ciso', '.gcz', '.wbfs', '.cso', '.pbp', '.m3u', '.gdi', '.cdi', '.md', '.gen', '.smd', '.bin',
+  '.sms', '.gg', '.pce', '.zip', '.7z', '.elf', '.dol']);
+
+const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win }) {
+  const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
+  const write = (f, d) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify(d)); fs.renameSync(f + '.tmp', f); };
+  const raDir = () => path.join(dataDir(), 'retroachievements');
+  const cfgFile = () => path.join(dataDir(), 'usuario', 'jugar.json');
+  const cfg = () => ({ romRoot: '', romDirs: {}, emus: {}, exes: {}, retroarch: '', ...read(cfgFile(), {}) });
+  const setCfg = (patch) => { const c = { ...cfg(), ...patch }; write(cfgFile(), c); romIndex.clear(); return c; };
+
+  // ---------- RetroAchievements ----------
+  const who = () => { const e = accounts(); return { user: e.RELICARIO_RA_USER || '', key: e.RELICARIO_RA_KEY || '' }; };
+  const ready = () => { const w = who(); return !!(w.user && w.key); };
+  async function call(name, params = {}) {
+    const w = who();
+    if (!w.user || !w.key) throw new Error('Pon tu usuario y tu clave web de RetroAchievements en Ajustes → Cuentas.');
+    const q = new URLSearchParams({ y: w.key, ...params });
+    const r = await net.fetch(`${API}/API_${name}.php?${q}`, { headers: { 'User-Agent': 'Relicario/' + version } });
+    if (r.status === 401 || r.status === 403) throw new Error('RetroAchievements no acepta la clave. Revísala en Ajustes → Cuentas.');
+    if (r.status === 429) throw new Error('RetroAchievements pide esperar un poco.');
+    if (!r.ok) throw new Error('RetroAchievements respondió ' + r.status);
+    return r.json();
+  }
+  const img = (p) => (!p ? '' : /^https?:/i.test(p) ? p : MEDIA + (p.startsWith('/') ? '' : '/') + p);
+
+  // Lista de juegos con logros de una consola (se guarda 7 días). Lleva las huellas (MD5) para reconocer tu ROM.
+  const lists = new Map();
+  async function consoleList(platform, force) {
+    const cid = RA_CONSOLE[platform];
+    if (!cid) return [];
+    if (!force && lists.has(platform)) return lists.get(platform);
+    const f = path.join(raDir(), 'consolas', platform + '.json');
+    const have = read(f, null);
+    if (!force && have && Date.now() - have.at < 7 * 864e5) { lists.set(platform, have.games); return have.games; }
+    try {
+      const j = await call('GetGameList', { i: cid, f: 1, h: 1 });
+      const games = (Array.isArray(j) ? j : []).filter((x) => x && x.ID && !/^~|\[subset/i.test(x.Title || ''))
+        .map((x) => ({ id: x.ID, title: x.Title, n: x.NumAchievements || 0, pts: x.Points || 0, icon: img(x.ImageIcon), hashes: (x.Hashes || []).map((h) => String(h).toLowerCase()) }));
+      write(f, { at: Date.now(), games });
+      lists.set(platform, games);
+      return games;
+    } catch (e) { log('RetroAchievements lista', platform, e.message); const g = (have && have.games) || []; lists.set(platform, g); return g; }
+  }
+  // Para la ventana: id, título, nº de logros e icono (sin huellas, que pesan).
+  async function index(platforms) {
+    const out = {};
+    if (!ready()) return out;
+    for (const p of platforms || []) if (RA_CONSOLE[p]) out[p] = (await consoleList(p)).map((g) => [g.id, g.title, g.n, g.pts, g.icon]);
+    return out;
+  }
+
+  const progCache = new Map();
+  async function game(raId, force) {
+    const k = String(raId);
+    const c = progCache.get(k);
+    if (!force && c && Date.now() - c.at < 5 * 60e3) return c.data;
+    const j = await call('GetGameInfoAndUserProgress', { g: raId, u: who().user, a: 1 });
+    const achs = Object.values(j.Achievements || {}).sort((a, b) => (a.DisplayOrder || 0) - (b.DisplayOrder || 0) || a.ID - b.ID)
+      .map((a) => ({ id: a.ID, title: a.Title, desc: a.Description, pts: a.Points || 0, ratio: a.TrueRatio || 0, type: a.type || '',
+        awarded: a.NumAwarded || 0, badge: `${MEDIA}/Badge/${a.BadgeName}.png`, lock: `${MEDIA}/Badge/${a.BadgeName}_lock.png`,
+        date: a.DateEarnedHardcore || a.DateEarned || '', hard: !!a.DateEarnedHardcore }));
+    const data = { id: j.ID, title: j.Title, console: j.ConsoleName, icon: img(j.ImageIcon), players: j.NumDistinctPlayers || 0,
+      total: j.NumAchievements || achs.length, got: j.NumAwardedToUser || 0, gotHard: j.NumAwardedToUserHardcore || 0,
+      award: j.HighestAwardKind || '', awardDate: j.HighestAwardDate || '', guide: j.GuideURL || '', achs };
+    progCache.set(k, { at: Date.now(), data });
+    return data;
+  }
+
+  // Tu perfil: puntos, juegos dominados, logros y los últimos que has ganado (30 días).
+  async function profile(force) {
+    const f = path.join(raDir(), 'perfil.json');
+    const have = read(f, null);
+    if (!force && have && have.user === who().user && Date.now() - have.at < 30 * 60e3) return have;
+    if (!ready()) return null;
+    try {
+      const u = who().user;
+      const [p, aw, rec] = await Promise.all([call('GetUserProfile', { u }), call('GetUserAwards', { u }).catch(() => ({})),
+        call('GetUserRecentAchievements', { u, m: 60 * 24 * 30 }).catch(() => [])]);
+      const out = { at: Date.now(), user: p.User || u, pic: img(p.UserPic), points: p.TotalPoints || 0, softPoints: p.TotalSoftcorePoints || 0,
+        mastered: aw.MasteryAwardsCount || 0, beaten: aw.BeatenHardcoreAwardsCount || 0, motto: p.Motto || '',
+        recent: (Array.isArray(rec) ? rec : []).slice(0, 12).map((a) => ({ title: a.Title, game: a.GameTitle, gameId: a.GameID, pts: a.Points || 0,
+          badge: img(a.BadgeURL) || `${MEDIA}/Badge/${a.BadgeName}.png`, date: a.Date || '', hard: !!a.HardcoreMode })) };
+      try { const s = await call('GetUserSummary', { u, g: 0, a: 0 }); out.rank = +s.Rank || 0; } catch (e) { /* sin rango */ }
+      write(f, out);
+      return out;
+    } catch (e) { log('RetroAchievements perfil:', e.message); return have ? { ...have, error: e.message } : { error: e.message }; }
+  }
+
+  // ---------- Tus ROMs ----------
+  const exists = (p) => { try { return !!p && fs.existsSync(p); } catch (e) { return false; } };
+  function romDir(platform) {
+    const c = cfg();
+    if (c.romDirs[platform]) return c.romDirs[platform];
+    if (!c.romRoot || !exists(c.romRoot)) return '';
+    let ents = [];
+    try { ents = fs.readdirSync(c.romRoot, { withFileTypes: true }); } catch (e) { return ''; }
+    const want = FOLDERS[platform] || [platform];
+    const d = ents.find((e) => e.isDirectory() && want.includes(norm(e.name)));
+    return d ? path.join(c.romRoot, d.name) : '';
+  }
+  const titleKeys = (t) => {
+    const s = String(t || '');
+    const a = s.replace(/\s*[([][^)\]]*[)\]]/g, '');
+    const the = a.replace(/^(.*?),\s*the\b/i, 'the $1');
+    return [...new Set([a, the, the.replace(/^the\s+/i, '')].map(norm).filter(Boolean))];
+  };
+  const romIndex = new Map(); // consola → { files: Map(clave → ruta), n }
+  function scanRoms(platform) {
+    if (romIndex.has(platform)) return romIndex.get(platform);
+    const dir = romDir(platform), exact = new Map(), loose = new Map();
+    let n = 0;
+    const walk = (d, depth) => {
+      let ents = [];
+      try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+      const names = new Set(ents.map((e) => e.name.toLowerCase()));
+      for (const e of ents) {
+        const full = path.join(d, e.name);
+        if (e.isDirectory()) { if (depth < 3 && !/^(media|images|videos|manuals|downloaded_|skraper)/i.test(e.name)) walk(full, depth + 1); continue; }
+        const ext = path.extname(e.name).toLowerCase();
+        if (!ROM_EXT.has(ext)) continue;
+        const stem = e.name.slice(0, -ext.length);
+        // El .bin de un .cue no es el juego (el .cue sí); igual con las pistas «(Track 2)».
+        if (ext === '.bin' && (names.has(stem.toLowerCase() + '.cue') || /\(track \d+\)/i.test(stem))) continue;
+        const k = norm(stem);
+        if (!exact.has(k)) { exact.set(k, full); n++; }
+        for (const kl of titleKeys(stem)) if (!loose.has(kl)) loose.set(kl, full);
+      }
+    };
+    if (dir) walk(dir, 0);
+    const r = { dir, exact, loose, n };
+    romIndex.set(platform, r);
+    return r;
+  }
+  // g = { platform, title, versions: [nombres No-Intro], prefer: nombre de la versión elegida }
+  function findRom(g) {
+    const ix = scanRoms(g.platform);
+    if (!ix.n) return '';
+    const names = [g.prefer, ...(g.versions || [])].filter(Boolean);
+    for (const v of names) { const f = ix.exact.get(norm(v)); if (f) return f; }
+    for (const v of [...names, g.title]) for (const k of titleKeys(v)) { const f = ix.loose.get(k); if (f) return f; }
+    return '';
+  }
+
+  // Huella de RetroAchievements de una ROM de cartucho (MD5 con las cabeceras quitadas como hace rcheevos).
+  function romHash(platform, file) {
+    try {
+      const ext = path.extname(file).toLowerCase();
+      if (['.zip', '.7z', '.iso', '.cue', '.chd', '.rvz', '.gcm', '.cso', '.pbp', '.m3u', '.gdi', '.cdi', '.wbfs', '.ciso', '.gcz'].includes(ext)) return '';
+      const st = fs.statSync(file);
+      if (st.size > 72 * 1024 * 1024) return '';
+      let b = fs.readFileSync(file);
+      if (platform === 'nes' && b.slice(0, 4).toString('binary') === 'NES\x1a') b = b.slice(16);
+      if (platform === 'snes' && b.length % 1024 === 512) b = b.slice(512);
+      if (platform === 'n64' && b.length >= 4) {
+        const m = b.readUInt32BE(0);
+        if (m === 0x37804012) { b = Buffer.from(b); for (let i = 0; i + 1 < b.length; i += 2) { const t = b[i]; b[i] = b[i + 1]; b[i + 1] = t; } }
+        else if (m === 0x40123780) { b = Buffer.from(b); for (let i = 0; i + 3 < b.length; i += 4) { const t0 = b[i], t1 = b[i + 1]; b[i] = b[i + 3]; b[i + 1] = b[i + 2]; b[i + 2] = t1; b[i + 3] = t0; } }
+      }
+      return crypto.createHash('md5').update(b).digest('hex');
+    } catch (e) { return ''; }
+  }
+  // Juego de RA que corresponde a tu ROM (por su huella). 0 si no se sabe.
+  async function matchRom(platform, file) {
+    if (!ready() || !RA_CONSOLE[platform] || !file) return 0;
+    const h = romHash(platform, file);
+    if (!h) return 0;
+    const hit = (await consoleList(platform)).find((x) => x.hashes.includes(h));
+    return hit ? hit.id : 0;
+  }
+
+  // ---------- Emuladores ----------
+  function retroarchExe() {
+    const c = cfg();
+    const exe = isWin ? 'retroarch.exe' : 'retroarch';
+    const cands = [process.env.RELICARIO_RETROARCH, c.retroarch, ...(c.retroarchDir ? [path.join(c.retroarchDir, exe)] : [])];
+    try { const d = read(path.join(dataDir(), 'usuario', 'deteccion-ajustes.json'), {}); if (d.retroarchPath) cands.push(path.join(d.retroarchPath, exe)); } catch (e) { /* nada */ }
+    if (isWin) cands.push(process.env.APPDATA && path.join(process.env.APPDATA, 'RetroArch', exe), 'C:\\RetroArch-Win64\\' + exe, 'C:\\RetroArch\\' + exe,
+      'C:\\Program Files\\RetroArch\\' + exe, 'C:\\Program Files (x86)\\RetroArch\\' + exe);
+    else cands.push('/usr/bin/retroarch', '/usr/local/bin/retroarch');
+    return cands.find((p) => exists(p)) || '';
+  }
+  const emuOf = (platform) => {
+    const list = EMULATORS[platform] || [];
+    const id = cfg().emus[platform];
+    return list.find((e) => e.id === id) || list[0] || null;
+  };
+  function corePath(ra, core) {
+    const ext = isWin ? '.dll' : process.platform === 'darwin' ? '.dylib' : '.so';
+    const dirs = [path.join(path.dirname(ra), 'cores')];
+    if (!isWin) dirs.push(path.join(require('os').homedir(), '.config', 'retroarch', 'cores'), '/usr/lib/libretro', '/usr/lib/x86_64-linux-gnu/libretro');
+    return dirs.map((d) => path.join(d, core + ext)).find((p) => exists(p)) || '';
+  }
+  // Qué haría «Jugar» con este juego: { ok, rom, emu, why }
+  function plan(g) {
+    const emu = emuOf(g.platform);
+    if (!emu) return { ok: false, why: 'noemu' };
+    const rom = findRom(g);
+    const base = { emu: { id: emu.id, name: emu.name, sub: emu.sub || '' }, rom, romName: rom ? path.basename(rom) : '', ach: !!RA_CONSOLE[g.platform] };
+    if (!rom) return { ...base, ok: false, why: romDir(g.platform) ? 'norom' : 'nodir' };
+    if (emu.kind === 'retroarch') {
+      const ra = retroarchExe();
+      if (!ra) return { ...base, ok: false, why: 'noretroarch' };
+      if (!corePath(ra, emu.core)) return { ...base, ok: false, why: 'nocore', core: emu.core };
+      return { ...base, ok: true };
+    }
+    const exe = cfg().exes[emu.id];
+    return exists(exe) ? { ...base, ok: true } : { ...base, ok: false, why: 'noexe' };
+  }
+  const running = new Map();
+  function launch(g) {
+    const p = plan(g);
+    if (!p.ok) return p;
+    const emu = emuOf(g.platform);
+    let exe, args;
+    if (emu.kind === 'retroarch') { exe = retroarchExe(); args = ['-L', corePath(exe, emu.core), p.rom]; }
+    else { exe = cfg().exes[emu.id]; args = emu.args.map((a) => (a === '{rom}' ? p.rom : a)); }
+    const t0 = Date.now();
+    let child;
+    try { child = spawn(exe, args, { cwd: path.dirname(exe), detached: false, windowsHide: false, stdio: 'ignore' }); }
+    catch (e) { return { ...p, ok: false, why: 'error', error: e.message }; }
+    running.set(g.id, child);
+    log('Jugar:', g.title, '→', emu.name, emu.sub || '', p.rom);
+    let done = false;
+    const end = (err) => {
+      if (done) return; done = true;
+      running.delete(g.id);
+      const w = win(); if (w && !w.isDestroyed()) w.webContents.send('jugar-cerrado', { id: g.id, minutes: Math.round((Date.now() - t0) / 6e4), error: err || '' });
+    };
+    child.on('error', (e) => end(e.message));
+    child.on('exit', () => end(''));
+    return { ...p, ok: true, started: true };
+  }
+
+  // ---------- Ajustes → Emuladores y ROMs ----------
+  function overview(platforms) {
+    const c = cfg();
+    return {
+      ready: ready(), user: who().user, romRoot: c.romRoot, retroarch: retroarchExe(),
+      rows: (platforms || []).filter((p) => EMULATORS[p]).map((p) => {
+        const e = emuOf(p), ix = scanRoms(p);
+        return { platform: p, emu: e.id, emuName: e.name, emuSub: e.sub || '', exe: e.kind === 'exe' ? c.exes[e.id] || '' : '', dir: ix.dir,
+          own: !!c.romDirs[p], n: ix.n, ach: !!RA_CONSOLE[p], options: EMULATORS[p].map((x) => ({ id: x.id, name: x.name, sub: x.sub || '' })) };
+      }),
+    };
+  }
+  function setEmu(platform, id) { const c = cfg(); setCfg({ emus: { ...c.emus, [platform]: id } }); return true; }
+  async function pick(kind, platform) {
+    const { dialog, BrowserWindow } = require('electron');
+    const w = BrowserWindow.getFocusedWindow() || win();
+    const c = cfg();
+    if (kind === 'root' || kind === 'dir') {
+      const r = await dialog.showOpenDialog(w, { properties: ['openDirectory'], title: kind === 'root' ? 'Carpeta de tus ROMs (con una subcarpeta por consola)' : 'Carpeta de las ROMs de esta consola' });
+      if (r.canceled || !r.filePaths[0]) return false;
+      if (kind === 'root') setCfg({ romRoot: r.filePaths[0] }); else setCfg({ romDirs: { ...c.romDirs, [platform]: r.filePaths[0] } });
+      return true;
+    }
+    if (kind === 'retroarch' || kind === 'exe') {
+      const emu = kind === 'exe' ? emuOf(platform) : null;
+      const r = await dialog.showOpenDialog(w, { properties: ['openFile'], title: kind === 'retroarch' ? 'Elige retroarch.exe' : `Elige el programa de ${emu.name}`,
+        filters: isWin ? [{ name: 'Programas', extensions: ['exe'] }] : [] });
+      if (r.canceled || !r.filePaths[0]) return false;
+      if (kind === 'retroarch') setCfg({ retroarch: r.filePaths[0] }); else setCfg({ exes: { ...c.exes, [emu.id]: r.filePaths[0] } });
+      return true;
+    }
+    if (kind === 'cleardir') { const d = { ...c.romDirs }; delete d[platform]; setCfg({ romDirs: d }); return true; }
+    return false;
+  }
+
+  return { ready, index, game, profile, findRom, matchRom, plan, launch, overview, setEmu, pick, rescan: () => romIndex.clear(),
+    _test: { romHash, titleKeys, norm, scanRoms } };
+}
+
+module.exports = { createRetro, RA_CONSOLE, EMULATORS };
