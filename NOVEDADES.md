@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.1.3
+
+- **La barra de botones de abajo sube un poco.** Ya no va pegada al borde de la pantalla (unos 17 px más arriba a
+  1920 y 23 px a 2560). Música, Estanterías, Mi historia, Tu vida jugona y el visor de imágenes dejan ese
+  hueco de más para que no se monte nada encima.
+
 ## 2.1.2
 
 - **Frase para los avatares nuevos.** Los 25 avatares que no estaban en la lista (Seymour, Mia Fey, N, Regina,

@@ -89,7 +89,7 @@ body:not(.cover-crop) .rail-item.focused .cover > img.ld:not(.cover-logo) { box-
 .splash-text { color: var(--bs-color-accent); font-size: .95em; }
 
 /* ---------- Explorar (buscar, línea del tiempo, estudios y compositores) ---------- */
-.screen[data-screen="timeline"] { padding-top: 7vw; padding-bottom: 3.5vw; }
+.screen[data-screen="timeline"] { padding-top: 7vw; padding-bottom: calc(3.5vw + var(--hints-lift)); }
 .screen[data-screen="search"], .screen[data-screen="people"] { padding: 8vw 6vw 5vw; }
 .search-title { font-family: var(--bs-font-title); font-size: 3vw; }
 .search-main, .people-grid { animation: cine-txt .5s var(--ease) both; }

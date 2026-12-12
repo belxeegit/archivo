@@ -1,5 +1,5 @@
 /* relicario — Mi historia. Usa las variables del tema (--bs-color-*, --bs-font-*). */
-.screen.hi-screen { padding: 6.5vw 6vw 3.5vw; overflow: hidden; }
+.screen.hi-screen { padding: 6.5vw 6vw calc(3.5vw + var(--hints-lift)); overflow: hidden; }
 
 /* Fondo: la carátula del juego elegido, a pantalla completa y difuminada */
 .hi-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #07080d; }

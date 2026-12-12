@@ -231,7 +231,7 @@ body:has(.wr-capturing) #hints, body:has(.wr-capturing) #topbar { visibility: hi
 
 /* La barra de ayudas y la de arriba quedan por encima del fondo y el grano de Mi año */
 body[data-screen="wrapped"] #hints, body[data-screen="wrapped"] #topbar { z-index: 6; color: rgba(255, 255, 255, .85); }
-body[data-screen="wrapped"] #hints { background: linear-gradient(transparent, rgba(20, 20, 22, .85) 55%); }
+body[data-screen="wrapped"] #hints { bottom: 0; height: calc(64px + var(--hints-lift)); padding-bottom: var(--hints-lift); background: linear-gradient(transparent, rgba(20, 20, 22, .85) 55%); }
 
 /* ---------- Detectado (Steam, RetroArch, emuladores) ---------- */
 .badge-verified { background: #ffd35c; color: #1a1300; }
