@@ -246,7 +246,49 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return list;
   }
 
-  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters };
+  // 2.6.0 · Notas y duración de un juego (chips de arriba del Info). Nota de la crítica (aggregated_rating, la media de
+  // las reseñas de prensa, parecida a Metacritic), nota de los jugadores de IGDB (rating) y horas para terminarlo
+  // (game_time_to_beats: historia, con extras y al 100 %, parecido a HowLongToBeat). Se piden al abrir la ficha y se
+  // guardan 30 días en igdb-notas.json (si no hay datos, 7 días, para no preguntar cada vez).
+  async function findId(g) {
+    const m = /^igdb-[^-]+-(\d+)$/.exec(String(g.id || ''));
+    let gid = g.igdbId || (m && +m[1]) || (readJSON(cacheFile(), { games: {} }).games[g.id] || {}).igdbId;
+    if (gid) return gid;
+    const pid = PLATFORMS[g.platform];
+    const q = String(g.title).replace(/\(.*?\)|\[.*?\]/g, '').replace(/"/g, '').trim();
+    if (!q) return 0;
+    const found = await query('games', `search "${q}"; fields id, name; ${pid ? `where platforms = (${pid});` : ''} limit 10;`);
+    const want = loose(g.title);
+    const best = found.map((x) => ({ x, s: similar(loose(x.name), want) })).sort((a, b) => b.s - a.s)[0];
+    return best && best.s >= 0.6 ? best.x.id : 0;
+  }
+  async function scores(g) {
+    const file = path.join(dataDir(), 'igdb-notas.json');
+    const all = readJSON(file, {});
+    const old = all[g.id];
+    if (old && Date.now() - old.at < (old.none ? 7 : 30) * 864e5) return old.data;
+    const gid = await findId(g);
+    let data = null;
+    if (gid) {
+      const [x] = await query('games', `fields name, url, aggregated_rating, aggregated_rating_count, rating, rating_count; where id = ${gid};`);
+      let t = null;
+      try { [t] = await query('game_time_to_beats', `fields hastily, normally, completely, count; where game_id = ${gid};`); }
+      catch (e) { log('IGDB duración:', e.message); }
+      const h = (sec) => (sec ? Math.max(0.5, Math.round(sec / 1800) / 2) : 0); // horas, redondeadas a la media hora
+      if (x) data = {
+        igdbId: gid, name: x.name || '', url: x.url || '',
+        critics: x.aggregated_rating ? Math.round(x.aggregated_rating) : 0, criticsCount: x.aggregated_rating_count || 0,
+        users: x.rating ? Math.round(x.rating) : 0, usersCount: x.rating_count || 0,
+        main: t ? h(t.hastily) : 0, extras: t ? h(t.normally) : 0, full: t ? h(t.completely) : 0,
+      };
+    }
+    const none = !data || (!data.critics && !data.users && !data.main && !data.extras && !data.full);
+    all[g.id] = { at: Date.now(), none, data };
+    try { fs.writeFileSync(file, JSON.stringify(all)); } catch (e) { /* nada */ }
+    return data;
+  }
+
+  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters, scores };
 }
 
 module.exports = { createIgdb, _test: { norm, loose, similar } };
