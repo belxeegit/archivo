@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.1.2
+
+- **Frase para los avatares nuevos.** Los 25 avatares que no estaban en la lista (Seymour, Mia Fey, N, Regina,
+  Katherine, el Príncipe y el Rey de Todo el Cosmos, el hombre de Valve…) ya tienen su frase, con el nombre exacto de
+  su archivo. Heather, Joel, Judy, Leon, Kiryu y Jak & Daxter llevan la misma que tenían con el nombre corto.
+
 ## 2.1.1
 
 - **Adivina la carátula:** si fallas con un juego de la **misma saga** que el bueno (dices Majora's Mask y era Ocarina
