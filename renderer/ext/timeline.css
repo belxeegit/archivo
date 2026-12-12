@@ -1,5 +1,5 @@
 /* boxshelf — Línea del tiempo de tu vida jugona. Usa las variables del tema (--bs-color-*, --bs-font-*). */
-.screen.tl-screen { padding: 6.5vw 0 3.5vw; overflow: hidden; }
+.screen.tl-screen { padding: 6.5vw 0 calc(3.5vw + var(--hints-lift)); overflow: hidden; }
 
 /* Fondo propio: el arte del juego elegido, rotando con un zoom lento */
 .tl-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: #07080d; }
