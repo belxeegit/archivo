@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.4.0
+
+- **Tu música, en la ficha de cada juego.** En la pestaña Música salen arriba del todo las canciones de tu carpeta que
+  son de ese juego (las mismas que en la pantalla Música, por el nombre «Tema - Juego»), con su duración. A en una
+  canción la pone (y sigue con las demás del juego), «Escuchar todas» las pone desde la primera y «Abrir en Música»
+  te lleva a su álbum en la pantalla Música. Valen también para las otras versiones del mismo juego. Debajo siguen
+  igual las bandas sonoras, el botón de YouTube y los enlaces de siempre.
+
 ## 2.2.1
 
 - **El panel de Tierlists ya va a juego con el resto** en Descubrir, en los tres estilos de «Paneles de los apartados»:
