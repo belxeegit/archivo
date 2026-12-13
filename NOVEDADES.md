@@ -3,8 +3,8 @@
 ## 2.9.0
 
 - **Logo nuevo.** «RELICARIO ·» en círculo, con la misma fuente de la pantalla de inicio, en blanco sobre negro. Sale
-  en el icono del programa (escritorio, menú Inicio y barra de Windows), en la pantalla de carga (las letras se van
-  rellenando según carga), en el salvapantallas y en los sobres. El angelito deja de ser el logo; Relic sigue igual.
+  en el icono del programa (escritorio, menú Inicio y barra de Windows), en la pantalla de carga (el logo da vueltas
+  despacio y sus letras se van rellenando según carga), en el salvapantallas y en los sobres. El angelito deja de ser el logo; Relic sigue igual.
 
 ## 2.8.0
 
