@@ -56,6 +56,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     });
     if (res.status === 401 && retry) { await getToken(true); return query(endpoint, body, false); }
     if (res.status === 429 && retry) { await wait(1500); return query(endpoint, body, false); }
+    if (res.status === 401 || res.status === 403) throw new Error('IGDB no acepta tus claves (revisa el Client ID y el Client Secret en Ajustes → Cuentas).');
     if (!res.ok) throw new Error(`IGDB respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
     return res.json();
   }
@@ -257,16 +258,20 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     const pid = PLATFORMS[g.platform];
     const q = String(g.title).replace(/\(.*?\)|\[.*?\]/g, '').replace(/"/g, '').trim();
     if (!q) return 0;
-    const found = await query('games', `search "${q}"; fields id, name; ${pid ? `where platforms = (${pid});` : ''} limit 10;`);
     const want = loose(g.title);
-    const best = found.map((x) => ({ x, s: similar(loose(x.name), want) })).sort((a, b) => b.s - a.s)[0];
-    return best && best.s >= 0.6 ? best.x.id : 0;
+    const pick = (found) => { const best = found.map((x) => ({ x, s: similar(loose(x.name), want) })).sort((a, b) => b.s - a.s)[0]; return best && best.s >= 0.6 ? best.x.id : 0; };
+    // 2.9.2: «Zelda - Ocarina» se busca como «Zelda: Ocarina»; si con la consola no sale, se prueba sin ella.
+    const q2 = q.replace(/\s+-\s+/g, ': ');
+    let id = pick(await query('games', `search "${q2}"; fields id, name; ${pid ? `where platforms = (${pid});` : ''} limit 10;`));
+    if (!id && pid) id = pick(await query('games', `search "${q2}"; fields id, name; limit 10;`));
+    return id;
   }
   async function scores(g) {
     const file = path.join(dataDir(), 'igdb-notas.json');
     const all = readJSON(file, {});
     const old = all[g.id];
-    if (old && Date.now() - old.at < (old.none ? 7 : 30) * 864e5) return old.data;
+    // 2.9.2: los «sin datos» guardados antes de la 2.9.2 (sin v) no valen: se vuelve a preguntar.
+    if (old && (!old.none || old.v) && Date.now() - old.at < (old.none ? 7 : 30) * 864e5) return old.data;
     const gid = await findId(g);
     let data = null;
     if (gid) {
@@ -283,12 +288,30 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
       };
     }
     const none = !data || (!data.critics && !data.users && !data.main && !data.extras && !data.full);
-    all[g.id] = { at: Date.now(), none, data };
+    all[g.id] = { at: Date.now(), v: 2, none, data };
     try { fs.writeFileSync(file, JSON.stringify(all)); } catch (e) { /* nada */ }
     return data;
   }
 
-  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters, scores };
+  // 2.9.2: al cambiar las claves se olvida el token y lo que se guardó como «sin datos» (por si falló por las claves),
+  // y se prueban las nuevas pidiendo un token a Twitch y una consulta mínima a IGDB.
+  function forget() {
+    token = null;
+    try { fs.unlinkSync(path.join(dataDir(), 'igdb-token.json')); } catch (e) { /* nada */ }
+    for (const n of ['igdb-notas.json', 'igdb-extras.json']) {
+      const f = path.join(dataDir(), n), all = readJSON(f, null);
+      if (!all) continue;
+      for (const k of Object.keys(all)) if (all[k] && all[k].none) delete all[k];
+      try { fs.writeFileSync(f, JSON.stringify(all)); } catch (e) { /* nada */ }
+    }
+  }
+  async function test() {
+    await getToken(true);
+    await query('games', 'fields id; where id = 1020;');
+    return true;
+  }
+
+  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters, scores, forget, test };
 }
 
 module.exports = { createIgdb, _test: { norm, loose, similar } };

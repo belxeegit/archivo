@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 2.9.2
+
+- **Notas y duración con tus claves de IGDB.** Al guardar el Client ID o el Client Secret en Ajustes → Cuentas, la app
+  las prueba al momento y te dice «IGDB: claves correctas ✓» o por qué no van (p. ej. «Twitch no acepta el Client ID o
+  el Client Secret»). Y se olvidan los juegos que se habían quedado guardados como «sin datos», para volver a preguntarlos.
+- Si algo falla al abrir una ficha, ahora se ve una línea pequeña encima de Metacritic con el motivo (antes no salía
+  nada), y si IGDB de verdad no tiene notas de ese juego, también te lo dice.
+- Se encuentran más juegos en IGDB: «Zelda - Ocarina of Time» se busca como «Zelda: Ocarina of Time», y si con la
+  consola no sale, se prueba sin ella.
+
 ## 2.9.1
 
 - **Noticias vuelve a verse bien.** Los titulares salían pequeñitos y amontonados a la derecha: las notas de la

@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   igdbReady: () => ipcRenderer.invoke('igdb-ready'),
   igdbCharacters: (g) => ipcRenderer.invoke('igdb-characters', g),
   igdbScores: (g) => ipcRenderer.invoke('igdb-scores', g),
+  igdbTest: () => ipcRenderer.invoke('igdb-test'),
   ripsWatch: (g) => ipcRenderer.invoke('rips-watch', g),
   ripsStop: () => ipcRenderer.invoke('rips-stop'),
   ripsImport: (file, g) => ipcRenderer.invoke('rips-import', webUtils ? webUtils.getPathForFile(file) : file.path, g),

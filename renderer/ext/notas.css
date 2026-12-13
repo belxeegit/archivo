@@ -14,3 +14,6 @@
   font-size: .7em; color: var(--bs-color-text, #fff); opacity: .8; transition: opacity .15s, box-shadow .15s; }
 .nq-link:hover { opacity: 1; }
 .nq-link.focused { opacity: 1; box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); }
+/* 2.9.2: aviso pequeño si IGDB no tiene datos o si tus claves fallan */
+.nq-note { margin: .1em 0 0; font-size: .7em; opacity: .55; }
+.nq-note.err { opacity: .9; color: #ffb4a8; }
