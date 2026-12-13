@@ -1,15 +1,16 @@
 /* relicario 2.6.0 — Notas y duración arriba del Info (renderer/ext/notas.js). Pequeño: el arte manda. */
-.nt-box { margin: .1em 0 1.1em; display: flex; flex-direction: column; gap: .55em; }
-.nt-chips:empty { display: none; }
-.nt-row { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; }
-.nt-chip { display: inline-flex; align-items: center; gap: .5em; padding: .28em .8em .28em .3em; border-radius: 999px; background: rgba(255, 255, 255, .07);
+/* 2.9.1: antes usaba nt-, que es el prefijo de Noticias: su .nt-row con flex-wrap rompía los titulares de Noticias. Ahora nq-. */
+.nq-box { margin: .1em 0 1.1em; display: flex; flex-direction: column; gap: .55em; }
+.nq-chips:empty { display: none; }
+.nq-row { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; }
+.nq-chip { display: inline-flex; align-items: center; gap: .5em; padding: .28em .8em .28em .3em; border-radius: 999px; background: rgba(255, 255, 255, .07);
   border: 1px solid rgba(255, 255, 255, .14); font-size: .78em; color: var(--bs-color-text, #fff); white-space: nowrap; }
-.nt-chip small { opacity: .6; font-size: .82em; letter-spacing: .05em; text-transform: uppercase; }
-.nt-chip i { font-style: normal; opacity: .5; margin: 0 .35em; }
-.nt-sq { display: inline-grid; place-items: center; min-width: 1.85em; height: 1.85em; padding: 0 .2em; border-radius: .38em; font-weight: 800; color: #111; }
-.nt-sq.hi { background: #3fcf6b; } .nt-sq.mid { background: #f2c13b; } .nt-sq.lo { background: #ef5350; } .nt-sq.us { background: rgba(255, 255, 255, .9); }
-.nt-ico { display: inline-grid; place-items: center; width: 1.85em; height: 1.85em; border-radius: 50%; background: rgba(255, 255, 255, .12); }
-.nt-link { all: unset; cursor: pointer; display: inline-flex; align-items: center; padding: .35em .85em; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22);
+.nq-chip small { opacity: .6; font-size: .82em; letter-spacing: .05em; text-transform: uppercase; }
+.nq-chip i { font-style: normal; opacity: .5; margin: 0 .35em; }
+.nq-sq { display: inline-grid; place-items: center; min-width: 1.85em; height: 1.85em; padding: 0 .2em; border-radius: .38em; font-weight: 800; color: #111; }
+.nq-sq.hi { background: #3fcf6b; } .nq-sq.mid { background: #f2c13b; } .nq-sq.lo { background: #ef5350; } .nq-sq.us { background: rgba(255, 255, 255, .9); }
+.nq-ico { display: inline-grid; place-items: center; width: 1.85em; height: 1.85em; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+.nq-link { all: unset; cursor: pointer; display: inline-flex; align-items: center; padding: .35em .85em; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22);
   font-size: .7em; color: var(--bs-color-text, #fff); opacity: .8; transition: opacity .15s, box-shadow .15s; }
-.nt-link:hover { opacity: 1; }
-.nt-link.focused { opacity: 1; box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); }
+.nq-link:hover { opacity: 1; }
+.nq-link.focused { opacity: 1; box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); }
