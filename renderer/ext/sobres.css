@@ -389,21 +389,3 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-card.sb-avc.sb-tilt::before { display: none; }
 .sb-grid .sb-card.sb-avc { font-size: .62vw; }
 
-/* ---------- 2.9.1 (Juanjo): sobre de plástico transparente con tus cartas difuminadas dentro ---------- */
-.sb-clear { --peek-blur: .45vw; --foil: linear-gradient(100deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .22) 30%, rgba(255, 255, 255, .06) 55%, rgba(255, 255, 255, .18) 80%, rgba(255, 255, 255, .08)); }
-.sb-clear .sb-pack.sb-foil { color: #fff; backdrop-filter: blur(.25vw);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset .35vw 0 .8vw rgba(255, 255, 255, .12), inset -.35vw 0 .8vw rgba(255, 255, 255, .1); }
-.sb-peek { position: absolute; inset: 9% 6%; overflow: hidden; border-radius: .4vw; pointer-events: none; }
-.sb-peek img { position: absolute; left: 50%; top: 50%; width: 62%; aspect-ratio: 5 / 7; object-fit: cover; border-radius: .6vw; opacity: 0;
-  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--r));
-  filter: blur(var(--peek-blur)) saturate(.85) brightness(.85); box-shadow: 0 1vw 2vw rgba(0, 0, 0, .4);
-  animation: sb-peek calc(var(--n) * 3s) ease-in-out infinite; animation-delay: calc(var(--i) * 3s - 1.5s); }
-@keyframes sb-peek { 0% { opacity: 0; } 8%, 30% { opacity: .9; } 42%, 100% { opacity: 0; } }
-.sb-clear .sb-wrinkle { opacity: .45; }
-.sb-clear .sb-seal { color: #fff; text-shadow: 0 .15vw .6vw rgba(0, 0, 0, .7); }
-.sb-clear .sb-psub { color: rgba(255, 255, 255, .8); text-shadow: 0 .1vw .4vw rgba(0, 0, 0, .7); }
-.sb-clear .sb-pfoot { color: rgba(255, 255, 255, .85); text-shadow: 0 .1vw .4vw rgba(0, 0, 0, .7); }
-.sb-clear .sb-pfoot span { color: #ffd36b; text-shadow: 0 .1vw .5vw rgba(0, 0, 0, .8); }
-.sb-clear .sb-ang { box-shadow: 0 0 0 .3vw rgba(255, 255, 255, .18), 0 .6vw 1.6vw rgba(0, 0, 0, .45); }
-.reduce-motion .sb-peek img { animation: none; opacity: .7; }
-.reduce-motion .sb-peek img:not(:first-child) { display: none; }

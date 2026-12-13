@@ -2041,7 +2041,6 @@
     { group: 'Animaciones', label: 'Sobres: sobre de aluminio', get: (j) => (j.packFoil !== false ? 'Sí' : 'No'), set: (j) => { j.packFoil = j.packFoil === false; } }, // 1.7.0
     { group: 'Animaciones', label: 'Sobres: fondo', get: (j) => ({ ambos: 'Rayos sobre collage', collage: 'Solo collage', rayos: 'Solo rayos', no: 'No' })[j.packBg || 'collage'] || 'Solo collage',
       set: (j, d) => { const l = ['ambos', 'collage', 'rayos', 'no']; j.packBg = l[(Math.max(0, l.indexOf(j.packBg || 'collage')) + d + l.length) % l.length]; } }, // 1.9.3; 1.10.4: de serie, solo collage
-    { group: 'Animaciones', label: 'Sobres: sobre transparente', get: (j) => (j.packClear !== false ? 'Sí' : 'No'), set: (j) => { j.packClear = j.packClear === false; } }, // 2.9.1
     { group: 'Animaciones', label: 'Sobres: abrir rasgando', get: (j) => (j.packTear !== false ? 'Sí' : 'No'), set: (j) => { j.packTear = j.packTear === false; } }, // 1.7.0
     { group: 'Animaciones', label: 'Sobres: cartas boca abajo', get: (j) => (j.packFlip !== false ? 'Sí' : 'No'), set: (j) => { j.packFlip = j.packFlip === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Sobres: pueden salir repetidas', get: (j) => (j.packRepeats !== false ? 'Sí' : 'No'), set: (j) => { j.packRepeats = j.packRepeats === false; } }, // 1.11.0
