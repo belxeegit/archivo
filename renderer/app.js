@@ -2267,6 +2267,14 @@
     await api.accountsSet(key, v);
     Theme.play('accept');
     toast(v.trim() ? 'Guardado' : 'Borrado');
+    // 2.9.2: con las dos claves de IGDB puestas, se prueban al momento y se avisa si Twitch o IGDB no las aceptan.
+    if (key.startsWith('igdb.') && api.igdbTest) {
+      emit('igdb-keys');
+      api.igdbTest().then((r) => {
+        if (r && r.ok) toast('IGDB: claves correctas ✓');
+        else if (r && !r.nokeys) toast('IGDB: ' + (r.error || 'no se ha podido conectar'));
+      }).catch(() => {});
+    }
     await renderAccounts(el);
     focus(el.querySelector(`[data-acc="${key}"]`), true);
     renderHints();

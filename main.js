@@ -833,6 +833,21 @@ ipcMain.handle('igdb-scores', async (_e, g) => {
   try { return { ok: true, data: await igdb.scores(gameArg(g)) }; }
   catch (err) { logLine('Notas IGDB:', err.message); return { ok: false, error: err.message }; }
 });
+// 2.9.2: al guardar una clave de IGDB se olvida lo de antes y se prueban las nuevas (aviso claro si fallan).
+ipcMain.handle('igdb-test', async () => {
+  igdb.forget();
+  const e = accountsEnv();
+  if (!e.IGDB_CLIENT_ID || !e.IGDB_CLIENT_SECRET) return { ok: false, nokeys: true };
+  try { await igdb.test(); return { ok: true }; }
+  catch (err) { logLine('IGDB (probar claves):', err.message); return { ok: false, error: err.message }; }
+});
+// 2.10.0: edades, ilustraciones oficiales, capturas y tráilers de IGDB (renderer/ext/igdb-extras.js). Sin claves, nada.
+ipcMain.handle('igdb-extras', async (_e, g) => {
+  const e = accountsEnv();
+  if (!e.IGDB_CLIENT_ID || !e.IGDB_CLIENT_SECRET) return { ok: false, nokeys: true };
+  try { return { ok: true, data: await igdb.extras(gameArg(g)) }; }
+  catch (err) { logLine('Extras IGDB:', err.message); return { ok: false, error: err.message }; }
+});
 ipcMain.handle('igdb-characters', async (_e, g) => {
   try { return { ok: true, list: await igdb.characters(gameArg(g)) }; }
   catch (err) { logLine('Personajes:', err.message); return { ok: false, error: err.message }; }

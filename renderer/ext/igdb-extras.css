@@ -1,0 +1,48 @@
+/* relicario 2.10.0 — Edades, ilustraciones oficiales y tráilers de IGDB (renderer/ext/igdb-extras.js). Sellos propios, sobrios. */
+.igx-seal { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 2.4em; height: 2.4em; padding: 0 .3em;
+  box-sizing: border-box; border-radius: .38em; background: var(--igx-c, #3fae5a); color: #fff; line-height: 1; vertical-align: middle;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.igx-seal b { font-weight: 800; font-size: 1em; }
+.igx-seal small { font-size: .4em; letter-spacing: .1em; font-weight: 700; margin-top: .3em; opacity: .9; }
+.igx-seal.green { --igx-c: #2f9e4f; } .igx-seal.amber { --igx-c: #d98a1c; } .igx-seal.red { --igx-c: #c8352d; } .igx-seal.grey { --igx-c: #666; }
+.igx-seal.big { font-size: 1.3em; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 .3em 1em rgba(0, 0, 0, .55); }
+
+/* A · junto a las notas, arriba del Info */
+.igx-ages { display: flex; align-items: center; gap: .5em; margin: 0 0 .1em; font-size: .95em; }
+.igx-ages-txt { font-size: .82em; }
+.igx-ages-txt { display: grid; gap: .15em; margin-left: .3em; color: var(--bs-color-text, #fff); }
+.igx-ages-txt small { opacity: .6; font-size: .85em; }
+.nq-box .igx-ages { order: -1; }
+
+/* B · sello en la esquina de la carátula grande */
+.igx-cover-ages { position: absolute; left: calc(var(--fe-pl, 6vw) + 10.8vw); bottom: 5.05vw; z-index: 5; display: flex; gap: .5vw; font-size: 1.1vw; pointer-events: none; }
+#detail-cover .igx-cover-ages { right: .8em; bottom: .8em; font-size: .9em; }
+
+/* C · fila «Edad» en los datos de abajo */
+.igx-meta dd { display: flex; flex-wrap: wrap; align-items: center; gap: .45em; }
+.igx-seals { display: inline-flex; gap: .4em; font-size: .8em; }
+.igx-desc { width: 100%; font-size: .72em; opacity: .65; }
+
+/* Arte: capturas de IGDB en alta (sin pixelar) e ilustraciones oficiales grandes arriba */
+.art-item.igx-hd img { image-rendering: auto; object-fit: cover; }
+.igx-official { margin-bottom: 1.4em; }
+.igx-h { font-size: .72em; letter-spacing: .16em; text-transform: uppercase; opacity: .75; margin: 0 0 .7em; font-weight: 600; }
+.igx-h small { opacity: .6; margin-left: .5em; letter-spacing: .1em; }
+.igx-official-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em; margin-bottom: 1.6em; }
+.igx-big { margin: 0; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; background: rgba(0, 0, 0, .3); cursor: zoom-in; }
+.igx-big:first-child { grid-column: 1 / -1; }
+.igx-big img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .35s; }
+.igx-big img.ld { opacity: 1; }
+.igx-big.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); }
+
+/* Tráilers: miniaturas de YouTube */
+.igx-yt { display: grid; width: 100%; align-self: stretch; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1em; margin-top: .4em; }
+.igx-yt-card { all: unset; cursor: pointer; display: grid; gap: .35em; border-radius: 12px; padding: .4em; }
+.igx-yt-img { position: relative; aspect-ratio: 16 / 9; border-radius: 9px; overflow: hidden; background: rgba(0, 0, 0, .35); }
+.igx-yt-img img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .35s; }
+.igx-yt-img img.ld { opacity: 1; }
+.igx-yt-img i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0, 0, 0, .6); color: #fff; font-style: normal; font-size: .9em; padding-left: .15em; box-sizing: border-box; }
+.igx-yt-t { font-size: .8em; color: var(--bs-color-text, #fff); }
+.igx-yt-card small { font-size: .62em; opacity: .55; letter-spacing: .08em; text-transform: uppercase; }
+.igx-yt-card.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); }
