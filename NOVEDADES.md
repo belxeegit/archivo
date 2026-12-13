@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.8.0
+
+- **Todas las cartas, full art.** Las cartas de **Arte** ya no llevan el borde de papel y las de **Escena** ya no
+  llevan las bandas negras: la imagen llena la carta entera, como en Personajes. Se queda el formato de siempre (5:7),
+  que es el que menos recorta tu arte. En grande (A) se sigue viendo la imagen completa.
+
 ## 2.7.0
 
 - **Muchas más curiosidades.** La pestaña Curiosidades pasa de 180 juegos a unos **2.700** (más de **5.200**
