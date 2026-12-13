@@ -6,7 +6,7 @@
 //  · Mi álbum: todas tus cartas por consola y por tipo, con huecos para las que faltan.
 //  1.9.0: cartas «Skin»: las versiones extra de tus avatares (usuario/avatares/<id>/), solo de personajes desbloqueados.
 //  1.6.1: sin vitrina; los objetos míticos son solo cartas de los sobres (los que ya tenías pasan a tu álbum).
-//  1.11.0 (Juanjo): las cartas salen boca abajo (dorso negro y dorado con el angelito) y se giran una a una con A
+//  1.11.0 (Juanjo): las cartas salen boca abajo (dorso: desde 2.9.0 granate con alas y logo gofrado) y se giran una a una con A
 //    (X las gira todas). Las doradas (objetos míticos y 3D) avisan con luz en el dorso y suben un momento al centro al
 //    girarlas. Vuelven a poder salir repetidas. Debajo de cada carta: «¡Nueva!» o «×2 repetida».
 //    Editor de tema → Animaciones: «Sobres: cartas boca abajo», «Sobres: pueden salir repetidas», «Sobres: cartel ¡Nueva!».
@@ -449,7 +449,8 @@
   const isDown = (i) => !!(S.today && S.today.down && S.today.down[i] && !S.today.saved);
   const anyDown = () => !!(S.today && !S.today.saved && (S.today.cards || []).some((c, i) => isDown(i)));
   const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg');
-  const backHtml = () => `<div class="sb-back"><div class="sb-back-fr"></div><div class="sb-back-fr2"></div><i class="sb-back-c" style="left:.55vw;top:.55vw"></i><i class="sb-back-c" style="right:.55vw;top:.55vw"></i><i class="sb-back-c" style="left:.55vw;bottom:.55vw"></i><i class="sb-back-c" style="right:.55vw;bottom:.55vw"></i><div class="sb-back-em"></div><div class="sb-back-l"></div><div class="sb-back-w">relicario</div></div>`;
+  // 2.9.0 (Juanjo): dorso granate con las alas de su tapa de libro en las esquinas, acabado de naipe y el logo gofrado.
+  const backHtml = () => '<div class="sb-back"><i class="sb-back-lino"></i><i class="sb-back-alas"></i><i class="sb-back-logo"><b></b></i><i class="sb-back-satin"></i></div>';
   // Debajo de la carta: «¡Nueva!» (letra de título, dorado) o «×2 repetida». Con el cartel desactivado, las etiquetas de antes.
   function tagHtml(c) {
     if (c.swapped) return '<div class="sb-tag sb-new">CAMBIADA</div>';
