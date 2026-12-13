@@ -2053,7 +2053,7 @@
     { group: 'Animaciones', label: 'Vitrina: polvo en la luz', get: (j) => ((j.vitrina || {}).dust !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.dust = j.vitrina.dust === false; } },
     { group: 'Animaciones', label: 'Vitrina: aro del pedestal', get: (j) => ({ tema: 'Color del tema', oro: 'Dorado', blanco: 'Blanco', no: 'No' })[(j.vitrina || {}).ring || 'tema'] || 'Color del tema',
       set: (j, d) => { j.vitrina = j.vitrina || {}; const l = ['tema', 'oro', 'blanco', 'no']; j.vitrina.ring = l[(Math.max(0, l.indexOf(j.vitrina.ring || 'tema')) + d + l.length) % l.length]; } },
-    { group: 'Animaciones', label: 'Carga: el angelito se rellena', get: (j) => (j.bootFill !== false ? 'Sí' : 'No'), set: (j) => { j.bootFill = j.bootFill === false; } },
+    { group: 'Animaciones', label: 'Carga: el logo se rellena', get: (j) => (j.bootFill !== false ? 'Sí' : 'No'), set: (j) => { j.bootFill = j.bootFill === false; } },
     { group: 'Animaciones', label: 'Inicio: carátulas que bajan', get: (j) => ((j.splash || {}).mosaic !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.mosaic = j.splash.mosaic === false; } },
     { group: 'Animaciones', label: 'Inicio: GIF de la carpeta inicio', get: (j) => ((j.splash || {}).gifs !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.gifs = j.splash.gifs === false; } },
     { group: 'Animaciones', label: 'Inicio: brillo en el nombre', get: (j) => ((j.splash || {}).shine !== false ? 'Sí' : 'No'), set: (j) => { j.splash = j.splash || {}; j.splash.shine = j.splash.shine === false; } },

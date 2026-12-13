@@ -317,29 +317,23 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-wait .sb-cutline { display: none; }
 
 /* ---------- 1.11.0: cartas boca abajo, giro una a una y cartel ¡Nueva! ---------- */
-.sb-back { position: absolute; inset: 0; border-radius: .85vw; overflow: hidden; z-index: 30;
-  background: radial-gradient(85% 60% at 50% 44%, #1b2236 0%, #0e121d 58%, #07090f 100%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
-.sb-back::before { content: ""; position: absolute; inset: 0; opacity: .9;
-  background: repeating-radial-gradient(circle at 50% 44%, rgba(214, 182, 110, .11) 0 1px, transparent 1.5px .5vw);
-  -webkit-mask: radial-gradient(circle at 50% 44%, #000 0, #000 30%, transparent 62%); mask: radial-gradient(circle at 50% 44%, #000 0, #000 30%, transparent 62%); }
-.sb-back::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, transparent 30%, rgba(255, 240, 210, .09) 46%, rgba(255, 240, 210, .02) 54%, transparent 64%); }
-.sb-back-fr { position: absolute; inset: .75vw; border: 1px solid rgba(214, 182, 110, .6); border-radius: .45vw; }
-.sb-back-fr2 { position: absolute; inset: 1.05vw; border: 1px solid rgba(214, 182, 110, .22); border-radius: .3vw; }
-.sb-back-c { position: absolute; width: .42vw; height: .42vw; background: #d6b66e; transform: rotate(45deg); box-shadow: 0 0 .5vw rgba(214, 182, 110, .6); }
-.sb-back-em { position: absolute; left: 50%; top: 44%; width: 5.4vw; height: 5.4vw; margin: -2.7vw 0 0 -2.7vw; border-radius: 50%;
-  background: #000 var(--rel-angelito) center / 100% no-repeat;
-  box-shadow: 0 0 0 1px rgba(214, 182, 110, .85), 0 0 0 .38vw rgba(7, 9, 15, .9), 0 0 0 calc(.38vw + 1px) rgba(214, 182, 110, .35), 0 0 3vw rgba(214, 182, 110, .2); }
-.sb-back-l { position: absolute; left: 50%; bottom: calc(15% + 1.5vw); width: 3vw; margin-left: -1.5vw; height: 1px; background: linear-gradient(90deg, transparent, rgba(214, 182, 110, .7), transparent); }
-.sb-back-w { position: absolute; left: 0; right: 0; bottom: 15%; text-align: center; font-family: var(--bs-font-title); font-size: .82vw; letter-spacing: .42em; padding-left: .42em;
-  background: linear-gradient(180deg, #fff1cc, #c9a457); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* 2.9.0 (Juanjo): dorso = su seda azul y negra; encima, el logo (RELICARIO en círculo) grande en blanco sobre un
+   anillo negro ajustado a las letras, con hueco en el medio. Satinado de naipe. */
+.sb-back { position: absolute; inset: 0; border-radius: .85vw; overflow: hidden; z-index: 30; background: #0d1724; }
+.sb-back::before { content: ""; position: absolute; inset: -3%; background: var(--rel-dorso) center / cover no-repeat; }
+.sb-back > i { position: absolute; inset: 0; }
+.sb-back > .sb-back-logo { left: 4%; right: 4%; top: 50%; bottom: auto; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%;
+  background: radial-gradient(circle closest-side, transparent 51.4%, #000 52%, #000 88%, transparent 88.6%); filter: drop-shadow(0 .2vw .5vw rgba(0, 0, 0, .5)); }
+.sb-back-logo b { position: absolute; inset: 0; background: #fff;
+  -webkit-mask: var(--rel-logo-letras) center / contain no-repeat; mask: var(--rel-logo-letras) center / contain no-repeat; }
+.sb-back-satin { background: linear-gradient(160deg, rgba(255, 255, 255, .07), transparent 35%, transparent 70%, rgba(0, 0, 0, .12));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); border-radius: inherit; }
 .sb-down .sb-card > *:not(.sb-back) { visibility: hidden; }
-.sb-down .sb-card { background: #0e121d !important; }
+.sb-down .sb-card { background: #0d1724 !important; }
 .sb-down .sb-card, .sb-down.focused .sb-card { box-shadow: 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }
 .sb-down.focused .sb-card { box-shadow: 0 0 0 1px rgba(255, 230, 180, .6), 0 0 2vw rgba(180, 200, 255, .2), 0 2vw 3.5vw rgba(0, 0, 0, .75) !important; }
 .sb-down-gold .sb-card, .sb-down-gold.focused .sb-card { box-shadow: 0 0 0 1px rgba(255, 214, 140, .75), 0 0 1.6vw rgba(255, 196, 90, .6), 0 0 5vw rgba(255, 170, 40, .28), 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }
 .sb-down-gold .sb-back { box-shadow: inset 0 0 1.4vw rgba(255, 200, 110, .35), inset 0 0 0 1px rgba(255, 220, 150, .4); }
-.sb-down-gold .sb-back-em { animation: sb-backpulse 2.4s ease-in-out infinite; }
-@keyframes sb-backpulse { 50% { box-shadow: 0 0 0 1px rgba(255, 220, 150, 1), 0 0 0 .38vw rgba(7, 9, 15, .9), 0 0 0 calc(.38vw + 1px) rgba(255, 210, 120, .6), 0 0 4vw rgba(255, 190, 80, .55); } }
 .sb-anim .sb-slot.sb-down .sb-card, .sb-anim .sb-slot.sb-turned .sb-card { animation: none; }
 /* destello al girarla */
 .sb-justflip::after { content: ""; position: absolute; inset: 0; z-index: 31; border-radius: inherit; pointer-events: none; mix-blend-mode: screen;
@@ -365,7 +359,7 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 @keyframes sb-ntin { from { opacity: 0; transform: translateY(.8vw) scale(.8); } }
 .sb-gold-txt { color: #ffe7b0; }
 .sb-saving .sb-nt { opacity: 0; transition: opacity .25s; }
-.reduce-motion .sb-justflip::after, .reduce-motion .sb-down-gold .sb-back-em { animation: none; }
+.reduce-motion .sb-justflip::after { animation: none; }
 
 /* 1.13.0: álbum con todas las cartas. Las que faltan salen a contraluz: silueta oscura sobre un brillo
    del color de su tipo, con el nombre y el juego en gris. Se apaga en Editor de tema → «Álbum: ver a contraluz…». */
@@ -393,3 +387,4 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-slot.focused .sb-avc .sb-avimg { box-shadow: 0 0 0 .25vw var(--bs-color-focus, #7cc4ff), 0 1.2vw 2.6vw rgba(0, 0, 0, .65); }
 .sb-card.sb-avc.sb-tilt::before { display: none; }
 .sb-grid .sb-card.sb-avc { font-size: .62vw; }
+

@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.9.0
+
+- **Logo nuevo.** «RELICARIO ·» en círculo, con la misma fuente de la pantalla de inicio, en blanco sobre negro. Sale
+  en el icono del programa (escritorio, menú Inicio y barra de Windows), en la pantalla de carga (el logo da vueltas
+  despacio y se va rellenando según carga), en el salvapantallas, en los sobres y en el icono del escáner del móvil. El angelito ya no sale en ningún sitio.
+- **Relic estrena cara:** dos ojitos blancos sobre negro, a juego con el logo.
+- **Dorso nuevo de las cartas.** Seda azul y negra con el logo grande en blanco sobre un anillo negro.
+
 ## 2.8.0
 
 - **Todas las cartas, full art.** Las cartas de **Arte** ya no llevan el borde de papel y las de **Escena** ya no
