@@ -17,3 +17,14 @@
 .cu-secreto .cu-ic { background: #5a2b6b; } .cu-secreto small { color: #d79bff; }
 .cu-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5em; margin-top: .4em; }
 .cu-links small { font-size: .72em; letter-spacing: .16em; text-transform: uppercase; color: var(--bs-color-text-dim, #aab); margin-right: .2em; }
+/* 2.7.0: curiosidades de Wikipedia (la frase es la curiosidad) y lista en dos columnas en pantallas anchas. */
+.cu-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26em), 1fr)); gap: .5em; align-items: start; }
+.cu-list .cu-card { padding: .65em .85em; }
+.cu-list .cu-ic { width: 1.9em; height: 1.9em; font-size: .95em; }
+.cu-card.cu-w { position: relative; padding-right: 2.6em; }
+.cu-card.cu-w p { font-size: .9em; line-height: 1.5; margin-top: .3em; color: var(--bs-color-text, #e3e7f0); opacity: .86; }
+.cu-card.cu-w.focused p { opacity: 1; }
+.cu-wb { position: absolute; top: .75em; right: .8em; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center;
+  font: 700 .72em/1 Georgia, 'Times New Roman', serif; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .7); }
+.cu-src { font-size: .72em; color: var(--bs-color-text-dim, #aab); margin-top: .2em; }
+.cu-src b { font-family: Georgia, 'Times New Roman', serif; }

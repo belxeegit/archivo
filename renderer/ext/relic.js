@@ -85,7 +85,7 @@
       g.players && `Jugadores: ${g.players}`, comp && `Música: ${comp}`, saga && saga.name && `Saga: ${saga.name}`,
       (g.versions || []).length > 1 && `Versiones: ${[...new Set(g.versions.map((v) => v.region).filter(Boolean))].join(', ')}`,
       g.description && `Descripción: ${String(g.description).slice(0, 1500)}`,
-      cur.length && 'Curiosidades del archivo:\n' + cur.map((x) => `- ${x.titulo}${x.texto ? ': ' + x.texto : ''}`).join('\n'),
+      cur.length && 'Curiosidades del archivo:\n' + cur.map((x) => `- ${x.titulo ? x.titulo + (x.texto ? ': ' + x.texto : '') : x.texto + ' (Wikipedia)'}`).join('\n'),
     ].filter(Boolean).join('\n');
   }
   const TOOLS = [

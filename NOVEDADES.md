@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 2.7.0
+
+- **Muchas más curiosidades.** La pestaña Curiosidades pasa de 180 juegos a unos **2.700** (más de **5.200**
+  curiosidades), sacadas de **Wikipedia en español**: cosas del desarrollo, contenido que se quedó fuera, nombres en
+  clave, secretos, récords, ventas, censura, legado… Hasta 6 por juego. Van detrás de las escritas a mano.
+- Cada una es una frase del artículo **tal cual**, con su tipo y el apartado de donde sale (p. ej. «Contenido cortado ·
+  Desarrollo») y una **W** pequeña. El botón **Wikipedia ↗** abre ya el artículo exacto del juego para comprobarla.
+- Las tarjetas son algo más compactas, para que quepan más a la vez. Tus curiosidades propias
+  (Relicario-datos/usuario/curiosidades.json) siguen funcionando igual.
+
 ## 2.6.0
 
 - **Notas y duración en la ficha.** Arriba del todo en Info salen, en pequeño, la nota de la crítica (la media de las
