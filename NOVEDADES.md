@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.9.1
+
+- **Noticias vuelve a verse bien.** Los titulares salían pequeñitos y amontonados a la derecha: las notas de la
+  crítica (2.6.0) usaban sin querer los mismos nombres de estilo que Noticias y le pisaban el diseño. Ahora cada una
+  tiene los suyos y no se tocan.
+
 ## 2.9.0
 
 - **Logo nuevo.** «RELICARIO ·» en círculo, con la misma fuente de la pantalla de inicio, en blanco sobre negro. Sale

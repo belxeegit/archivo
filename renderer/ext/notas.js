@@ -16,26 +16,26 @@
   function chips(d) {
     if (!d) return '';
     const out = [];
-    if (d.critics) out.push(`<span class="nt-chip"><span class="nt-sq ${col(d.critics)}">${d.critics}</span>Crítica${d.criticsCount ? ` <small>${d.criticsCount} ${d.criticsCount === 1 ? 'reseña' : 'reseñas'}</small>` : ''}</span>`);
-    if (d.users) out.push(`<span class="nt-chip"><span class="nt-sq us">${d.users}</span>Jugadores</span>`);
+    if (d.critics) out.push(`<span class="nq-chip"><span class="nq-sq ${col(d.critics)}">${d.critics}</span>Crítica${d.criticsCount ? ` <small>${d.criticsCount} ${d.criticsCount === 1 ? 'reseña' : 'reseñas'}</small>` : ''}</span>`);
+    if (d.users) out.push(`<span class="nq-chip"><span class="nq-sq us">${d.users}</span>Jugadores</span>`);
     const t = [[d.main, 'Historia'], [d.extras, 'Extras'], [d.full, '100 %']].filter((x) => x[0]);
-    if (t.length) out.push(`<span class="nt-chip"><span class="nt-ico">⏱</span>${t.map(([h, l]) => `${hrs(h)} <small>${l}</small>`).join('<i>·</i>')}</span>`);
-    return out.length ? `<div class="nt-row">${out.join('')}</div>` : '';
+    if (t.length) out.push(`<span class="nq-chip"><span class="nq-ico">⏱</span>${t.map(([h, l]) => `${hrs(h)} <small>${l}</small>`).join('<i>·</i>')}</span>`);
+    return out.length ? `<div class="nq-row">${out.join('')}</div>` : '';
   }
 
   function paint(g) {
     const body = document.querySelector('#tab-body');
     if (!body || B.game !== g || B.tab !== 'info') return;
     const d = mem.get(g.id);
-    let box = body.querySelector('.nt-box');
-    if (box) { box.querySelector('.nt-chips').innerHTML = chips(d); return; } // solo cambian las notas: el foco no se pierde
+    let box = body.querySelector('.nq-box');
+    if (box) { box.querySelector('.nq-chips').innerHTML = chips(d); return; } // solo cambian las notas: el foco no se pierde
     box = document.createElement('div');
-    box.className = 'nt-box';
+    box.className = 'nq-box';
     const q = encodeURIComponent(clean((d && d.name) || g.title));
-    box.innerHTML = `<div class="nt-chips">${chips(d)}</div><div class="nt-row nt-links">
-      <button type="button" class="nt-link" data-nav data-url="https://www.metacritic.com/search/${q}/?category=13">Metacritic ↗</button>
-      <button type="button" class="nt-link" data-nav data-url="https://howlongtobeat.com/?q=${q}">HowLongToBeat ↗</button></div>`;
-    box.querySelectorAll('.nt-link').forEach((b) => (b.onclick = () => { B.play('accept'); B.openExternal(b.dataset.url); }));
+    box.innerHTML = `<div class="nq-chips">${chips(d)}</div><div class="nq-row nq-links">
+      <button type="button" class="nq-link" data-nav data-url="https://www.metacritic.com/search/${q}/?category=13">Metacritic ↗</button>
+      <button type="button" class="nq-link" data-nav data-url="https://howlongtobeat.com/?q=${q}">HowLongToBeat ↗</button></div>`;
+    box.querySelectorAll('.nq-link').forEach((b) => (b.onclick = () => { B.play('accept'); B.openExternal(b.dataset.url); }));
     body.insertBefore(box, body.firstChild);
   }
 
