@@ -379,13 +379,22 @@
     const d = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body.firstElementChild;
     el.prepend(d);
   }
+  // 2.9.1 (Juanjo): sobre de plástico transparente; dentro se ven pasar, difuminadas, cartas tuyas al azar.
+  //   Editor de tema → Animaciones → «Sobres: sobre transparente» (apagado = el de aluminio de siempre).
+  const clearOn = () => foilOn() && !(window.Theme && Theme.json && Theme.json.packClear === false);
+  function peekHtml() {
+    const urls = [...scenes, ...chars, ...arts, ...skins].map((x) => x && x.url).filter(Boolean).sort(() => Math.random() - 0.5).slice(0, 6);
+    if (!urls.length) return '';
+    return `<div class="sb-peek">${urls.map((u, i) => `<img src="${esc(u)}" alt="" style="--i:${i};--n:${urls.length};--x:${(i * 41) % 30 - 15}%;--y:${(i * 23) % 24 - 12}%;--r:${(i * 37) % 17 - 8}deg">`).join('')}</div>`;
+  }
   const tearOn = () => foilOn() && !(window.Theme && Theme.json && Theme.json.packTear === false);
   function packSvgHtml(num, date) {
     const d = new Date();
     const inner = `<div class="sb-seal">relicario</div><div class="sb-psub">SOBRE · Nº ${num}</div>
       <div class="sb-ang"></div><div class="sb-pfoot">5 CARTAS<span>${d.getDate()} · ${MES_L[d.getMonth()].slice(0, 3).toUpperCase()} · ${d.getFullYear()}</span></div>`;
     if (!foilOn()) return `<div class="sb-pack">${inner}</div>`;
-    return `<div class="sb-foilwrap"><div class="sb-pack sb-foil"><div class="sb-wrinkle"></div>${inner}<div class="sb-crimp sb-crimp-bot"></div><div class="sb-shine"></div><div class="sb-slit"></div></div>
+    const clear = clearOn(), peek = clear ? peekHtml() : '';
+    return `<div class="sb-foilwrap${clear ? ' sb-clear' : ''}"><div class="sb-pack sb-foil">${peek}<div class="sb-wrinkle"></div>${inner}<div class="sb-crimp sb-crimp-bot"></div><div class="sb-shine"></div><div class="sb-slit"></div></div>
       <div class="sb-cap"><div class="sb-crimp"></div><div class="sb-shine"></div></div>${tearOn() ? '<div class="sb-cutline"><i></i><b></b><em>✂</em></div>' : ''}</div>`;
   }
   function paintPack(el, anim) {
