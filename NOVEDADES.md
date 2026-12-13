@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.11.0
+
+- **Logo girando mientras relicario piensa.** Cuando algo tarda (abrir una ficha que busca en Wikipedia o IGDB, las
+  Noticias, los Creadores, la banda sonora, Relic…), sale abajo a la izquierda el logo pequeño de la pantalla de carga
+  dando vueltas. Solo el logo, sin letras. No aparece en lo que carga al momento (espera medio segundo) y se va en
+  cuanto termina. Tampoco sale mientras eliges una carpeta o un archivo, ni por el detector de juegos abiertos.
+- No cambia nada más: los textos de espera que ya había siguen igual.
+
 ## 2.10.1
 
 - **Ver en 3D**: los cantos de las cajas de **Nintendo DS** (arriba, abajo y el lado de la apertura) ya salen
