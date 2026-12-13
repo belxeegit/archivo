@@ -4,7 +4,7 @@
 
 - **Logo nuevo.** «RELICARIO ·» en círculo, con la misma fuente de la pantalla de inicio, en blanco sobre negro. Sale
   en el icono del programa (escritorio, menú Inicio y barra de Windows), en la pantalla de carga (el logo da vueltas
-  despacio y sus letras se van rellenando según carga), en el salvapantallas y en los sobres. El angelito deja de ser el logo; Relic sigue igual.
+  despacio y se va rellenando según carga), en el salvapantallas y en los sobres. El angelito deja de ser el logo; Relic sigue igual.
 - **Dorso nuevo de las cartas.** Un naipe de rosas y lirios con el logo grande en blanco sobre un anillo negro que deja
   ver la rosa del centro.
 
