@@ -6,8 +6,7 @@
   en el icono del programa (escritorio, menú Inicio y barra de Windows), en la pantalla de carga (el logo da vueltas
   despacio y se va rellenando según carga), en el salvapantallas, en los sobres y en el icono del escáner del móvil. El angelito ya no sale en ningún sitio.
 - **Relic estrena cara:** dos ojitos blancos sobre negro, a juego con el logo.
-- **Dorso nuevo de las cartas.** Un naipe de rosas y lirios con el logo grande en blanco sobre un anillo negro que deja
-  ver la rosa del centro.
+- **Dorso nuevo de las cartas.** Seda azul y negra con el logo grande en blanco sobre un anillo negro.
 
 ## 2.8.0
 
