@@ -41,7 +41,7 @@
   const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
     ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075, nds: 0.11, '3ds': 0.11, switch: 0.065 };
   const PLASTIC = { ps2: '#141416', gc: '#141416', ps3: '#1c3d7a', ps4: '#1f4fa8', x360: '#2f8f3a', xbox: '#2f8f3a', wii: '#e9e9ea', switch: '#d62a1f',
-    nds: '#202022', '3ds': '#e9e9ea', dc: '#141416', ps1: '#141416', psx: '#141416', saturn: '#141416', md: '#141416', megadrive: '#141416' };
+    nds: '#e9e9ea', '3ds': '#e9e9ea', dc: '#141416', ps1: '#141416', psx: '#141416', saturn: '#141416', md: '#141416', megadrive: '#141416' }; // 2.10.1: cantos de DS en blanco (antes #202022)
 
   // ---------- Imágenes → texturas ----------
   const loadImg = (src) => new Promise((res) => {

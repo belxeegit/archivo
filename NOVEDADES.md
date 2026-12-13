@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 2.10.1
+
+- **Ver en 3D**: los cantos de las cajas de **Nintendo DS** (arriba, abajo y el lado de la apertura) ya salen
+  **blancos** en vez de casi negros. El resto del visor no cambia.
+
 ## 2.10.0
 
 - **Más IGDB en la ficha** (con tus claves de Ajustes → Cuentas; sin ellas, todo sigue como antes):
