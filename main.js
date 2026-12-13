@@ -841,6 +841,13 @@ ipcMain.handle('igdb-test', async () => {
   try { await igdb.test(); return { ok: true }; }
   catch (err) { logLine('IGDB (probar claves):', err.message); return { ok: false, error: err.message }; }
 });
+// 2.10.0: edades, ilustraciones oficiales, capturas y tráilers de IGDB (renderer/ext/igdb-extras.js). Sin claves, nada.
+ipcMain.handle('igdb-extras', async (_e, g) => {
+  const e = accountsEnv();
+  if (!e.IGDB_CLIENT_ID || !e.IGDB_CLIENT_SECRET) return { ok: false, nokeys: true };
+  try { return { ok: true, data: await igdb.extras(gameArg(g)) }; }
+  catch (err) { logLine('Extras IGDB:', err.message); return { ok: false, error: err.message }; }
+});
 ipcMain.handle('igdb-characters', async (_e, g) => {
   try { return { ok: true, list: await igdb.characters(gameArg(g)) }; }
   catch (err) { logLine('Personajes:', err.message); return { ok: false, error: err.message }; }

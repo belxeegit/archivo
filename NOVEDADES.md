@@ -1,5 +1,20 @@
 # Novedades de relicario
 
+## 2.10.0
+
+- **Más IGDB en la ficha** (con tus claves de Ajustes → Cuentas; sin ellas, todo sigue como antes):
+  - **Clasificación por edades**: sellos de PEGI, ESRB, CERO, USK… con su color (verde, naranja, rojo) y el
+    contenido en español (Violencia, Miedo, Lenguaje soez…). De serie van junto a las notas, arriba del Info.
+  - **Ilustraciones oficiales en alta**: de serie salen grandes arriba de la pestaña Arte, la primera a todo lo ancho.
+  - **Capturas en alta** de IGDB, al final del Arte de siempre, sin pixelar.
+  - **Tráilers de IGDB** (YouTube) en la pestaña Tráilers, que ahora salen con su miniatura. Si el juego no tenía
+    tráilers, aparece la pestaña.
+- Todo se **suma** a lo que ya había: no se repiten imágenes ni vídeos y no se quita nada.
+- En **Ajustes → Pantalla** puedes cambiar dónde va cada cosa: «Edad (IGDB) en la ficha» (junto a las notas, sobre la
+  carátula o en los datos), «Ilustraciones de IGDB» (grandes arriba o con el resto del arte) y «Tráilers en la ficha»
+  (con miniatura o en lista).
+- Se guarda 30 días en Relicario-datos/igdb-extras.json para no preguntar cada vez.
+
 ## 2.9.2
 
 - **Notas y duración con tus claves de IGDB.** Al guardar el Client ID o el Client Secret en Ajustes → Cuentas, la app

@@ -293,6 +293,56 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return data;
   }
 
+  // 2.10.0 · Edades, ilustraciones oficiales, capturas y tráilers de un juego, pedidos al abrir su ficha (no hace falta
+  // «Completar con IGDB»). Se guardan 30 días en igdb-extras.json (7 si no hay nada). Las imágenes se enlazan a
+  // images.igdb.com en alta (t_1080p) y los tráilers son vídeos de YouTube. La app los suma a lo que ya hay sin pisar nada.
+  const ORGS = { 1: 'ESRB', 2: 'PEGI', 3: 'CERO', 4: 'USK', 5: 'GRAC', 6: 'ClassInd', 7: 'ACB' };
+  const OLD_RATING = { 1: '3', 2: '7', 3: '12', 4: '16', 5: '18', 6: 'RP', 7: 'EC', 8: 'E', 9: 'E10+', 10: 'T', 11: 'M', 12: 'AO',
+    13: 'A', 14: 'B', 15: 'C', 16: 'D', 17: 'Z', 18: '0', 19: '6', 20: '12', 21: '16', 22: '18', 23: 'ALL', 24: '12', 25: '15', 26: '18', 27: 'TESTING',
+    28: 'L', 29: '10', 30: '12', 31: '14', 32: '16', 33: '18', 34: 'G', 35: 'PG', 36: 'M', 37: 'MA15+', 38: 'R18+', 39: 'RC' };
+  // IGDB escribe las de PEGI como «Three», «Seven»… y las de USK/CERO con prefijo («USK_12», «CERO_B»): se dejan cortas.
+  const WORDS = { three: '3', seven: '7', twelve: '12', sixteen: '16', eighteen: '18', ten: '10', fourteen: '14', fifteen: '15', all: 'ALL', e10: 'E10+', ma15: 'MA15+', r18: 'R18+' };
+  const shortRating = (r) => {
+    let t = String(r || '').trim().replace(/^(usk|cero|grac|class_?ind|acb|pegi|esrb)[_ ]+/i, '');
+    return WORDS[t.toLowerCase()] || t;
+  };
+  const AGE_FIELDS = 'age_ratings.organization.name, age_ratings.rating_category.rating, age_ratings.rating_content_descriptions.description, age_ratings.synopsis';
+  const AGE_OLD = 'age_ratings.category, age_ratings.rating, age_ratings.content_descriptions.description, age_ratings.synopsis';
+  const MEDIA_FIELDS = 'name, artworks.image_id, artworks.width, artworks.height, screenshots.image_id, videos.video_id, videos.name';
+  async function extras(g) {
+    const file = path.join(dataDir(), 'igdb-extras.json');
+    const all = readJSON(file, {});
+    const old = all[g.id];
+    if (old && Date.now() - old.at < (old.none ? 7 : 30) * 864e5) return old.data;
+    const gid = await findId(g);
+    let data = null;
+    if (gid) {
+      let x;
+      try { [x] = await query('games', `fields ${MEDIA_FIELDS}, ${AGE_FIELDS}; where id = ${gid};`); }
+      catch (e) { if (!/ 400/.test(e.message)) throw e; [x] = await query('games', `fields ${MEDIA_FIELDS}, ${AGE_OLD}; where id = ${gid};`); }
+      if (x) {
+        const ages = [];
+        for (const a of x.age_ratings || []) {
+          const org = (a.organization && a.organization.name) || ORGS[a.organization] || ORGS[a.category] || '';
+          const rating = shortRating((a.rating_category && a.rating_category.rating) || OLD_RATING[a.rating] || '');
+          if (!org || !rating || ages.some((o) => o.org === org)) continue;
+          const desc = [...(a.rating_content_descriptions || []), ...(a.content_descriptions || [])].map((d) => d && d.description).filter(Boolean);
+          ages.push({ org, rating, desc: [...new Set(desc)].slice(0, 8), synopsis: a.synopsis || '' });
+        }
+        data = {
+          igdbId: gid, name: x.name || '', ages,
+          artworks: (x.artworks || []).filter((a) => a.image_id).slice(0, 16).map((a) => ({ src: IMG('t_1080p', a.image_id), w: a.width || 0, h: a.height || 0 })),
+          screenshots: (x.screenshots || []).filter((a) => a.image_id).slice(0, 16).map((a) => IMG('t_1080p', a.image_id)),
+          videos: (x.videos || []).filter((v) => v.video_id).slice(0, 10).map((v) => ({ id: v.video_id, name: v.name || '' })),
+        };
+      }
+    }
+    const none = !data || (!data.ages.length && !data.artworks.length && !data.screenshots.length && !data.videos.length);
+    all[g.id] = { at: Date.now(), none, data };
+    try { fs.writeFileSync(file, JSON.stringify(all)); } catch (e) { /* nada */ }
+    return data;
+  }
+
   // 2.9.2: al cambiar las claves se olvida el token y lo que se guardó como «sin datos» (por si falló por las claves),
   // y se prueban las nuevas pidiendo un token a Twitch y una consulta mínima a IGDB.
   function forget() {
@@ -311,7 +361,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return true;
   }
 
-  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters, scores, forget, test };
+  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters, scores, extras, forget, test };
 }
 
 module.exports = { createIgdb, _test: { norm, loose, similar } };
