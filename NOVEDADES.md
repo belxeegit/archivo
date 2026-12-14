@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.12.1
+
+- **La música sigue sonando en segundo plano.** Con relicario minimizado o detrás de otra ventana, al acabar una
+  canción la siguiente empezaba muda (el fundido de entrada no avanzaba). Ahora pasa de canción con normalidad.
+- El **logo que gira** mientras relicario piensa va **pegado a la esquina** de abajo a la izquierda.
+
 ## 2.12.0
 
 - **Avatares animados.** Cualquier avatar o skin puede ser un **.gif** (o un .webp animado): ponlo en
