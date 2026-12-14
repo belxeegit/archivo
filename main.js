@@ -657,7 +657,8 @@ app.whenReady().then(() => {
     width: 1280, height: 720, backgroundColor: '#000000',
     fullscreen: cfg.fullscreen && !process.env.BOXSHELF_WINDOWED && !process.argv.includes('--ventana'),
     autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, autoplayPolicy: 'no-user-gesture-required' },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, autoplayPolicy: 'no-user-gesture-required',
+      backgroundThrottling: false }, // 2.12.1: que la música siga pasando de canción en segundo plano
   });
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   watchTheme(cfg.theme);

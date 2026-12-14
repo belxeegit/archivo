@@ -27,6 +27,9 @@
   const setVol = (v) => { if (chipOn) window.Chip.volume = v; else audio.volume = v; };
   const isPaused = () => (chipOn ? !window.Chip.playing : audio.paused);
   let fadeId = 0;
+  // 2.12.1: con la ventana minimizada o detrás, requestAnimationFrame no llega y el fundido de entrada
+  // se quedaba a volumen 0 (la siguiente canción «sonaba» muda). En segundo plano se usa un temporizador.
+  const tick = (fn) => (document.hidden ? setTimeout(() => fn(performance.now()), 40) : requestAnimationFrame(fn));
   function fadeTo(target, ms) {
     const id = ++fadeId; // un fundido nuevo corta el anterior
     return new Promise((res) => {
@@ -35,9 +38,9 @@
         if (id !== fadeId) return res();
         const k = Math.min(1, (now - t0) / ms);
         setVol(Math.max(0, Math.min(1, start + (target - start) * k)));
-        k < 1 ? requestAnimationFrame(step) : res();
+        k < 1 ? tick(step) : res();
       };
-      requestAnimationFrame(step);
+      tick(step);
     });
   }
 
