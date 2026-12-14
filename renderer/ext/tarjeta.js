@@ -61,11 +61,15 @@
   async function saveImage() {
     if (!B.saveScreenshot) return;
     el.classList.add('wr-capturing');
+    // 2.12.0: en la imagen, un avatar animado (.gif) sale quieto, con su primer fotograma.
+    let undo = () => {};
+    try { if (window.Profile && window.Profile.freezeAvatars) undo = await window.Profile.freezeAvatars(el); } catch (e) { /* tal cual */ }
     await new Promise((r) => setTimeout(r, 120));
     try {
       const where = await B.saveScreenshot('tarjeta');
       D.toast(where ? `Imagen guardada en ${where}` : 'No se ha podido guardar la imagen');
     } catch (e) { D.toast('No se ha podido guardar la imagen'); }
+    undo();
     el.classList.remove('wr-capturing');
   }
 

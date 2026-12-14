@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 2.12.0
+
+- **Avatares animados.** Cualquier avatar o skin puede ser un **.gif** (o un .webp animado): ponlo en
+  `Relicario-datos\usuario\avatares\` con el nombre del personaje (`link.gif`) o dentro de su carpeta. Se mueve en
+  Mi perfil, la Tarjeta de jugador, Logros y avatares y los sobres.
+- En el **circulito de arriba** sale **quieto** (su primer fotograma), para que no distraiga mientras navegas.
+- Si tienes la misma imagen en .png y en .gif (`link.png` y `link.gif`), cuentan como **una sola**: se ve la que se
+  mueve y la .png va al circulito. Las cartas de skin que ya tenías siguen valiendo.
+- Al guardar la Tarjeta en imagen, el avatar sale quieto (la imagen es PNG).
+
 ## 2.11.0
 
 - **Logo girando mientras relicario piensa.** Cuando algo tarda (abrir una ficha que busca en Wikipedia o IGDB, las

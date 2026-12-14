@@ -189,14 +189,38 @@
   const saveProf = () => B.store.set('perfil', prof);
   let images = {}, imageNames = {}; // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
   async function loadImages() {
-    images = {}; imageNames = {}; aliasFound = {};
+    images = {}; imageNames = {}; aliasFound = {}; stills = {};
     try {
+      const fileOf = {};
       for (const f of (B.listUserFiles ? await B.listUserFiles('avatares') : []) || []) {
         const m = /^(.+)\.(png|jpe?g|webp|gif|avif)$/i.exec(f.name);
-        if (m) { images[m[1].toLowerCase()] = f.url; imageNames[m[1].toLowerCase()] = m[1]; }
+        if (!m) continue;
+        const k = m[1].toLowerCase(), prev = fileOf[k];
+        // 2.12.0: «link.png» y «link.gif» juntos = el mismo avatar; se ve el que se mueve y la quieta va al circulito.
+        if (prev && isAnim(f.name) !== isAnim(prev.name)) {
+          if (isAnim(f.name)) { stills[f.url] = prev.url; } else { stills[prev.url] = f.url; continue; }
+        }
+        images[k] = f.url; imageNames[k] = m[1]; fileOf[k] = f;
       }
     } catch (e) { /* en la web no hay carpeta */ }
     try { skinDirs = (api.avatarSkins ? await api.avatarSkins() : null) || {}; } catch (e) { skinDirs = {}; }
+    // 2.12.0: lo mismo dentro de la carpeta del personaje: «rojo.png» + «rojo.gif» son UNA skin (la carta y lo que
+    // eliges siguen con el nombre de la quieta, así no pierdes las que ya tenías).
+    for (const d of Object.values(skinDirs)) {
+      const files = (d && d.files) || [], byBase = new Map(), out = [];
+      for (const f of files) {
+        const b = f.name.replace(/\.[^.]+$/, '').toLowerCase(), o = byBase.get(b);
+        if (o && isAnim(o.name) !== isAnim(f.name)) {
+          const anim = isAnim(f.name) ? f : o, still = anim === f ? o : f;
+          stills[anim.url] = still.url;
+          Object.assign(o, { name: still.name, url: anim.url });
+          continue;
+        }
+        if (!o) byBase.set(b, f);
+        out.push(f);
+      }
+      if (d) d.files = out;
+    }
     try { userFrases = (api.avatarFrases ? await api.avatarFrases() : null) || {}; } catch (e) { userFrases = {}; } frSrc = null; // 1.16.0
     try { sounds = (api.avatarSonidos ? await api.avatarSonidos() : null) || {}; } catch (e) { sounds = {}; } // 1.17.1
     // 1.17.1: Agro ya no es avatar (su hueco es de Wander). Su imagen, si la tienes, no se vuelve avatar de sobre; y el
@@ -483,6 +507,61 @@
     else D.toast(`🏆 ${fresh.length} logros nuevos · Mira tus avatares en Mi perfil`);
   }
 
+  // ---------- Avatares animados (2.12.0) ----------
+  // Un avatar o una skin puede ser un .gif (o .webp animado): se mueve en Mi perfil, la Tarjeta, Logros y avatares y los
+  // sobres. En el circulito de arriba sale QUIETO para no distraer: la .png con el mismo nombre si la hay; si no, el
+  // primer fotograma (se saca una vez y se guarda en memoria).
+  const isAnim = (name) => /\.(gif|webp)(\?|$)/i.test(String(name || ''));
+  let stills = {}; // url animada -> url de la imagen quieta con el mismo nombre
+  const frozen = new Map(); // url animada -> Promise<url del primer fotograma>
+  function firstFrame(url) {
+    if (frozen.has(url)) return frozen.get(url);
+    const toUrl = (cv) => new Promise((r) => cv.toBlob((b) => r(b ? URL.createObjectURL(b) : url), 'image/png'));
+    const viaDecoder = async () => {
+      if (!window.ImageDecoder) throw new Error('sin ImageDecoder');
+      const res = await fetch(url), type = /\.gif(\?|$)/i.test(url) ? 'image/gif' : 'image/webp';
+      const dec = new ImageDecoder({ data: await res.arrayBuffer(), type });
+      try {
+        await dec.tracks.ready;
+        if (dec.tracks.selectedTrack && !dec.tracks.selectedTrack.animated) return url; // un .webp quieto: tal cual
+        const { image } = await dec.decode({ frameIndex: 0 });
+        const cv = document.createElement('canvas'); cv.width = image.displayWidth; cv.height = image.displayHeight;
+        cv.getContext('2d').drawImage(image, 0, 0); image.close();
+        return toUrl(cv);
+      } finally { dec.close(); }
+    };
+    const viaImage = () => new Promise((r) => { // plan B: dibujarla en cuanto carga (es el primer fotograma)
+      const im = new Image();
+      im.onload = () => { try { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); toUrl(cv).then(r); } catch (e) { r(url); } };
+      im.onerror = () => r(url); im.src = url;
+    });
+    const p = viaDecoder().catch(viaImage);
+    frozen.set(url, p);
+    return p;
+  }
+  const frozenNow = new Map(); // url animada -> url quieta ya lista
+  function stillUrl(url) {
+    if (!url || !isAnim(url)) return url;
+    if (stills[url]) return stills[url];
+    if (frozenNow.has(url)) return frozenNow.get(url);
+    firstFrame(url).then((u) => {
+      frozenNow.set(url, u);
+      document.querySelectorAll('img[data-still-of]').forEach((im) => { if (im.dataset.stillOf === url) { im.src = u; im.removeAttribute('data-still-of'); } });
+    });
+    return '';
+  }
+  // Para fotos (la Tarjeta en PNG): pasa a quietos los avatares que se mueven dentro de root; devuelve cómo deshacerlo.
+  async function freezeAvatars(root) {
+    const list = [...(root || document).querySelectorAll('.pf-avatar img')].filter((im) => isAnim(im.getAttribute('src')));
+    const back = [];
+    for (const im of list) {
+      const src = im.getAttribute('src'), u = stills[src] || await firstFrame(src);
+      if (u && u !== src) { back.push([im, src]); im.src = u; }
+    }
+    if (list.length) await new Promise((r) => setTimeout(r, 60));
+    return () => back.forEach(([im, src]) => { im.src = src; });
+  }
+
   // ---------- Avatar ----------
   const initials = (s) => String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
   function avatarHtml(id, cls = '', locked = false) {
@@ -492,8 +571,11 @@
       return `<div class="pf-avatar pf-avatar-none ${cls}"><span>${esc(initials(prof.name || 'Jugador'))}</span></div>`;
     }
     const img = !locked && imgOf(av.id);
+    // 2.12.0: el circulito de arriba (st-av), quieto aunque el avatar sea animado.
+    const still = img && /(^|\s)st-av(\s|$)/.test(cls) && isAnim(img) ? stillUrl(img) : null;
+    const tag = still === '' ? `<img data-still-of="${esc(img)}" alt="">` : `<img src="${esc(still || img)}" alt="">`;
     return `<div class="pf-avatar ${locked ? 'locked' : ''} ${img ? 'has-img' : ''} ${cls}" style="--av:${av.color}" data-avatar="${av.id}">
-      ${img ? `<img src="${esc(img)}" alt="">` : `<span>${locked ? '?' : esc(initials(av.name))}</span>`}
+      ${img ? tag : `<span>${locked ? '?' : esc(initials(av.name))}</span>`}
       ${locked ? '<i class="pf-lock">🔒</i>' : ''}</div>`;
   }
 
@@ -627,7 +709,7 @@
       <header class="ach-head"><h1>Logros y avatares</h1><span>${done} de ${ACHIEVEMENTS.length} desbloqueados · ${strictOn() ? 'solo cuentan los juegos detectados ⚡' : 'cuentan los juegos de tu diario'}</span></header>
       <div class="ach-grid">${list.slice(0, okN).map(achHtml).join('')}${exOwn.map((av, i) => exHtml(av, okN + i)).join('')}${list.slice(okN).map((x, i) => achHtml(x, okN + exOwn.length + i)).join('')}${exLocked.map((av, i) => exHtml(av, list.length + exOwn.length + i)).join('')}</div>
       <p class="ach-help">Las imágenes de los personajes no vienen con la app. Pon la tuya en <code>Relicario-datos/usuario/avatares/</code>
-        con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>. Personajes sin logro («Quirrel - Hollow Knight.png» o una carpeta con ese nombre) salen en los sobres. Su sonidito al ponértelo: un audio con el mismo nombre (<code>link.ogg</code>, .mp3 o .wav).</p>
+        con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>. Personajes sin logro («Quirrel - Hollow Knight.png» o una carpeta con ese nombre) salen en los sobres. Su sonidito al ponértelo: un audio con el mismo nombre (<code>link.ogg</code>, .mp3 o .wav). Para que se mueva, ponlo en <code>.gif</code> (o .webp animado); arriba, en el circulito, sale quieto.</p>
     </div>`;
     function achHtml({ a, p, ok }, i) { return `
         <article class="ach-item ${ok ? 'ok' : 'locked'} ${ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : ''} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color};--i:${i}">
@@ -765,7 +847,7 @@
     D.onChange(() => checkAchievements(false));
   });
 
-  window.Profile = { ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
+  window.Profile = { freezeAvatars, ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
     favConsole: () => favConsole(totals()), loadImages, startDate,
     // 1.9.0: skins para los sobres (sobres.js)
     skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
