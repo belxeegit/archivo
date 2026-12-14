@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 2.12.2
+
+- **Relic tiene icono nuevo:** la estrella animada (se mueve en el circulito del menú de consolas, en el chat y en
+  sus mensajes) y es un poco más pequeño. Lo demás de Relic no cambia.
+
 ## 2.12.1
 
 - **La música sigue sonando en segundo plano.** Con relicario minimizado o detrás de otra ventana, al acabar una

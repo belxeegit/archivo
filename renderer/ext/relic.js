@@ -199,7 +199,10 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
   // ---------- Chat de Relic ----------
   // El icono (renderer/ext/relic.png) se carga como blob: la ventana solo deja mostrar imágenes boxshelf:, data: y blob:.
   let ICON = '';
-  fetch('ext/relic.png').then((r) => r.blob()).then((b) => { ICON = URL.createObjectURL(b); document.querySelectorAll('img[data-ri]').forEach((i) => (i.src = ICON)); }).catch(() => {});
+  // Desde la 2.12.2 el icono es el GIF animado de la estrella (ext/relic.gif); si falta, vuelven los ojitos (ext/relic.png).
+  const loadIcon = (f) => fetch(f).then((r) => { if (!r.ok) throw 0; return r.blob(); });
+  loadIcon('ext/relic.gif').catch(() => loadIcon('ext/relic.png'))
+    .then((b) => { ICON = URL.createObjectURL(b); document.querySelectorAll('img[data-ri]').forEach((i) => (i.src = ICON)); }).catch(() => {});
   const SUGGEST = ['¿Qué RPG de Super Nintendo me recomiendas si me gustó Chrono Trigger?', 'Sorpréndeme con una joya poco conocida', '¿Qué juegos tienen las mejores bandas sonoras?', 'Algo parecido a lo último que he jugado'];
   const OSK = "1234567890qwertyuiopasdfghjklñzxcvbnm¿?.".split('');
   // Mensajes: {who: 'yo'|'relic', text, juegos?, seguir?, cost?, pending?, status?, error?}
