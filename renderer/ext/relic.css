@@ -4,7 +4,7 @@
 .rl-orb { position: absolute; z-index: 4; top: 10vw; right: 6vw; display: flex; flex-direction: column; align-items: center; gap: .6vw; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .rl-orb[hidden] { display: none; }
 .rl-orb img, .rl-icon, .rl-av { visibility: visible !important; }
-.rl-orb img { width: 4.2vw; height: 4.2vw; border-radius: 50%; display: block; background: #fff; box-shadow: 0 .8vw 2vw rgba(0, 0, 0, .55), 0 0 0 .2vw rgba(255, 255, 255, .25);
+.rl-orb img { width: 3.5vw; height: 3.5vw; border-radius: 50%; display: block; background: #fff; box-shadow: 0 .8vw 2vw rgba(0, 0, 0, .55), 0 0 0 .2vw rgba(255, 255, 255, .25);
   transition: transform .3s var(--ease, ease), box-shadow .3s; }
 .rl-orb span { font-size: .62em; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--bs-color-text-dim, #c3c9d8); }
 .rl-orb.focused { box-shadow: none; }
@@ -16,7 +16,7 @@
 .screen.rl-screen { padding: 6.2vw 6vw 4.2vw; overflow: hidden; }
 .rl-page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2vw; }
 .rl-head { display: flex; align-items: center; gap: 1.3vw; }
-.rl-icon { width: 4.6vw; height: 4.6vw; border-radius: 50%; background: #fff; box-shadow: 0 .6vw 1.6vw rgba(0, 0, 0, .5); }
+.rl-icon { width: 3.9vw; height: 3.9vw; border-radius: 50%; background: #fff; box-shadow: 0 .6vw 1.6vw rgba(0, 0, 0, .5); }
 .rl-title { font-family: var(--bs-font-title, inherit); font-size: 2.6vw; line-height: 1; }
 .rl-sub { font-size: .8em; color: var(--bs-color-text-dim, #aab); margin-top: .35em; }
 .rl-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.1vw; padding: .5vw .4vw 1vw; scrollbar-width: none; }
@@ -24,7 +24,7 @@
 .rl-msg { display: flex; gap: 1vw; align-items: flex-start; }
 .rl-yo { justify-content: flex-end; }
 .rl-yo p { max-width: 55%; padding: .7em 1.2em; border-radius: 18px 18px 4px 18px; background: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); color: var(--bs-color-on-accent, #0a0c14); font-weight: 700; }
-.rl-av { flex: none; width: 2.8vw; height: 2.8vw; border-radius: 50%; background: #fff; }
+.rl-av { flex: none; width: 2.4vw; height: 2.4vw; border-radius: 50%; background: #fff; }
 .rl-pulse { animation: rl-pulse 1.4s ease-in-out infinite; }
 @keyframes rl-pulse { 50% { transform: scale(1.12) rotate(12deg); } }
 .reduce-motion .rl-pulse { animation: none; }
