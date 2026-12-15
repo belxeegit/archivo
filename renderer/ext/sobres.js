@@ -567,7 +567,7 @@
   // 2.14.0 (Juanjo): animación según la rareza. Plata en adelante: el dorso tiembla un instante antes de girar (más
   // cuanto más rara) y al girar hay un destello liso de su color. Oro en adelante: la pantalla se oscurece y la carta sube
   // al centro. Rubí y animada: además un acorde y unas pocas chispas lisas del color.
-  const RZ_COL = ['', '#c27c48', '#b9bec7', '#e3b341', '#ece9e1', '#d2414f', '#8fd3ff'];
+  const RZ_COL = ['', '#b8733f', '#9aa3b2', '#e3b341', '#d9e4ec', '#d2414f', '#8fd3ff'];
   const starsOfCard = (c) => (c && !String(c.k).startsWith('g:') && !String(c.k).startsWith('o:') ? starsOf(c.k) : 0);
   function rareFx(slot, card, st) {
     if (st < 2 || !card) return;
