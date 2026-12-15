@@ -1297,6 +1297,13 @@ del día. Mejor en vertical. Llámalas «Título - Juego», por ejemplo:
   Póster japonés - Ocarina of Time.jpg
   Anuncio Dreamcast - Sonic Adventure.png
 `,
+  animadas: `Cartas animadas (relicario)
+Pon aquí GIF animados de juegos (también vale WEBP animado). Cada uno es una carta «Animada»: son las más raras
+de los sobres. En el sobre y en el álbum se ve el GIF moviéndose recortado a carta; al abrirla con A se ve entero,
+a pantalla completa. Llámalos «Título - Juego», por ejemplo:
+  Link toca la ocarina - Ocarina of Time.gif
+  La luna - Majora's Mask.gif
+`,
   personajes: `Cartas de personaje (relicario)
 Pon aquí imágenes (JPG, PNG o WEBP) de personajes que te gusten. Cada una se convierte en una carta
 de «Personaje» que puede salir en el sobre del día. Mejor en vertical. Llámalas «Nombre - Juego», por ejemplo:

@@ -10,6 +10,9 @@
 //    (X las gira todas). Las doradas (objetos míticos y 3D) avisan con luz en el dorso y suben un momento al centro al
 //    girarlas. Vuelven a poder salir repetidas. Debajo de cada carta: «¡Nueva!» o «×2 repetida».
 //    Editor de tema → Animaciones: «Sobres: cartas boca abajo», «Sobres: pueden salir repetidas», «Sobres: cartel ¡Nueva!».
+//  2.13.0 (Juanjo): cartas «Animadas»: sus GIF de Relicario-datos/cartas/animadas (clave n:). Son las más raras (como
+//    mucho una por sobre, y solo en algunos sobres), llevan un filo irisado y la etiqueta «▶ ANIMADA», salen con luz
+//    dorada en el dorso y, abiertas con A, se ven a pantalla completa con el GIF entero sobre negro.
 //  1.11.1 (Juanjo): fuera los objetos míticos dibujados por Claude (no salen en sobres ni en el álbum; los meterá él
 //    más adelante). Los objetos 3D solo salen si hay modelos en tu carpeta de la Vitrina.
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
@@ -60,7 +63,7 @@
   }).catch((e) => console.warn('sobres: no se pudo leer usuario/sobres.json', e));
 
   // ---------- Escenas y personajes (tus imágenes) ----------
-  let scenes = [], chars = [], arts = [], models3d = [], skins = []; // skins (1.9.0): de profile.js // arts (1.6.4): pósters, anuncios, artbooks, ilustraciones
+  let scenes = [], chars = [], arts = [], models3d = [], skins = [], anims = []; // anims (2.13.0): GIF animados // skins (1.9.0): de profile.js // arts (1.6.4): pósters, anuncios, artbooks, ilustraciones
   const parseList = (l, pre) => (l || []).map((f) => {
     const base = f.name.replace(/\.[^.]+$/, ''), i = base.lastIndexOf(' - ');
     return { key: pre + f.name, name: f.name, url: f.url, title: (i > 0 ? base.slice(0, i) : base).trim(), game: i > 0 ? base.slice(i + 3).trim() : '' };
@@ -69,6 +72,7 @@
     api.escenasList ? api.escenasList().then((l) => { scenes = parseList(l, 'e:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/escenas', e)) : null,
     api.personajesList ? api.personajesList().then((l) => { chars = parseList(l, 'p:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/personajes', e)) : null,
     api.arteList ? api.arteList().then((l) => { arts = parseList(l, 'a:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/arte', e)) : null,
+    api.animadasList ? api.animadasList().then((l) => { anims = parseList(l, 'n:'); }).catch((e) => console.warn('sobres: no se pudo leer cartas/animadas', e)) : null,
     // 1.7.1: cada modelo de la Vitrina 3D es una carta «Objeto 3D»; el modelo se desbloquea cuando te toca.
     api.vitrinaList ? api.vitrinaList().then((l) => {
       models3d = (l || []).map((m) => { const i = m.name.lastIndexOf(' - '); return { key: 'v:' + m.name, name: m.name, title: (i > 0 ? m.name.slice(0, i) : m.name).trim(), game: i > 0 ? m.name.slice(i + 3).trim() : '' }; })
@@ -78,8 +82,8 @@
     window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => { skins = l || []; }).catch((e) => console.warn('sobres: no se pudieron leer las skins', e)) : null,
   ]);
   loadScenes();
-  const listOf = (k) => (String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : String(k).startsWith('v:') ? models3d : String(k).startsWith('k:') ? skins : scenes);
-  const listByR = (r) => (r === 'per' ? chars : r === 'art' ? arts : r === 'v3d' ? models3d : r === 'skin' ? skins : scenes);
+  const listOf = (k) => (String(k).startsWith('n:') ? anims : String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : String(k).startsWith('v:') ? models3d : String(k).startsWith('k:') ? skins : scenes);
+  const listByR = (r) => (r === 'gif' ? anims : r === 'per' ? chars : r === 'art' ? arts : r === 'v3d' ? models3d : r === 'skin' ? skins : scenes);
   const thumb3d = (s) => (window.RelicarioVitrina && s ? window.RelicarioVitrina.thumbOfName(s.name) : '');
   const sceneByKey = (k) => listOf(k).find((s) => s.key === k);
   // 1.6.4: «Título - Juego» → el juego del archivo (para enseñar consola y año y abrir su ficha).
@@ -187,9 +191,19 @@
     return [...scenes.map((x) => ({ k: x.key, r: 'esc' })), ...chars.map((x) => ({ k: x.key, r: 'per' })), ...arts.map((x) => ({ k: x.key, r: 'art' })),
       ...skins.map((x) => ({ k: x.key, r: 'skin' })), ...models3d.map((x) => ({ k: x.key, r: 'v3d' }))]; // 1.11.1: sin objetos míticos
   }
+  // 2.13.0 (Juanjo): las animadas son RARAS: no entran en el reparto normal; en algunos sobres (ANIM_P) una de las
+  // cinco cartas se cambia por una animada (si quedan nuevas, una nueva).
+  const ANIM_P = 0.15;
+  function addAnim(slots) {
+    if (!anims.length || Math.random() >= ANIM_P) return;
+    const fresh = anims.filter((x) => !S.cards[x.key]);
+    if (!fresh.length && !repeatsOn()) return;
+    const a = rnd(fresh.length ? fresh : anims), c = { k: a.key, r: 'gif' };
+    if (slots.length >= 5) slots[slots.length - 1] = c; else slots.push(c);
+  }
   function makePack() {
     const all = specialPool(), used = new Set(), slots = [];
-    if (!all.length) return slots;
+    if (!all.length) { addAnim(slots); return slots; }
     for (let n = 0; n < 5; n++) {
       // Sin repetidas mientras queden nuevas. Se elige primero el tipo al azar, para que los 21 objetos no tapen a tus escenas.
       const fresh = all.filter((c) => !S.cards[c.k] && !used.has(c.k));
@@ -206,7 +220,8 @@
       }
       used.add(c.k); slots.push({ ...c });
     }
-    const ORDER = { esc: 0, per: 0, art: 0, skin: 1, obj: 2, v3d: 2 };
+    addAnim(slots);
+    const ORDER = { esc: 0, per: 0, art: 0, skin: 1, obj: 2, v3d: 2, gif: 3 };
     slots.sort((a, b) => (ORDER[a.r] || 0) - (ORDER[b.r] || 0));
     return slots;
   }
@@ -263,7 +278,7 @@
     if (!c || !c.rep || c.swapped) return false;
     const used = new Set(t.cards.map((x) => x.k));
     let nc = null;
-    if (c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'v3d' || c.r === 'skin') { const f = listByR(c.r).filter((s) => !S.cards[s.key] && !used.has(s.key)); if (f.length) nc = { k: rnd(f).key, r: c.r }; }
+    if (c.r === 'esc' || c.r === 'per' || c.r === 'art' || c.r === 'v3d' || c.r === 'skin' || c.r === 'gif') { const f = listByR(c.r).filter((s) => !S.cards[s.key] && !used.has(s.key)); if (f.length) nc = { k: rnd(f).key, r: c.r }; }
     if (!nc) { const f = specialPool().filter((x) => !S.cards[x.k] && !used.has(x.k)); if (f.length) nc = { ...rnd(f) }; } // 1.10.0: otra carta tuya, de cualquier tipo
     if (!nc) return false;
     const old = S.cards[c.k]; if (old && old.n > 1) old.n--;
@@ -274,13 +289,13 @@
   }
   // 1.10.0: las cartas de juegos ya no salen: cuentan solo las que ya tenías.
   const ownedGames = () => Object.keys(S.cards).filter((k) => k.startsWith('g:') && pools && pools.byId.get(k.slice(2))).length;
-  const totalCards = () => { if (!pools) buildPools(); return ownedGames() + scenes.length + chars.length + arts.length + models3d.length + skins.length; };
+  const totalCards = () => { if (!pools) buildPools(); return ownedGames() + scenes.length + chars.length + arts.length + models3d.length + skins.length + anims.length; };
   // Las cartas de imágenes que ya no están en su carpeta (borradas o renombradas) no cuentan.
-  const ownedCount = () => Object.keys(S.cards).filter((k) => !k.startsWith('o:') && (!/^[epavk]:/.test(k) || sceneByKey(k))).length;
+  const ownedCount = () => Object.keys(S.cards).filter((k) => !k.startsWith('o:') && (!/^[epavkn]:/.test(k) || sceneByKey(k))).length;
   const objCount = () => OBJS.filter((o) => S.cards['o:' + o.id]).length;
 
   // ---------- Cartas (HTML) ----------
-  const RN = { com: 'Común', rar: 'Rara', leg: 'Legendaria', esc: 'Escena', per: 'Personaje', art: 'Arte', obj: 'Objeto mítico', v3d: 'Objeto 3D', skin: 'Skin' };
+  const RN = { com: 'Común', rar: 'Rara', leg: 'Legendaria', esc: 'Escena', per: 'Personaje', art: 'Arte', obj: 'Objeto mítico', v3d: 'Objeto 3D', skin: 'Skin', gif: 'Animada' };
   function curioLine(g) {
     for (const c of window.RELICARIO_CURIOSIDADES || []) if ((c.titles || []).some((t) => normT(t) === normT(g.title)) && c.items && c.items[0]) return c.items[0][1];
     return [g.developer, g.genre].filter(Boolean).join(' · ');
@@ -297,6 +312,11 @@
       const list = listOf(c.k), i = list.indexOf(s) + 1, kind = c.k.startsWith('p:') ? 'per' : c.k.startsWith('a:') ? 'art' : 'esc';
       const g = gameOfSpecial(s);
       return { kind, s, g, title: s.title, img: s.url, sub: g ? nice(g.title).replace(/^.*: /, '') : s.game, num: `${{ per: 'P', art: 'A', esc: 'E' }[kind]} · ${String(i).padStart(2, '0')}/${list.length}` };
+    }
+    if (c.k.startsWith('n:')) {
+      const s = sceneByKey(c.k); if (!s) return null;
+      const g = gameOfSpecial(s), i = anims.indexOf(s) + 1;
+      return { kind: 'gif', s, g, title: s.title, img: s.url, sub: g ? nice(g.title).replace(/^.*: /, '') : s.game, num: `N · ${String(i).padStart(2, '0')}/${anims.length}` };
     }
     if (c.k.startsWith('k:')) {
       const s = sceneByKey(c.k); if (!s) return null;
@@ -323,6 +343,11 @@
         <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
         <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : x.kind === 'per' ? '✦ PERSONAJE' : x.kind === 'art' ? '✦ ARTE' : '◆ LEGENDARIA'}</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
+    // 2.13.0: carta animada, full art con el GIF moviéndose (recortado a 5:7) y un filo irisado que gira.
+    if (x.kind === 'gif') return `<div class="sb-card sb-gifc sb-fa" ${attrs}><div class="sb-gifring"></div>
+        <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
+        <div class="sb-rb">▶ ANIMADA</div>
+        <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^N · /, ''))}</span></div></div></div>`;
     // 2.3.1 (Juanjo): avatares y skins salen en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
     if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-avc${x.s.isAvatar ? '' : ' sb-avc-skin'}" ${attrs}>
         <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div><div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
@@ -448,7 +473,7 @@
   // ---------- 1.11.0: cartas boca abajo que se giran una a una ----------
   const isDown = (i) => !!(S.today && S.today.down && S.today.down[i] && !S.today.saved);
   const anyDown = () => !!(S.today && !S.today.saved && (S.today.cards || []).some((c, i) => isDown(i)));
-  const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg');
+  const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg' || c.r === 'gif');
   // 2.9.0 (Juanjo): dorso de seda azul y negra (su imagen) con el logo grande en blanco sobre un anillo negro.
   const backHtml = () => '<div class="sb-back"><i class="sb-back-logo"><b></b></i><i class="sb-back-satin"></i></div>';
   // Debajo de la carta: «¡Nueva!» (letra de título, dorado) o «×2 repetida». Con el cartel desactivado, las etiquetas de antes.
@@ -490,7 +515,7 @@
     const x = cardInfo(c) || {};
     const cap = document.createElement('div'); cap.className = 'sb-herocap';
     const k = document.createElement('div'); k.className = `hero-kicker sb-kick sb-k-${c.r}`;
-    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
+    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'gif' ? '¡Carta animada!' : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
     const h = document.createElement('h1'); h.textContent = x.title || '';
     cap.append(k, h); packEl.appendChild(cap);
     packEl.classList.add('sb-heroing'); slot.classList.add('sb-hero');
@@ -617,8 +642,16 @@
     overlay('sb-scene-skin', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${s.isAvatar ? 'Avatar nuevo' : 'Skin de avatar · ' + esc(s.who)}${s.game ? ' · ' + esc(s.game) : ''}</div><h2>${esc(s.title)}</h2>${(() => { const f = s.isAvatar && window.Profile && window.Profile.frase ? window.Profile.frase(s.avatar) : ''; return f ? `<q class="av-frase sb-frase">${esc(f)}</q>` : ''; })()}</div>`);
     sceneSkin = s; B.hints();
   }
+  // 2.13.0: la carta animada abierta en grande: el GIF entero, sin recortar, a pantalla completa sobre negro.
+  function showGif(s) {
+    const g = gameOfSpecial(s);
+    const where = g ? ` · ${esc(nice(g.title))} · ${esc(platName(g.platform))}${g.year ? ' · ' + g.year : ''}` : s.game ? ' · ' + esc(s.game) : '';
+    overlay('sb-scene-gif', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">▶ Animada${where}</div><h2>${esc(s.title)}</h2></div>`);
+    sceneGame = g; B.hints();
+  }
   function showScene(s) {
     if (s.key.startsWith('k:')) { showSkin(s); return; }
+    if (s.key.startsWith('n:')) { showGif(s); return; }
     const per = s.key.startsWith('p:'), art = s.key.startsWith('a:'), g = gameOfSpecial(s);
     const where = g ? ` · ${esc(nice(g.title))} · ${esc(platName(g.platform))}${g.year ? ' · ' + g.year : ''}` : s.game ? ' · ' + esc(s.game) : '';
     overlay(per ? 'sb-scene-per' : art ? 'sb-scene-art' : '', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${per ? 'Personaje' : art ? 'Arte' : 'Escena'}${where}</div><h2>${esc(s.title)}</h2></div>`);
@@ -656,7 +689,7 @@
       if (hero) return [['A', 'Seguir'], ['B', 'Volver']];
       if (isDown(fanFocus)) return [['◀ ▶', 'Carta'], ['A', 'Girar'], ['X', 'Girar todas'], ['RB', 'Girar y guardar'], ['Y', 'Mi álbum'], ['B', 'Volver']];
       const c = S.today && S.today.cards[fanFocus];
-      const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('v:') ? 'Verlo en la vitrina' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : c.k.startsWith('k:') ? 'Ver la skin' : 'Ver la escena';
+      const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('v:') ? 'Verlo en la vitrina' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : c.k.startsWith('k:') ? 'Ver la skin' : c.k.startsWith('n:') ? 'Verla a pantalla completa' : 'Ver la escena';
       return [['◀ ▶', 'Carta'], ['A', a], ...(anyDown() ? [['X', 'Girar todas']] : c && c.rep && !c.swapped && !repeatsOn() ? [['X', 'Cambiar repetida']] : []), ['RB', anyDown() ? 'Girar y guardar' : 'Guardar cartas'], ['Y', 'Mi álbum'], ['B', 'Volver']];
     },
     onAction: (a) => {
@@ -690,6 +723,7 @@
     list.push({ id: 'per', name: 'Personajes', have: chars.filter((s) => S.cards[s.key]).length, tot: chars.length });
     list.push({ id: 'art', name: 'Arte', have: arts.filter((s) => S.cards[s.key]).length, tot: arts.length });
     list.push({ id: 'v3d', name: 'Objetos 3D', have: models3d.filter((s) => S.cards[s.key]).length, tot: models3d.length });
+    list.push({ id: 'gif', name: 'Animadas', have: anims.filter((s) => S.cards[s.key]).length, tot: anims.length });
     list.push({ id: 'skin', name: 'Avatares y skins', have: skins.filter((s) => S.cards[s.key]).length, tot: skins.length });
     return list;
   }
@@ -702,27 +736,27 @@
     const gap = (n) => `<div class="sb-gap"><b>?</b><small>Nº ${String(n).padStart(3, '0')}</small></div>`;
     // 1.13.0: la carta que falta sale en su sitio, a contraluz (silueta oscura con el color de su tipo y el nombre en gris)
     const slot = (s, r, i) => (S.cards[s.key] ? cardHtml({ k: s.key, r }, 'data-nav data-k="' + esc(s.key) + '"') : miss ? cardHtml({ k: s.key, r }, 'data-nav data-miss="1"').replace('class="sb-card ', 'class="sb-card sb-miss ') : gap(i + 1));
-    if (albumFilter === 'esc' || albumFilter === 'per' || albumFilter === 'art' || albumFilter === 'v3d' || albumFilter === 'skin') cards = listByR(albumFilter).map((s, i) => slot(s, albumFilter, i));
+    if (albumFilter === 'esc' || albumFilter === 'per' || albumFilter === 'art' || albumFilter === 'v3d' || albumFilter === 'skin' || albumFilter === 'gif') cards = listByR(albumFilter).map((s, i) => slot(s, albumFilter, i));
     else if (albumFilter === 'obj') cards = OBJS.map((o, i) => (S.cards['o:' + o.id] ? cardHtml({ k: 'o:' + o.id, r: 'obj' }, 'data-nav data-k="o:' + o.id + '"') : gap(i + 1)));
     else {
       const full = albumFilter === 'all' && miss; // con las siluetas, «Todas» enseña la colección entera por tipo y número
       const ks = Object.keys(S.cards).filter((k) => (full ? k.startsWith('g:') : albumFilter === 'all' || (k.startsWith('g:') && (pools.byId.get(k.slice(2)) || {}).platform === albumFilter)));
-      const ORD = { leg: 0, obj: 1, v3d: 1, art: 2, skin: 3, per: 3, esc: 4, rar: 5, com: 6 };
+      const ORD = { gif: 0, leg: 0, obj: 1, v3d: 1, art: 2, skin: 3, per: 3, esc: 4, rar: 5, com: 6 };
       cards = ks.map((k) => {
-        const r = k.startsWith('k:') ? (sceneByKey(k) ? 'skin' : null) : k.startsWith('v:') ? (sceneByKey(k) ? 'v3d' : null) : k.startsWith('e:') ? (sceneByKey(k) ? 'esc' : null) : k.startsWith('p:') ? (sceneByKey(k) ? 'per' : null) : k.startsWith('a:') ? (sceneByKey(k) ? 'art' : null) : k.startsWith('o:') ? null : (pools.byId.get(k.slice(2)) ? rarityOf(pools.byId.get(k.slice(2))) : null);
+        const r = k.startsWith('n:') ? (sceneByKey(k) ? 'gif' : null) : k.startsWith('k:') ? (sceneByKey(k) ? 'skin' : null) : k.startsWith('v:') ? (sceneByKey(k) ? 'v3d' : null) : k.startsWith('e:') ? (sceneByKey(k) ? 'esc' : null) : k.startsWith('p:') ? (sceneByKey(k) ? 'per' : null) : k.startsWith('a:') ? (sceneByKey(k) ? 'art' : null) : k.startsWith('o:') ? null : (pools.byId.get(k.slice(2)) ? rarityOf(pools.byId.get(k.slice(2))) : null);
         return r ? { k, r } : null;
       }).filter(Boolean).sort((a, b) => ORD[a.r] - ORD[b.r] || String(S.cards[b.k].d).localeCompare(S.cards[a.k].d))
         .map((c) => cardHtml(c, `data-nav data-k="${esc(c.k)}"`));
-      if (full) for (const r of ['esc', 'per', 'art', 'skin', 'v3d']) listByR(r).forEach((s, i) => cards.push(slot(s, r, i)));
+      if (full) for (const r of ['gif', 'esc', 'per', 'art', 'skin', 'v3d']) listByR(r).forEach((s, i) => cards.push(slot(s, r, i)));
     }
-    const dirOpen = albumFilter === 'skin' ? (api.avatarSkinsOpenDir ? () => api.avatarSkinsOpenDir('') : null) : albumFilter === 'v3d' ? api.vitrinaOpenDir : albumFilter === 'esc' ? api.escenasOpenDir : albumFilter === 'per' ? api.personajesOpenDir : albumFilter === 'art' ? api.arteOpenDir : null;
+    const dirOpen = albumFilter === 'skin' ? (api.avatarSkinsOpenDir ? () => api.avatarSkinsOpenDir('') : null) : albumFilter === 'v3d' ? api.vitrinaOpenDir : albumFilter === 'esc' ? api.escenasOpenDir : albumFilter === 'per' ? api.personajesOpenDir : albumFilter === 'art' ? api.arteOpenDir : albumFilter === 'gif' ? api.animadasOpenDir : null;
     const cnt = { leg: 0, rar: 0, rep: 0 };
     for (const [k, v] of Object.entries(S.cards)) { if (v.n > 1) cnt.rep += v.n - 1; if (k.startsWith('g:')) { const g = pools.byId.get(k.slice(2)); if (g) { const r = rarityOf(g); if (r === 'leg') cnt.leg++; if (r === 'rar') cnt.rar++; } } }
     put(el, `<aside class="sb-side"><div class="hero-kicker sb-kick">Mi álbum</div><h1 class="hero-title sb-mid">${ownedCount().toLocaleString('es')} ${ownedCount() === 1 ? 'carta' : 'cartas'}</h1>${miss ? `<div class="sb-midof">de ${totalCards().toLocaleString('es')}</div>` : ''}
       <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}" data-f="${esc(f.id)}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
-      ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'skin' ? 'avatares' : albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
-      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div>`);
+      ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'skin' ? 'avatares' : albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'gif' ? 'animadas' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
+      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'gif' ? 'Pon GIF animados en Relicario-datos\\cartas\\animadas con el nombre «Título - Juego». Son las cartas más raras de los sobres; al abrirlas con A se ven enteras, a pantalla completa.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div>`);
     fitCovers(el);
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     el.querySelectorAll('.sb-grid [data-miss]').forEach((b) => { b.onclick = () => B.toast('Aún no la tienes · sale en los sobres'); });
@@ -797,7 +831,7 @@
     recentHtml: (n) => {
       const ks = Object.keys(S.cards).filter((k) => (k.startsWith('g:') ? pools && pools.byId.get(k.slice(2)) : k.startsWith('o:') ? objById(k.slice(2)) : sceneByKey(k)))
         .sort((a, b) => String(S.cards[b].d).localeCompare(S.cards[a].d)).slice(0, n);
-      return ks.map((k) => cardHtml({ k, r: k.startsWith('g:') ? rarityOf(pools.byId.get(k.slice(2))) : k.startsWith('o:') ? 'obj' : k.startsWith('v:') ? 'v3d' : k.startsWith('k:') ? 'skin' : k.startsWith('p:') ? 'per' : k.startsWith('a:') ? 'art' : 'esc' }));
+      return ks.map((k) => cardHtml({ k, r: k.startsWith('g:') ? rarityOf(pools.byId.get(k.slice(2))) : k.startsWith('o:') ? 'obj' : k.startsWith('v:') ? 'v3d' : k.startsWith('k:') ? 'skin' : k.startsWith('n:') ? 'gif' : k.startsWith('p:') ? 'per' : k.startsWith('a:') ? 'art' : 'esc' }));
     },
     fitCovers: (el) => fitCovers(el),
     packHtml: () => packSvgHtml((S.packs || 0) + 1), // 1.16.1: el sobre, para el panel «Sobres» de Mi colección
