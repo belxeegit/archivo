@@ -286,6 +286,8 @@
         .sort((x, y) => (x.track || 999) - (y.track || 999) || x.title.localeCompare(y.title, 'es'));
     },
     durOf: (s) => { wantDur([s]); return fmt(dur.get(s.url)); },
+    // 2.15.0: todas tus canciones ya colocadas, para «Adivina la canción» (ext/quiz_cancion.js).
+    all: () => load().then(() => { ensure(); return songs; }),
     playSongs: (list, i) => playList(list, i || 0, false),
     isNow: (s) => { const n = nowSong(); return !!(n && s && n.id === s.id); },
     openAlbum: (s) => {

@@ -14,8 +14,8 @@
   const OWN = new Set(['sobres', 'album', 'avatares', 'vitrina', 'coleccion']); // ya tienen su dibujo
   // Color de cada sección (las del menú ya traen el suyo; este es el del trazo de color de la ilustración).
   const ACC = { buscar: '#8fb2ff', sagas: '#c7a6ff', estudios: '#9fdc9f', musica: '#ff9fd6', hoy: '#ffc06a', museo: '#a9c0ff', ruleta: '#ff8f86',
-    quiz: '#f0c75e', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178' };
-  const BASE = { quiz: '#8a6a1e', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a' };
+    quiz: '#f0c75e', cancion: '#8fd0ff', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178' };
+  const BASE = { quiz: '#8a6a1e', cancion: '#1e3f5a', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a' };
 
   // ---------- Datos (siempre del archivo; si falta algo, se tira de otra cosa) ----------
   let C = null; // ctx de app.js
@@ -80,6 +80,10 @@
     return srcs.map((s, i) => { const a0 = i * 360 / n, a1 = (i + 1) * 360 / n; return `<i style="background-image:${url(s)};clip-path:polygon(50% 50%,${pt(a0)},${pt((a0 + a1) / 2)},${pt(a1)})"></i>`; }).join('');
   }
   const wave = (n, seed) => { let s = ''; let h = seed; for (let i = 0; i < n; i++) { h = (h * 9301 + 49297) % 233280; s += `<i style="height:${(18 + Math.abs(Math.sin(i * 0.55)) * 60 + (h / 233280) * 22).toFixed(1)}%"></i>`; } return s; };
+  // 2.15.0: «Adivina la canción»: un vinilo negro con «?» y el aro de los seis tramos (1-2-4-7-11-16 s), dos ya oídos.
+  const hqDisc = (acc) => { const R = 46, C = 2 * Math.PI * R, S = [1, 2, 4, 7, 11, 16];
+    const arcs = S.map((t, i) => { const a = i ? S[i - 1] : 0; return `<circle r="${R}" fill="none" stroke="${i < 2 ? acc : 'rgba(255,255,255,.14)'}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${(((t - a) / 16) * C - 3).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-(a / 16) * C).toFixed(1)}"/>`; }).join('');
+    return `<svg class="pa-hq" viewBox="-50 -50 100 100"><g transform="rotate(-90)">${arcs}</g><circle r="39" fill="#07080c" stroke="rgba(255,255,255,.12)"/>${[30, 26, 22, 34].map((r) => `<circle r="${r}" fill="none" stroke="rgba(255,255,255,.06)"/>`).join('')}<circle r="14" fill="#e9ecf2"/><text y="5.6" text-anchor="middle" font-size="16" font-weight="700" fill="#0a0c14" font-family="var(--bs-font-title, sans-serif)">?</text></svg>`; };
   const fit = (inner, w) => `<div class="pn-zone"><div class="pn-fit"${w ? ` style="width:${w}vw"` : ''}>${inner}</div></div>`;
   const PREVIA = {
     buscar() {
@@ -124,6 +128,9 @@
       const src = C.pickCovers('quiz-' + new Date().toDateString(), 1)[0]; if (!src) return '';
       return fit(`<canvas class="pa-pix" data-pn-pix="${esc(src)}" width="16" height="12"></canvas><div class="pa-qm">?</div>
         <div class="pa-tries"><i class="u"></i><i class="u"></i><i></i><i></i><i></i></div>`);
+    },
+    cancion() {
+      return fit(`${hqDisc('#8fd0ff')}<div class="pa-hq-s">${[1, 2, 4, 7, 11, 16].map((t, i) => `<i class="${i < 2 ? 'u' : ''}">${t}s</i>`).join('')}</div>`);
     },
     escuchar() {
       const m = nowMusic(), g = m ? null : ostGame();
@@ -179,6 +186,8 @@
     ruleta: () => { const P = (a, r) => `${(80 + r * Math.cos(a)).toFixed(1)} ${(58 + r * Math.sin(a)).toFixed(1)}`;
       return `<circle cx="80" cy="58" r="44" ${st}/><circle cx="80" cy="58" r="6" ${st}/>${Array.from({ length: 8 }, (_, i) => `<path d="M${P(i * Math.PI / 4, 6)}L${P(i * Math.PI / 4, 44)}" ${st} opacity=".6"/>`).join('')}<path d="M80 58L${P(-1.96, 44)}A44 44 0 0 1 ${P(-1.18, 44)}Z" fill="var(--pn-acc)" opacity=".35"/><path d="M72 4h16l-8 12z" fill="var(--pn-acc)"/>`; },
     quiz: () => `<rect x="26" y="14" width="108" height="82" rx="4" ${st} opacity=".5"/>${[[42, 26], [54, 26], [42, 38], [66, 50], [90, 62], [102, 74], [114, 26], [114, 38]].map(([x, y]) => `<rect x="${x}" y="${y}" width="12" height="12" fill="#f1ead8" opacity=".18"/>`).join('')}<path d="M66 44c0-10 6-16 15-16s15 6 15 14c0 10-14 11-14 22" ${ac} stroke-width="5"/><circle cx="82" cy="80" r="3.5" fill="var(--pn-acc)"/>`,
+    cancion: () => { const R = 40, Cc = 2 * Math.PI * R, S = [1, 2, 4, 7, 11, 16];
+      return `<g transform="translate(62 56) rotate(-90)">${S.map((t, i) => { const a = i ? S[i - 1] : 0; return `<circle r="${R}" ${i < 2 ? ac : st} opacity="${i < 2 ? 1 : 0.35}" stroke-dasharray="${(((t - a) / 16) * Cc - 4).toFixed(1)} ${Cc.toFixed(1)}" stroke-dashoffset="${(-(a / 16) * Cc).toFixed(1)}"/>`; }).join('')}</g><circle cx="62" cy="56" r="30" ${st}/><circle cx="62" cy="56" r="20" ${st} opacity=".35"/><circle cx="62" cy="56" r="10" ${ac}/><path d="M118 22v40" ${st}/><ellipse cx="112" cy="64" rx="7" ry="5" fill="var(--pn-acc)"/><path d="M118 22l18 6" ${st}/>`; },
     escuchar: () => `<circle cx="70" cy="58" r="44" ${st}/><circle cx="70" cy="58" r="32" ${st} opacity=".35"/><circle cx="70" cy="58" r="22" ${st} opacity=".35"/><circle cx="70" cy="58" r="12" ${ac}/><circle cx="70" cy="58" r="2" fill="var(--pn-acc)"/><path d="M146 12v14l-28 50" ${st}/><rect x="110" y="72" width="12" height="8" rx="2" ${st} transform="rotate(-60 116 76)"/><circle cx="146" cy="12" r="5" ${st}/>`,
     revistas: () => `<rect x="30" y="20" width="56" height="78" rx="2" ${st} transform="rotate(-8 58 59)" opacity=".55"/><rect x="66" y="12" width="60" height="84" rx="2" ${st}/><path d="M66 30h60" ${ac}/><path d="M74 22h30" ${ac} stroke-width="4"/><rect x="74" y="38" width="44" height="30" ${st} opacity=".6"/><path d="M74 76h36M74 84h26" ${st} opacity=".6"/>`,
     noticias: () => `<path d="M80 52v46M66 98h28" ${st}/><path d="M80 52l-14 46M80 52l14 46" ${st} opacity=".5"/><circle cx="80" cy="46" r="6" ${ac} fill="var(--pn-acc)"/><path d="M62 28a26 26 0 0 0 0 36M98 28a26 26 0 0 1 0 36" ${st}/><path d="M48 16a44 44 0 0 0 0 60M112 16a44 44 0 0 1 0 60" ${st} opacity=".5"/>`,
@@ -230,6 +239,10 @@
     quiz() {
       const src = C.pickCovers('quiz-' + new Date().toDateString(), 1)[0]; if (!src) return '';
       return `<canvas class="pc-pix" data-pn-pix="${esc(src)}" width="20" height="14"></canvas>${fit('<div class="pc-q">?</div>')}`;
+    },
+    cancion() {
+      const src = C.pickCovers('cancion-' + new Date().toDateString(), 1)[0];
+      return `${src ? full(src, '', 'filter:blur(1.6vw) brightness(.35) saturate(1.2);inset:-10%') : ''}${fit(hqDisc('#8fd0ff'), 10)}`;
     },
     escuchar() {
       const m = nowMusic(), g = m ? null : ostGame();
