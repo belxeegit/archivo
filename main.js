@@ -1298,7 +1298,7 @@ del día. Mejor en vertical. Llámalas «Título - Juego», por ejemplo:
   Anuncio Dreamcast - Sonic Adventure.png
 `,
   animadas: `Cartas animadas (relicario)
-Pon aquí GIF animados de juegos (también vale WEBP animado). Cada uno es una carta «Animada»: son las más raras
+Pon aquí GIF animados de juegos, o vídeos cortos MP4 o WEBM (se ven mejor que los GIF; sin sonido y en bucle). Cada uno es una carta «Animada»: son las más raras
 de los sobres. En el sobre y en el álbum se ve el GIF moviéndose recortado a carta; al abrirla con A se ve entero,
 a pantalla completa. Llámalos «Título - Juego», por ejemplo:
   Link toca la ocarina - Ocarina of Time.gif
@@ -1319,7 +1319,7 @@ for (const kind of Object.keys(CARTAS_LEEME)) {
       fs.mkdirSync(d, { recursive: true });
       const lee = path.join(d, 'LEEME.txt');
       if (!fs.existsSync(lee)) fs.writeFileSync(lee, CARTAS_LEEME[kind]);
-      return fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.isFile() && /\.(jpe?g|png|webp|gif|avif)$/i.test(f.name))
+      return fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.isFile() && (kind === 'animadas' ? /\.(jpe?g|png|webp|gif|avif|mp4|webm|m4v)$/i : /\.(jpe?g|png|webp|gif|avif)$/i).test(f.name)) // 2.13.0: las animadas también en vídeo
         .map((f) => ({ name: f.name, url: fileUrl(d, f.name) }));
     } catch (e) { return []; }
   });

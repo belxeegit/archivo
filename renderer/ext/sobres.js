@@ -331,6 +331,9 @@
     const o = objById(c.k.slice(2)); if (!o) return null;
     return { kind: 'obj', o, title: o.name, sub: o.saga, num: `${o.saga}` };
   }
+  // 2.13.0: las cartas animadas pueden ser GIF o vídeo corto (.mp4/.webm), siempre en bucle y sin sonido.
+  const isVid = (s) => !!s && /\.(mp4|webm|m4v)$/i.test(s.name || '');
+  const animMedia = (s, url) => (isVid(s) ? `<video src="${esc(url)}" autoplay muted loop playsinline disablepictureinpicture></video>` : `<img src="${esc(url)}" alt="" loading="lazy">`);
   function cardHtml(c, attrs = '') {
     const x = cardInfo(c); if (!x) return '';
     const r = c.r;
@@ -345,7 +348,7 @@
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
     // 2.13.0: carta animada, full art con el GIF moviéndose (recortado a 5:7) y un filo irisado que gira.
     if (x.kind === 'gif') return `<div class="sb-card sb-gifc sb-fa" ${attrs}><div class="sb-gifring"></div>
-        <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
+        <div class="sb-fim">${animMedia(x.s, x.img)}</div><div class="sb-holo"></div><div class="sb-fgr"></div>
         <div class="sb-rb">▶ ANIMADA</div>
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^N · /, ''))}</span></div></div></div>`;
     // 2.3.1 (Juanjo): avatares y skins salen en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
@@ -646,7 +649,7 @@
   function showGif(s) {
     const g = gameOfSpecial(s);
     const where = g ? ` · ${esc(nice(g.title))} · ${esc(platName(g.platform))}${g.year ? ' · ' + g.year : ''}` : s.game ? ' · ' + esc(s.game) : '';
-    overlay('sb-scene-gif', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">▶ Animada${where}</div><h2>${esc(s.title)}</h2></div>`);
+    overlay('sb-scene-gif', `${animMedia(s, s.url)}<div class="sb-scene-tx"><div class="hero-kicker">▶ Animada${where}</div><h2>${esc(s.title)}</h2></div>`);
     sceneGame = g; B.hints();
   }
   function showScene(s) {
@@ -756,7 +759,7 @@
       <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}" data-f="${esc(f.id)}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
       <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
       ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'skin' ? 'avatares' : albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'gif' ? 'animadas' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
-      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'gif' ? 'Pon GIF animados en Relicario-datos\\cartas\\animadas con el nombre «Título - Juego». Son las cartas más raras de los sobres; al abrirlas con A se ven enteras, a pantalla completa.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div>`);
+      <div class="sb-grid">${cards.length ? cards.join('') : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'gif' ? 'Pon GIF animados o vídeos cortos (.mp4, .webm) en Relicario-datos\\cartas\\animadas con el nombre «Título - Juego». Son las cartas más raras de los sobres; al abrirlas con A se ven enteras, a pantalla completa.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div>`);
     fitCovers(el);
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
     el.querySelectorAll('.sb-grid [data-miss]').forEach((b) => { b.onclick = () => B.toast('Aún no la tienes · sale en los sobres'); });
