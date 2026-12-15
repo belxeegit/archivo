@@ -265,7 +265,7 @@
   // 1.9.2 (Juanjo): un sobre cada 12 horas, no uno al día, y se pueden juntar hasta 2 sin abrir.
   // S.refAt: desde cuándo se cuentan los sobres que tienes (cada 12 h desde ahí, uno más; abrir uno lo adelanta 12 h).
   // Los datos de antes de la 1.9.2 no lo tienen: se cuenta desde las 00:00 del día del último sobre abierto.
-  const PACK_MS = 12 * 3600e3, PACK_MAX = 2;
+  const PACK_MS = 8 * 3600e3, PACK_MAX = 3; // 2.14.0 (Juanjo): cada 8 horas y hasta 3 (antes 12 h y 2)
   const openedAt = () => (!S.today ? 0 : S.today.at || new Date(S.today.date + 'T00:00:00').getTime() || 0);
   // 1.17.0: sobres de regalo (el reto diario de «Adivina la carátula»). Se suman a los de las 12 h y se abren primero.
   const extra = () => Math.max(0, +S.extra || 0);
@@ -458,7 +458,7 @@
         <h1 class="hero-title sb-big">${wait ? 'Sin sobres<br>por ahora' : `Tu sobre<br>${d.getHours() < 14 ? 'de la mañana' : d.getHours() < 21 ? 'de la tarde' : 'de la noche'}`}</h1>
         <p class="sb-p">${wait ? `El siguiente llega ${nextText()}. Mientras, mira tu álbum con Y.` : `5 cartas full art con tu arte: tus <b class="sb-c-esc">escenas</b>, <b class="sb-c-per">personajes</b> y <b class="sb-c-art">arte</b>, <b class="sb-c-skin">avatares y skins</b>${models3d.length ? ' y <b class="sb-c-obj">objetos 3D</b> para tu vitrina' : ''}.${foilOn() && tearOn() ? ' <b>Córtalo por arriba</b> de izquierda a derecha (▶ o arrastrando con el ratón), o pulsa A.' : ''}`}</p>
         <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Sobres', `${left}<small> / ${PACK_MAX}</small>`)}</div>
-        ${wait ? '' : `<p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 12 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p>`}</div>
+        ${wait ? '' : `<p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 8 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p>`}</div>
         <div class="sb-packwrap${wait ? ' sb-wait' : ''}"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml(wait ? S.packs || 0 : (S.packs || 0) + 1)}</button></div>`);
       paintBg(el, 'pack', false);
       const b = el.querySelector('.sb-packbtn');
@@ -915,7 +915,7 @@
   // ---------- Tarjetas de Explorar ----------
   B.registerExplore({ id: 'sobres', icon: '✉', name: 'Sobres', color: '#3d3388', open: () => B.openScreen('sobres'),
     meta: () => (packReady() ? (bank() > 1 ? `¡${bank()} sobres sin abrir!` : '¡Tienes un sobre sin abrir!') : `${ownedCount().toLocaleString('es')} cartas · el próximo, ${nextText()}`),
-    text: () => 'Cada 12 horas, un sobre con 5 cartas full art de tu arte, tus avatares y tus objetos. Se pueden juntar hasta 2.' });
+    text: () => 'Cada 8 horas, un sobre con 5 cartas full art de tu arte, tus avatares y tus objetos. Se pueden juntar hasta 3.' });
 
   // ---------- Al arrancar ----------
   ready.then(() => {

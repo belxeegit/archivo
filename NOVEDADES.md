@@ -12,6 +12,8 @@
   y al girar hay un **destello liso de su color**. Desde oro, la pantalla se oscurece y la carta **sube al centro**. En
   rubí y animada, además, un **acorde** y unas pocas **chispas** lisas del color. Las de platino y rubí avisan con luz
   dorada en el dorso.
+- **Un sobre cada 8 horas** (antes 12) y se pueden **juntar hasta 3** (antes 2). Acertar el reto diario de «Adivina la
+  carátula» sigue dando un sobre más de regalo, aparte de esos 3.
 - En el sobre las cartas se ordenan de menos a más rara. Se ve la rareza también en Mi álbum y en Mi colección.
 
 ## 2.13.0
