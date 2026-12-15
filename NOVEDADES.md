@@ -6,6 +6,12 @@
   ★ bronce, ★★ plata, ★★★ oro, ★★★★ amatista, ★★★★★ rubí y la coronita azul clarito de las animadas. Cambian la
   pastilla, las estrellas, el borde y el destello; las cartas conservan su rareza.
 
+## 2.15.1
+
+- **Descubrir, más grande.** Como ya tiene más de 6 paneles, ahora van en **filas de 3** y cada panel es bastante más
+  grande, con su dibujo también más grande. Se ven dos filas enteras y asoma la siguiente; para verla, **baja con el
+  mando** (o con la rueda del ratón). Los apartados con 6 paneles o menos se quedan como estaban.
+
 ## 2.15.0
 
 - **Adivina la canción** (Explorar → Descubrir, al lado de «Adivina la carátula»). Suena **un segundo** de una de tus
