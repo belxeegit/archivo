@@ -723,7 +723,16 @@
     const where = g ? ` · ${esc(nice(g.title))} · ${esc(platName(g.platform))}${g.year ? ' · ' + g.year : ''}` : s.game ? ' · ' + esc(s.game) : '';
     overlay('sb-scene-gif', `${animMedia(s, s.url)}<div class="sb-scene-tx"><div class="hero-kicker">▶ Animada${where}</div><h2>${esc(s.title)}</h2></div>`);
     sceneGame = g; B.hints();
+    // 2.14.0 (Juanjo): las de vídeo, a pantalla completa, se oyen; la música y el ambiente bajan mientras.
+    const v = document.querySelector('#sb-scene.sb-scene-gif video');
+    if (v) {
+      v.muted = false; v.volume = 1;
+      if (window.Music && Music.duck) Music.duck(true);
+      if (window.Ambient && Ambient.duck) Ambient.duck(true);
+      gifDucked = true;
+    }
   }
+  let gifDucked = false;
   function showScene(s) {
     if (s.key.startsWith('k:')) { showSkin(s); return; }
     if (s.key.startsWith('n:')) { showGif(s); return; }
@@ -750,7 +759,9 @@
       <div class="sb-o-tx"><div class="hero-kicker">✦ Objeto mítico · ${esc(o.saga)}</div><h2>${esc(o.name)}</h2>
       <div class="sb-o-from">${esc(o.from)}${o.year ? ` · ${o.year}` : ''}</div><p>${esc(o.text)}</p></div>`);
   }
-  function closeScene() { sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
+  function closeScene() {
+    if (gifDucked) { gifDucked = false; if (window.Music && Music.duck) Music.duck(false); if (window.Ambient && Ambient.duck) Ambient.duck(false); }
+    sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
 
   B.registerScreen('sobres', {
     render: (el) => { endHero(); showFan = false; cutState = null; el.classList.remove('sb-saving'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
