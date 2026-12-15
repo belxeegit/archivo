@@ -419,7 +419,7 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-rz svg { width: .9vw; height: .9vw; display: block; fill: #111; }
 .sb-rz6 svg { width: 1.2vw; height: 1.2vw; }
 .sb-rz1 { background: #b8733f; } .sb-rz2 { background: #9aa3b2; } .sb-rz3 { background: #e3b341; }
-.sb-rz4 { background: #d9e4ec; } .sb-rz5 { background: #d2414f; } .sb-rz6 { background: #8fd3ff; }
+.sb-rz4 { background: #9b5de5; } .sb-rz5 { background: #d2414f; } .sb-rz6 { background: #8fd3ff; }
 .sb-grid .sb-card .sb-rz { top: .55vw; right: .55vw; padding: .18vw .3vw; gap: .1vw; }
 .sb-grid .sb-card .sb-rz svg { width: .55vw; height: .55vw; }
 .sb-grid .sb-card .sb-rz6 svg { width: .75vw; height: .75vw; }
@@ -437,7 +437,7 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 /* 2.14.0: estilo «pastilla negra, estrellas de color» (de serie; la otra, Editor de tema → Cartas: rareza) */
 .sb-rz.sb-rzk { background: rgba(0, 0, 0, .8); }
 .sb-rzk.sb-rz1 svg { fill: #c9834d; } .sb-rzk.sb-rz2 svg { fill: #aab3c2; } .sb-rzk.sb-rz3 svg { fill: #e3b341; }
-.sb-rzk.sb-rz4 svg { fill: #d9e4ec; } .sb-rzk.sb-rz5 svg { fill: #e24a59; } .sb-rzk.sb-rz6 svg { fill: #8fd3ff; }
+.sb-rzk.sb-rz4 svg { fill: #a874f0; } .sb-rzk.sb-rz5 svg { fill: #e24a59; } .sb-rzk.sb-rz6 svg { fill: #8fd3ff; }
 .sb-miss .sb-rz.sb-rzk { background: #2a2d36; }
 
 /* 2.14.0 (Juanjo): expositor de cartas en Mi perfil, en abanico */
@@ -463,7 +463,7 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 /* 2.14.0 (Juanjo): filo fino del color liso de la rareza */
 .sb-card.sb-rzb { --rzc: #c27c48; background: var(--rzc) !important; box-shadow: 0 1.5vw 3vw rgba(0, 0, 0, .6) !important; }
 .sb-card.sb-rzb1 { --rzc: #b8733f; } .sb-card.sb-rzb2 { --rzc: #9aa3b2; } .sb-card.sb-rzb3 { --rzc: #e3b341; }
-.sb-card.sb-rzb4 { --rzc: #d9e4ec; } .sb-card.sb-rzb5 { --rzc: #d2414f; } .sb-card.sb-rzb6 { --rzc: #8fd3ff; }
+.sb-card.sb-rzb4 { --rzc: #9b5de5; } .sb-card.sb-rzb5 { --rzc: #d2414f; } .sb-card.sb-rzb6 { --rzc: #8fd3ff; }
 .sb-card.sb-rzb3, .sb-card.sb-rzb4, .sb-card.sb-rzb5, .sb-card.sb-rzb6 { box-shadow: 0 0 2.2vw color-mix(in srgb, var(--rzc) 40%, transparent), 0 1.5vw 3vw rgba(0, 0, 0, .6) !important; }
 .sb-card.sb-rzb.sb-gifc .sb-gifring { display: none; }
 .sb-card.sb-rzb.sb-avc { background: #0d0f15 !important; box-shadow: inset 0 0 0 .2vw var(--rzc), 0 1.5vw 3vw rgba(0, 0, 0, .6) !important; }
