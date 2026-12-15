@@ -434,7 +434,7 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-sparks i { position: absolute; left: -.3vw; top: -.3vw; width: .6vw; height: .6vw; border-radius: 50%; background: var(--rzc); opacity: 0; animation: sb-spark 1.1s cubic-bezier(.15, .7, .3, 1) both; }
 @keyframes sb-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
 .reduce-motion .sb-rzfl, .reduce-motion .sb-sparks { display: none; }
-/* 2.14.0: estilo «pastilla negra, estrellas de color» (Editor de tema → Cartas: rareza) */
+/* 2.14.0: estilo «pastilla negra, estrellas de color» (de serie; la otra, Editor de tema → Cartas: rareza) */
 .sb-rz.sb-rzk { background: rgba(0, 0, 0, .8); }
 .sb-rzk.sb-rz1 svg { fill: #c27c48; } .sb-rzk.sb-rz2 svg { fill: #c9ced6; } .sb-rzk.sb-rz3 svg { fill: #e3b341; }
 .sb-rzk.sb-rz4 svg { fill: #f4f1ea; } .sb-rzk.sb-rz5 svg { fill: #e24a59; } .sb-rzk.sb-rz6 svg { fill: #8fd3ff; }

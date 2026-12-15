@@ -2,9 +2,10 @@
 
 ## 2.14.0
 
-- **Rarezas en las cartas.** Cada carta tiene siempre la misma rareza, en una pastilla lisa arriba a la derecha con
-  estrellas negras: ★ bronce, ★★ plata, ★★★ oro, ★★★★ platino y ★★★★★ rubí. Las **animadas** están por encima de todas,
-  con una **coronita** sobre azul clarito.
+- **Rarezas en las cartas.** Cada carta tiene siempre la misma rareza, en una pastilla negra arriba a la derecha con
+  las estrellas de su color, lisas: ★ bronce, ★★ plata, ★★★ oro, ★★★★ platino y ★★★★★ rubí. Las **animadas** están por
+  encima de todas, con una **coronita** azul clarito. En Editor de tema → «Cartas: rareza» puedes cambiarlo a pastilla
+  de color con estrellas negras.
 - Las altas salen muy poco: en cada hueco del sobre, bronce 62 %, plata 25 %, oro 9 %, platino 3 % y rubí 1 %.
   Las animadas, más o menos **1 de cada 25 sobres** (antes 1 de cada 7).
 - **Animación al salir una rara**, que crece con la rareza: desde plata, el dorso **tiembla** un instante antes de girar

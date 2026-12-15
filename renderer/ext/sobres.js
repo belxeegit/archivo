@@ -14,8 +14,8 @@
 //    mucho una por sobre, y solo en algunos sobres), llevan un filo irisado y la etiqueta «▶ ANIMADA», salen con luz
 //    dorada en el dorso y, abiertas con A, se ven a pantalla completa con el GIF entero sobre negro.
 //  2.14.0 (Juanjo): RAREZAS. Cada carta tiene siempre la misma rareza, de 1 a 5 estrellas (bronce, plata, oro, platino,
-//    rubí), y las animadas van por encima con una coronita azul clarito. Se ven en una pastilla lisa de su color arriba a la
-//    derecha, con las estrellas en negro. Las altas salen muy poco (ver STAR_DRAW) y las animadas en 1 de cada 25 sobres.
+//    rubí), y las animadas van por encima con una coronita azul clarito. Se ven en una pastilla negra arriba a la derecha, con
+//    las estrellas de su color (o pastilla de color con estrellas negras: Editor de tema → Cartas: rareza). Las altas salen muy poco (ver STAR_DRAW) y las animadas en 1 de cada 25 sobres.
 //  1.11.1 (Juanjo): fuera los objetos míticos dibujados por Claude (no salen en sobres ni en el álbum; los meterá él
 //    más adelante). Los objetos 3D solo salen si hay modelos en tu carpeta de la Vitrina.
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
@@ -231,7 +231,7 @@
   }
   const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.5 7 .7-5.3 4.7 1.6 6.9L12 17.4 5.8 21l1.6-6.9L2.1 9.4l7-.7z"/></svg>';
   const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7.5l4.6 4 4.4-7 4.4 7 4.6-4-1.9 11H4.9z"/><rect x="4.9" y="19.6" width="14.2" height="2"/></svg>';
-  const starsHtml = (k) => { const st = starsOf(k); return `<div class="sb-rz sb-rz${st}${window.Theme && Theme.json && Theme.json.cardRarity === 'negra' ? ' sb-rzk' : ''}" title="${st === 6 ? 'Animada' : STAR_NAME[st]}">${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</div>`; };
+  const starsHtml = (k) => { const st = starsOf(k); return `<div class="sb-rz sb-rz${st}${window.Theme && Theme.json && Theme.json.cardRarity === 'color' ? '' : ' sb-rzk'}" title="${st === 6 ? 'Animada' : STAR_NAME[st]}">${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</div>`; };
   function makePack() {
     const all = specialPool(), used = new Set(), slots = [];
     if (!all.length) { addAnim(slots); return slots; }
