@@ -1,5 +1,17 @@
 # Novedades de relicario
 
+## 2.13.0
+
+- **Cartas animadas.** Mete GIF, WEBP animados o **vídeos cortos .mp4 / .webm** (se ven mucho mejor que los GIF; en bucle y sin sonido) en `Relicario-datos\cartas\animadas` con el nombre
+  «Título - Juego» (`Link toca la ocarina - Ocarina of Time.gif`). Cada uno es una carta **Animada**.
+- Son las **más raras** de los sobres: no salen en todos (más o menos uno de cada siete) y nunca más de una por sobre.
+  Boca abajo avisan con luz dorada y, al girarlas, suben un momento al centro.
+- En el sobre, en Mi álbum y en Mi colección el GIF **se mueve dentro de la carta** (recortado a carta), con un filo de
+  colores que gira despacio y la etiqueta «▶ ANIMADA».
+- Al abrirla con **A** se ve el GIF o el vídeo **entero, sin recortar, a pantalla completa sobre negro**. Si el nombre lleva un
+  juego del archivo, A otra vez abre su ficha; B cierra.
+- En Mi álbum hay un apartado nuevo, **Animadas**, con el botón para abrir su carpeta.
+
 ## 2.12.2
 
 - **Relic tiene icono nuevo:** la estrella animada (se mueve en el circulito del menú de consolas, en el chat y en

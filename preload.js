@@ -56,6 +56,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   personajesOpenDir: () => invoke('personajes-open-dir'),
   arteList: () => invoke('arte-list'), // 1.6.4: cartas de arte
   arteOpenDir: () => invoke('arte-open-dir'),
+  animadasList: () => invoke('animadas-list'), // 2.13.0: cartas animadas (GIF)
+  animadasOpenDir: () => invoke('animadas-open-dir'),
   vitrinaList: () => invoke('vitrina-list'), // 1.7.0: modelos 3D de la Vitrina
   vitrinaOpenDir: () => invoke('vitrina-open-dir'),
   scanAmbient: () => invoke('scan-ambient'),

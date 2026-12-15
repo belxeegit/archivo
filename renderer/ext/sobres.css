@@ -388,3 +388,28 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-card.sb-avc.sb-tilt::before { display: none; }
 .sb-grid .sb-card.sb-avc { font-size: .62vw; }
 
+
+/* 2.13.0 (Juanjo): cartas animadas (GIF de Relicario-datos/cartas/animadas). Full art con el GIF moviéndose,
+   filo irisado que gira despacio y etiqueta «▶ ANIMADA». Abiertas con A: el GIF entero a pantalla completa sobre negro. */
+@property --sb-ga { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.sb-gifc { --tc: #9ff3ff; background: #07080c; overflow: hidden;
+  box-shadow: 0 0 3vw rgba(120, 220, 255, .4), 0 0 5vw rgba(255, 120, 230, .18), 0 1.5vw 3vw rgba(0, 0, 0, .6); }
+.sb-gifring { position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--sb-ga), #7ff3ff, #b58cff, #ff8ad8, #ffe28a, #8affc1, #7ff3ff);
+  animation: sb-gifspin 6s linear infinite; }
+@keyframes sb-gifspin { to { --sb-ga: 360deg; } }
+.sb-gifc .sb-fim { z-index: 1; }
+.sb-fim video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sb-miss .sb-fim video { filter: grayscale(1) contrast(3.2) brightness(.5); mix-blend-mode: multiply; opacity: .95; }
+.sb-gifc .sb-holo { z-index: 2; opacity: .18; }
+.sb-gifc .sb-fgr, .sb-gifc .sb-rb, .sb-gifc .sb-ftx { z-index: 3; }
+.sb-gifc.sb-tilt .sb-holo { opacity: .35; }
+.sb-gifc .sb-rb { color: #fff; background: linear-gradient(90deg, rgba(40, 150, 210, .9), rgba(160, 80, 230, .9)); }
+.sb-miss.sb-gifc .sb-gifring { display: none; }
+.sb-miss.sb-gifc .sb-rb { background: none; }
+.sb-scene.sb-scene-gif { background: #000; gap: 0; justify-content: center; }
+.sb-scene.sb-scene-gif img, .sb-scene.sb-scene-gif video { position: absolute; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; object-fit: contain; border-radius: 0; box-shadow: none; }
+.sb-scene-gif .sb-scene-tx { position: absolute; left: 0; right: 0; bottom: 0; max-width: none; padding: 5vw 4vw max(90px, 5.5vw);
+  background: linear-gradient(transparent, rgba(0, 0, 0, .75)); animation: sb-giftx 4.5s ease both; pointer-events: none; }
+.sb-scene-gif .sb-scene-tx .hero-kicker { color: #9ff3ff; }
+@keyframes sb-giftx { 0% { opacity: 0; } 10%, 70% { opacity: 1; } 100% { opacity: 0; } }
