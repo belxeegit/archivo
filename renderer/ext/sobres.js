@@ -13,6 +13,9 @@
 //  2.13.0 (Juanjo): cartas «Animadas»: sus GIF de Relicario-datos/cartas/animadas (clave n:). Son las más raras (como
 //    mucho una por sobre, y solo en algunos sobres), llevan un filo irisado y la etiqueta «▶ ANIMADA», salen con luz
 //    dorada en el dorso y, abiertas con A, se ven a pantalla completa con el GIF entero sobre negro.
+//  2.14.0 (Juanjo): RAREZAS. Cada carta tiene siempre la misma rareza, de 1 a 5 estrellas (bronce, plata, oro, platino,
+//    rubí), y las animadas van por encima con una coronita azul clarito. Se ven en una pastilla lisa de su color arriba a la
+//    derecha, con las estrellas en negro. Las altas salen muy poco (ver STAR_DRAW) y las animadas en 1 de cada 25 sobres.
 //  1.11.1 (Juanjo): fuera los objetos míticos dibujados por Claude (no salen en sobres ni en el álbum; los meterá él
 //    más adelante). Los objetos 3D solo salen si hay modelos en tu carpeta de la Vitrina.
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
@@ -193,7 +196,7 @@
   }
   // 2.13.0 (Juanjo): las animadas son RARAS: no entran en el reparto normal; en algunos sobres (ANIM_P) una de las
   // cinco cartas se cambia por una animada (si quedan nuevas, una nueva).
-  const ANIM_P = 0.15;
+  const ANIM_P = 0.04; // 2.14.0 (Juanjo): mucho más raras, más o menos 1 de cada 25 sobres
   function addAnim(slots) {
     if (!anims.length || Math.random() >= ANIM_P) return;
     const fresh = anims.filter((x) => !S.cards[x.key]);
@@ -201,28 +204,57 @@
     const a = rnd(fresh.length ? fresh : anims), c = { k: a.key, r: 'gif' };
     if (slots.length >= 5) slots[slots.length - 1] = c; else slots.push(c);
   }
+  // 2.14.0: rareza fija de cada carta (de su nombre): cuántas cartas hay de cada rareza…
+  const STAR_SHARE = [0.40, 0.25, 0.17, 0.11, 0.07];
+  // …y con qué probabilidad sale cada rareza en cada hueco del sobre (las altas, muy poco).
+  const STAR_DRAW = [0.62, 0.25, 0.09, 0.03, 0.01];
+  const STAR_NAME = ['', 'Bronce', 'Plata', 'Oro', 'Platino', 'Rubí'];
+  const starCache = new Map();
+  function starsOf(k) {
+    k = String(k || '');
+    if (k.startsWith('n:')) return 6;
+    if (starCache.has(k)) return starCache.get(k);
+    let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+    let u = (h >>> 0) / 4294967296, st = 1;
+    for (let i = 0, acc = 0; i < 5; i++) { acc += STAR_SHARE[i]; if (u < acc) { st = i + 1; break; } st = 5; }
+    starCache.set(k, st);
+    return st;
+  }
+  function rollStars() { let x = Math.random(); for (let i = 0; i < 5; i++) { if (x < STAR_DRAW[i]) return i + 1; x -= STAR_DRAW[i]; } return 1; }
+  // Cartas de la rareza que ha tocado; si no hay de esa, de la más cercana por debajo (y si no, por encima).
+  function ofStars(list, st) {
+    for (const t of [st, st - 1, st - 2, st - 3, st - 4, st + 1, st + 2, st + 3, st + 4]) {
+      if (t < 1 || t > 5) continue;
+      const l = list.filter((x) => starsOf(x.k) === t); if (l.length) return l;
+    }
+    return list;
+  }
+  const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.5 7 .7-5.3 4.7 1.6 6.9L12 17.4 5.8 21l1.6-6.9L2.1 9.4l7-.7z"/></svg>';
+  const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7.5l4.6 4 4.4-7 4.4 7 4.6-4-1.9 11H4.9z"/><rect x="4.9" y="19.6" width="14.2" height="2"/></svg>';
+  const starsHtml = (k) => { const st = starsOf(k); return `<div class="sb-rz sb-rz${st}" title="${st === 6 ? 'Animada' : STAR_NAME[st]}">${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</div>`; };
   function makePack() {
     const all = specialPool(), used = new Set(), slots = [];
     if (!all.length) { addAnim(slots); return slots; }
     for (let n = 0; n < 5; n++) {
       // Sin repetidas mientras queden nuevas. Se elige primero el tipo al azar, para que los 21 objetos no tapen a tus escenas.
-      const fresh = all.filter((c) => !S.cards[c.k] && !used.has(c.k));
+      const st = rollStars(); // 2.14.0: primero la rareza del hueco
+      const fresh = ofStars(all.filter((c) => !S.cards[c.k] && !used.has(c.k)), st);
       const byKind = (l) => { const kinds = [...new Set(l.map((x) => x.r))], kind = rnd(kinds); return rnd(l.filter((x) => x.r === kind)); };
       let c = null;
       // 1.11.0 (Juanjo): pueden salir repetidas. Aun así, algo más de la mitad de las veces sale una que no tienes.
-      const anyLeft = all.filter((x) => !used.has(x.k));
+      const anyLeft = ofStars(all.filter((x) => !used.has(x.k)), st);
       if (repeatsOn() && anyLeft.length && (!fresh.length || Math.random() >= 0.55)) c = byKind(anyLeft);
       else if (fresh.length) {
         c = byKind(fresh);
       } else {
-        const left = all.filter((x) => !used.has(x.k)); if (!left.length) break;
+        const left = ofStars(all.filter((x) => !used.has(x.k)), st); if (!left.length) break;
         c = rnd(left); // ya las tienes todas: sale repetida (X la cambia si aparece alguna nueva)
       }
       used.add(c.k); slots.push({ ...c });
     }
     addAnim(slots);
     const ORDER = { esc: 0, per: 0, art: 0, skin: 1, obj: 2, v3d: 2, gif: 3 };
-    slots.sort((a, b) => (ORDER[a.r] || 0) - (ORDER[b.r] || 0));
+    slots.sort((a, b) => starsOf(a.k) - starsOf(b.k) || (ORDER[a.r] || 0) - (ORDER[b.r] || 0)); // 2.14.0: de menos a más rara
     return slots;
   }
   function addCard(c, today) {
@@ -344,19 +376,19 @@
         <div class="sb-ft"><span>${esc(x.num)}</span><b>${RN[r].toUpperCase()}</b></div></div></div>`;
     if (x.kind === 'full' || x.kind === 'esc' || x.kind === 'per' || x.kind === 'art') return `<div class="sb-card sb-${x.kind === 'full' ? 'leg' : x.kind === 'art' ? 'artc' : x.kind} sb-fa" ${attrs}>
         <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
-        <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : x.kind === 'per' ? '✦ PERSONAJE' : x.kind === 'art' ? '✦ ARTE' : '◆ LEGENDARIA'}</div>
+        <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : x.kind === 'per' ? '✦ PERSONAJE' : x.kind === 'art' ? '✦ ARTE' : '◆ LEGENDARIA'}</div>${x.kind === 'full' ? '' : starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
     // 2.13.0: carta animada, full art con el GIF moviéndose (recortado a 5:7) y un filo irisado que gira.
     if (x.kind === 'gif') return `<div class="sb-card sb-gifc sb-fa" ${attrs}><div class="sb-gifring"></div>
         <div class="sb-fim">${animMedia(x.s, x.img)}</div><div class="sb-holo"></div><div class="sb-fgr"></div>
-        <div class="sb-rb">▶ ANIMADA</div>
+        <div class="sb-rb">▶ ANIMADA</div>${starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^N · /, ''))}</span></div></div></div>`;
     // 2.3.1 (Juanjo): avatares y skins salen en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
     if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-avc${x.s.isAvatar ? '' : ' sb-avc-skin'}" ${attrs}>
-        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div><div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
+        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div>${starsHtml(c.k)}<div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
         <div class="sb-avn">${esc(x.title)}</div><div class="sb-avg">${esc(x.s.isAvatar ? x.s.game || '' : x.s.who || '')}</div></div>`;
     if (x.kind === 'v3d') return `<div class="sb-card sb-obj sb-v3d sb-fa" data-v3d="${esc(x.s.name)}" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg sb-v3dimg">${x.img ? `<img src="${esc(x.img)}" alt="">` : '<b>3D</b>'}</div>
-        <div class="sb-rb">✦ OBJETO 3D</div>
+        <div class="sb-rb">✦ OBJETO 3D</div>${starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^3D · /, ''))}</span></div></div></div>`;
     return `<div class="sb-card sb-obj sb-fa" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg">${svgOf(x.o.id)}</div>
         <div class="sb-rb">✦ OBJETO MÍTICO</div>
@@ -476,7 +508,7 @@
   // ---------- 1.11.0: cartas boca abajo que se giran una a una ----------
   const isDown = (i) => !!(S.today && S.today.down && S.today.down[i] && !S.today.saved);
   const anyDown = () => !!(S.today && !S.today.saved && (S.today.cards || []).some((c, i) => isDown(i)));
-  const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg' || c.r === 'gif');
+  const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg' || c.r === 'gif' || (!String(c.k).startsWith('g:') && starsOf(c.k) >= 4)); // 2.14.0: también platino y rubí
   // 2.9.0 (Juanjo): dorso de seda azul y negra (su imagen) con el logo grande en blanco sobre un anillo negro.
   const backHtml = () => '<div class="sb-back"><i class="sb-back-logo"><b></b></i><i class="sb-back-satin"></i></div>';
   // Debajo de la carta: «¡Nueva!» (letra de título, dorado) o «×2 repetida». Con el cartel desactivado, las etiquetas de antes.
@@ -518,7 +550,8 @@
     const x = cardInfo(c) || {};
     const cap = document.createElement('div'); cap.className = 'sb-herocap';
     const k = document.createElement('div'); k.className = `hero-kicker sb-kick sb-k-${c.r}`;
-    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'gif' ? '¡Carta animada!' : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
+    const st = String(c.k).startsWith('g:') ? 0 : starsOf(c.k);
+    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'gif' ? '¡Carta animada!' : st >= 4 ? `¡${STAR_NAME[st]}!` : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
     const h = document.createElement('h1'); h.textContent = x.title || '';
     cap.append(k, h); packEl.appendChild(cap);
     packEl.classList.add('sb-heroing'); slot.classList.add('sb-hero');

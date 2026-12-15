@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 2.14.0
+
+- **Rarezas en las cartas.** Cada carta tiene siempre la misma rareza, en una pastilla lisa arriba a la derecha con
+  estrellas negras: ★ bronce, ★★ plata, ★★★ oro, ★★★★ platino y ★★★★★ rubí. Las **animadas** están por encima de todas,
+  con una **coronita** sobre azul clarito.
+- Las altas salen muy poco: en cada hueco del sobre, bronce 62 %, plata 25 %, oro 9 %, platino 3 % y rubí 1 %.
+  Las animadas, más o menos **1 de cada 25 sobres** (antes 1 de cada 7).
+- Las de platino y rubí avisan con luz dorada en el dorso y suben al centro al girarlas, como las animadas.
+- En el sobre las cartas se ordenan de menos a más rara. Se ve la rareza también en Mi álbum y en Mi colección.
+
 ## 2.13.0
 
 - **Cartas animadas.** Mete GIF, WEBP animados o **vídeos cortos .mp4 / .webm** (se ven mucho mejor que los GIF; en bucle y sin sonido) en `Relicario-datos\cartas\animadas` con el nombre

@@ -413,3 +413,17 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
   background: linear-gradient(transparent, rgba(0, 0, 0, .75)); animation: sb-giftx 4.5s ease both; pointer-events: none; }
 .sb-scene-gif .sb-scene-tx .hero-kicker { color: #9ff3ff; }
 @keyframes sb-giftx { 0% { opacity: 0; } 10%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 2.14.0 (Juanjo): rareza de cada carta. Pastilla lisa de su color arriba a la derecha, estrellas negras; sin texturas. */
+.sb-rz { position: absolute; z-index: 6; top: 1vw; right: 1vw; display: flex; gap: .16vw; align-items: center; padding: .3vw .48vw; border-radius: 999px; pointer-events: none; }
+.sb-rz svg { width: .9vw; height: .9vw; display: block; fill: #111; }
+.sb-rz6 svg { width: 1.2vw; height: 1.2vw; }
+.sb-rz1 { background: #c27c48; } .sb-rz2 { background: #b9bec7; } .sb-rz3 { background: #e3b341; }
+.sb-rz4 { background: #ece9e1; } .sb-rz5 { background: #d2414f; } .sb-rz6 { background: #8fd3ff; }
+.sb-grid .sb-card .sb-rz { top: .55vw; right: .55vw; padding: .18vw .3vw; gap: .1vw; }
+.sb-grid .sb-card .sb-rz svg { width: .55vw; height: .55vw; }
+.sb-grid .sb-card .sb-rz6 svg { width: .75vw; height: .75vw; }
+.col-card .sb-rz, .mg-cards .sb-rz { top: .5vw; right: .5vw; padding: .15vw .26vw; gap: .08vw; }
+.col-card .sb-rz svg, .mg-cards .sb-rz svg { width: .5vw; height: .5vw; }
+.sb-miss .sb-rz { background: #2a2d36; }
+.sb-miss .sb-rz svg { fill: #6b7183; }
