@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.15.1
+
+- La rareza de **4 estrellas** pasa de platino a **amatista** (morado liso), porque no se distinguía de la plata. Quedan:
+  ★ bronce, ★★ plata, ★★★ oro, ★★★★ amatista, ★★★★★ rubí y la coronita azul clarito de las animadas. Cambian la
+  pastilla, las estrellas, el borde y el destello; las cartas conservan su rareza.
+
 ## 2.15.0
 
 - **Adivina la canción** (Explorar → Descubrir, al lado de «Adivina la carátula»). Suena **un segundo** de una de tus
