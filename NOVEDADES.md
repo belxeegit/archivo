@@ -1,5 +1,27 @@
 # Novedades de relicario
 
+## 2.14.0
+
+- **Rarezas en las cartas.** Cada carta tiene siempre la misma rareza, en una pastilla negra arriba a la derecha con
+  las estrellas de su color, lisas: ★ bronce, ★★ plata, ★★★ oro, ★★★★ platino y ★★★★★ rubí. Las **animadas** están por
+  encima de todas, con una **coronita** azul clarito. En Editor de tema → «Cartas: rareza» puedes cambiarlo a pastilla
+  de color con estrellas negras.
+- Las altas salen muy poco: en cada hueco del sobre, bronce 62 %, plata 25 %, oro 9 %, platino 3 % y rubí 1 %.
+  Las animadas, más o menos **1 de cada 25 sobres** (antes 1 de cada 7).
+- **Animación al salir una rara**, que crece con la rareza: desde plata, el dorso **tiembla** un instante antes de girar
+  y al girar hay un **destello liso de su color**. Desde oro, la pantalla se oscurece y la carta **sube al centro**. En
+  rubí y animada, además, un **acorde** y unas pocas **chispas** lisas del color. Las de platino y rubí avisan con luz
+  dorada en el dorso.
+- Las **cartas animadas de vídeo** (.mp4/.webm) **se oyen** al abrirlas a pantalla completa con A; la música y el ambiente
+  bajan mientras y vuelven al cerrar. En el sobre y en el álbum siguen sin sonido.
+- **Bordes más finos**: el filo de cada carta es la mitad de grueso y lleva el **color liso de su rareza** (bronce, plata,
+  oro, platino, rubí o azul clarito para las animadas).
+- **Expositor de cartas en Mi perfil**: «Mis cartas», hasta 5 en **abanico**. Pulsa A sobre él para elegirlas (A pone o
+  quita, X vacía, B listo). Mientras no elijas, salen tus 5 más raras.
+- **Un sobre cada 8 horas** (antes 12) y se pueden **juntar hasta 3** (antes 2). Acertar el reto diario de «Adivina la
+  carátula» sigue dando un sobre más de regalo, aparte de esos 3.
+- En el sobre las cartas se ordenan de menos a más rara. Se ve la rareza también en Mi álbum y en Mi colección.
+
 ## 2.13.0
 
 - **Cartas animadas.** Mete GIF, WEBP animados o **vídeos cortos .mp4 / .webm** (se ven mucho mejor que los GIF; en bucle y sin sonido) en `Relicario-datos\cartas\animadas` con el nombre

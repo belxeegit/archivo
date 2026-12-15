@@ -13,6 +13,9 @@
 //  2.13.0 (Juanjo): cartas «Animadas»: sus GIF de Relicario-datos/cartas/animadas (clave n:). Son las más raras (como
 //    mucho una por sobre, y solo en algunos sobres), llevan un filo irisado y la etiqueta «▶ ANIMADA», salen con luz
 //    dorada en el dorso y, abiertas con A, se ven a pantalla completa con el GIF entero sobre negro.
+//  2.14.0 (Juanjo): RAREZAS. Cada carta tiene siempre la misma rareza, de 1 a 5 estrellas (bronce, plata, oro, platino,
+//    rubí), y las animadas van por encima con una coronita azul clarito. Se ven en una pastilla negra arriba a la derecha, con
+//    las estrellas de su color (o pastilla de color con estrellas negras: Editor de tema → Cartas: rareza). Las altas salen muy poco (ver STAR_DRAW) y las animadas en 1 de cada 25 sobres.
 //  1.11.1 (Juanjo): fuera los objetos míticos dibujados por Claude (no salen en sobres ni en el álbum; los meterá él
 //    más adelante). Los objetos 3D solo salen si hay modelos en tu carpeta de la Vitrina.
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
@@ -193,7 +196,7 @@
   }
   // 2.13.0 (Juanjo): las animadas son RARAS: no entran en el reparto normal; en algunos sobres (ANIM_P) una de las
   // cinco cartas se cambia por una animada (si quedan nuevas, una nueva).
-  const ANIM_P = 0.15;
+  const ANIM_P = 0.04; // 2.14.0 (Juanjo): mucho más raras, más o menos 1 de cada 25 sobres
   function addAnim(slots) {
     if (!anims.length || Math.random() >= ANIM_P) return;
     const fresh = anims.filter((x) => !S.cards[x.key]);
@@ -201,28 +204,57 @@
     const a = rnd(fresh.length ? fresh : anims), c = { k: a.key, r: 'gif' };
     if (slots.length >= 5) slots[slots.length - 1] = c; else slots.push(c);
   }
+  // 2.14.0: rareza fija de cada carta (de su nombre): cuántas cartas hay de cada rareza…
+  const STAR_SHARE = [0.40, 0.25, 0.17, 0.11, 0.07];
+  // …y con qué probabilidad sale cada rareza en cada hueco del sobre (las altas, muy poco).
+  const STAR_DRAW = [0.62, 0.25, 0.09, 0.03, 0.01];
+  const STAR_NAME = ['', 'Bronce', 'Plata', 'Oro', 'Platino', 'Rubí'];
+  const starCache = new Map();
+  function starsOf(k) {
+    k = String(k || '');
+    if (k.startsWith('n:')) return 6;
+    if (starCache.has(k)) return starCache.get(k);
+    let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+    let u = (h >>> 0) / 4294967296, st = 1;
+    for (let i = 0, acc = 0; i < 5; i++) { acc += STAR_SHARE[i]; if (u < acc) { st = i + 1; break; } st = 5; }
+    starCache.set(k, st);
+    return st;
+  }
+  function rollStars() { let x = Math.random(); for (let i = 0; i < 5; i++) { if (x < STAR_DRAW[i]) return i + 1; x -= STAR_DRAW[i]; } return 1; }
+  // Cartas de la rareza que ha tocado; si no hay de esa, de la más cercana por debajo (y si no, por encima).
+  function ofStars(list, st) {
+    for (const t of [st, st - 1, st - 2, st - 3, st - 4, st + 1, st + 2, st + 3, st + 4]) {
+      if (t < 1 || t > 5) continue;
+      const l = list.filter((x) => starsOf(x.k) === t); if (l.length) return l;
+    }
+    return list;
+  }
+  const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.5 7 .7-5.3 4.7 1.6 6.9L12 17.4 5.8 21l1.6-6.9L2.1 9.4l7-.7z"/></svg>';
+  const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7.5l4.6 4 4.4-7 4.4 7 4.6-4-1.9 11H4.9z"/><rect x="4.9" y="19.6" width="14.2" height="2"/></svg>';
+  const starsHtml = (k) => { const st = starsOf(k); return `<div class="sb-rz sb-rz${st}${window.Theme && Theme.json && Theme.json.cardRarity === 'color' ? '' : ' sb-rzk'}" title="${st === 6 ? 'Animada' : STAR_NAME[st]}">${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</div>`; };
   function makePack() {
     const all = specialPool(), used = new Set(), slots = [];
     if (!all.length) { addAnim(slots); return slots; }
     for (let n = 0; n < 5; n++) {
       // Sin repetidas mientras queden nuevas. Se elige primero el tipo al azar, para que los 21 objetos no tapen a tus escenas.
-      const fresh = all.filter((c) => !S.cards[c.k] && !used.has(c.k));
+      const st = rollStars(); // 2.14.0: primero la rareza del hueco
+      const fresh = ofStars(all.filter((c) => !S.cards[c.k] && !used.has(c.k)), st);
       const byKind = (l) => { const kinds = [...new Set(l.map((x) => x.r))], kind = rnd(kinds); return rnd(l.filter((x) => x.r === kind)); };
       let c = null;
       // 1.11.0 (Juanjo): pueden salir repetidas. Aun así, algo más de la mitad de las veces sale una que no tienes.
-      const anyLeft = all.filter((x) => !used.has(x.k));
+      const anyLeft = ofStars(all.filter((x) => !used.has(x.k)), st);
       if (repeatsOn() && anyLeft.length && (!fresh.length || Math.random() >= 0.55)) c = byKind(anyLeft);
       else if (fresh.length) {
         c = byKind(fresh);
       } else {
-        const left = all.filter((x) => !used.has(x.k)); if (!left.length) break;
+        const left = ofStars(all.filter((x) => !used.has(x.k)), st); if (!left.length) break;
         c = rnd(left); // ya las tienes todas: sale repetida (X la cambia si aparece alguna nueva)
       }
       used.add(c.k); slots.push({ ...c });
     }
     addAnim(slots);
     const ORDER = { esc: 0, per: 0, art: 0, skin: 1, obj: 2, v3d: 2, gif: 3 };
-    slots.sort((a, b) => (ORDER[a.r] || 0) - (ORDER[b.r] || 0));
+    slots.sort((a, b) => starsOf(a.k) - starsOf(b.k) || (ORDER[a.r] || 0) - (ORDER[b.r] || 0)); // 2.14.0: de menos a más rara
     return slots;
   }
   function addCard(c, today) {
@@ -233,7 +265,7 @@
   // 1.9.2 (Juanjo): un sobre cada 12 horas, no uno al día, y se pueden juntar hasta 2 sin abrir.
   // S.refAt: desde cuándo se cuentan los sobres que tienes (cada 12 h desde ahí, uno más; abrir uno lo adelanta 12 h).
   // Los datos de antes de la 1.9.2 no lo tienen: se cuenta desde las 00:00 del día del último sobre abierto.
-  const PACK_MS = 12 * 3600e3, PACK_MAX = 2;
+  const PACK_MS = 8 * 3600e3, PACK_MAX = 3; // 2.14.0 (Juanjo): cada 8 horas y hasta 3 (antes 12 h y 2)
   const openedAt = () => (!S.today ? 0 : S.today.at || new Date(S.today.date + 'T00:00:00').getTime() || 0);
   // 1.17.0: sobres de regalo (el reto diario de «Adivina la carátula»). Se suman a los de las 12 h y se abren primero.
   const extra = () => Math.max(0, +S.extra || 0);
@@ -334,7 +366,12 @@
   // 2.13.0: las cartas animadas pueden ser GIF o vídeo corto (.mp4/.webm), siempre en bucle y sin sonido.
   const isVid = (s) => !!s && /\.(mp4|webm|m4v)$/i.test(s.name || '');
   const animMedia = (s, url) => (isVid(s) ? `<video src="${esc(url)}" autoplay muted loop playsinline disablepictureinpicture></video>` : `<img src="${esc(url)}" alt="" loading="lazy">`);
+  // 2.14.0 (Juanjo): el filo de cada carta especial lleva el color liso de su rareza.
   function cardHtml(c, attrs = '') {
+    const h = cardHtml0(c, attrs), k = String(c.k);
+    return h && !k.startsWith('g:') && !k.startsWith('o:') ? h.replace('class="sb-card ', `class="sb-card sb-rzb sb-rzb${starsOf(k)} `) : h;
+  }
+  function cardHtml0(c, attrs = '') {
     const x = cardInfo(c); if (!x) return '';
     const r = c.r;
     if (x.kind === 'norm') return `<div class="sb-card sb-${r}" ${attrs}><div class="sb-in">
@@ -344,19 +381,19 @@
         <div class="sb-ft"><span>${esc(x.num)}</span><b>${RN[r].toUpperCase()}</b></div></div></div>`;
     if (x.kind === 'full' || x.kind === 'esc' || x.kind === 'per' || x.kind === 'art') return `<div class="sb-card sb-${x.kind === 'full' ? 'leg' : x.kind === 'art' ? 'artc' : x.kind} sb-fa" ${attrs}>
         <div class="sb-fim"><img src="${esc(x.img)}" alt="" loading="lazy"></div><div class="sb-holo"></div><div class="sb-fgr"></div>
-        <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : x.kind === 'per' ? '✦ PERSONAJE' : x.kind === 'art' ? '✦ ARTE' : '◆ LEGENDARIA'}</div>
+        <div class="sb-rb">${x.kind === 'esc' ? '✦ ESCENA' : x.kind === 'per' ? '✦ PERSONAJE' : x.kind === 'art' ? '✦ ARTE' : '◆ LEGENDARIA'}</div>${x.kind === 'full' ? '' : starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^[A-Z0-9]+ · /, ''))}</span></div></div></div>`;
     // 2.13.0: carta animada, full art con el GIF moviéndose (recortado a 5:7) y un filo irisado que gira.
     if (x.kind === 'gif') return `<div class="sb-card sb-gifc sb-fa" ${attrs}><div class="sb-gifring"></div>
         <div class="sb-fim">${animMedia(x.s, x.img)}</div><div class="sb-holo"></div><div class="sb-fgr"></div>
-        <div class="sb-rb">▶ ANIMADA</div>
+        <div class="sb-rb">▶ ANIMADA</div>${starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^N · /, ''))}</span></div></div></div>`;
     // 2.3.1 (Juanjo): avatares y skins salen en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
     if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-avc${x.s.isAvatar ? '' : ' sb-avc-skin'}" ${attrs}>
-        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div><div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
+        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div>${starsHtml(c.k)}<div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
         <div class="sb-avn">${esc(x.title)}</div><div class="sb-avg">${esc(x.s.isAvatar ? x.s.game || '' : x.s.who || '')}</div></div>`;
     if (x.kind === 'v3d') return `<div class="sb-card sb-obj sb-v3d sb-fa" data-v3d="${esc(x.s.name)}" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg sb-v3dimg">${x.img ? `<img src="${esc(x.img)}" alt="">` : '<b>3D</b>'}</div>
-        <div class="sb-rb">✦ OBJETO 3D</div>
+        <div class="sb-rb">✦ OBJETO 3D</div>${starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^3D · /, ''))}</span></div></div></div>`;
     return `<div class="sb-card sb-obj sb-fa" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg">${svgOf(x.o.id)}</div>
         <div class="sb-rb">✦ OBJETO MÍTICO</div>
@@ -426,7 +463,7 @@
         <h1 class="hero-title sb-big">${wait ? 'Sin sobres<br>por ahora' : `Tu sobre<br>${d.getHours() < 14 ? 'de la mañana' : d.getHours() < 21 ? 'de la tarde' : 'de la noche'}`}</h1>
         <p class="sb-p">${wait ? `El siguiente llega ${nextText()}. Mientras, mira tu álbum con Y.` : `5 cartas full art con tu arte: tus <b class="sb-c-esc">escenas</b>, <b class="sb-c-per">personajes</b> y <b class="sb-c-art">arte</b>, <b class="sb-c-skin">avatares y skins</b>${models3d.length ? ' y <b class="sb-c-obj">objetos 3D</b> para tu vitrina' : ''}.${foilOn() && tearOn() ? ' <b>Córtalo por arriba</b> de izquierda a derecha (▶ o arrastrando con el ratón), o pulsa A.' : ''}`}</p>
         <div class="sb-stats">${stat('Colección', `${ownedCount().toLocaleString('es')}<small> / ${totalCards().toLocaleString('es')}</small>`)}${stat('Racha', `${S.last === iso(new Date(Date.now() - 864e5)) ? S.streak : 0}<small> días</small>`)}${stat('Sobres', `${left}<small> / ${PACK_MAX}</small>`)}</div>
-        ${wait ? '' : `<p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 12 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p>`}</div>
+        ${wait ? '' : `<p class="sb-p sb-left">${left >= PACK_MAX ? `Tienes ${PACK_MAX} sobres guardados: es el máximo. Abre uno para que vuelva a contar.` : `Uno nuevo cada 8 horas (puedes juntar ${PACK_MAX}). El siguiente, ${nextText()}.`}</p>`}</div>
         <div class="sb-packwrap${wait ? ' sb-wait' : ''}"><div class="sb-pglow"></div><button type="button" class="sb-packbtn" data-nav>${packSvgHtml(wait ? S.packs || 0 : (S.packs || 0) + 1)}</button></div>`);
       paintBg(el, 'pack', false);
       const b = el.querySelector('.sb-packbtn');
@@ -476,7 +513,7 @@
   // ---------- 1.11.0: cartas boca abajo que se giran una a una ----------
   const isDown = (i) => !!(S.today && S.today.down && S.today.down[i] && !S.today.saved);
   const anyDown = () => !!(S.today && !S.today.saved && (S.today.cards || []).some((c, i) => isDown(i)));
-  const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg' || c.r === 'gif');
+  const isGold = (c) => c && (c.r === 'obj' || c.r === 'v3d' || c.r === 'leg' || c.r === 'gif' || (!String(c.k).startsWith('g:') && starsOf(c.k) >= 4)); // 2.14.0: también platino y rubí
   // 2.9.0 (Juanjo): dorso de seda azul y negra (su imagen) con el logo grande en blanco sobre un anillo negro.
   const backHtml = () => '<div class="sb-back"><i class="sb-back-logo"><b></b></i><i class="sb-back-satin"></i></div>';
   // Debajo de la carta: «¡Nueva!» (letra de título, dorado) o «×2 repetida». Con el cartel desactivado, las etiquetas de antes.
@@ -518,7 +555,8 @@
     const x = cardInfo(c) || {};
     const cap = document.createElement('div'); cap.className = 'sb-herocap';
     const k = document.createElement('div'); k.className = `hero-kicker sb-kick sb-k-${c.r}`;
-    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'gif' ? '¡Carta animada!' : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
+    const st = String(c.k).startsWith('g:') ? 0 : starsOf(c.k);
+    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'gif' ? '¡Carta animada!' : st >= 3 ? `¡${STAR_NAME[st]}!` : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
     const h = document.createElement('h1'); h.textContent = x.title || '';
     cap.append(k, h); packEl.appendChild(cap);
     packEl.classList.add('sb-heroing'); slot.classList.add('sb-hero');
@@ -526,12 +564,45 @@
     B.hints();
   }
   // Gira una carta: media vuelta, se cambia el dorso por la cara y termina de girar con un destello.
+  // 2.14.0 (Juanjo): animación según la rareza. Plata en adelante: el dorso tiembla un instante antes de girar (más
+  // cuanto más rara) y al girar hay un destello liso de su color. Oro en adelante: la pantalla se oscurece y la carta sube
+  // al centro. Rubí y animada: además un acorde y unas pocas chispas lisas del color.
+  const RZ_COL = ['', '#b8733f', '#9aa3b2', '#e3b341', '#d9e4ec', '#d2414f', '#8fd3ff'];
+  const starsOfCard = (c) => (c && !String(c.k).startsWith('g:') && !String(c.k).startsWith('o:') ? starsOf(c.k) : 0);
+  function rareFx(slot, card, st) {
+    if (st < 2 || !card) return;
+    const fl = document.createElement('div'); fl.className = 'sb-rzfl'; fl.style.setProperty('--rzc', RZ_COL[st]); fl.style.setProperty('--rzo', String(Math.min(0.85, 0.25 + st * 0.11)));
+    card.appendChild(fl); setTimeout(() => fl.remove(), 900);
+    if (st < 5) return;
+    B.play('rare');
+    const sp = document.createElement('div'); sp.className = 'sb-sparks';
+    for (let n = 0; n < 14; n++) {
+      const a = (n / 14) * Math.PI * 2 + Math.random() * 0.3, d = 9 + Math.random() * 6;
+      const i = document.createElement('i'); i.style.setProperty('--rzc', RZ_COL[st]);
+      i.style.setProperty('--dx', (Math.cos(a) * d).toFixed(2) + 'vw'); i.style.setProperty('--dy', (Math.sin(a) * d * 1.2).toFixed(2) + 'vw');
+      i.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's'; sp.appendChild(i);
+    }
+    slot.appendChild(sp); setTimeout(() => sp.remove(), 1500);
+  }
   function flipCard(i, quick) {
+    const t = S.today; if (!isDown(i) || !packEl) return;
+    const slot0 = packEl.querySelector(`.sb-slot[data-i="${i}"]`), card0 = slot0 && slot0.querySelector('.sb-card'), st0 = starsOfCard(t.cards[i]);
+    // Plata en adelante: el dorso tiembla antes de girar (no al girar todas de golpe)
+    if (!quick && st0 >= 2 && card0 && card0.animate && !reduceMotion() && !slot0.dataset.shook) {
+      slot0.dataset.shook = '1';
+      const amp = 0.25 + st0 * 0.18, dur = 200 + st0 * 70;
+      card0.animate([0, 1, -1, 1, -1, 0.6, -0.6, 0].map((k) => ({ transform: `translateX(${(k * amp).toFixed(2)}vw) rotate(${(k * amp * 1.6).toFixed(2)}deg)` })), { duration: dur, easing: 'ease-in-out' })
+        .finished.then(() => { delete slot0.dataset.shook; doFlip(i, quick); }).catch(() => doFlip(i, quick));
+      return;
+    }
+    doFlip(i, quick);
+  }
+  function doFlip(i, quick) {
     const t = S.today; if (!isDown(i) || !packEl) return;
     t.down[i] = 0; save();
     const slot = packEl.querySelector(`.sb-slot[data-i="${i}"]`); if (!slot) return;
-    const card = slot.querySelector('.sb-card'), c = t.cards[i];
-    B.play(isGold(c) ? 'accept' : 'move');
+    const card = slot.querySelector('.sb-card'), c = t.cards[i], st = starsOfCard(c);
+    B.play(isGold(c) || st >= 3 ? 'accept' : 'move');
     const reveal = () => {
       const back = slot.querySelector('.sb-back'); if (back) back.remove();
       // 1.12.1: sb-turned evita que vuelva a arrancar la animación de reparto (sb-flip), que la dejaba en negro y la escondía un momento.
@@ -551,7 +622,8 @@
         reveal();
         card.animate([{ transform: 'perspective(60vw) rotateY(-90deg)', filter: 'brightness(1.25)' }, { transform: 'perspective(60vw) rotateY(0deg)', filter: 'brightness(1)' }], { duration: quick ? 180 : 240, easing: 'ease-out' });
         half.cancel();
-        if (!quick && isGold(c) && B.screen === 'sobres') setTimeout(() => { if (B.screen === 'sobres' && packEl && packEl.contains(slot)) showHero(slot, c); }, 260);
+        if (!quick) rareFx(slot, card, st);
+        if (!quick && (isGold(c) || st >= 3) && B.screen === 'sobres') setTimeout(() => { if (B.screen === 'sobres' && packEl && packEl.contains(slot)) showHero(slot, c); }, 260);
       }).catch(() => reveal());
   }
   // X (o el botón): gira las que queden, una detrás de otra. then: lo que se hace al terminar (p. ej. guardar).
@@ -651,7 +723,16 @@
     const where = g ? ` · ${esc(nice(g.title))} · ${esc(platName(g.platform))}${g.year ? ' · ' + g.year : ''}` : s.game ? ' · ' + esc(s.game) : '';
     overlay('sb-scene-gif', `${animMedia(s, s.url)}<div class="sb-scene-tx"><div class="hero-kicker">▶ Animada${where}</div><h2>${esc(s.title)}</h2></div>`);
     sceneGame = g; B.hints();
+    // 2.14.0 (Juanjo): las de vídeo, a pantalla completa, se oyen; la música y el ambiente bajan mientras.
+    const v = document.querySelector('#sb-scene.sb-scene-gif video');
+    if (v) {
+      v.muted = false; v.volume = 1;
+      if (window.Music && Music.duck) Music.duck(true);
+      if (window.Ambient && Ambient.duck) Ambient.duck(true);
+      gifDucked = true;
+    }
   }
+  let gifDucked = false;
   function showScene(s) {
     if (s.key.startsWith('k:')) { showSkin(s); return; }
     if (s.key.startsWith('n:')) { showGif(s); return; }
@@ -678,7 +759,9 @@
       <div class="sb-o-tx"><div class="hero-kicker">✦ Objeto mítico · ${esc(o.saga)}</div><h2>${esc(o.name)}</h2>
       <div class="sb-o-from">${esc(o.from)}${o.year ? ` · ${o.year}` : ''}</div><p>${esc(o.text)}</p></div>`);
   }
-  function closeScene() { sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
+  function closeScene() {
+    if (gifDucked) { gifDucked = false; if (window.Music && Music.duck) Music.duck(false); if (window.Ambient && Ambient.duck) Ambient.duck(false); }
+    sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
 
   B.registerScreen('sobres', {
     render: (el) => { endHero(); showFan = false; cutState = null; el.classList.remove('sb-saving'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); paintPack(el, false); B.hints(); }); },
@@ -826,8 +909,57 @@
   const startTilt = () => { if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltLoop); };
   startTilt();
 
+  // ---------- 2.14.0 (Juanjo): expositor de cartas en Mi perfil ----------
+  // Hasta 5 cartas tuyas en abanico. Las eliges tú (S.expo); mientras no elijas, salen tus 5 más raras.
+  const EXPO_MAX = 5;
+  const expoOwned = () => Object.keys(S.cards).filter((k) => /^[epavkn]:/.test(k) && sceneByKey(k))
+    .sort((a, b) => starsOf(b) - starsOf(a) || String(S.cards[b].d).localeCompare(S.cards[a].d));
+  const rOfKey = (k) => (k.startsWith('n:') ? 'gif' : k.startsWith('v:') ? 'v3d' : k.startsWith('k:') ? 'skin' : k.startsWith('p:') ? 'per' : k.startsWith('a:') ? 'art' : 'esc');
+  function expoKeys() {
+    const mine = (S.expo || []).filter((k) => S.cards[k] && sceneByKey(k));
+    return mine.length ? mine.slice(0, EXPO_MAX) : expoOwned().slice(0, EXPO_MAX);
+  }
+  function paintExpo(box) {
+    const ks = expoKeys(), n = ks.length;
+    if (!n) { put(box, '<p class="empty">Abre sobres y luce aquí tus mejores cartas.</p>'); return; }
+    put(box, ks.map((k, i) => cardHtml({ k, r: rOfKey(k) }, `style="--o:${(i - (n - 1) / 2).toFixed(2)};--a:${Math.abs(i - (n - 1) / 2).toFixed(2)}"`)).join(''));
+  }
+  let expoEl = null;
+  function paintExpoScreen(el) {
+    expoEl = el; el.classList.add('sb-screen', 'sb-expo-scr');
+    const own = expoOwned(), sel = (S.expo || []).filter((k) => S.cards[k] && sceneByKey(k));
+    const prevK = B.focused && B.focused.dataset ? B.focused.dataset.k : '';
+    put(el, `<header class="sb-expo-head"><div class="hero-kicker sb-kick">Mi perfil</div><h1 class="hero-title">Mi expositor</h1>
+      <p>Elige hasta ${EXPO_MAX} cartas para lucir en tu perfil (${sel.length} / ${EXPO_MAX}).${sel.length ? '' : ' Mientras no elijas, salen tus 5 más raras.'}</p></header>
+      <div class="sb-grid sb-expo-grid">${own.length ? own.map((k) => { const i = sel.indexOf(k);
+        return cardHtml({ k, r: rOfKey(k) }, `data-nav data-k="${esc(k)}"`).replace('class="sb-card ', `class="sb-card ${i >= 0 ? 'sb-expo-on ' : ''}`).replace(/<\/div>$/, `${i >= 0 ? `<b class="sb-expo-n">${i + 1}</b>` : ''}</div>`); }).join('')
+        : '<p class="sb-empty">Aún no tienes cartas. ¡Abre tu sobre!</p>'}</div>`);
+    el.querySelectorAll('.sb-expo-grid [data-k]').forEach((b) => { b.onclick = () => toggleExpo(b.dataset.k); });
+    setTimeout(() => B.focus((prevK && el.querySelector(`[data-k="${CSS.escape(prevK)}"]`)) || el.querySelector('.sb-expo-grid [data-nav]')));
+  }
+  function toggleExpo(k) {
+    const sel = (S.expo || []).filter((x) => S.cards[x] && sceneByKey(x)), i = sel.indexOf(k);
+    if (i >= 0) sel.splice(i, 1);
+    else if (sel.length >= EXPO_MAX) { B.toast(`Ya tienes ${EXPO_MAX}: quita una primero`); B.play('back'); return; }
+    else sel.push(k);
+    S.expo = sel; save(); B.play(i >= 0 ? 'back' : 'accept');
+    paintExpoScreen(expoEl); B.hints();
+  }
+  B.registerScreen('sobres-expo', {
+    render: (el) => { ready.then(() => loadScenes()).then(() => { paintExpoScreen(el); B.hints(); }); },
+    get crumb() { return ['Mi perfil', 'Mi expositor']; },
+    hints: () => [['A', B.focused && B.focused.classList.contains('sb-expo-on') ? 'Quitar' : 'Poner'], ['X', 'Vaciar'], ['B', 'Listo']],
+    onAction: (a) => {
+      if (a === 'mark') { S.expo = []; save(); B.play('back'); paintExpoScreen(expoEl); B.hints(); return true; }
+      return false;
+    },
+  });
+
   // 1.7.0: para «Mi colección» (vitrina.js): cifras del álbum y las últimas cartas conseguidas.
   window.RelicarioSobres = {
+    // 2.14.0: expositor de Mi perfil (profile.js pone el hueco y llama a expoBind)
+    expoHtml: () => '<h2 class="pf-h">Mis cartas</h2><div class="sb-expo" data-nav data-act="expo"></div>',
+    expoBind: (el) => { const box = el.querySelector('.sb-expo'); if (!box) return; box.onclick = () => B.openScreen('sobres-expo'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); if (box.isConnected) paintExpo(box); }); },
     ready: () => ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); }),
     owned: () => ownedCount(), total: () => totalCards(),
     legendary: () => Object.keys(S.cards).filter((k) => k.startsWith('g:') && pools && pools.byId.get(k.slice(2)) && rarityOf(pools.byId.get(k.slice(2))) === 'leg').length,
@@ -848,7 +980,7 @@
   // ---------- Tarjetas de Explorar ----------
   B.registerExplore({ id: 'sobres', icon: '✉', name: 'Sobres', color: '#3d3388', open: () => B.openScreen('sobres'),
     meta: () => (packReady() ? (bank() > 1 ? `¡${bank()} sobres sin abrir!` : '¡Tienes un sobre sin abrir!') : `${ownedCount().toLocaleString('es')} cartas · el próximo, ${nextText()}`),
-    text: () => 'Cada 12 horas, un sobre con 5 cartas full art de tu arte, tus avatares y tus objetos. Se pueden juntar hasta 2.' });
+    text: () => 'Cada 8 horas, un sobre con 5 cartas full art de tu arte, tus avatares y tus objetos. Se pueden juntar hasta 3.' });
 
   // ---------- Al arrancar ----------
   ready.then(() => {
