@@ -75,8 +75,8 @@
 .mg-cards .col-card .sb-card { width: 6vw; font-size: .3vw; }
 /* 1.16.4: letras y etiquetas a escala de estas cartas tan pequeñas */
 .mg-cards .col-card .sb-card { padding: .23vw; border-radius: .35vw; }
-.mg-cards .col-card .sb-card.sb-fa { padding: .18vw; }
-.mg-cards .col-card .sb-fim, .mg-cards .col-card .sb-holo, .mg-cards .col-card .sb-fgr, .mg-cards .col-card .sb-oglow, .mg-cards .col-card .sb-osvg { inset: .18vw; }
+.mg-cards .col-card .sb-card.sb-fa { padding: .14vw; }
+.mg-cards .col-card .sb-fim, .mg-cards .col-card .sb-holo, .mg-cards .col-card .sb-fgr, .mg-cards .col-card .sb-oglow, .mg-cards .col-card .sb-osvg { inset: .14vw; }
 .mg-cards .col-card .sb-fgr { top: auto; }
 .mg-cards .col-card .sb-rb { top: .35vw; left: .35vw; font-size: .25vw; padding: .12vw .28vw; }
 .mg-cards .col-card .sb-ftx { left: .46vw; right: .46vw; bottom: .4vw; }

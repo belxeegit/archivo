@@ -84,8 +84,8 @@
 .sb-per { background: linear-gradient(150deg, #c8fff0, #1f9e86 45%, #9af0dc 60%, #0d5c4f); box-shadow: 0 0 3vw rgba(80, 230, 190, .45), 0 1.5vw 3vw rgba(0, 0, 0, .6); }
 .sb-obj { background: linear-gradient(150deg, #ffd9a8, #c2701a 45%, #ffcc80 60%, #7a3f0a); box-shadow: 0 0 3vw rgba(255, 160, 60, .45), 0 1.5vw 3vw rgba(0, 0, 0, .6); }
 /* Full art (legendarias), escenas y objetos: todo imagen */
-.sb-fa { padding: .42vw; }
-.sb-fim, .sb-holo, .sb-fgr, .sb-oglow, .sb-osvg { position: absolute; inset: .42vw; border-radius: .5vw; overflow: hidden; }
+.sb-fa { padding: .3vw; } /* 2.14.0 (Juanjo): bordes más finos (antes .42vw) */
+.sb-fim, .sb-holo, .sb-fgr, .sb-oglow, .sb-osvg { position: absolute; inset: .3vw; border-radius: .55vw; overflow: hidden; }
 .sb-fim { background: #000; }
 .sb-fim img { width: 100%; height: 100%; object-fit: cover; }
 .sb-esc .sb-fim img { position: absolute; inset: 0; z-index: -0; }
@@ -93,7 +93,7 @@
   background-image: linear-gradient(120deg, transparent 15%, rgba(255, 110, 220, .32) 30%, rgba(110, 230, 255, .32) 42%, rgba(255, 245, 140, .32) 54%, transparent 70%);
   animation: sb-sheen 4.5s ease-in-out infinite alternate; }
 .sb-esc .sb-holo, .sb-per .sb-holo { opacity: .45; }
-.sb-fgr { top: auto; height: 45%; border-radius: 0 0 .5vw .5vw; background: linear-gradient(0deg, rgba(0, 0, 0, .92), transparent); }
+.sb-fgr { top: auto; height: 45%; border-radius: 0 0 .55vw .55vw; background: linear-gradient(0deg, rgba(0, 0, 0, .92), transparent); }
 .sb-rb { position: absolute; top: 1vw; left: 1vw; padding: .28vw .6vw; border-radius: 999px; font-weight: 700; font-size: .62vw; letter-spacing: .16em; background: rgba(0, 0, 0, .72); color: #ffd36b; }
 .sb-esc .sb-rb { color: #e0b3ff; } .sb-per .sb-rb { color: #8ff0d8; } .sb-obj .sb-rb { color: #ffc27a; }
 .sb-ftx { position: absolute; left: 1.15vw; right: 1.15vw; bottom: 1vw; }
@@ -130,8 +130,8 @@
 .sb-grid::-webkit-scrollbar { display: none; }
 .sb-grid .sb-card { width: 9.6vw; font-size: .48vw; padding: .38vw; border-radius: .55vw; cursor: pointer; outline: none; transition: transform .25s var(--ease, ease); }
 .sb-grid .sb-card .sb-hd { padding: .3vw .4vw .2vw; }
-.sb-grid .sb-card.sb-fa { padding: .26vw; }
-.sb-grid .sb-card .sb-fim, .sb-grid .sb-card .sb-holo, .sb-grid .sb-card .sb-fgr, .sb-grid .sb-card .sb-oglow, .sb-grid .sb-card .sb-osvg { inset: .26vw; }
+.sb-grid .sb-card.sb-fa { padding: .2vw; }
+.sb-grid .sb-card .sb-fim, .sb-grid .sb-card .sb-holo, .sb-grid .sb-card .sb-fgr, .sb-grid .sb-card .sb-oglow, .sb-grid .sb-card .sb-osvg { inset: .2vw; border-radius: .38vw; }
 .sb-grid .sb-card .sb-fgr { top: auto; }
 .sb-grid .sb-card .sb-rb { top: .55vw; left: .55vw; font-size: .4vw; padding: .18vw .4vw; }
 .sb-grid .sb-card .sb-ftx { left: .7vw; right: .7vw; bottom: .6vw; }
@@ -418,8 +418,8 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-rz { position: absolute; z-index: 6; top: 1vw; right: 1vw; display: flex; gap: .16vw; align-items: center; padding: .3vw .48vw; border-radius: 999px; pointer-events: none; }
 .sb-rz svg { width: .9vw; height: .9vw; display: block; fill: #111; }
 .sb-rz6 svg { width: 1.2vw; height: 1.2vw; }
-.sb-rz1 { background: #c27c48; } .sb-rz2 { background: #b9bec7; } .sb-rz3 { background: #e3b341; }
-.sb-rz4 { background: #ece9e1; } .sb-rz5 { background: #d2414f; } .sb-rz6 { background: #8fd3ff; }
+.sb-rz1 { background: #b8733f; } .sb-rz2 { background: #9aa3b2; } .sb-rz3 { background: #e3b341; }
+.sb-rz4 { background: #d9e4ec; } .sb-rz5 { background: #d2414f; } .sb-rz6 { background: #8fd3ff; }
 .sb-grid .sb-card .sb-rz { top: .55vw; right: .55vw; padding: .18vw .3vw; gap: .1vw; }
 .sb-grid .sb-card .sb-rz svg { width: .55vw; height: .55vw; }
 .sb-grid .sb-card .sb-rz6 svg { width: .75vw; height: .75vw; }
@@ -436,6 +436,38 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .reduce-motion .sb-rzfl, .reduce-motion .sb-sparks { display: none; }
 /* 2.14.0: estilo «pastilla negra, estrellas de color» (de serie; la otra, Editor de tema → Cartas: rareza) */
 .sb-rz.sb-rzk { background: rgba(0, 0, 0, .8); }
-.sb-rzk.sb-rz1 svg { fill: #c27c48; } .sb-rzk.sb-rz2 svg { fill: #c9ced6; } .sb-rzk.sb-rz3 svg { fill: #e3b341; }
-.sb-rzk.sb-rz4 svg { fill: #f4f1ea; } .sb-rzk.sb-rz5 svg { fill: #e24a59; } .sb-rzk.sb-rz6 svg { fill: #8fd3ff; }
+.sb-rzk.sb-rz1 svg { fill: #c9834d; } .sb-rzk.sb-rz2 svg { fill: #aab3c2; } .sb-rzk.sb-rz3 svg { fill: #e3b341; }
+.sb-rzk.sb-rz4 svg { fill: #d9e4ec; } .sb-rzk.sb-rz5 svg { fill: #e24a59; } .sb-rzk.sb-rz6 svg { fill: #8fd3ff; }
 .sb-miss .sb-rz.sb-rzk { background: #2a2d36; }
+
+/* 2.14.0 (Juanjo): expositor de cartas en Mi perfil, en abanico */
+.sb-expo { position: relative; height: 16vw; flex: none; border-radius: 1vw; cursor: pointer; }
+.sb-expo.focused { outline: .2vw solid var(--bs-color-focus, #8a63e8); outline-offset: .3vw; }
+.sb-expo .sb-card { position: absolute; width: 9.6vw; top: .6vw; left: calc(50% - 4.8vw + var(--o) * 7vw); animation: none !important;
+  transform: rotate(calc(var(--o) * 5deg)) translateY(calc(var(--a) * .8vw)) !important; transform-origin: 50% 120%; box-shadow: 0 1vw 2vw rgba(0, 0, 0, .6); }
+.sb-expo .sb-card.sb-fa { padding: .2vw; }
+.sb-expo .sb-card .sb-fim, .sb-expo .sb-card .sb-holo, .sb-expo .sb-card .sb-oglow, .sb-expo .sb-card .sb-osvg { inset: .2vw; border-radius: .65vw; }
+.sb-expo .sb-card .sb-fgr { left: .2vw; right: .2vw; bottom: .2vw; }
+.sb-expo .sb-card .sb-rb { top: .55vw; left: .55vw; font-size: .4vw; padding: .18vw .4vw; }
+.sb-expo .sb-card .sb-rz { top: .55vw; right: .55vw; padding: .16vw .3vw; gap: .1vw; }
+.sb-expo .sb-card .sb-rz svg { width: .55vw; height: .55vw; }
+.sb-expo .sb-ft-t { font-size: .72vw; } .sb-expo .sb-ft-m { font-size: .4vw; } .sb-expo .sb-ftx { left: .6vw; right: .6vw; bottom: .6vw; }
+.sb-expo .sb-avc { width: 8vw; }
+.sb-expo > .empty { position: absolute; inset: 0; display: grid; place-items: center; }
+.sb-expo-scr { padding-top: 7.5vw; }
+.sb-expo-head { margin-bottom: 1.6vw; } .sb-expo-head h1 { font-size: 3vw; margin: .2em 0 .3em; } .sb-expo-head p { color: #aab2c8; }
+.sb-expo-grid { overflow-y: auto; }
+.sb-card.sb-expo-on { outline: .2vw solid #fff; outline-offset: .25vw; }
+.sb-expo-n { position: absolute; z-index: 8; top: 45%; left: 50%; transform: translateX(-50%); width: 1.8vw; height: 1.8vw; border-radius: 50%;
+  background: #fff; color: #111; display: grid; place-items: center; font-size: .95vw; font-weight: 800; box-shadow: 0 .3vw 1vw rgba(0,0,0,.6); }
+/* 2.14.0 (Juanjo): filo fino del color liso de la rareza */
+.sb-card.sb-rzb { --rzc: #c27c48; background: var(--rzc) !important; box-shadow: 0 1.5vw 3vw rgba(0, 0, 0, .6) !important; }
+.sb-card.sb-rzb1 { --rzc: #b8733f; } .sb-card.sb-rzb2 { --rzc: #9aa3b2; } .sb-card.sb-rzb3 { --rzc: #e3b341; }
+.sb-card.sb-rzb4 { --rzc: #d9e4ec; } .sb-card.sb-rzb5 { --rzc: #d2414f; } .sb-card.sb-rzb6 { --rzc: #8fd3ff; }
+.sb-card.sb-rzb3, .sb-card.sb-rzb4, .sb-card.sb-rzb5, .sb-card.sb-rzb6 { box-shadow: 0 0 2.2vw color-mix(in srgb, var(--rzc) 40%, transparent), 0 1.5vw 3vw rgba(0, 0, 0, .6) !important; }
+.sb-card.sb-rzb.sb-gifc .sb-gifring { display: none; }
+.sb-card.sb-rzb.sb-avc { background: #0d0f15 !important; box-shadow: inset 0 0 0 .2vw var(--rzc), 0 1.5vw 3vw rgba(0, 0, 0, .6) !important; }
+.sb-card.sb-rzb.sb-miss { background: #14161d !important; box-shadow: inset 0 0 0 .12vw #2a2d36 !important; }
+
+.sb-down .sb-card.sb-rzb { background: #0d1724 !important; box-shadow: 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }
+.sb-down-gold .sb-card.sb-rzb, .sb-down-gold.focused .sb-card.sb-rzb { box-shadow: 0 0 0 1px rgba(255, 214, 140, .75), 0 0 1.6vw rgba(255, 196, 90, .6), 0 0 5vw rgba(255, 170, 40, .28), 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }
