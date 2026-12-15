@@ -3568,9 +3568,11 @@
     const g = menuGroups().find((y) => y.id === hubId) || menuGroups()[0];
     if (!g) return;
     const items = hubItems(g), n = items.length;
-    const cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : 4;
+    // 2.15.1 (Juanjo): con más de 6, filas de 3 con paneles grandes y se baja con el mando (antes 4 por fila, muy pequeños).
+    const scroll = n > 6;
+    const cols = scroll ? 3 : n <= 3 ? n : n === 4 ? 2 : 3;
     host.classList.add('mg-hub-screen');
-    host.innerHTML = `<div class="mg-hub" style="--cols:${cols};--rows:${Math.ceil(n / cols)}">
+    host.innerHTML = `<div class="mg-hub${scroll ? ' mg-scroll' : ''}" style="--cols:${cols};--rows:${Math.ceil(n / cols)}">
       <div class="mg-head"><div class="hero-kicker">Apartado</div><h1 class="mg-h1">${esc(g.name)}</h1><p>${esc(g.sub)}</p></div>
       <div class="mg-grid">${items.map((x, i) => `<button type="button" class="mg-panel mg-p-${esc(x.id)}" data-nav data-hub="${i}">
         <div class="mg-art">${hubArt(x)}</div><div class="mg-tx"><h2>${esc(x.name)}</h2><small>${esc(x.meta ? x.meta() : '')}</small></div></button>`).join('')}</div></div>`;
@@ -3579,9 +3581,21 @@
     if (window.RelicarioPaneles) { try { window.RelicarioPaneles.after(host); } catch (e) { console.warn('Paneles:', e); } }
     host.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openHubItem(items[+b.dataset.hub]); });
     host._mgItems = items;
+    if (scroll) hubRows(host);
     paintPackTimer(host);
     setTimeout(() => focus(host.querySelector('[data-hub]'), true));
   }
+  // 2.15.1: alto de cada fila con scroll: cabe una fila entera y buena parte de la siguiente (para que se vea que hay más).
+  function hubRows(host) {
+    const gr = host.querySelector('.mg-scroll .mg-grid'); if (!gr) return;
+    const cs = getComputedStyle(gr), gap = parseFloat(cs.rowGap) || 0;
+    const h = gr.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+    if (h > 0) gr.style.gridAutoRows = Math.floor((h - gap) / 1.62) + 'px';
+    const end = () => gr.classList.toggle('mg-end', gr.scrollTop + gr.clientHeight >= gr.scrollHeight - 4);
+    gr.onscroll = end; end();
+    if (window.RelicarioPaneles) { try { window.RelicarioPaneles.after(host); } catch (e) { /* nada */ } }
+  }
+  window.addEventListener('resize', () => { const el = document.querySelector('.screen.mg-hub-screen'); if (el && el.querySelector('.mg-scroll')) hubRows(el); });
   // 1.16.1: en el panel de Sobres, cuánto falta para el siguiente (cuenta atrás que se mueve cada segundo).
   let packTimerT = null;
   function paintPackTimer(host) {
