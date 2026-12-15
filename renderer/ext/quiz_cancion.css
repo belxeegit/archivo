@@ -1,0 +1,80 @@
+/* 2.15.0: «Adivina la canción» (ext/quiz_cancion.js). Usa el mismo esqueleto que el quiz de carátulas (qz-*). */
+.hq .qz-stage { gap: 1.1em; }
+.hq-box { position: relative; flex: 1; min-height: 0; border-radius: 12px; overflow: hidden; background: rgba(14, 17, 28, .72); box-shadow: 0 1.6em 3.6em rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .08); display: flex; flex-direction: column; }
+.hq-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.hq-box.done { background: rgba(14, 17, 28, .55); }
+
+/* Botón de escuchar */
+.hq-play { flex: none; width: 4.6em; height: 4.6em; border-radius: 50%; border: 0; padding: 0; background: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 0 0 .45em rgba(255, 255, 255, .08), 0 1em 2em rgba(0, 0, 0, .6); transition: transform .15s; }
+.hq-play.big { width: 5.9em; height: 5.9em; }
+.hq-play i { width: 0; height: 0; border-left: 1.5em solid #0a0c14; border-top: .95em solid transparent; border-bottom: .95em solid transparent; margin-left: .35em; }
+.hq-play.on i { width: .95em; height: 1.4em; border: 0; margin: 0; background: linear-gradient(90deg, #0a0c14 0 34%, transparent 34% 66%, #0a0c14 66%); }
+.hq-play.focused { box-shadow: 0 0 0 .3em var(--bs-color-accent, #7cc4ff), 0 1em 2em rgba(0, 0, 0, .6); transform: scale(1.05); }
+.hq-time { font-weight: 700; color: #aab2c8; letter-spacing: .06em; font-size: .9em; }
+.hq-time b { font-family: var(--bs-font-title); font-size: 1.9em; color: #fff; letter-spacing: 0; }
+.hq-label { font-size: .8em; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #7d869c; }
+
+/* Tramos y onda: en columna, centrados */
+.hq-center { width: 86%; display: flex; flex-direction: column; align-items: center; gap: 2.6em; }
+.hq-row { display: flex; align-items: center; gap: 1.6em; }
+.hq-bar { position: relative; width: 100%; height: .8em; margin-bottom: 1.6em; }
+.hq-seg { position: absolute; top: 0; height: 100%; border-radius: 4px; background: rgba(255, 255, 255, .28); }
+.hq-seg.off { background: rgba(255, 255, 255, .06); }
+.hq-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0; border-radius: 4px; background: var(--bs-color-accent, #7cc4ff); box-shadow: 0 0 1em rgba(124, 196, 255, .6); }
+.hq-tick { position: absolute; top: calc(100% + 1em); transform: translateX(-50%); font-size: .7em; font-weight: 700; color: #aab2c8; white-space: nowrap; }
+.hq-tick.off { color: #4a5266; }
+.hq-wave { position: relative; width: 100%; height: 11em; display: flex; align-items: center; gap: 3px; margin-bottom: 1.4em; }
+.hq-b { flex: 1; min-height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .5); transition: background .12s; }
+.hq-b.off { background: rgba(255, 255, 255, .08); }
+.hq-b.on { background: var(--bs-color-accent, #7cc4ff); }
+.hq-wave.loading .hq-b { animation: hq-pulse 1.2s ease-in-out infinite; }
+@keyframes hq-pulse { 50% { opacity: .4; } }
+.hq-wave .hq-tick { top: calc(100% + .9em); }
+.hq-line { position: absolute; top: -.7em; bottom: -.7em; width: 1px; background: rgba(255, 255, 255, .1); }
+.hq-line.cur { background: rgba(124, 196, 255, .55); }
+
+/* Vinilo */
+.hq-vinilo { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 3%; padding: 0 4%; }
+.hq-disc-svg { height: 92%; max-width: 62%; aspect-ratio: 1; flex: none; overflow: visible; }
+.hq-arc, .hq-arc-on { fill: none; stroke-width: 10; stroke-linecap: round; }
+.hq-arc { stroke: rgba(255, 255, 255, .3); } .hq-arc.off { stroke: rgba(255, 255, 255, .07); }
+.hq-arc-on { stroke: var(--bs-color-accent, #7cc4ff); filter: drop-shadow(0 0 8px rgba(124, 196, 255, .8)); }
+.hq-groove { fill: none; stroke: rgba(255, 255, 255, .045); stroke-width: 1; }
+.hq-q { font-family: var(--bs-font-title); font-size: 64px; fill: #0a0c14; }
+.hq-disc { transform-origin: center; transform-box: fill-box; }
+.hq-disc.spin { animation: hq-spin 2.2s linear infinite; }
+@keyframes hq-spin { to { transform: rotate(360deg); } }
+.hq-vside { display: flex; flex-direction: column; gap: 1.4em; width: 13em; }
+.hq-time-v b { display: block; } .hq-time-v span { display: block; margin-top: .3em; font-size: .78em; letter-spacing: .22em; text-transform: uppercase; color: #7d869c; }
+.hq-vplay { display: flex; align-items: center; gap: .9em; font-weight: 700; color: #cfd5e3; }
+.hq-vside p { margin: 0; color: #7d869c; font-size: .8em; line-height: 1.55; }
+
+/* Al terminar: la carátula y la canción, encima */
+.hq-sung { flex: none; display: flex; align-items: center; gap: 1.4em; padding: 1.4em 1.6em 0; }
+.hq-cover { flex: none; height: 6.4em; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #0b0d14; box-shadow: 0 .8em 2em rgba(0, 0, 0, .6); }
+.hq-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hq-sung b { display: block; font-family: var(--bs-font-title); font-size: 1.4em; line-height: 1.15; }
+.hq-sung small { display: block; color: #aab2c8; margin-top: .3em; }
+.hq-sung .qz-sec { margin-bottom: .4em; }
+
+/* Los seis intentos */
+.hq-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: .9em; flex: none; }
+.hq-step { position: relative; aspect-ratio: 16 / 10; border-radius: 8px; background: rgba(14, 17, 28, .72); border: 1px solid rgba(255, 255, 255, .08); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hq-step > b { font-family: var(--bs-font-title); font-size: 1.3em; }
+.hq-step > small { font-size: .62em; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #7d869c; margin-top: .35em; }
+.hq-step > span { position: absolute; left: .55em; bottom: .3em; font-weight: 700; font-size: .7em; color: #7d869c; }
+.hq-step > em { position: absolute; right: .45em; top: .4em; width: 1.4em; height: 1.4em; border-radius: 50%; background: #e0565b; font-style: normal; font-weight: 700; font-size: .78em; line-height: 1.4em; text-align: center; }
+.hq-step.past > b { color: #8e97ad; }
+.hq-step.saga > em { background: #e0b23a; color: #1a1406; }
+.hq-step.saga > small { color: #e0b23a; }
+.hq-step.cur { box-shadow: 0 0 0 3px var(--bs-color-accent, #7cc4ff); }
+.hq-step.cur > b, .hq-step.cur > small { color: var(--bs-color-accent, #7cc4ff); }
+.hq-step.fut > b { color: #3a4256; }
+.hq-step.ok { box-shadow: 0 0 0 3px #6fdc9a; } .hq-step.ok > em { background: #3fbf77; }
+
+/* Su panel en los apartados (ext/paneles.js): el vinilo con el aro de tramos */
+.pa-hq { position: absolute; left: 0; top: 0; width: 9.4vw; height: 9.4vw; overflow: visible; filter: drop-shadow(0 .8vw 1.4vw rgba(0, 0, 0, .6)); }
+.pn-sangre .pa-hq { left: .3vw; }
+.pa-hq-s { position: absolute; left: 10.8vw; right: 0; top: 1.3vw; display: grid; grid-template-columns: repeat(2, 1fr); gap: .35vw; }
+.pa-hq-s i { font-style: normal; font-size: .72vw; font-weight: 700; text-align: center; padding: .28vw 0; border-radius: .3vw; background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .4); }
+.pa-hq-s i.u { background: rgba(143, 208, 255, .2); color: #8fd0ff; box-shadow: inset 0 0 0 .1vw rgba(143, 208, 255, .5); }

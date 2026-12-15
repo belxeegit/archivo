@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 2.15.0
+
+- **Adivina la canción** (Explorar → Descubrir, al lado de «Adivina la carátula»). Suena **un segundo** de una de tus
+  canciones (las de Música, «Tema - Juego») y hay que decir **de qué juego es**. Cada fallo o intento pasado (**X**) deja
+  oír más: 1, 2, 4, 7, 11 y 16 segundos, y destapa una pista (consola, año, compositor, nombre del tema e inicial).
+- Se ve como un **vinilo** negro que gira mientras suena, con un aro alrededor que se llena por tramos. **Y** o **A** en
+  el disco para escuchar. En Ajustes → «Adivina la canción» puedes cambiarlo a **Onda** (la onda real de la canción),
+  **Tramos** (barra partida) o mezcla.
+- Si dices un juego **de la misma saga**, sale en **amarillo**, como en el de carátulas.
+- **Reto diario** con racha: acertarlo da **1 sobre de regalo** (con el de carátulas, 2 sobres extra al día). Partida
+  libre, las que quieras, sin premio. Al acabar sale la carátula, el nombre del tema y la canción sigue sonando entera.
+- Mientras juegas, tu música de fondo se calla; al salir vuelve donde iba.
+
 ## 2.14.0
 
 - **Rarezas en las cartas.** Cada carta tiene siempre la misma rareza, en una pastilla negra arriba a la derecha con
