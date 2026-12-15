@@ -7,7 +7,10 @@
   con una **coronita** sobre azul clarito.
 - Las altas salen muy poco: en cada hueco del sobre, bronce 62 %, plata 25 %, oro 9 %, platino 3 % y rubí 1 %.
   Las animadas, más o menos **1 de cada 25 sobres** (antes 1 de cada 7).
-- Las de platino y rubí avisan con luz dorada en el dorso y suben al centro al girarlas, como las animadas.
+- **Animación al salir una rara**, que crece con la rareza: desde plata, el dorso **tiembla** un instante antes de girar
+  y al girar hay un **destello liso de su color**. Desde oro, la pantalla se oscurece y la carta **sube al centro**. En
+  rubí y animada, además, un **acorde** y unas pocas **chispas** lisas del color. Las de platino y rubí avisan con luz
+  dorada en el dorso.
 - En el sobre las cartas se ordenan de menos a más rara. Se ve la rareza también en Mi álbum y en Mi colección.
 
 ## 2.13.0

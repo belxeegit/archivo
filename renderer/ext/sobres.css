@@ -427,3 +427,10 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .col-card .sb-rz svg, .mg-cards .sb-rz svg { width: .5vw; height: .5vw; }
 .sb-miss .sb-rz { background: #2a2d36; }
 .sb-miss .sb-rz svg { fill: #6b7183; }
+/* 2.14.0: destello liso del color de la rareza al girar, y chispas lisas en rubí y animada */
+.sb-rzfl { position: absolute; inset: 0; z-index: 32; border-radius: inherit; pointer-events: none; background: var(--rzc); opacity: 0; animation: sb-rzfl .8s ease-out both; }
+@keyframes sb-rzfl { 0% { opacity: var(--rzo, .5); } 100% { opacity: 0; } }
+.sb-sparks { position: absolute; left: 50%; top: 45%; width: 0; height: 0; z-index: 40; pointer-events: none; }
+.sb-sparks i { position: absolute; left: -.3vw; top: -.3vw; width: .6vw; height: .6vw; border-radius: 50%; background: var(--rzc); opacity: 0; animation: sb-spark 1.1s cubic-bezier(.15, .7, .3, 1) both; }
+@keyframes sb-spark { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.3); } }
+.reduce-motion .sb-rzfl, .reduce-motion .sb-sparks { display: none; }

@@ -551,7 +551,7 @@
     const cap = document.createElement('div'); cap.className = 'sb-herocap';
     const k = document.createElement('div'); k.className = `hero-kicker sb-kick sb-k-${c.r}`;
     const st = String(c.k).startsWith('g:') ? 0 : starsOf(c.k);
-    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'gif' ? '¡Carta animada!' : st >= 4 ? `¡${STAR_NAME[st]}!` : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
+    k.textContent = (c.r === 'obj' ? '¡Objeto mítico!' : c.r === 'gif' ? '¡Carta animada!' : st >= 3 ? `¡${STAR_NAME[st]}!` : c.r === 'v3d' ? '¡Objeto 3D para tu vitrina!' : '¡Legendaria!') + (x.sub ? ' · ' + x.sub : '');
     const h = document.createElement('h1'); h.textContent = x.title || '';
     cap.append(k, h); packEl.appendChild(cap);
     packEl.classList.add('sb-heroing'); slot.classList.add('sb-hero');
@@ -559,12 +559,45 @@
     B.hints();
   }
   // Gira una carta: media vuelta, se cambia el dorso por la cara y termina de girar con un destello.
+  // 2.14.0 (Juanjo): animación según la rareza. Plata en adelante: el dorso tiembla un instante antes de girar (más
+  // cuanto más rara) y al girar hay un destello liso de su color. Oro en adelante: la pantalla se oscurece y la carta sube
+  // al centro. Rubí y animada: además un acorde y unas pocas chispas lisas del color.
+  const RZ_COL = ['', '#c27c48', '#b9bec7', '#e3b341', '#ece9e1', '#d2414f', '#8fd3ff'];
+  const starsOfCard = (c) => (c && !String(c.k).startsWith('g:') && !String(c.k).startsWith('o:') ? starsOf(c.k) : 0);
+  function rareFx(slot, card, st) {
+    if (st < 2 || !card) return;
+    const fl = document.createElement('div'); fl.className = 'sb-rzfl'; fl.style.setProperty('--rzc', RZ_COL[st]); fl.style.setProperty('--rzo', String(Math.min(0.85, 0.25 + st * 0.11)));
+    card.appendChild(fl); setTimeout(() => fl.remove(), 900);
+    if (st < 5) return;
+    B.play('rare');
+    const sp = document.createElement('div'); sp.className = 'sb-sparks';
+    for (let n = 0; n < 14; n++) {
+      const a = (n / 14) * Math.PI * 2 + Math.random() * 0.3, d = 9 + Math.random() * 6;
+      const i = document.createElement('i'); i.style.setProperty('--rzc', RZ_COL[st]);
+      i.style.setProperty('--dx', (Math.cos(a) * d).toFixed(2) + 'vw'); i.style.setProperty('--dy', (Math.sin(a) * d * 1.2).toFixed(2) + 'vw');
+      i.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's'; sp.appendChild(i);
+    }
+    slot.appendChild(sp); setTimeout(() => sp.remove(), 1500);
+  }
   function flipCard(i, quick) {
+    const t = S.today; if (!isDown(i) || !packEl) return;
+    const slot0 = packEl.querySelector(`.sb-slot[data-i="${i}"]`), card0 = slot0 && slot0.querySelector('.sb-card'), st0 = starsOfCard(t.cards[i]);
+    // Plata en adelante: el dorso tiembla antes de girar (no al girar todas de golpe)
+    if (!quick && st0 >= 2 && card0 && card0.animate && !reduceMotion() && !slot0.dataset.shook) {
+      slot0.dataset.shook = '1';
+      const amp = 0.25 + st0 * 0.18, dur = 200 + st0 * 70;
+      card0.animate([0, 1, -1, 1, -1, 0.6, -0.6, 0].map((k) => ({ transform: `translateX(${(k * amp).toFixed(2)}vw) rotate(${(k * amp * 1.6).toFixed(2)}deg)` })), { duration: dur, easing: 'ease-in-out' })
+        .finished.then(() => { delete slot0.dataset.shook; doFlip(i, quick); }).catch(() => doFlip(i, quick));
+      return;
+    }
+    doFlip(i, quick);
+  }
+  function doFlip(i, quick) {
     const t = S.today; if (!isDown(i) || !packEl) return;
     t.down[i] = 0; save();
     const slot = packEl.querySelector(`.sb-slot[data-i="${i}"]`); if (!slot) return;
-    const card = slot.querySelector('.sb-card'), c = t.cards[i];
-    B.play(isGold(c) ? 'accept' : 'move');
+    const card = slot.querySelector('.sb-card'), c = t.cards[i], st = starsOfCard(c);
+    B.play(isGold(c) || st >= 3 ? 'accept' : 'move');
     const reveal = () => {
       const back = slot.querySelector('.sb-back'); if (back) back.remove();
       // 1.12.1: sb-turned evita que vuelva a arrancar la animación de reparto (sb-flip), que la dejaba en negro y la escondía un momento.
@@ -584,7 +617,8 @@
         reveal();
         card.animate([{ transform: 'perspective(60vw) rotateY(-90deg)', filter: 'brightness(1.25)' }, { transform: 'perspective(60vw) rotateY(0deg)', filter: 'brightness(1)' }], { duration: quick ? 180 : 240, easing: 'ease-out' });
         half.cancel();
-        if (!quick && isGold(c) && B.screen === 'sobres') setTimeout(() => { if (B.screen === 'sobres' && packEl && packEl.contains(slot)) showHero(slot, c); }, 260);
+        if (!quick) rareFx(slot, card, st);
+        if (!quick && (isGold(c) || st >= 3) && B.screen === 'sobres') setTimeout(() => { if (B.screen === 'sobres' && packEl && packEl.contains(slot)) showHero(slot, c); }, 260);
       }).catch(() => reveal());
   }
   // X (o el botón): gira las que queden, una detrás de otra. then: lo que se hace al terminar (p. ej. guardar).
