@@ -43,8 +43,8 @@
 /* Las tres últimas cartas, en abanico */
 .col-card { position: absolute; top: 2.2vw; left: 50%; }
 .col-card .sb-card { width: 10.4vw; font-size: .52vw; padding: .4vw; border-radius: .6vw; }
-.col-card .sb-card.sb-fa { padding: .3vw; }
-.col-card .sb-fim, .col-card .sb-holo, .col-card .sb-fgr, .col-card .sb-oglow, .col-card .sb-osvg { inset: .3vw; }
+.col-card .sb-card.sb-fa { padding: .14vw; }
+.col-card .sb-fim, .col-card .sb-holo, .col-card .sb-fgr, .col-card .sb-oglow, .col-card .sb-osvg { inset: .14vw; }
 .col-card .sb-fgr { top: auto; }
 .col-card .sb-rb { top: .6vw; left: .6vw; font-size: .42vw; padding: .2vw .45vw; }
 .col-card .sb-ftx { left: .8vw; right: .8vw; bottom: .7vw; }

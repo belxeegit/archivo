@@ -625,6 +625,7 @@
           ${stat('Logros', `${unlocked.length}<small>/${ACHIEVEMENTS.length}</small>`)}
           ${window.RelicarioRA ? window.RelicarioRA.statHtml() : ''}
         </div>
+        ${window.RelicarioSobres && RelicarioSobres.expoHtml ? RelicarioSobres.expoHtml() : ''}
         <h2 class="pf-h">Vitrina</h2>
         ${shelf.length ? `<div class="pf-shelf">${shelf.map((x, i) => `
           <figure style="--i:${i}"><div class="pf-cover">${D.coverInner(x)}</div>
@@ -643,6 +644,7 @@
     el.querySelector('[data-act="console"]').onclick = () => changeConsole(1);
     el.querySelector('[data-act="timeline"]').onclick = () => B.openScreen('linea');
     el.querySelector('[data-act="card"]').onclick = () => B.openScreen('tarjeta');
+    if (window.RelicarioSobres && RelicarioSobres.expoBind) RelicarioSobres.expoBind(el); // 2.14.0: expositor de cartas
   }
   function changeConsole(d) {
     const opts = ['', ...(B.library.platforms || []).map((p) => p.id)];
@@ -662,7 +664,7 @@
     },
     get hints() {
       const f = B.focused;
-      return f && f.dataset.act === 'console' ? [['◀ ▶', 'Cambiar'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']];
+      return f && f.dataset.act === 'console' ? [['◀ ▶', 'Cambiar'], ['B', 'Volver']] : f && f.dataset.act === 'expo' ? [['A', 'Elegir mis cartas'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']];
     },
     crumb: ['Mi perfil'],
   });

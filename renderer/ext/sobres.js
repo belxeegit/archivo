@@ -366,7 +366,12 @@
   // 2.13.0: las cartas animadas pueden ser GIF o vídeo corto (.mp4/.webm), siempre en bucle y sin sonido.
   const isVid = (s) => !!s && /\.(mp4|webm|m4v)$/i.test(s.name || '');
   const animMedia = (s, url) => (isVid(s) ? `<video src="${esc(url)}" autoplay muted loop playsinline disablepictureinpicture></video>` : `<img src="${esc(url)}" alt="" loading="lazy">`);
+  // 2.14.0 (Juanjo): el filo de cada carta especial lleva el color liso de su rareza.
   function cardHtml(c, attrs = '') {
+    const h = cardHtml0(c, attrs), k = String(c.k);
+    return h && !k.startsWith('g:') && !k.startsWith('o:') ? h.replace('class="sb-card ', `class="sb-card sb-rzb sb-rzb${starsOf(k)} `) : h;
+  }
+  function cardHtml0(c, attrs = '') {
     const x = cardInfo(c); if (!x) return '';
     const r = c.r;
     if (x.kind === 'norm') return `<div class="sb-card sb-${r}" ${attrs}><div class="sb-in">
@@ -893,8 +898,57 @@
   const startTilt = () => { if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltLoop); };
   startTilt();
 
+  // ---------- 2.14.0 (Juanjo): expositor de cartas en Mi perfil ----------
+  // Hasta 5 cartas tuyas en abanico. Las eliges tú (S.expo); mientras no elijas, salen tus 5 más raras.
+  const EXPO_MAX = 5;
+  const expoOwned = () => Object.keys(S.cards).filter((k) => /^[epavkn]:/.test(k) && sceneByKey(k))
+    .sort((a, b) => starsOf(b) - starsOf(a) || String(S.cards[b].d).localeCompare(S.cards[a].d));
+  const rOfKey = (k) => (k.startsWith('n:') ? 'gif' : k.startsWith('v:') ? 'v3d' : k.startsWith('k:') ? 'skin' : k.startsWith('p:') ? 'per' : k.startsWith('a:') ? 'art' : 'esc');
+  function expoKeys() {
+    const mine = (S.expo || []).filter((k) => S.cards[k] && sceneByKey(k));
+    return mine.length ? mine.slice(0, EXPO_MAX) : expoOwned().slice(0, EXPO_MAX);
+  }
+  function paintExpo(box) {
+    const ks = expoKeys(), n = ks.length;
+    if (!n) { put(box, '<p class="empty">Abre sobres y luce aquí tus mejores cartas.</p>'); return; }
+    put(box, ks.map((k, i) => cardHtml({ k, r: rOfKey(k) }, `style="--o:${(i - (n - 1) / 2).toFixed(2)};--a:${Math.abs(i - (n - 1) / 2).toFixed(2)}"`)).join(''));
+  }
+  let expoEl = null;
+  function paintExpoScreen(el) {
+    expoEl = el; el.classList.add('sb-screen', 'sb-expo-scr');
+    const own = expoOwned(), sel = (S.expo || []).filter((k) => S.cards[k] && sceneByKey(k));
+    const prevK = B.focused && B.focused.dataset ? B.focused.dataset.k : '';
+    put(el, `<header class="sb-expo-head"><div class="hero-kicker sb-kick">Mi perfil</div><h1 class="hero-title">Mi expositor</h1>
+      <p>Elige hasta ${EXPO_MAX} cartas para lucir en tu perfil (${sel.length} / ${EXPO_MAX}).${sel.length ? '' : ' Mientras no elijas, salen tus 5 más raras.'}</p></header>
+      <div class="sb-grid sb-expo-grid">${own.length ? own.map((k) => { const i = sel.indexOf(k);
+        return cardHtml({ k, r: rOfKey(k) }, `data-nav data-k="${esc(k)}"`).replace('class="sb-card ', `class="sb-card ${i >= 0 ? 'sb-expo-on ' : ''}`).replace(/<\/div>$/, `${i >= 0 ? `<b class="sb-expo-n">${i + 1}</b>` : ''}</div>`); }).join('')
+        : '<p class="sb-empty">Aún no tienes cartas. ¡Abre tu sobre!</p>'}</div>`);
+    el.querySelectorAll('.sb-expo-grid [data-k]').forEach((b) => { b.onclick = () => toggleExpo(b.dataset.k); });
+    setTimeout(() => B.focus((prevK && el.querySelector(`[data-k="${CSS.escape(prevK)}"]`)) || el.querySelector('.sb-expo-grid [data-nav]')));
+  }
+  function toggleExpo(k) {
+    const sel = (S.expo || []).filter((x) => S.cards[x] && sceneByKey(x)), i = sel.indexOf(k);
+    if (i >= 0) sel.splice(i, 1);
+    else if (sel.length >= EXPO_MAX) { B.toast(`Ya tienes ${EXPO_MAX}: quita una primero`); B.play('back'); return; }
+    else sel.push(k);
+    S.expo = sel; save(); B.play(i >= 0 ? 'back' : 'accept');
+    paintExpoScreen(expoEl); B.hints();
+  }
+  B.registerScreen('sobres-expo', {
+    render: (el) => { ready.then(() => loadScenes()).then(() => { paintExpoScreen(el); B.hints(); }); },
+    get crumb() { return ['Mi perfil', 'Mi expositor']; },
+    hints: () => [['A', B.focused && B.focused.classList.contains('sb-expo-on') ? 'Quitar' : 'Poner'], ['X', 'Vaciar'], ['B', 'Listo']],
+    onAction: (a) => {
+      if (a === 'mark') { S.expo = []; save(); B.play('back'); paintExpoScreen(expoEl); B.hints(); return true; }
+      return false;
+    },
+  });
+
   // 1.7.0: para «Mi colección» (vitrina.js): cifras del álbum y las últimas cartas conseguidas.
   window.RelicarioSobres = {
+    // 2.14.0: expositor de Mi perfil (profile.js pone el hueco y llama a expoBind)
+    expoHtml: () => '<h2 class="pf-h">Mis cartas</h2><div class="sb-expo" data-nav data-act="expo"></div>',
+    expoBind: (el) => { const box = el.querySelector('.sb-expo'); if (!box) return; box.onclick = () => B.openScreen('sobres-expo'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); if (box.isConnected) paintExpo(box); }); },
     ready: () => ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); }),
     owned: () => ownedCount(), total: () => totalCards(),
     legendary: () => Object.keys(S.cards).filter((k) => k.startsWith('g:') && pools && pools.byId.get(k.slice(2)) && rarityOf(pools.byId.get(k.slice(2))) === 'leg').length,
