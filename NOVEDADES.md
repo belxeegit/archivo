@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.15.7
+
+- **Cajas de DS bien montadas en «Ver en 3D».** La caja de DS es un poco más ancha que alta y el visor la tomaba por
+  una caja apaisada como las de N64: le ponía el lomo arriba, la hacía muy gruesa y estiraba la trasera. Ahora las de
+  DS (y 3DS) tienen siempre su tamaño de verdad (13,7 × 12,5 × 1,4 cm) con el lomo a la izquierda.
+- Si al juego le falta el lomo, el título del lomo blanco de DS sale en negro (antes, blanco sobre blanco, no se veía).
+- Las imágenes que son la plantilla verde de ScreenScraper no se usan en el visor 3D.
+
 ## 2.15.5
 
 - **Barrita de scroll.** En los menús que bajan (Descubrir y el resto de apartados con muchos paneles, Ajustes, listas

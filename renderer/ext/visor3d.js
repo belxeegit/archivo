@@ -86,7 +86,8 @@
     const src = (el) => (el && el.getAttribute('src')) || '';
     const box = q('.box3d');
     return {
-      cover: src(q('.b3-front img')) || src(q('img.dc-cover')) || g.cover || '',
+      // 2.15.7: si la ficha enseña la foto de la caja 3D ya hecha (.dc-render3d), esa foto no vale de portada.
+      cover: src(q('.b3-front img')) || src(q('img.dc-cover:not(.dc-render3d)')) || findArt(g, 'box_front') || g.cover || '',
       back: src(q('.b3-back > img:not(.b3-back-logo)')),
       // En las cajas apaisadas (N64…) la ficha pasa el lomo a la cara de arriba (.b3-top).
       spine: src(q('.b3-spine > img')) || src(q('.b3-top > img.b3-topimg')),
@@ -97,19 +98,38 @@
   const artOf = (g) => { let l = []; try { l = B.artOf(g) || []; } catch (e) { l = []; } return [...l, ...(g.art || [])]; };
   const findArt = (g, ...t) => { const l = artOf(g); for (const k of t) { const a = l.find((x) => x.type === k); if (a) return a.src; } return ''; };
 
+  // 2.15.7: plantilla verde (croma) de ScreenScraper, sin arte: no se usa (como en la importación de Skraper, 1.5.2).
+  function isChroma(im) {
+    try {
+      const N = 32, cv = document.createElement('canvas'); cv.width = cv.height = N;
+      const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, N, N);
+      const d = x.getImageData(0, 0, N, N).data; let gr = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; n++; if (d[i + 1] > 180 && d[i] < 90 && d[i + 2] < 90) gr++; }
+      return n > 0 && gr / n > 0.5;
+    } catch (e) { return false; }
+  }
+  // 2.15.7: cajas de plástico de tamaño fijo (ancho × alto × grueso, mm), con el lomo siempre al lado. La caja de DS es
+  // algo más ancha que alta y su portada pasaba de 1,1: se montaba como las apaisadas de N64, con el lomo arriba y gruesa.
+  const BOX_FIXED = { nds: [137, 125, 14], '3ds': [137, 125, 14] };
+
   async function makeBox(THREE, g, F) {
-    const [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
+    let [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
+    if (cov && isChroma(cov)) cov = null;
     if (!cov) return null;
-    const cr = cov.naturalWidth / cov.naturalHeight, land = cr > 1.1; // caja apaisada (N64 europea…): el lomo va arriba
+    if (back && isChroma(back)) back = null;
+    if (spine && isChroma(spine)) spine = null;
+    if (full && isChroma(full)) full = null;
+    const fixed = BOX_FIXED[g.platform];
+    const cr = cov.naturalWidth / cov.naturalHeight, land = !fixed && cr > 1.1; // caja apaisada (N64 europea…): el lomo va arriba
     const long = BOX_MM[g.platform] || 190;
-    const W = land ? long : long * cr, H = land ? long / cr : long;
-    let backC = back ? canvasOf(back) : null, spineC = null, depth = (BOX_DEPTH[g.platform] || 0.09) * long;
+    const W = fixed ? fixed[0] : land ? long : long * cr, H = fixed ? fixed[1] : land ? long / cr : long;
+    let backC = back ? canvasOf(back) : null, spineC = null, depth = fixed ? fixed[2] : (BOX_DEPTH[g.platform] || 0.09) * long;
     if (spine) {
       const sl = spine.naturalWidth > spine.naturalHeight;
       // De lado (caja vertical) el lomo va de pie; arriba (caja apaisada) va tumbado.
       spineC = canvasOf(spine, null, land ? (sl ? 0 : -90) : (sl ? 90 : 0)); // como en la ficha: el lomo tumbado se gira a la derecha
       const a = Math.min(spine.naturalWidth, spine.naturalHeight) / Math.max(spine.naturalWidth, spine.naturalHeight);
-      if (a > 0.03 && a < 0.5) depth = a * (land ? W : H);
+      if (!fixed && a > 0.03 && a < 0.5) depth = a * (land ? W : H);
     }
     // Caja desplegada de Skraper (contraportada | lomo | portada): de ahí salen las caras que falten.
     if (full && (!backC || !spineC)) {
@@ -120,7 +140,7 @@
         if (!spineC) { spineC = canvasOf(full, [rw, 0, rs, FH], -90); depth = (rs / FH) * W; }
       } else if (FW > FH && sw > fw * 0.02 && sw < fw * 0.5) {
         if (!backC) backC = canvasOf(full, [0, 0, fw, FH]);
-        if (!spineC) { spineC = canvasOf(full, [fw, 0, sw, FH]); depth = (sw / FH) * H; }
+        if (!spineC) { spineC = canvasOf(full, [fw, 0, sw, FH]); if (!fixed) depth = (sw / FH) * H; }
       }
     }
     // Cantos: plástico del color de la consola, o el cartón del color del borde de la portada.
@@ -147,7 +167,8 @@
       let fs = Math.round(S * 0.42);
       x.font = `700 ${fs}px sans-serif`;
       const tw = x.measureText(title).width; if (tw > L * 0.88) fs = Math.max(10, Math.floor((fs * L * 0.88) / tw));
-      x.fillStyle = '#fff'; x.font = `700 ${fs}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillStyle = sideCol === '#e9e9ea' ? '#1b1c20' : '#fff'; // 2.15.7: en el lomo blanco de DS, el título en negro
+      x.font = `700 ${fs}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
       if (land) x.fillText(title, L / 2, S / 2); else { x.translate(S / 2, L / 2); x.rotate(Math.PI / 2); x.fillText(title, 0, 0); }
     }
     const geo = new THREE.BoxGeometry(W, H, depth);
