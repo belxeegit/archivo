@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.15.8
+
+- **Logros con el juego de su personaje.** Tres logros decían un juego y llevaban un personaje de otro. Ahora casan:
+  «¡Has subido de nivel!» es de **Final Fantasy** (por Moguri), el de terminar 10 juegos se llama **«GAME A · GAME B»**
+  (Game & Watch, por Mr. Game & Watch) y el secreto de terminar un juego dos veces se llama **«Intensidad 9.0»**
+  (Kid Icarus: Uprising, por Pit). Los avatares, skins y logros que ya tenías no cambian.
+- Fuera el texto de ayuda de abajo en **Logros y avatares**.
+
 ## 2.15.7
 
 - **Cajas de DS bien montadas en «Ver en 3D».** La caja de DS es un poco más ancha que alta y el visor la tomaba por

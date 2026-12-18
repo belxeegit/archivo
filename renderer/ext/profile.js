@@ -39,7 +39,7 @@
     { id: 'cincuenta', title: 'Falcon… PUNCH!', ref: 'Super Smash Bros. (1999)', desc: 'Juega 50 juegos', stat: 'played', goal: 50, avatar: A('captainfalcon', 'Captain Falcon', 'F-Zero', '#2f5fd0') },
     { id: 'cien', title: 'Would you kindly…', ref: 'BioShock (2007)', desc: 'Juega 100 juegos', stat: 'played', goal: 100, avatar: A('bigdaddy', 'Big Daddy', 'BioShock', '#b8862f') },
     { id: 'terminado', title: 'Tu princesa está en otro castillo', ref: 'Super Mario Bros. (1985)', desc: 'Termina tu primer juego', stat: 'finished', goal: 1, avatar: A('toad', 'Toad', 'Super Mario', '#e53935') },
-    { id: 'terminados', title: 'Conglaturation!!!', ref: 'Ghostbusters de NES (1988)', desc: 'Termina 10 juegos', stat: 'finished', goal: 10, avatar: A('gamewatch', 'Mr. Game & Watch', 'Game & Watch', '#3a3a3a') },
+    { id: 'terminados', title: 'GAME A · GAME B', ref: 'Game & Watch (1980)', desc: 'Termina 10 juegos', stat: 'finished', goal: 10, avatar: A('gamewatch', 'Mr. Game & Watch', 'Game & Watch', '#3a3a3a') },
     { id: 'abandonados', title: '¡Bwahahaha!', ref: 'Super Mario 64 (1996)', desc: 'Deja 3 juegos a medias', stat: 'dropped', goal: 3, avatar: A('bowser', 'Bowser', 'Super Mario', '#e6a21a') },
     { id: 'youdied', title: 'YOU DIED', ref: 'Dark Souls (2011)', desc: 'Deja 10 juegos a medias', stat: 'dropped', goal: 10, avatar: A('solaire', 'Solaire de Astora', 'Dark Souls', '#e0a526') },
     { id: 'nomada', title: '¡Te espera un mundo de sueños y aventuras con los Pokémon!', ref: 'Pokémon Rojo y Azul (1996)', desc: 'Juega en 5 consolas distintas', stat: 'consoles', goal: 5, avatar: A('red', 'Red', 'Pokémon', '#d23a2f') },
@@ -70,7 +70,7 @@
     { id: 'nintendo', title: 'Now you\'re playing with power', ref: 'Anuncio de NES (1987)', desc: 'Juega 20 juegos de consolas Nintendo', family: ['nes', 'snes', 'n64', 'gc', 'wii', 'wiiu', 'switch', 'gb', 'gbc', 'gba', 'nds', '3ds', 'vb'], goal: 20, avatar: A('rob', 'R.O.B.', 'NES', '#b0b4bb') },
     { id: 'sega', title: '¡SEEEGA!', ref: 'Arranque de Mega Drive (1989)', desc: 'Juega 5 juegos de consolas Sega', family: ['sg1000', 'sms', 'md', 'gg', 'scd', '32x', 'saturn', 'dc'], goal: 5, avatar: A('alexkidd', 'Alex Kidd', 'Alex Kidd', '#d93a3a') },
     // --- Por géneros (según el género de la ficha) ---
-    { id: 'rpg', title: '¡Has subido de nivel!', ref: 'Dragon Quest (1986)', desc: 'Juega 10 juegos de rol', genre: /rol|rpg/i, goal: 10, avatar: A('moguri', 'Moguri', 'Final Fantasy', '#f2e6ea') },
+    { id: 'rpg', title: '¡Has subido de nivel!', ref: 'Final Fantasy (1987)', desc: 'Juega 10 juegos de rol', genre: /rol|rpg/i, goal: 10, avatar: A('moguri', 'Moguri', 'Final Fantasy', '#f2e6ea') },
     { id: 'plataformas', title: '1-UP', ref: 'Super Mario Bros. (1985)', desc: 'Juega 10 juegos de plataformas', genre: /plataforma|platform/i, goal: 10, avatar: A('yoshi', 'Yoshi', 'Super Mario', '#5cc45a') },
     { id: 'lucha', title: 'Round 1… FIGHT!', ref: 'Street Fighter II (1991)', desc: 'Juega 5 juegos de lucha', genre: /lucha|fight/i, goal: 5, avatar: A('chunli', 'Chun-Li', 'Street Fighter', '#2f6fd6') },
     { id: 'terror', title: '¿Adónde va todo el mundo? ¿Al bingo?', ref: 'Resident Evil 4 (2005)', desc: 'Juega 3 juegos de terror', genre: /terror|horror/i, goal: 3, avatar: A('leon', 'Leon', 'Resident Evil 4', '#8a6a4a') },
@@ -173,7 +173,7 @@
     { id: 'nier', title: 'Gloria a la humanidad', ref: 'NieR: Automata (2017)', desc: 'Juega a un NieR', saga: /\bnier\b/i, goal: 1, avatar: A('2b', '2B', 'NieR: Automata', '#2a2a2a') },
     { id: 'okami', title: '¡Pincel celestial!', ref: 'Ōkami (2006)', desc: 'Juega a Ōkami', saga: /(^|[^a-z])[oō]kami/i, goal: 1, avatar: A('amaterasu', 'Amaterasu', 'Ōkami', '#f4f1ea') },
     // --- Secretos: no se ve qué piden hasta conseguirlos ---
-    { id: 'newgameplus', secret: true, title: 'New Game+', ref: 'Chrono Trigger (1995)', desc: 'Termina el mismo juego dos veces', fn: (t) => t.n.replays, goal: 1, avatar: A('pit', 'Pit', 'Kid Icarus', '#f2efe6') },
+    { id: 'newgameplus', secret: true, title: 'Intensidad 9.0', ref: 'Kid Icarus: Uprising (2012)', desc: 'Termina el mismo juego dos veces', fn: (t) => t.n.replays, goal: 1, avatar: A('pit', 'Pit', 'Kid Icarus', '#f2efe6') },
     { id: 'rangos', secret: true, title: 'Rango S', ref: 'Bayonetta (2009)', desc: 'Pon 5 estrellas a 10 juegos', fn: (t) => t.n.perfect, goal: 10, avatar: A('bayonetta', 'Bayonetta', 'Bayonetta', '#2a2a3a') },
     { id: 'magikarp', secret: true, title: 'Magikarp usó Salpicadura… No ha tenido efecto', ref: 'Pokémon (1996)', desc: 'Pon media estrella a un juego', fn: (t) => t.n.halfStar, goal: 1, avatar: A('magikarp', 'Magikarp', 'Pokémon', '#f26b3a') },
     { id: 'deckard', secret: true, title: 'Stay a while and listen', ref: 'Diablo (1996)', desc: 'Escribe un comentario de más de 150 palabras', fn: (t) => (t.n.longest >= 150 ? 1 : 0), goal: 1, avatar: A('deckard', 'Deckard Cain', 'Diablo', '#8a7a5a') },
@@ -711,8 +711,6 @@
     el.innerHTML = `<div class="ach">
       <header class="ach-head"><h1>Logros y avatares</h1><span>${done} de ${ACHIEVEMENTS.length} desbloqueados · ${strictOn() ? 'solo cuentan los juegos detectados ⚡' : 'cuentan los juegos de tu diario'}</span></header>
       <div class="ach-grid">${list.slice(0, okN).map(achHtml).join('')}${exOwn.map((av, i) => exHtml(av, okN + i)).join('')}${list.slice(okN).map((x, i) => achHtml(x, okN + exOwn.length + i)).join('')}${exLocked.map((av, i) => exHtml(av, list.length + exOwn.length + i)).join('')}</div>
-      <p class="ach-help">Las imágenes de los personajes no vienen con la app. Pon la tuya en <code>Relicario-datos/usuario/avatares/</code>
-        con el nombre del personaje, por ejemplo <code id="ach-file">link.png</code>. Personajes sin logro («Quirrel - Hollow Knight.png» o una carpeta con ese nombre) salen en los sobres. Su sonidito al ponértelo: un audio con el mismo nombre (<code>link.ogg</code>, .mp3 o .wav). Para que se mueva, ponlo en <code>.gif</code> (o .webp animado); arriba, en el circulito, sale quieto.</p>
     </div>`;
     function achHtml({ a, p, ok }, i) { return `
         <article class="ach-item ${ok ? 'ok' : 'locked'} ${ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : ''} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color};--i:${i}">
