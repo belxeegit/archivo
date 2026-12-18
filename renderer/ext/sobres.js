@@ -240,9 +240,22 @@
   const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.5 7 .7-5.3 4.7 1.6 6.9L12 17.4 5.8 21l1.6-6.9L2.1 9.4l7-.7z"/></svg>';
   const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7.5l4.6 4 4.4-7 4.4 7 4.6-4-1.9 11H4.9z"/><rect x="4.9" y="19.6" width="14.2" height="2"/></svg>';
   const starsHtml = (k) => { const st = starsOf(k); return `<div class="sb-rz sb-rz${st}${window.Theme && Theme.json && Theme.json.cardRarity === 'color' ? '' : ' sb-rzk'}" title="${st === 6 ? 'Animada' : STAR_NAME[st]}">${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</div>`; };
+  // 2.15.6 (Juanjo): los avatares y skins van APARTE: más o menos 1 de cada 6-7 sobres trae uno (con su rareza de
+  // estrellas, sorteada como la de cualquier hueco) y el resto de huecos son cartas. Antes competían con todas las cartas
+  // y casi no salían.
+  const SKIN_P = 0.15;
+  function addSkin(slots) {
+    if (!skins.length || Math.random() >= SKIN_P) return;
+    const all = skins.map((x) => ({ k: x.key, r: 'skin' })), st = rollStars();
+    const fresh = ofStars(all.filter((x) => !S.cards[x.k]), st);
+    if (!fresh.length && !repeatsOn()) return;
+    const c = rnd(fresh.length && !(repeatsOn() && Math.random() >= 0.55) ? fresh : ofStars(all, st));
+    if (!c) return;
+    if (slots.length >= 5) slots[Math.floor(Math.random() * slots.length)] = { ...c }; else slots.push({ ...c });
+  }
   function makePack() {
-    const all = specialPool(), used = new Set(), slots = [];
-    if (!all.length) { addAnim(slots); return slots; }
+    const all = specialPool().filter((c) => c.r !== 'skin'), used = new Set(), slots = []; // 2.15.6: skins aparte (addSkin)
+    if (!all.length) { addSkin(slots); addAnim(slots); return slots; }
     for (let n = 0; n < 5; n++) {
       // Sin repetidas mientras queden nuevas. Se elige primero el tipo al azar, para que los 21 objetos no tapen a tus escenas.
       const st = rollStars(); // 2.14.0: primero la rareza del hueco
@@ -260,6 +273,7 @@
       }
       used.add(c.k); slots.push({ ...c });
     }
+    addSkin(slots);
     addAnim(slots);
     const ORDER = { esc: 0, per: 0, art: 0, skin: 1, obj: 2, v3d: 2, gif: 3 };
     slots.sort((a, b) => starsOf(a.k) - starsOf(b.k) || (ORDER[a.r] || 0) - (ORDER[b.r] || 0)); // 2.14.0: de menos a más rara

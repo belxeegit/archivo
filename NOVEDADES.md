@@ -16,6 +16,12 @@
 - Si al juego le falta el lomo, el título del lomo blanco de DS sale en negro (antes, blanco sobre blanco, no se veía).
 - Las imágenes que son la plantilla verde de ScreenScraper no se usan en el visor 3D.
 
+## 2.15.6
+
+- **Avatares y skins en los sobres, más a menudo.** Más o menos **1 de cada 6 o 7 sobres** trae un avatar o una skin, con
+  su rareza de estrellas como cualquier carta; el resto del sobre son cartas. Antes competían con todas tus cartas y casi
+  nunca salían.
+
 ## 2.15.5
 
 - **Barrita de scroll.** En los menús que bajan (Descubrir y el resto de apartados con muchos paneles, Ajustes, listas
