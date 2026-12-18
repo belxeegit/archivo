@@ -34,6 +34,11 @@
 .pf-console .diary-v { display: inline-flex; align-items: center; gap: .5em; }
 .pf-console small { font-weight: 400; opacity: .6; }
 .pf-console-logo { height: 1.4em; max-width: 3em; object-fit: contain; }
+/* 2.15.3: solo el logo de la consola favorita, más grande */
+.pf-console:has(.pf-logo-only) .diary-label { flex: 0 1 40%; }
+.pf-console:has(.pf-logo-only) .diary-value { flex: 1 1 0; justify-content: flex-end; }
+.pf-console .diary-v.pf-logo-only { flex: 1 1 0; overflow: visible; justify-content: center; }
+.pf-console .pf-logo-only .pf-console-logo { height: 2.2em; width: auto; max-width: 100%; min-width: 0; object-fit: contain; }
 
 .pf-main { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 1.2em; padding: 4px; }
 .pf-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 10px; }

@@ -16,6 +16,9 @@
 //  2.14.0 (Juanjo): RAREZAS. Cada carta tiene siempre la misma rareza, de 1 a 5 estrellas (bronce, plata, oro, amatista,
 //    rubí), y las animadas van por encima con una coronita azul clarito. Se ven en una pastilla negra arriba a la derecha, con
 //    las estrellas de su color (o pastilla de color con estrellas negras: Editor de tema → Cartas: rareza). Las altas salen muy poco (ver STAR_DRAW) y las animadas en 1 de cada 25 sobres.
+//  2.15.4 (Juanjo): la rareza la puede elegir él con carpetas dentro de cada tipo (cartas/arte/1-bronce … 5-rubi; igual en
+//    escenas y personajes). main.js manda «stars» con cada archivo de esas carpetas (forcedStars). La clave sigue siendo
+//    el nombre del archivo, así que mover una carta de carpeta no la duplica ni la quita del álbum.
 //  1.11.1 (Juanjo): fuera los objetos míticos dibujados por Claude (no salen en sobres ni en el álbum; los meterá él
 //    más adelante). Los objetos 3D solo salen si hay modelos en tu carpeta de la Vitrina.
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
@@ -67,8 +70,12 @@
 
   // ---------- Escenas y personajes (tus imágenes) ----------
   let scenes = [], chars = [], arts = [], models3d = [], skins = [], anims = []; // anims (2.13.0): GIF animados // skins (1.9.0): de profile.js // arts (1.6.4): pósters, anuncios, artbooks, ilustraciones
-  const parseList = (l, pre) => (l || []).map((f) => {
+  // 2.15.4 (Juanjo): rareza que eliges tú (carpetas 1-bronce … 5-rubi dentro de cada tipo); manda sobre la del nombre.
+  const forcedStars = new Map();
+  const parseList = (l, pre) => { for (const k of [...forcedStars.keys()]) if (k.startsWith(pre)) forcedStars.delete(k); return parseList0(l, pre); };
+  const parseList0 = (l, pre) => (l || []).map((f) => {
     const base = f.name.replace(/\.[^.]+$/, ''), i = base.lastIndexOf(' - ');
+    if (f.stars >= 1 && f.stars <= 5) forcedStars.set(pre + f.name, f.stars); // 2.15.4: rareza elegida con su carpeta
     return { key: pre + f.name, name: f.name, url: f.url, title: (i > 0 ? base.slice(0, i) : base).trim(), game: i > 0 ? base.slice(i + 3).trim() : '' };
   }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const loadScenes = () => Promise.all([
@@ -213,6 +220,7 @@
   function starsOf(k) {
     k = String(k || '');
     if (k.startsWith('n:')) return 6;
+    if (forcedStars.has(k)) return forcedStars.get(k);
     if (starCache.has(k)) return starCache.get(k);
     let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
     let u = (h >>> 0) / 4294967296, st = 1;
@@ -232,9 +240,22 @@
   const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.5 7 .7-5.3 4.7 1.6 6.9L12 17.4 5.8 21l1.6-6.9L2.1 9.4l7-.7z"/></svg>';
   const CROWN_SVG = '<svg viewBox="0 0 24 24"><path d="M3 7.5l4.6 4 4.4-7 4.4 7 4.6-4-1.9 11H4.9z"/><rect x="4.9" y="19.6" width="14.2" height="2"/></svg>';
   const starsHtml = (k) => { const st = starsOf(k); return `<div class="sb-rz sb-rz${st}${window.Theme && Theme.json && Theme.json.cardRarity === 'color' ? '' : ' sb-rzk'}" title="${st === 6 ? 'Animada' : STAR_NAME[st]}">${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</div>`; };
+  // 2.15.6 (Juanjo): los avatares y skins van APARTE: más o menos 1 de cada 6-7 sobres trae uno (con su rareza de
+  // estrellas, sorteada como la de cualquier hueco) y el resto de huecos son cartas. Antes competían con todas las cartas
+  // y casi no salían.
+  const SKIN_P = 0.15;
+  function addSkin(slots) {
+    if (!skins.length || Math.random() >= SKIN_P) return;
+    const all = skins.map((x) => ({ k: x.key, r: 'skin' })), st = rollStars();
+    const fresh = ofStars(all.filter((x) => !S.cards[x.k]), st);
+    if (!fresh.length && !repeatsOn()) return;
+    const c = rnd(fresh.length && !(repeatsOn() && Math.random() >= 0.55) ? fresh : ofStars(all, st));
+    if (!c) return;
+    if (slots.length >= 5) slots[Math.floor(Math.random() * slots.length)] = { ...c }; else slots.push({ ...c });
+  }
   function makePack() {
-    const all = specialPool(), used = new Set(), slots = [];
-    if (!all.length) { addAnim(slots); return slots; }
+    const all = specialPool().filter((c) => c.r !== 'skin'), used = new Set(), slots = []; // 2.15.6: skins aparte (addSkin)
+    if (!all.length) { addSkin(slots); addAnim(slots); return slots; }
     for (let n = 0; n < 5; n++) {
       // Sin repetidas mientras queden nuevas. Se elige primero el tipo al azar, para que los 21 objetos no tapen a tus escenas.
       const st = rollStars(); // 2.14.0: primero la rareza del hueco
@@ -252,6 +273,7 @@
       }
       used.add(c.k); slots.push({ ...c });
     }
+    addSkin(slots);
     addAnim(slots);
     const ORDER = { esc: 0, per: 0, art: 0, skin: 1, obj: 2, v3d: 2, gif: 3 };
     slots.sort((a, b) => starsOf(a.k) - starsOf(b.k) || (ORDER[a.r] || 0) - (ORDER[b.r] || 0)); // 2.14.0: de menos a más rara
@@ -388,9 +410,10 @@
         <div class="sb-fim">${animMedia(x.s, x.img)}</div><div class="sb-holo"></div><div class="sb-fgr"></div>
         <div class="sb-rb">▶ ANIMADA</div>${starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^N · /, ''))}</span></div></div></div>`;
+    // 2.15.3 (Juanjo): las estrellas van colgadas del borde de abajo del cuadrito (antes pisaban «✦ SKIN»).
     // 2.3.1 (Juanjo): avatares y skins salen en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
     if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-avc${x.s.isAvatar ? '' : ' sb-avc-skin'}" ${attrs}>
-        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div>${starsHtml(c.k)}<div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
+        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div><div class="sb-avfr"><div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>${starsHtml(c.k)}</div>
         <div class="sb-avn">${esc(x.title)}</div><div class="sb-avg">${esc(x.s.isAvatar ? x.s.game || '' : x.s.who || '')}</div></div>`;
     if (x.kind === 'v3d') return `<div class="sb-card sb-obj sb-v3d sb-fa" data-v3d="${esc(x.s.name)}" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg sb-v3dimg">${x.img ? `<img src="${esc(x.img)}" alt="">` : '<b>3D</b>'}</div>
         <div class="sb-rb">✦ OBJETO 3D</div>${starsHtml(c.k)}

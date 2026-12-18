@@ -468,6 +468,17 @@ html.reduce-motion .sb-screen *, html.reduce-motion .sb-scene * { animation: non
 .sb-card.sb-rzb.sb-gifc .sb-gifring { display: none; }
 .sb-card.sb-rzb.sb-avc { background: #0d0f15 !important; box-shadow: inset 0 0 0 .2vw var(--rzc), 0 1.5vw 3vw rgba(0, 0, 0, .6) !important; }
 .sb-card.sb-rzb.sb-miss { background: #14161d !important; box-shadow: inset 0 0 0 .12vw #2a2d36 !important; }
+/* 2.15.3 (Juanjo): avatares y skins. Las estrellas cuelgan centradas del borde de abajo de la imagen (no pisan
+   «✦ SKIN» ni «✦ AVATAR»), y las que aún no tienes salen a contraluz, oscuras, como el resto de cartas del álbum. */
+.sb-avc .sb-avfr { position: relative; width: 74%; display: flex; justify-content: center; margin-bottom: .5em; }
+.sb-avc .sb-avfr .sb-avimg { width: 100%; }
+.sb-card.sb-avc .sb-avfr > .sb-rz { top: auto; right: auto; left: 50%; bottom: 0; transform: translate(-50%, 50%);
+  box-shadow: 0 0 0 .12vw #0d0f15; }
+.sb-miss.sb-avc .sb-avimg { background: radial-gradient(circle at 50% 45%, #2a2236, #07080b 75%); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+.sb-miss.sb-avc .sb-avimg img { filter: grayscale(1) contrast(3.2) brightness(.5); mix-blend-mode: multiply; opacity: .95; }
+.sb-miss.sb-avc .sb-avk { color: #6b7183; }
+.sb-miss.sb-avc .sb-avn { color: #8a90a0; }
+.sb-miss.sb-avc .sb-avg { color: #5d6475; opacity: 1; }
 
 .sb-down .sb-card.sb-rzb { background: #0d1724 !important; box-shadow: 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }
 .sb-down-gold .sb-card.sb-rzb, .sb-down-gold.focused .sb-card.sb-rzb { box-shadow: 0 0 0 1px rgba(255, 214, 140, .75), 0 0 1.6vw rgba(255, 196, 90, .6), 0 0 5vw rgba(255, 170, 40, .28), 0 1.6vw 3vw rgba(0, 0, 0, .7) !important; }

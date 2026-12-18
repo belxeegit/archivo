@@ -1,5 +1,50 @@
 # Novedades de relicario
 
+## 2.15.8
+
+- **Logros con el juego de su personaje.** Tres logros decían un juego y llevaban un personaje de otro. Ahora casan:
+  «¡Has subido de nivel!» es de **Final Fantasy** (por Moguri), el de terminar 10 juegos se llama **«GAME A · GAME B»**
+  (Game & Watch, por Mr. Game & Watch) y el secreto de terminar un juego dos veces se llama **«Intensidad 9.0»**
+  (Kid Icarus: Uprising, por Pit). Los avatares, skins y logros que ya tenías no cambian.
+- Fuera el texto de ayuda de abajo en **Logros y avatares**.
+
+## 2.15.7
+
+- **Cajas de DS bien montadas en «Ver en 3D».** La caja de DS es un poco más ancha que alta y el visor la tomaba por
+  una caja apaisada como las de N64: le ponía el lomo arriba, la hacía muy gruesa y estiraba la trasera. Ahora las de
+  DS (y 3DS) tienen siempre su tamaño de verdad (13,7 × 12,5 × 1,4 cm) con el lomo a la izquierda.
+- Si al juego le falta el lomo, el título del lomo blanco de DS sale en negro (antes, blanco sobre blanco, no se veía).
+- Las imágenes que son la plantilla verde de ScreenScraper no se usan en el visor 3D.
+
+## 2.15.6
+
+- **Avatares y skins en los sobres, más a menudo.** Más o menos **1 de cada 6 o 7 sobres** trae un avatar o una skin, con
+  su rareza de estrellas como cualquier carta; el resto del sobre son cartas. Antes competían con todas tus cartas y casi
+  nunca salían.
+
+## 2.15.5
+
+- **Barrita de scroll.** En los menús que bajan (Descubrir y el resto de apartados con muchos paneles, Ajustes, listas
+  largas…) aparece una barrita fina a la derecha que indica que hay más abajo y por dónde vas. Se aviva un momento al
+  moverte. Si no la quieres, se quita en Ajustes → Pantalla y tema → «Barra de scroll».
+
+## 2.15.4
+
+- **Tú eliges la rareza de tus cartas.** Dentro de `Relicario-datos\cartas\arte`, `escenas` y `personajes` aparecen
+  cinco carpetas: **1-bronce**, **2-plata**, **3-oro**, **4-amatista** y **5-rubi**. Arrastra una carta a la carpeta de la
+  rareza que quieras y ya la tiene (no hace falta cambiarle el nombre). Las que dejes sueltas siguen con la rareza de
+  siempre. Las cartas que ya tienes en el álbum no se pierden ni se duplican al moverlas. Las animadas siguen siendo
+  todas de coronita.
+
+## 2.15.3
+
+- **Avatares y skins del álbum.** Las estrellas de rareza ya no pisan «✦ SKIN» ni «✦ AVATAR»: van colgadas del borde de
+  abajo de la imagen. Lo mismo en el abanico de Mi perfil.
+- Los avatares y skins que **aún no tienes** salen **oscuros, a contraluz**, como el resto de cartas del álbum; los que
+  tienes llevan el borde del color de su rareza.
+- **Consola favorita** (Mi perfil): ahora sale **solo el logo**, más grande y entero (antes se cortaba). Si la consola no
+  tiene logo, sale su nombre como siempre.
+
 ## 2.15.2
 
 - La rareza de **4 estrellas** pasa de platino a **amatista** (morado liso), porque no se distinguía de la plata. Quedan:

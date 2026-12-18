@@ -1,0 +1,8 @@
+/* 2.15.5: barrita de scroll de los menús que bajan (barra-scroll.js). Fina y discreta; se aviva al moverse. */
+.bscroll { position: fixed; width: max(3px, .17vw); border-radius: 4px; background: rgba(255, 255, 255, .12); z-index: 4; pointer-events: none;
+  opacity: .85; transition: opacity .35s ease; }
+.bscroll i { position: absolute; left: 0; top: 0; width: 100%; border-radius: 4px;
+  background: color-mix(in srgb, var(--bs-color-accent, #b89cff) 70%, #fff); box-shadow: 0 0 6px rgba(0, 0, 0, .5);
+  transition: transform .12s linear; }
+body.bscroll-moving .bscroll { opacity: 1; }
+.reduce-motion .bscroll i { transition: none; }

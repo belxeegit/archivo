@@ -1312,15 +1312,46 @@ de «Personaje» que puede salir en el sobre del día. Mejor en vertical. Lláma
 `,
 };
 const cartasDir = (kind) => path.join(dataDir(), 'cartas', kind);
+// 2.15.4 (Juanjo): la rareza de una carta la decides tú metiéndola en una subcarpeta de su tipo:
+//  cartas\arte\1-bronce, 2-plata, 3-oro, 4-amatista, 5-rubi (igual en escenas y personajes). Las que se quedan sueltas
+//  en la carpeta del tipo siguen con la rareza de siempre (sale de su nombre). La carta es la MISMA esté donde esté
+//  (se reconoce por el nombre del archivo), así que moverla no la duplica ni la quita del álbum.
+const RAREZA_DIRS = ['1-bronce', '2-plata', '3-oro', '4-amatista', '5-rubi'];
+const RAREZA_LEEME = `
+RAREZA (desde la 2.15.4)
+Aquí dentro hay cinco carpetas: 1-bronce, 2-plata, 3-oro, 4-amatista y 5-rubi. Arrastra una carta a la carpeta de
+la rareza que quieras que tenga y ya está (no le cambies el nombre). Las que dejes sueltas aquí siguen con la
+rareza que les toca al azar, como hasta ahora. Moverlas no te quita ni te duplica las cartas que ya tienes.
+`;
+// «1-bronce», «1 bronce», «bronce», «Rubí»… → 1-5 (si no es carpeta de rareza, 0)
+function rarezaOfDir(name) {
+  const n = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const m = /^([1-5])(?:[\s._-]*(?:bronce|plata|oro|amatista|rubi|estrellas?|★+)?)?$/.exec(n);
+  if (m) return +m[1];
+  const i = ['bronce', 'plata', 'oro', 'amatista', 'rubi'].indexOf(n);
+  return i + 1;
+}
 for (const kind of Object.keys(CARTAS_LEEME)) {
   ipcMain.handle(`${kind}-list`, () => {
     const d = cartasDir(kind);
     try {
       fs.mkdirSync(d, { recursive: true });
+      const withRz = kind !== 'animadas'; // las animadas son siempre la rareza máxima (coronita)
       const lee = path.join(d, 'LEEME.txt');
-      if (!fs.existsSync(lee)) fs.writeFileSync(lee, CARTAS_LEEME[kind]);
-      return fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.isFile() && (kind === 'animadas' ? /\.(jpe?g|png|webp|gif|avif|mp4|webm|m4v)$/i : /\.(jpe?g|png|webp|gif|avif)$/i).test(f.name)) // 2.13.0: las animadas también en vídeo
-        .map((f) => ({ name: f.name, url: fileUrl(d, f.name) }));
+      if (!fs.existsSync(lee) || (withRz && !fs.readFileSync(lee, 'utf8').includes('1-bronce'))) fs.writeFileSync(lee, CARTAS_LEEME[kind] + (withRz ? RAREZA_LEEME : ''));
+      if (withRz) for (const r of RAREZA_DIRS) { try { fs.mkdirSync(path.join(d, r), { recursive: true }); } catch (e) { /* sin permiso: da igual */ } }
+      const ok = (f) => f.isFile() && (kind === 'animadas' ? /\.(jpe?g|png|webp|gif|avif|mp4|webm|m4v)$/i : /\.(jpe?g|png|webp|gif|avif)$/i).test(f.name); // 2.13.0: las animadas también en vídeo
+      const ents = fs.readdirSync(d, { withFileTypes: true });
+      const out = new Map(); // por nombre de archivo: si está suelta y también en una carpeta de rareza, cuenta una sola vez
+      for (const f of ents) if (ok(f)) out.set(f.name, { name: f.name, url: fileUrl(d, f.name) });
+      if (withRz) {
+        for (const sd of ents) {
+          const st = sd.isDirectory() ? rarezaOfDir(sd.name) : 0; if (!st) continue;
+          const dd = path.join(d, sd.name);
+          for (const f of fs.readdirSync(dd, { withFileTypes: true })) if (ok(f)) out.set(f.name, { name: f.name, url: fileUrl(dd, f.name), stars: st });
+        }
+      }
+      return [...out.values()];
     } catch (e) { return []; }
   });
   ipcMain.handle(`${kind}-open-dir`, () => { try { fs.mkdirSync(cartasDir(kind), { recursive: true }); return shell.openPath(cartasDir(kind)); } catch (e) { return ''; } });
