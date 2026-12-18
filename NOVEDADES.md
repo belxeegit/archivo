@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.15.4
+
+- **Tú eliges la rareza de tus cartas.** Dentro de `Relicario-datos\cartas\arte`, `escenas` y `personajes` aparecen
+  cinco carpetas: **1-bronce**, **2-plata**, **3-oro**, **4-amatista** y **5-rubi**. Arrastra una carta a la carpeta de la
+  rareza que quieras y ya la tiene (no hace falta cambiarle el nombre). Las que dejes sueltas siguen con la rareza de
+  siempre. Las cartas que ya tienes en el álbum no se pierden ni se duplican al moverlas. Las animadas siguen siendo
+  todas de coronita.
+
 ## 2.15.3
 
 - **Avatares y skins del álbum.** Las estrellas de rareza ya no pisan «✦ SKIN» ni «✦ AVATAR»: van colgadas del borde de

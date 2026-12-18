@@ -16,6 +16,9 @@
 //  2.14.0 (Juanjo): RAREZAS. Cada carta tiene siempre la misma rareza, de 1 a 5 estrellas (bronce, plata, oro, amatista,
 //    rubí), y las animadas van por encima con una coronita azul clarito. Se ven en una pastilla negra arriba a la derecha, con
 //    las estrellas de su color (o pastilla de color con estrellas negras: Editor de tema → Cartas: rareza). Las altas salen muy poco (ver STAR_DRAW) y las animadas en 1 de cada 25 sobres.
+//  2.15.4 (Juanjo): la rareza la puede elegir él con carpetas dentro de cada tipo (cartas/arte/1-bronce … 5-rubi; igual en
+//    escenas y personajes). main.js manda «stars» con cada archivo de esas carpetas (forcedStars). La clave sigue siendo
+//    el nombre del archivo, así que mover una carta de carpeta no la duplica ni la quita del álbum.
 //  1.11.1 (Juanjo): fuera los objetos míticos dibujados por Claude (no salen en sobres ni en el álbum; los meterá él
 //    más adelante). Los objetos 3D solo salen si hay modelos en tu carpeta de la Vitrina.
 // Datos en Relicario-datos/usuario/sobres.json. Nada de esto toca el resto de la app.
@@ -67,8 +70,12 @@
 
   // ---------- Escenas y personajes (tus imágenes) ----------
   let scenes = [], chars = [], arts = [], models3d = [], skins = [], anims = []; // anims (2.13.0): GIF animados // skins (1.9.0): de profile.js // arts (1.6.4): pósters, anuncios, artbooks, ilustraciones
-  const parseList = (l, pre) => (l || []).map((f) => {
+  // 2.15.4 (Juanjo): rareza que eliges tú (carpetas 1-bronce … 5-rubi dentro de cada tipo); manda sobre la del nombre.
+  const forcedStars = new Map();
+  const parseList = (l, pre) => { for (const k of [...forcedStars.keys()]) if (k.startsWith(pre)) forcedStars.delete(k); return parseList0(l, pre); };
+  const parseList0 = (l, pre) => (l || []).map((f) => {
     const base = f.name.replace(/\.[^.]+$/, ''), i = base.lastIndexOf(' - ');
+    if (f.stars >= 1 && f.stars <= 5) forcedStars.set(pre + f.name, f.stars); // 2.15.4: rareza elegida con su carpeta
     return { key: pre + f.name, name: f.name, url: f.url, title: (i > 0 ? base.slice(0, i) : base).trim(), game: i > 0 ? base.slice(i + 3).trim() : '' };
   }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const loadScenes = () => Promise.all([
@@ -213,6 +220,7 @@
   function starsOf(k) {
     k = String(k || '');
     if (k.startsWith('n:')) return 6;
+    if (forcedStars.has(k)) return forcedStars.get(k);
     if (starCache.has(k)) return starCache.get(k);
     let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
     let u = (h >>> 0) / 4294967296, st = 1;
