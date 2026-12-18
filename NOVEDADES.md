@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.15.5
+
+- **Barrita de scroll.** En los menús que bajan (Descubrir y el resto de apartados con muchos paneles, Ajustes, listas
+  largas…) aparece una barrita fina a la derecha que indica que hay más abajo y por dónde vas. Se aviva un momento al
+  moverte. Si no la quieres, se quita en Ajustes → Pantalla y tema → «Barra de scroll».
+
 ## 2.15.4
 
 - **Tú eliges la rareza de tus cartas.** Dentro de `Relicario-datos\cartas\arte`, `escenas` y `personajes` aparecen
