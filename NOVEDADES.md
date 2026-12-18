@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 2.15.3
+
+- **Avatares y skins del álbum.** Las estrellas de rareza ya no pisan «✦ SKIN» ni «✦ AVATAR»: van colgadas del borde de
+  abajo de la imagen. Lo mismo en el abanico de Mi perfil.
+- Los avatares y skins que **aún no tienes** salen **oscuros, a contraluz**, como el resto de cartas del álbum; los que
+  tienes llevan el borde del color de su rareza.
+- **Consola favorita** (Mi perfil): ahora sale **solo el logo**, más grande y entero (antes se cortaba). Si la consola no
+  tiene logo, sale su nombre como siempre.
+
 ## 2.15.2
 
 - La rareza de **4 estrellas** pasa de platino a **amatista** (morado liso), porque no se distinguía de la plata. Quedan:

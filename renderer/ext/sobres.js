@@ -388,9 +388,10 @@
         <div class="sb-fim">${animMedia(x.s, x.img)}</div><div class="sb-holo"></div><div class="sb-fgr"></div>
         <div class="sb-rb">▶ ANIMADA</div>${starsHtml(c.k)}
         <div class="sb-ftx"><div class="sb-ft-t">${esc(x.title)}</div><div class="sb-ft-m"><span>${esc(x.sub)}</span><span>${esc(x.num.replace(/^N · /, ''))}</span></div></div></div>`;
+    // 2.15.3 (Juanjo): las estrellas van colgadas del borde de abajo del cuadrito (antes pisaban «✦ SKIN»).
     // 2.3.1 (Juanjo): avatares y skins salen en un cuadrito más pequeño, sin marco de carta ni fondo difuminado.
     if (x.kind === 'skin') return `<div class="sb-card sb-skin sb-avc${x.s.isAvatar ? '' : ' sb-avc-skin'}" ${attrs}>
-        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div>${starsHtml(c.k)}<div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>
+        <div class="sb-avk">${x.s.isAvatar ? '✦ AVATAR' : '✦ SKIN'}</div><div class="sb-avfr"><div class="sb-avimg"><img src="${esc(x.img)}" alt="" loading="lazy"></div>${starsHtml(c.k)}</div>
         <div class="sb-avn">${esc(x.title)}</div><div class="sb-avg">${esc(x.s.isAvatar ? x.s.game || '' : x.s.who || '')}</div></div>`;
     if (x.kind === 'v3d') return `<div class="sb-card sb-obj sb-v3d sb-fa" data-v3d="${esc(x.s.name)}" ${attrs}><div class="sb-oglow"></div><div class="sb-osvg sb-v3dimg">${x.img ? `<img src="${esc(x.img)}" alt="">` : '<b>3D</b>'}</div>
         <div class="sb-rb">✦ OBJETO 3D</div>${starsHtml(c.k)}

@@ -612,9 +612,10 @@
           <button type="button" class="btn" data-nav data-act="timeline">Tu vida jugona</button>
           <button type="button" class="btn" data-nav data-act="card">Tarjeta para compartir</button>
         </div>
+        <!-- 2.15.3 (Juanjo): si la consola tiene logo, solo el logo (el nombre se cortaba) -->
         <div class="pf-console diary-row" data-nav data-act="console">
           <span class="diary-label">Consola favorita</span>
-          <span class="diary-value"><b class="diary-arrow">‹</b><span class="diary-v">${pc ? `${pc.logo ? `<img class="pf-console-logo" src="${esc(pc.logo)}" alt="">` : ''}${esc(pc.name)}` : '—'}${!prof.console && pc ? ' <small>(auto)</small>' : ''}</span><b class="diary-arrow">›</b></span>
+          <span class="diary-value"><b class="diary-arrow">‹</b><span class="diary-v${pc && pc.logo ? ' pf-logo-only' : ''}"${pc ? ` title="${esc(pc.name)}"` : ''}>${pc ? (pc.logo ? `<img class="pf-console-logo" src="${esc(pc.logo)}" alt="${esc(pc.name)}">` : `${esc(pc.name)}${!prof.console ? ' <small>(auto)</small>' : ''}`) : '—'}</span><b class="diary-arrow">›</b></span>
         </div>
       </aside>
       <section class="pf-main">
