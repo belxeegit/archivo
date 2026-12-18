@@ -57,7 +57,9 @@
     b.el.style.display = '';
     b.el.style.top = top + 'px';
     b.el.style.height = h + 'px';
-    b.el.style.left = (Math.min(r.right, innerWidth) - 10) + 'px';
+    // 2.15.9 (Juanjo): pegada al borde derecho de la ventana, sin pisar los paneles. Una zona estrecha de la
+    // izquierda (la lista de apartados del álbum) la lleva justo por fuera de su borde derecho.
+    b.el.style.left = (r.right > innerWidth * 0.6 ? innerWidth - 14 : r.right + 10) + 'px';
     const ratio = el.clientHeight / el.scrollHeight;
     const th = Math.max(28, h * ratio), max = el.scrollHeight - el.clientHeight;
     const y = max > 0 ? (h - th) * (el.scrollTop / max) : 0;

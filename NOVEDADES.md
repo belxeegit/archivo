@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.15.9
+
+- **La barrita de scroll, al borde de la ventana.** Ya no pisa los paneles (en Mi perfil se montaba encima): va pegada
+  a la derecha del todo, en todas las pantallas.
+- **Mi álbum: se puede bajar en la lista de apartados.** «Avatares y skins» quedaba escondido debajo de «Animadas».
+  Ahora la lista baja sola hasta el apartado que eliges con LB/RB, y también con la rueda del ratón.
+
 ## 2.15.8
 
 - **Logros con el juego de su personaje.** Tres logros decían un juego y llevaban un personaje de otro. Ahora casan:
