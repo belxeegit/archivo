@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 2.16.0
+
+- **Relax**, una pantalla nueva en **Leer y escuchar**: tus vídeos de paisajes a pantalla completa (el bosque de Hyrule,
+  un lago, una ciudad de noche…), para dejarlos puestos de fondo.
+  - Los vídeos van en `Relicario-datos\fondos` (la carpeta ya viene creada; valen subcarpetas): .mp4, .webm, .m4v, .mov o
+    .mkv. Llámalos «Sitio - Juego», por ejemplo `Bosque Perdido - Ocarina of Time.mp4`, y sale el sitio en grande y el
+    juego debajo.
+  - Cada vídeo trae su propia ambientación: al entrar se paran tu música de fondo y el sonido ambiente, y vuelven al salir.
+  - **A** (o ▶) otro paisaje, **◀** el anterior, **X** esconde los textos, **B** sale. Los textos se apagan solos a los
+    pocos segundos y vuelven al tocar cualquier botón.
+  - La miniatura del panel es un fotograma de uno de tus vídeos; sin vídeos, unas montañas dibujadas.
 ## 2.15.13
 
 - **Acabados especiales en las cartas raras.** Cada carta de **oro**, **amatista** o **rubí** lleva ahora uno de los

@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   vitrinaList: () => invoke('vitrina-list'), // 1.7.0: modelos 3D de la Vitrina
   vitrinaOpenDir: () => invoke('vitrina-open-dir'),
   scanAmbient: () => invoke('scan-ambient'),
+  scanFondos: () => invoke('scan-fondos'), // 2.16.0: Relax
   consoleSounds: () => invoke('console-sounds'),
   splashGifs: () => invoke('splash-gifs'),
   saveScreenshot: (name) => invoke('save-screenshot', name),

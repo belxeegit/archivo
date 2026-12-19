@@ -3396,7 +3396,7 @@
     { id: 'descubrir', name: 'Descubrir', color: '#2b4c7e', sub: 'Para recorrer el archivo',
       ids: ['buscar', 'tiempo', 'sagas', 'estudios', 'musica', 'hoy', 'museo', 'ruleta'] },
     { id: 'leer', name: 'Leer y escuchar', color: '#1f6b4a', sub: 'Lo que se lee y se oye',
-      ids: ['escuchar', 'revistas', 'noticias', 'manuales'] },
+      ids: ['escuchar', 'revistas', 'noticias', 'manuales', 'relax'] },
     { id: 'mio', name: 'Mi colección', color: '#3a2f66', sub: 'Todo lo que has ido consiguiendo',
       ids: ['estanterias', 'sobres', 'coleccion'] },
   ];
@@ -3541,6 +3541,8 @@
   const panelCtx = { get lib() { return lib; }, coversFor: (id, n) => coversFor(id, n), pickCovers: (s, n, f) => pickCovers(s, n, f), sagas: () => sagas(),
     entityList: (k) => entityList(k), todayGames: () => todayGames(), MONTHS_ES, cleanPhoto: (src) => cleanPhoto(src), shelves: () => shelves, shelfGames: (s) => shelfGames(s) };
   function hubArt(x) {
+    // 2.16.0: una tarjeta de extensión puede traer su propio dibujo (Relax: un fotograma de tus vídeos).
+    if (typeof x.art === 'function') { try { const h = x.art(); if (h) return h; } catch (e) { console.warn('Panel:', e); } }
     const ps = panelStyle();
     if (ps !== 'caratulas' && window.RelicarioPaneles) {
       try { const h = window.RelicarioPaneles.art(ps, x, panelCtx); if (h) return h; } catch (e) { console.warn('Paneles:', e); }

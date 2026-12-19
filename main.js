@@ -182,6 +182,7 @@ function ensureDataDir() {
   if (!fs.existsSync(path.join(d, 'library'))) copyMissing(path.join(defaults, 'library'), path.join(d, 'library'));
   fs.mkdirSync(path.join(d, 'music'), { recursive: true });
   fs.mkdirSync(path.join(d, 'ambient'), { recursive: true });
+  fs.mkdirSync(path.join(d, 'fondos'), { recursive: true }); // 2.16.0: vídeos de la pantalla Relax
   fs.mkdirSync(path.join(d, 'logos'), { recursive: true });
   fs.mkdirSync(path.join(d, 'usuario', 'avatares'), { recursive: true });
   const cfg = path.join(d, 'config.json');
@@ -1462,6 +1463,24 @@ ipcMain.handle('list-ext', () => {
 });
 // Sonidos ambiente propios: Relicario-datos/ambient/*.mp3|ogg|wav…
 ipcMain.handle('scan-ambient', () => scanMusic(path.join(dataDir(), 'ambient')));
+// 2.16.0: Relax. Tus vídeos de paisajes en Relicario-datos/fondos/ (también en subcarpetas), «Sitio - Juego.mp4».
+ipcMain.handle('scan-fondos', () => {
+  const dir = path.join(dataDir(), 'fondos'), items = [];
+  const walk = (d, depth) => {
+    if (depth > 3) return;
+    let entries = [];
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of entries) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) walk(full, depth + 1);
+      else if (/\.(mp4|webm|m4v|mov|mkv|ogv)$/i.test(e.name)) items.push({ name: path.basename(e.name, path.extname(e.name)), url: 'boxshelf://local/' + encodeURIComponent(full) });
+    }
+  };
+  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { /* nada */ }
+  walk(dir, 0);
+  items.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+  return { dir, items };
+});
 // 0.27: sonidos originales de cada consola, puestos por el usuario en Relicario-datos/sonidos/<consola>/
 // (arranque, mover, aceptar, atras .mp3/.wav/.ogg…). No vienen con la app: son de sus dueños.
 const SOUND_NAMES = { arranque: 'boot', inicio: 'boot', boot: 'boot', startup: 'boot', mover: 'move', move: 'move',
