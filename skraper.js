@@ -127,8 +127,14 @@ function findBases(root, known) {
 // Importa. lib = games.json ya leído (rutas relativas), libDir = carpeta de la biblioteca. progress(texto) informa.
 // Con gamelist.xml se usan sus datos y rutas; sin él (Skraper puede bajar solo imágenes) se empareja cada archivo
 // de media por su nombre, que es el de la ROM.
-async function importSkraper(root, lib, libDir, progress = () => {}) {
+// 2.15.10: opts.state = lo que se importó la última vez (main.js lo guarda en Relicario-datos/skraper-importado.json):
+// por cada juego, una «huella» de su entrada del gamelist y de la fecha y el tamaño de sus archivos. Con
+// opts.incremental («Importar solo lo nuevo»), los juegos con la misma huella se saltan enteros, y los archivos que ya
+// están copiados en la biblioteca con el mismo tamaño no se vuelven a leer ni comprobar (lo lento era eso).
+async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) {
   chromaSeen.clear(); // la caché solo vale para esta importación
+  const memo = opts.state || null, inc = !!opts.incremental;
+  let unchanged = 0, changed = 0;
   // Índice de versiones por consola: nombre normalizado → [juego, versión].
   const byPlat = new Map();
   for (const g of lib.games) for (const v of g.versions || []) {
@@ -202,17 +208,47 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       }
       for (const f of [...(byStem.get(key || norm(stem)) || []), ...(extra || [])]) if (!found.has(f)) found.set(f, kindOfName(f, stem) || kindOf(path.relative(base, f)) || 'screenshot');
       v.art = v.art || []; g.art = g.art || [];
+      // 2.15.10: huella del juego; si no ha cambiado desde la última vez y su arte sigue en la biblioteca, se salta.
+      const mdir = g.__dir || libDir;
+      const mkey = `${path.resolve(mdir)}|${g.id}|${path.resolve(base)}|${key || norm(stem)}`;
+      let sig = '';
+      if (memo) {
+        const parts = [gx];
+        for (const f of [...found.keys()].sort()) {
+          try { const st = await fsp.stat(f); parts.push(`${f}|${st.size}|${Math.round(st.mtimeMs)}`); } catch (e) { parts.push(f); }
+        }
+        sig = require('crypto').createHash('md5').update(parts.join('\n')).digest('hex');
+        const old = memo[mkey];
+        if (inc && old && old.sig === sig && old.rels.every((r) => v.art.some((a) => a.src === r) && fs.existsSync(path.join(mdir, r)))) {
+          unchanged++; files += old.n || 0; continue;
+        }
+      }
+      const artRels = new Set();
       const now = new Set(); // lo que entra en esta importación no se quita aunque se llame igual en otra carpeta
       const sums = new Set(); // 0.28.9: imágenes idénticas (mismo contenido) entran una sola vez
       let skipped = false; // 1.5.2: alguna se descartó por ser croma: hay que limpiar lo viejo aunque no entre nada
       for (let [f, kind] of found) {
         const ext = path.extname(f).toLowerCase();
-        if (isImage(ext) && isChroma(f)) { skipped = true; continue; }
-        if (kind === 'box_front' && ext === '.png' && !/2d|front|cover/i.test(path.basename(path.dirname(f))) && isRender3d(f)) kind = 'box_3d';
         const safe = (stem.replace(/[^\w.-]+/g, '_').slice(-40)) + '_' + norm(path.basename(path.dirname(f))).slice(0, 12) + '_' + norm(path.basename(f, ext)).slice(-6);
-        const rel = ['media', g.platform, kind, `${g.id}_sk_${safe}${ext}`].join('/');
+        const fname = `${g.id}_sk_${safe}${ext}`;
+        const box2d = kind === 'box_front' && ext === '.png' && !/2d|front|cover/i.test(path.basename(path.dirname(f)));
+        // 2.15.10: solo lo nuevo: si ya está copiado con el mismo tamaño, ni se abre (ni croma, ni caja 3D, ni md5).
+        let quick = false;
+        if (inc) {
+          try {
+            const size = (await fsp.stat(f)).size;
+            for (const k of box2d ? ['box_front', 'box_3d'] : [kind]) {
+              try { if ((await fsp.stat(path.join(g.__dir || libDir, 'media', g.platform, k, fname))).size === size) { kind = k; quick = true; break; } } catch (e) { /* no está */ }
+            }
+          } catch (e) { /* se importa normal */ }
+        }
+        if (!quick) {
+          if (isImage(ext) && isChroma(f)) { skipped = true; continue; }
+          if (box2d && isRender3d(f)) kind = 'box_3d';
+        }
+        const rel = ['media', g.platform, kind, fname].join('/');
         const dest = path.join(g.__dir || libDir, rel);
-        try {
+        if (!quick) try {
           const sum = require('crypto').createHash('md5').update(await fsp.readFile(f)).digest('hex');
           if (sums.has(sum)) continue;
           sums.add(sum);
@@ -223,13 +259,14 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
         } catch (e) { continue; }
         files++;
         // 0.27.1: si una importación anterior lo metió con otro tipo (p. ej. el lomo «box2dside» como portada), se quita.
-        const fname = `${g.id}_sk_${safe}${ext}`, wrong = (a) => a.src !== rel && !now.has(a.src) && a.src.startsWith(`media/${g.platform}/`) && a.src.endsWith('/' + fname);
+        const wrong = (a) => a.src !== rel && !now.has(a.src) && a.src.startsWith(`media/${g.platform}/`) && a.src.endsWith('/' + fname);
         v.art = v.art.filter((a) => !wrong(a)); g.art = g.art.filter((a) => !wrong(a));
         if (v.cover && wrong({ src: v.cover })) { if (g.cover === v.cover) g.cover = ''; v.cover = ''; }
         if (g.cover && wrong({ src: g.cover })) g.cover = '';
         now.add(rel);
         if (kind === 'manual' && ext === '.pdf') { if (!g.manual) g.manual = rel; continue; }
         if (kind === 'video') { if (!g.video) g.video = rel; continue; }
+        artRels.add(rel);
         const item = { type: kind, src: rel, label: [v.region, 'Skraper'].filter(Boolean).join(' · ') };
         if (!v.art.some((a) => a.src === rel)) v.art.push(item);
         if (!g.art.some((a) => a.src === rel)) g.art.push(item);
@@ -249,13 +286,14 @@ async function importSkraper(root, lib, libDir, progress = () => {}) {
       }
       if (!v.cover) { const a = v.art.find((x) => x.type === 'box_front'); if (a) v.cover = a.src; }
       if (!g.cover) { const a = (g.versions || []).find((x) => x.cover) || g.art.find((x) => x.type === 'box_front'); if (a) g.cover = a.cover || a.src; }
+      if (memo) { memo[mkey] = { sig, rels: [...artRels], n: now.size }; changed++; }
       }
-      if (matched % 50 === 0) progress(`${matched} juegos reconocidos, ${files} archivos copiados…`);
+      if (matched % 50 === 0) progress(inc ? `${matched} juegos revisados, ${unchanged} sin cambios…` : `${matched} juegos reconocidos, ${files} archivos copiados…`);
     }
     perBase.push(`${path.basename(base)} ${baseSeen.size}`);
   }
   if (!seenGames) return { ok: false, error: 'No encontré imágenes de Skraper con nombres de juegos en esa carpeta (ni gamelist.xml). Elige la carpeta donde Skraper guardó las imágenes.' };
-  return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames };
+  return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames, unchanged, changed };
 }
 
 module.exports = { importSkraper, _test: { norm, kindOf, decode, isChroma } };

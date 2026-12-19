@@ -705,19 +705,24 @@ function rawLibraries() {
   }
   return { libs, merged };
 }
-ipcMain.handle('import-skraper', async (_e, folder) => {
+// 2.15.10: lo importado se apunta en skraper-importado.json; con { incremental: true } solo entra lo nuevo o cambiado.
+ipcMain.handle('import-skraper', async (_e, folder, opts) => {
   if (!folder) return { ok: false, error: 'No has elegido carpeta.' };
   const { libs, merged } = rawLibraries();
   if (!libs.length) return { ok: false, error: 'No encuentro games.json en la biblioteca.' };
   const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
   try {
-    const res = await require('./skraper').importSkraper(folder, merged, libs[0].dir, send);
-    if (res.ok && res.matched) for (const { dir, file, lib } of libs) {
+    const memoFile = path.join(dataDir(), 'skraper-importado.json');
+    const state = readJSON(memoFile, {}) || {};
+    const incremental = !!(opts && opts.incremental);
+    const res = await require('./skraper').importSkraper(folder, merged, libs[0].dir, send, { incremental, state });
+    if (res.ok && res.matched && (!incremental || res.changed)) for (const { dir, file, lib } of libs) {
       if (path.resolve(dir) === path.resolve(steam.root(), 'Archivo-biblioteca-steam')) continue; // la de Steam la escribe solo steam.js
       const bak = path.join(dir, 'games.json.antes-de-skraper');
       if (!fs.existsSync(bak)) fs.copyFileSync(file, bak);
       fs.writeFileSync(file + '.tmp', JSON.stringify(lib, null, 1)); fs.renameSync(file + '.tmp', file);
     }
+    if (res.ok && res.changed) { try { fs.writeFileSync(memoFile + '.tmp', JSON.stringify(state)); fs.renameSync(memoFile + '.tmp', memoFile); } catch (e) { console.error(e); } }
     return res;
   } catch (e) { console.error(e); return { ok: false, error: e.message }; }
 });
