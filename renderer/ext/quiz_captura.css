@@ -1,0 +1,41 @@
+/* 2.17.0: «Adivina la captura» (ext/quiz_captura.js). Usa lo de «Adivina la carátula» (quiz.css) y solo añade lo suyo:
+   la captura grande (maqueta A, la que eligió Juanjo) y la fila de seis intentos, cada uno con su captura. */
+.qc-loading { text-align: center; max-width: 34em; line-height: 1.5; }
+.qc-shot { display: block; width: 100%; height: 100%; object-fit: cover; }
+.qc-shot.px { image-rendering: pixelated; }
+.qc-noimg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #8e97ad; font-size: .8em; }
+
+/* La captura de ahora, grande */
+.qc-frame { display: flex; align-items: center; justify-content: center; }
+.qc-big { position: relative; height: 100%; max-width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 12px; background: #0b0d14;
+  box-shadow: 0 1.6em 3.6em rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .08); }
+.qc-big .qc-shot { animation: qz-in .45s var(--ease, ease) both; }
+.qc-big .qz-mode { left: 1em; top: 1em; }
+
+/* Los seis intentos, cada uno con su captura */
+.qc-steps .qz-step { aspect-ratio: 4 / 3; }
+.qc-steps .qz-step > .qc-shot { position: absolute; inset: 0; }
+.qc-steps .qz-step.past > .qc-shot { filter: brightness(.55) saturate(.6); }
+.qc-steps .qz-step.past.sel > .qc-shot { filter: none; }
+.qc-steps .qz-step.cur { box-shadow: 0 0 0 3px var(--bs-color-accent, #7cc4ff); }
+.qc-steps .qz-step.cur:not(.sel) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--bs-color-accent, #7cc4ff) 55%, transparent); }
+.qc-steps .qz-step.past:not(.saga) > b { background: #e0565b; }
+.qc-steps .qz-step.fut > em { font-size: 1.4em; }
+
+/* Al terminar: la carátula y las seis capturas */
+.qc-end { flex-direction: row; align-items: flex-start; gap: 1.8em; }
+.qc-cover { flex: 0 0 46%; display: flex; justify-content: center; max-height: 100%; }
+.qc-cover img { display: block; max-width: 100%; max-height: 60vh; border-radius: 10px; box-shadow: 0 1.6em 3.6em rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .08); animation: qz-in .45s var(--ease, ease) both; }
+.qc-cover-shot { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; box-shadow: 0 1.6em 3.6em rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .08); }
+.qc-cover-shot .qc-shot { border-radius: 0; box-shadow: none; max-height: none; }
+.qc-all-wrap { flex: 1; min-width: 0; }
+.qc-all { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8em; }
+.qc-all-i { position: relative; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; border: 0; padding: 0; background: #0b0d14; color: #fff; font: inherit; cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08); }
+.qc-all-i > .qc-shot { position: absolute; inset: 0; }
+.qc-all-i > span { position: absolute; left: .5em; bottom: .3em; font-weight: 700; font-size: .8em; text-shadow: 0 1px 4px #000; }
+.qc-all-i > b { position: absolute; right: .45em; top: .4em; width: 1.4em; height: 1.4em; border-radius: 50%; background: #e0565b; font-size: .78em; line-height: 1.4em; text-align: center; }
+.qc-all-i.ok { box-shadow: 0 0 0 3px #6fdc9a; } .qc-all-i.ok > b { background: #3fbf77; }
+.qc-all-i.saga > b { background: #e0b23a; color: #1a1406; }
+.qc-all-i.sel { box-shadow: 0 0 0 3px var(--bs-color-accent, #7cc4ff); }
+.qc-all-i.focused { box-shadow: 0 0 0 4px var(--bs-color-accent, #7cc4ff), 0 .6em 1.6em rgba(0, 0, 0, .6); transform: translateY(-2px); }
