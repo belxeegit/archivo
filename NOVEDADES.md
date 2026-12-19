@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.15.10
+
+- **Importar solo lo nuevo de Skraper.** En Ajustes → Biblioteca hay una opción nueva, «Importar solo lo nuevo de
+  Skraper». Elige la carpeta de una consola (por ejemplo `roms\nds`) o la de todas: se salta los juegos cuyos archivos
+  tienen la misma fecha y el mismo tamaño que la última vez, y lo que ya estaba copiado en la biblioteca no se vuelve a
+  leer. Solo entra lo nuevo o lo que ha cambiado. «Importar carpeta de Skraper» sigue igual que siempre.
+
 ## 2.15.9
 
 - **La barrita de scroll, al borde de la ventana.** Ya no pisa los paneles (en Mi perfil se montaba encima): va pegada
