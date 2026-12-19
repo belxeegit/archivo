@@ -14,8 +14,8 @@
   const OWN = new Set(['sobres', 'album', 'avatares', 'vitrina', 'coleccion']); // ya tienen su dibujo
   // Color de cada sección (las del menú ya traen el suyo; este es el del trazo de color de la ilustración).
   const ACC = { buscar: '#8fb2ff', sagas: '#c7a6ff', estudios: '#9fdc9f', musica: '#ff9fd6', hoy: '#ffc06a', museo: '#a9c0ff', ruleta: '#ff8f86',
-    quiz: '#f0c75e', cancion: '#8fd0ff', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178' };
-  const BASE = { quiz: '#8a6a1e', cancion: '#1e3f5a', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a' };
+    quiz: '#f0c75e', cancion: '#8fd0ff', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178', bingo: '#7fd6c8' };
+  const BASE = { quiz: '#8a6a1e', cancion: '#1e3f5a', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a', bingo: '#1e4a5a' };
 
   // ---------- Datos (siempre del archivo; si falta algo, se tira de otra cosa) ----------
   let C = null; // ctx de app.js
@@ -129,6 +129,13 @@
       return fit(`<canvas class="pa-pix" data-pn-pix="${esc(src)}" width="16" height="12"></canvas><div class="pa-qm">?</div>
         <div class="pa-tries"><i class="u"></i><i class="u"></i><i></i><i></i><i></i></div>`);
     },
+    // 2.17.0: Bingo. La cuadrícula de 3 × 3 con algunas casillas ya puestas (las de tu cartón de hoy, si lo has empezado).
+    bingo() {
+      const pv = window.RelicarioBingo && window.RelicarioBingo.preview ? window.RelicarioBingo.preview() : null;
+      const own = pv ? pv.covers : [];
+      const fill = own.some(Boolean) ? own : (() => { const c = C.pickCovers('bingo-' + new Date().toDateString(), 4); return [c[0], '', c[1], '', c[2], '', '', c[3], ''].map((x) => x || ''); })();
+      return fit(`<div class="pa-bn">${fill.map((src) => (src ? `<i style="background-image:${url(src)}"></i>` : '<i class="e"></i>')).join('')}</div>`);
+    },
     cancion() {
       return fit(`${hqDisc('#8fd0ff')}<div class="pa-hq-s">${[1, 2, 4, 7, 11, 16].map((t, i) => `<i class="${i < 2 ? 'u' : ''}">${t}s</i>`).join('')}</div>`);
     },
@@ -194,6 +201,7 @@
     manuales: () => `<path d="M80 24c-16-10-40-10-60-4v74c20-6 44-6 60 4 16-10 40-10 60-4V20c-20-6-44-6-60 4z" ${st}/><path d="M80 24v74" ${st}/><path d="M32 40c12-3 26-3 36 1M32 52c12-3 26-3 36 1M32 64c12-3 26-3 36 1" ${st} opacity=".5"/><rect x="92" y="36" width="36" height="24" rx="2" ${ac}/><path d="M92 70c12-3 26-3 36 1" ${st} opacity=".5"/>`,
     estanterias: () => `<path d="M14 98h132M14 56h132" ${st}/><path d="M22 98V66h10v32M34 98V62h12v36M48 98V68h8v30" ${st}/><path d="M60 98V64l10-2 6 36" ${ac}/><path d="M86 98V70h14v28M102 98V66h10v32" ${st}/><path d="M22 56V26h12v30M36 56V30h10v26M96 56V22h12v34M110 56V28h14v28" ${st} opacity=".6"/>`,
     tierlists: () => [['S', 26, 4], ['A', 56, 3], ['B', 86, 2]].map(([l, y, n], i) => `<rect x="14" y="${y - 12}" width="132" height="24" rx="3" ${st} opacity=".35"/><path d="M16 ${y - 9}v18" ${i ? st : ac} stroke-width="4"/>${txt(30, y + 4, l, i ? '#f1ead8' : 'var(--pn-acc)').replace('font-size="8"', 'font-size="15"')}${Array.from({ length: n }, (_, k) => `<rect x="${46 + k * 22}" y="${y - 8}" width="16" height="16" rx="2" ${i || k ? st : ac}${i ? ' opacity=".7"' : ''}/>`).join('')}`).join(''),
+    bingo: () => `${[0, 1, 2].map((r) => [0, 1, 2].map((c) => `<rect x="${44 + c * 26}" y="${16 + r * 30}" width="22" height="26" rx="2" ${(r === 1 && c === 1) ? ac : st}${(r + c) % 2 ? ' opacity=".45"' : ''}/>`).join('')).join('')}${[0, 1, 2].map((r) => `<circle cx="30" cy="${29 + r * 30}" r="5" ${st} opacity=".6"/>`).join('')}<path d="M117 69l4 4 8-9" ${ac}/>`,
     tiempo: () => `<circle cx="80" cy="58" r="40" ${st}/><path d="M80 30v28l18 12" ${ac}/>`,
   };
   function linea(x) {
@@ -239,6 +247,10 @@
     quiz() {
       const src = C.pickCovers('quiz-' + new Date().toDateString(), 1)[0]; if (!src) return '';
       return `<canvas class="pc-pix" data-pn-pix="${esc(src)}" width="20" height="14"></canvas>${fit('<div class="pc-q">?</div>')}`;
+    },
+    bingo() {
+      const c = C.pickCovers('bingo-' + new Date().toDateString(), 6); if (c.length < 3) return '';
+      return `${full(c[0], '', 'filter:blur(1.4vw) brightness(.4) saturate(1.3);inset:-10%')}${fit(`<div class="pa-bn pc-bn">${[c[1], '', c[2], c[3], c[4], '', '', c[5], ''].map((src) => (src ? `<i style="background-image:${url(src)}"></i>` : '<i class="e"></i>')).join('')}</div>`)}`;
     },
     cancion() {
       const src = C.pickCovers('cancion-' + new Date().toDateString(), 1)[0];

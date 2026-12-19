@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 2.17.0
+
+- **Bingo**, nuevo en **Descubrir**. Un cartón de 3 × 3: cada fila es una consola y cada columna una categoría
+  (**género**, **saga**, **estudio**, **década** o **empieza por** una letra). Para cada casilla hay que encontrar un juego
+  que cumpla las dos cosas, por ejemplo «un juego de carreras de Super Nintendo».
+  - Eliges la casilla con **A** y escribes el nombre como en «Adivina la carátula». Cada juego vale para una sola casilla.
+  - **3 fallos** y se acaba el cartón. Con **X** dos veces te rindes y se ve un ejemplo de lo que valía en cada hueco.
+  - Cuanto **menos conocido** es el juego que pones, más **puntos** (de +10 a +30).
+  - **Cartón diario** con racha de días y **un sobre de regalo** si lo completas (¡Bingo!). Luego, cartones libres.
+  - Solo salen casillas con juegos de sobra en tu archivo. Cuantos más juegos tengas scrapeados con año y género, más variedad.
+
 ## 2.16.4
 
 - La tira con el juego de la carta en 3D baja un poco (separada de la carta) y es más estrecha.
