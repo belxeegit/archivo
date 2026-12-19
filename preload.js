@@ -82,6 +82,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   igdbReady: () => invoke('igdb-ready'),
   igdbCharacters: (g) => invoke('igdb-characters', g),
   igdbScores: (g) => invoke('igdb-scores', g),
+  // 2.19.0: lo mismo, en segundo plano (Higher or Lower va pidiendo notas y horas mientras juegas): sin logo girando.
+  igdbScoresQuiet: (g) => ipcRenderer.invoke('igdb-scores', g),
   igdbExtras: (g) => invoke('igdb-extras', g),
   igdbTest: () => invoke('igdb-test'),
   ripsWatch: (g) => invoke('rips-watch', g),
