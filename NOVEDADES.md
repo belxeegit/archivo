@@ -11,6 +11,18 @@
   - **Cartón diario** con racha de días y **un sobre de regalo** si lo completas (¡Bingo!). Luego, cartones libres.
   - Solo salen casillas con juegos de sobra en tu archivo. Cuantos más juegos tengas scrapeados con año y género, más variedad.
 
+## 2.17.0
+
+- **Adivina la captura** (Explorar → Descubrir), como Guess The Game pero con tu archivo: seis capturas **distintas**
+  del mismo juego, una por intento. Cada fallo (o intento pasado con **X**) enseña otra captura y una pista nueva
+  (consola, año, género, estudio, inicial). Las que ya has visto se repasan con **LB / RB**.
+- Reto diario con racha y **un sobre de regalo** al acertarlo; partida libre todas las que quieras. Si dices un juego de
+  la misma saga sale en **amarillo**, y los juegos famosos salen más.
+- Al terminar ves la carátula y las seis capturas, también las que no llegaste a ver.
+- Las capturas salen de tu archivo (sin pantallas de título), de **IGDB** si tienes las claves puestas, y de fotogramas de
+  los **vídeos de Skraper**. Solo entran los juegos que llegan a seis capturas distintas: cuantas más claves y vídeos,
+  más juegos.
+
 ## 2.16.4
 
 - La tira con el juego de la carta en 3D baja un poco (separada de la carta) y es más estrecha.

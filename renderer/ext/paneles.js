@@ -14,8 +14,8 @@
   const OWN = new Set(['sobres', 'album', 'avatares', 'vitrina', 'coleccion']); // ya tienen su dibujo
   // Color de cada sección (las del menú ya traen el suyo; este es el del trazo de color de la ilustración).
   const ACC = { buscar: '#8fb2ff', sagas: '#c7a6ff', estudios: '#9fdc9f', musica: '#ff9fd6', hoy: '#ffc06a', museo: '#a9c0ff', ruleta: '#ff8f86',
-    quiz: '#f0c75e', cancion: '#8fd0ff', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178', bingo: '#7fd6c8' };
-  const BASE = { quiz: '#8a6a1e', cancion: '#1e3f5a', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a', bingo: '#1e4a5a' };
+    quiz: '#f0c75e', cancion: '#8fd0ff', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178', captura: '#9fd3ff', bingo: '#7fd6c8' };
+  const BASE = { quiz: '#8a6a1e', cancion: '#1e3f5a', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a', captura: '#24405a', bingo: '#1e4a5a' };
 
   // ---------- Datos (siempre del archivo; si falta algo, se tira de otra cosa) ----------
   let C = null; // ctx de app.js
@@ -168,6 +168,11 @@
       return fit(`<div class="pa-book"><div class="pa-pg"><h4>Cómo jugar</h4>${img(shotOf(g))}<i class="ln"></i><i class="ln" style="width:70%"></i></div>
         <div class="pa-pg"><h4>Controles</h4><i class="ln"></i><i class="ln" style="width:80%"></i><i class="ln"></i><i class="ln" style="width:60%"></i><i class="ln"></i><i class="ln" style="width:75%"></i></div></div>`);
     },
+    // 2.17.0: «Adivina la captura»: una captura de un juego con los seis intentos debajo.
+    captura() {
+      const g = pickGames('captura-' + new Date().toDateString(), 6).find((x) => x.screenshots && x.screenshots.length); if (!g) return '';
+      return fit(`<div class="pa-qc"><div class="pa-qc-shot" style="background-image:${url(shotOf(g))}"></div><div class="pa-qc-row">${[0, 1, 2, 3, 4, 5].map((i) => `<i class="${i < 2 ? 'u' : ''}"></i>`).join('')}</div></div>`);
+    },
     tierlists() {
       const rows = tierRows(); if (!rows.some((r) => r.covers.length)) return '';
       return fit(`<div class="pa-tk">${rows.map((r) => `<div class="pa-tk-row" style="--c:${esc(r.color)}"><b>${esc(r.label)}</b>${r.covers.slice(0, 5).map((s) => img(s)).join('')}</div>`).join('')}</div>`);
@@ -200,6 +205,7 @@
     noticias: () => `<path d="M80 52v46M66 98h28" ${st}/><path d="M80 52l-14 46M80 52l14 46" ${st} opacity=".5"/><circle cx="80" cy="46" r="6" ${ac} fill="var(--pn-acc)"/><path d="M62 28a26 26 0 0 0 0 36M98 28a26 26 0 0 1 0 36" ${st}/><path d="M48 16a44 44 0 0 0 0 60M112 16a44 44 0 0 1 0 60" ${st} opacity=".5"/>`,
     manuales: () => `<path d="M80 24c-16-10-40-10-60-4v74c20-6 44-6 60 4 16-10 40-10 60-4V20c-20-6-44-6-60 4z" ${st}/><path d="M80 24v74" ${st}/><path d="M32 40c12-3 26-3 36 1M32 52c12-3 26-3 36 1M32 64c12-3 26-3 36 1" ${st} opacity=".5"/><rect x="92" y="36" width="36" height="24" rx="2" ${ac}/><path d="M92 70c12-3 26-3 36 1" ${st} opacity=".5"/>`,
     estanterias: () => `<path d="M14 98h132M14 56h132" ${st}/><path d="M22 98V66h10v32M34 98V62h12v36M48 98V68h8v30" ${st}/><path d="M60 98V64l10-2 6 36" ${ac}/><path d="M86 98V70h14v28M102 98V66h10v32" ${st}/><path d="M22 56V26h12v30M36 56V30h10v26M96 56V22h12v34M110 56V28h14v28" ${st} opacity=".6"/>`,
+    captura: () => `<rect x="30" y="12" width="100" height="66" rx="4" ${st}/><path d="M42 66l18-20 14 12 12-16 22 24" ${st} opacity=".6"/><circle cx="104" cy="30" r="6" ${ac}/>${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${30 + i * 17.6}" y="86" width="13" height="10" rx="2" ${i < 2 ? ac : st}${i < 2 ? '' : ' opacity=".5"'}/>`).join('')}`,
     tierlists: () => [['S', 26, 4], ['A', 56, 3], ['B', 86, 2]].map(([l, y, n], i) => `<rect x="14" y="${y - 12}" width="132" height="24" rx="3" ${st} opacity=".35"/><path d="M16 ${y - 9}v18" ${i ? st : ac} stroke-width="4"/>${txt(30, y + 4, l, i ? '#f1ead8' : 'var(--pn-acc)').replace('font-size="8"', 'font-size="15"')}${Array.from({ length: n }, (_, k) => `<rect x="${46 + k * 22}" y="${y - 8}" width="16" height="16" rx="2" ${i || k ? st : ac}${i ? ' opacity=".7"' : ''}/>`).join('')}`).join(''),
     bingo: () => `${[0, 1, 2].map((r) => [0, 1, 2].map((c) => `<rect x="${44 + c * 26}" y="${16 + r * 30}" width="22" height="26" rx="2" ${(r === 1 && c === 1) ? ac : st}${(r + c) % 2 ? ' opacity=".45"' : ''}/>`).join('')).join('')}${[0, 1, 2].map((r) => `<circle cx="30" cy="${29 + r * 30}" r="5" ${st} opacity=".6"/>`).join('')}<path d="M117 69l4 4 8-9" ${ac}/>`,
     tiempo: () => `<circle cx="80" cy="58" r="40" ${st}/><path d="M80 30v28l18 12" ${ac}/>`,
@@ -278,6 +284,10 @@
       const p = (g.manualPages || [])[0];
       if (p) return `${full(p, '', 'filter:brightness(.4) blur(.3vw);inset:-6%')}${fit(`<div class="pc-page-real">${img(p)}</div>`)}`;
       return `<div class="pc-full" style="background:#1d2410"></div><div class="pc-page">${img(shotOf(g))}<div><h4>Cómo jugar</h4><i class="ln"></i><i class="ln" style="width:80%"></i><i class="ln"></i><i class="ln" style="width:60%"></i><i class="ln"></i></div></div>`;
+    },
+    captura() {
+      const g = pickGames('captura-' + new Date().toDateString(), 6).find((x) => x.screenshots && x.screenshots.length); if (!g) return '';
+      return `${full(shotOf(g), 'pc-pxl', 'filter:brightness(.55) saturate(1.1)')}${fit('<div class="pc-q">?</div>')}`;
     },
     tierlists() {
       const r = tierRows()[0]; if (!r || !r.covers.length) return '';
