@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 2.16.4
+
+- La tira con el juego de la carta en 3D baja un poco (separada de la carta) y es más estrecha.
+
 ## 2.16.3
 
 - **De la carta a la ficha de su juego.** En la carta en 3D (**X** en el álbum) sale debajo una tira con el juego de la
