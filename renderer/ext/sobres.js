@@ -89,7 +89,11 @@
         .sort((a, b) => a.name.localeCompare(b.name, 'es'));
     }).catch((e) => console.warn('sobres: no se pudo leer la vitrina', e)) : null,
     // 1.9.0: skins extra de avatares (clave k:<avatar>/<archivo>)
-    window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => { skins = l || []; }).catch((e) => console.warn('sobres: no se pudieron leer las skins', e)) : null,
+    window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => {
+      skins = l || [];
+      for (const k of [...forcedStars.keys()]) if (k.startsWith('k:')) forcedStars.delete(k);
+      for (const x of skins) if (x.stars >= 1 && x.stars <= 5) forcedStars.set(x.key, x.stars); // 2.15.11: rareza elegida con su carpeta
+    }).catch((e) => console.warn('sobres: no se pudieron leer las skins', e)) : null,
   ]);
   loadScenes();
   const listOf = (k) => (String(k).startsWith('n:') ? anims : String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : String(k).startsWith('v:') ? models3d : String(k).startsWith('k:') ? skins : scenes);
