@@ -1,4 +1,4 @@
-// 2.17.0: «Higher or Lower» (Explorar → Descubrir). Idea de Juanjo: sale un juego con su dato a la vista y hay que
+// 2.19.0: «Higher or Lower» (Explorar → Descubrir). Idea de Juanjo: sale un juego con su dato a la vista y hay que
 // decir si el siguiente tiene más o menos. Racha hasta fallar. Pantalla «cara a cara» (la A de las maquetas):
 // partida en dos, con la carátula grande de cada juego y su fondo desenfocado detrás.
 //   · Cuatro preguntas, mezcladas: ventas (millones de copias en su consola), año de salida (antes / después), nota de

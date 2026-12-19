@@ -1,4 +1,4 @@
-// 2.17.0: datos del «Higher or Lower» (ext/higherlower.js). Un juego por consola en la que vendió:
+// 2.19.0: datos del «Higher or Lower» (ext/higherlower.js). Un juego por consola en la que vendió:
 //   t: nombre (como en Wikipedia en inglés) · ct: nombre en el catálogo, si cambia · p: consola
 //   s: millones de copias vendidas en esa consola · y: año en que salió en esa consola · mc: nota de Metacritic
 // Fuentes: listas «List of best-selling <consola> video games» de Wikipedia en inglés (ventas y año) y la ficha de

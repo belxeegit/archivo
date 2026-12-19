@@ -129,7 +129,7 @@
       return fit(`<canvas class="pa-pix" data-pn-pix="${esc(src)}" width="16" height="12"></canvas><div class="pa-qm">?</div>
         <div class="pa-tries"><i class="u"></i><i class="u"></i><i></i><i></i><i></i></div>`);
     },
-    // 2.17.0: «Higher or Lower»: dos carátulas cara a cara, la de la izquierda con su cifra y la otra con ▲ ▼.
+    // 2.19.0: «Higher or Lower»: dos carátulas cara a cara, la de la izquierda con su cifra y la otra con ▲ ▼.
     higherlower() {
       const cs = C.pickCovers('higherlower-' + new Date().toDateString(), 2); if (cs.length < 2) return '';
       return fit(`<div class="pa-hl">${img(cs[0])}<b>11,9 M</b></div><div class="pa-hl r">${img(cs[1])}<span><i>▲</i><i>▼</i></span></div><div class="pa-hl-vs">VS</div>`);

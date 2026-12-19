@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 2.17.0
+## 2.19.0
 
 - **Nuevo juego en Descubrir: Higher or Lower.** Dos juegos cara a cara, con la pantalla partida en dos y las
   carátulas en grande. El de la izquierda enseña su dato y tú dices si el de la derecha tiene **más** o **menos**

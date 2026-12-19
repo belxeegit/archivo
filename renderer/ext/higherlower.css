@@ -1,4 +1,4 @@
-/* 2.17.0: «Higher or Lower» (ext/higherlower.js). Cara a cara: la pantalla partida en dos, el arte grande.
+/* 2.19.0: «Higher or Lower» (ext/higherlower.js). Cara a cara: la pantalla partida en dos, el arte grande.
    Medidas en --u (1/100 del ancho de una ventana 16:9), para que quepa igual en cualquier pantalla. */
 .hl-screen { overflow: hidden; }
 .hl { position: absolute; inset: 0; --u: min(1vw, 1.778vh); --acc: var(--bs-color-accent, #7cc4ff); font-family: var(--bs-font-body, sans-serif); }
