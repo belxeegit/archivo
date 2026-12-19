@@ -787,11 +787,12 @@
     overlay(per ? 'sb-scene-per' : art ? 'sb-scene-art' : '', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${per ? 'Personaje' : art ? 'Arte' : 'Escena'}${where}</div><h2>${esc(s.title)}</h2></div>`);
     sceneGame = g; B.hints();
   }
-  const sceneHints = () => (scene3d() ? [['R', 'Girar la carta'], ['A', 'Verla en grande'], ['B', 'Cerrar']] : sceneSkin ? [['A', sceneSkin.isAvatar ? 'Ponérmelo de avatar' : 'Ponérmela de avatar'], ['B', 'Cerrar']] : sceneGame ? [['A', 'Abrir ficha del juego'], ['B', 'Cerrar']] : [['B', 'Cerrar']]);
+  const sceneHints = () => (scene3d() ? [['R', 'Girar la carta'], ['A', 'Ver el arte'], ...(sceneGame ? [['X', 'Ficha del juego']] : []), ['B', 'Cerrar']] : sceneSkin ? [['A', sceneSkin.isAvatar ? 'Ponérmelo de avatar' : 'Ponérmela de avatar'], ['B', 'Cerrar']] : sceneGame ? [['A', 'Abrir ficha del juego'], ['B', 'Cerrar']] : [['B', 'Cerrar']]);
   function sceneAction(a) {
     if (scene3d()) { // 2.16.2: carta en 3D
       const k = document.getElementById('sb-scene').dataset.k;
       if (a === 'accept') { closeScene(); B.play('accept'); openCard({ k }); B.hints(); return true; }
+      if (a === 'mark' && sceneGame) { const g = sceneGame; closeScene(); B.play('accept'); B.openGame(g); return true; } // 2.16.3: X, a la ficha
       if (a === 'back' || a === 'mark') { closeScene(); B.play('back'); B.hints(); }
       return true;
     }
@@ -814,8 +815,18 @@
   // 2.16.2 (Juanjo): la carta en 3D, un poco más grande que en el álbum, para girarla con el stick o el ratón y ver bien el acabado.
   function show3d(k) {
     const c = { k, r: rOfKey(k) }, h = cardHtml(c); if (!h) return;
-    overlay('sb-scene-3d', `<div class="sb-3dbox">${h}</div><div class="sb-scene-tx"><small>Gírala con el stick derecho o el ratón</small></div>`);
-    const d = document.getElementById('sb-scene'); if (d) { d.dataset.k = k; fitCovers(d); const cd = d.querySelector('.sb-card'); if (cd) cd.onclick = (e) => e.stopPropagation(); }
+    // 2.16.3 (Juanjo, eligió la C): debajo, una tira con el juego de la carta (si se reconoce): A ver el arte en grande, X su ficha.
+    const g = gameOfSpecial(sceneByKey(k));
+    const strip = `<div class="sb-3dstrip">${g ? `${g.cover ? `<img src="${esc(g.cover)}" alt="">` : ''}<div class="sb-3dg"><b>${esc(nice(g.title))}</b><span>${esc(platName(g.platform))}${g.year ? ' · ' + g.year : ''}</span></div>` : ''}
+      <div class="sb-3dbtns"><span class="sb-3dbtn" data-3d="art"><i>A</i>Ver el arte</span>${g ? '<span class="sb-3dbtn" data-3d="ficha"><i>X</i>Ficha del juego</span>' : ''}</div></div>`;
+    overlay('sb-scene-3d', `<div class="sb-3dbox">${h}</div>${strip}<div class="sb-scene-tx"><small>Gírala con el stick derecho o el ratón</small></div>`);
+    sceneGame = g; B.hints();
+    const d = document.getElementById('sb-scene');
+    if (d) {
+      d.dataset.k = k; fitCovers(d);
+      const cd = d.querySelector('.sb-card'); if (cd) cd.onclick = (e) => e.stopPropagation();
+      d.querySelectorAll('[data-3d]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); sceneAction(b.dataset['3d'] === 'ficha' ? 'mark' : 'accept'); }; });
+    }
     B.play('accept');
   }
   const scene3d = () => document.querySelector('#sb-scene.sb-scene-3d .sb-card');

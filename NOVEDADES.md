@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.16.3
+
+- **De la carta a la ficha de su juego.** En la carta en 3D (**X** en el álbum) sale debajo una tira con el juego de la
+  carta (carátula, consola y año), si la app lo reconoce por el nombre «Título - Juego». **A** abre el arte en grande
+  como siempre y **X** te lleva a la ficha del juego.
+
 ## 2.16.2
 
 - **Los acabados son más raros:** solo 1 de cada 4 cartas de oro, amatista o rubí lleva acabado; las demás tienen el
