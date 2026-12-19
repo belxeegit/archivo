@@ -68,6 +68,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   openTrailer: (url) => invoke('open-trailer', url),
   onPlatformPhoto: (cb) => ipcRenderer.on('platform-photo', (_e, d) => cb(d)),
   importSkraper: (folder, opts) => invoke('import-skraper', folder, opts),
+  skraperCleanGreen: (folder) => invoke('skraper-clean-green', folder),
   onSkraperProgress: (cb) => ipcRenderer.on('skraper-progress', (_e, t) => cb(t)),
   igdbSync: () => invoke('igdb-sync'),
   igdbCatalog: (id) => invoke('igdb-catalog', id),

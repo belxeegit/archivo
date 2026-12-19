@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 2.15.12
+
+- **Borrar las imágenes verdes de Skraper.** En Ajustes → Biblioteca hay una opción nueva, «Borrar imágenes verdes de
+  Skraper». Elige la carpeta de una consola (por ejemplo `roms\nds`) o la de todas: relicario mira todas las carpetas de
+  media (box2dback, box2dfront, box2dside…), busca las plantillas verdes lisas que manda ScreenScraper cuando no tiene
+  la imagen y te dice cuántas hay en cada carpeta. Puedes ver la lista antes, y solo si aceptas se mandan a la
+  **papelera de Windows** (se pueden restaurar). Después, al volver a scrapear la consola en Skraper, solo baja lo que
+  falta.
+
 ## 2.15.11
 
 - **Tú eliges la rareza de avatares y skins**, igual que con las cartas: carpetas **1-bronce**, **2-plata**, **3-oro**,

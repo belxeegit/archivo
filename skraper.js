@@ -95,6 +95,54 @@ function isChroma(f) {
   chromaSeen.set(f, out);
   return out;
 }
+// 2.15.12: «plantilla verde» de ScreenScraper (lo que manda cuando no tiene esa imagen; muy común en box2dback de DS y
+// PS2). Es más tolerante que isChroma (el JPEG la ensucia y alguna lleva letras), como la del visor 3D (2.15.7): verde
+// intenso en más del 70 % de la imagen. Las plantillas suelen ser idénticas, así que se recuerda por tamaño + md5.
+const greenByHash = new Map();
+function isGreenTemplate(f) {
+  let key = '';
+  try {
+    const buf = fs.readFileSync(f);
+    key = buf.length + ':' + require('crypto').createHash('md5').update(buf).digest('hex');
+    if (greenByHash.has(key)) return greenByHash.get(key);
+  } catch (e) { return false; }
+  let out = false;
+  try {
+    const { nativeImage } = require('electron');
+    const img = nativeImage.createFromPath(f);
+    if (!img.isEmpty()) {
+      const bmp = img.resize({ width: 40, height: 40 }).toBitmap(); // BGRA
+      let green = 0, seen = 0;
+      for (let i = 0; i < bmp.length; i += 4) {
+        if (bmp[i + 3] < 128) continue;
+        seen++;
+        const b = bmp[i], g = bmp[i + 1], r = bmp[i + 2];
+        if (g > 170 && r < 100 && b < 100 && g - Math.max(r, b) > 100) green++;
+      }
+      out = seen > 0 && green / seen > 0.7;
+    }
+  } catch (e) { out = false; }
+  greenByHash.set(key, out);
+  return out;
+}
+// Busca las plantillas verdes en una carpeta de Skraper (una consola o todas). Devuelve la lista y cuántas hay por
+// subcarpeta de media (box2dback, box2dfront…). No borra nada.
+async function findGreen(root, progress = () => {}) {
+  const files = (await walk(root)).filter((f) => isImage(path.extname(f).toLowerCase()));
+  const found = [], byDir = {};
+  let last = 0;
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i];
+    if (isGreenTemplate(f)) {
+      found.push(f);
+      const d = path.basename(path.dirname(f)), sys = path.basename(path.dirname(path.dirname(f))).toLowerCase() === 'media'
+        ? path.basename(path.dirname(path.dirname(path.dirname(f)))) : path.basename(path.dirname(path.dirname(f)));
+      const k = `${sys}\\${d}`; byDir[k] = (byDir[k] || 0) + 1;
+    }
+    if (Date.now() - last > 700) { last = Date.now(); progress(`Buscando imágenes verdes… ${i + 1} de ${files.length} (${found.length} verdes)`); await new Promise((r) => setImmediate(r)); }
+  }
+  return { files: found, byDir, scanned: files.length };
+}
 const isImage = (ext) => ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
 async function walk(dir, out = []) {
   let ents = [];
@@ -296,4 +344,4 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
   return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames, unchanged, changed };
 }
 
-module.exports = { importSkraper, _test: { norm, kindOf, decode, isChroma } };
+module.exports = { importSkraper, findGreen, _test: { norm, kindOf, decode, isChroma, isGreenTemplate } };
