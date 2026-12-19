@@ -154,3 +154,9 @@
 .pc-tk { position: absolute; inset: 0; display: flex; }
 .pc-tk b { width: 24%; flex: none; display: flex; justify-content: center; padding-top: 1.2vw; background: var(--c); color: #15120a; font-family: var(--bs-font-title); font-size: 5.4vw; line-height: 1; }
 .pc-tk div { flex: 1; min-width: 0; background-size: cover; background-position: center top; box-shadow: inset .15vw 0 0 rgba(0, 0, 0, .5); }
+/* 2.17.0: «Adivina la captura» (vista previa) */
+.pa-qc { position: relative; width: 13vw; }
+.pa-qc-shot { width: 13vw; height: 7.4vw; border-radius: .35vw; background-size: cover; background-position: center; image-rendering: pixelated; box-shadow: 0 .8vw 1.6vw rgba(0, 0, 0, .6); }
+.pa-qc-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3vw; margin-top: .45vw; }
+.pa-qc-row i { height: 1.2vw; border-radius: .2vw; border: .12vw solid rgba(159, 211, 255, .55); }
+.pa-qc-row i.u { background: #9fd3ff; border-color: #9fd3ff; }
