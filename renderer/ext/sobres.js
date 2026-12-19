@@ -407,12 +407,15 @@
   function foilOf(k, st) {
     if (!FOILS[st] || (window.Theme && Theme.json && Theme.json.cardFoils === false)) return '';
     let h = 5381; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 33) ^ k.charCodeAt(i)) >>> 0;
-    // 2.16.2 (Juanjo): acabados especiales, más raros: más o menos 1 de cada 8 cartas raras lleva uno de estos.
+    // 2.16.2 (Juanjo): solo 1 de cada 4 cartas raras lleva acabado; las demás, el brillo de siempre.
+    const h3 = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
+    if (h3 % 100 >= FOIL_P) return '';
+    // 2.16.2 (Juanjo): acabados especiales, más raros: más o menos 1 de cada 8 de las que llevan acabado.
     const h2 = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
     if (h2 % 100 < FOIL_SPECIAL_P) return FOIL_SPECIAL[(h2 >>> 8) % FOIL_SPECIAL.length];
     return FOILS[st][h % 3];
   }
-  const FOIL_SPECIAL = ['kin', 'vid', 'aur', 'cau', 'pix', 'crt', 'top', 'esc'], FOIL_SPECIAL_P = 12;
+  const FOIL_SPECIAL = ['kin', 'vid', 'aur', 'cau', 'pix', 'crt', 'top', 'esc'], FOIL_SPECIAL_P = 12, FOIL_P = 25;
   function cardHtml0(c, attrs = '') {
     const x = cardInfo(c); if (!x) return '';
     const r = c.r;
