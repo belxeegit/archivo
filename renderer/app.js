@@ -1545,6 +1545,17 @@
         toast(`Skraper: ${(r.changed || 0).toLocaleString('es')} juegos nuevos o cambiados, ${(r.unchanged || 0).toLocaleString('es')} sin cambios${r.unmatched ? ', ' + r.unmatched.toLocaleString('es') + ' sin reconocer' : ''}`);
         if (r.changed) setTimeout(() => location.reload(), 4500);
       } }] : []),
+    // 2.15.12: borra las plantillas verdes de ScreenScraper para que Skraper vuelva a bajar solo lo que falta.
+    ...(api.skraperCleanGreen ? [{ label: 'Borrar imágenes verdes de Skraper', value: () => 'para volver a scrapear solo lo que falta', accept: async () => {
+        const f = await api.pickFolder();
+        if (!f) return;
+        toast('Buscando imágenes verdes…');
+        const r = await api.skraperCleanGreen(f);
+        if (!r || r.cancel) { if (r && r.cancel) toast('No se ha borrado nada'); return; }
+        if (!r.ok) { toast(r.error || 'No se pudo'); return; }
+        if (!r.found) { toast(`No hay imágenes verdes (${r.scanned.toLocaleString('es')} revisadas)`); return; }
+        toast(`${r.trashed.toLocaleString('es')} imágenes verdes a la papelera${r.failed ? ` (${r.failed.toLocaleString('es')} no se pudieron)` : ''}. Ya puedes volver a scrapear en Skraper.`);
+      } }] : []),
     { label: 'Bandas sonoras de fondo', value: () => (config.music.contextual !== false ? 'Según dónde estés' : 'Solo mi música'), change: () => {
         config.music.contextual = config.music.contextual === false; musicContext();
       } },
@@ -1675,7 +1686,7 @@
     ['jugar', 'Jugar y RetroAchievements', 'tus emuladores, tus ROMs y tus logros'],
   ];
   const SECTION_OF = {
-    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
     'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
@@ -2056,6 +2067,7 @@
     { group: 'Animaciones', label: 'Sobres: pueden salir repetidas', get: (j) => (j.packRepeats !== false ? 'Sí' : 'No'), set: (j) => { j.packRepeats = j.packRepeats === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Cartas: rareza', get: (j) => (j.cardRarity !== 'color' ? 'Pastilla negra, estrellas de color' : 'Pastilla de color, estrellas negras'),
       set: (j) => { j.cardRarity = j.cardRarity !== 'color' ? 'color' : 'negra'; } }, // 2.14.0: de serie, pastilla negra (Juanjo)
+    { group: 'Animaciones', label: 'Cartas: acabados especiales', get: (j) => (j.cardFoils !== false ? 'Sí' : 'No'), set: (j) => { j.cardFoils = j.cardFoils === false; } }, // 2.15.13: foils de oro, amatista y rubí
     { group: 'Animaciones', label: 'Sobres: cartel ¡Nueva!', get: (j) => (j.packNewTag !== false ? 'Sí' : 'No'), set: (j) => { j.packNewTag = j.packNewTag === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Álbum: ver a contraluz las cartas que faltan', get: (j) => (j.albumMissing !== false ? 'Sí' : 'No'), set: (j) => { j.albumMissing = j.albumMissing === false; } }, // 1.13.0
     { group: 'Animaciones', label: 'Visor 3D: cartucho modelado', get: (j) => (j.cart3d !== false ? 'Sí' : 'No'), set: (j) => { j.cart3d = j.cart3d === false; } }, // 1.15.0

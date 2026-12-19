@@ -727,6 +727,37 @@ ipcMain.handle('import-skraper', async (_e, folder, opts) => {
     return res;
   } catch (e) { console.error(e); return { ok: false, error: e.message }; }
 });
+// 2.15.12: borrar las plantillas verdes de ScreenScraper de una carpeta de Skraper, para que al volver a scrapear Skraper
+// baje solo lo que falta (se salta lo que ya existe). Cuenta, pregunta y las manda a la papelera de Windows.
+ipcMain.handle('skraper-clean-green', async (_e, folder) => {
+  if (!folder) return { ok: false, error: 'No has elegido carpeta.' };
+  const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
+  let res;
+  try { res = await require('./skraper').findGreen(folder, send); } catch (e) { console.error(e); return { ok: false, error: e.message }; }
+  if (!res.files.length) return { ok: true, found: 0, trashed: 0, scanned: res.scanned };
+  const n = (x) => x.toLocaleString('es');
+  const rows = Object.entries(res.byDir).sort((a, b) => b[1] - a[1]);
+  const detail = rows.slice(0, 14).map(([d, c]) => `${d}: ${n(c)}`).join('\n') + (rows.length > 14 ? `\n… y ${rows.length - 14} carpetas más` : '')
+    + `\n\n(Revisadas ${n(res.scanned)} imágenes en ${folder})\n\nVan a la papelera de Windows: si te equivocas, se pueden restaurar desde ahí.`;
+  for (;;) {
+    const a = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 2, title: 'Relicario',
+      message: `¿Mandar a la papelera ${n(res.files.length)} imágenes verdes de ScreenScraper?`, detail,
+      buttons: ['Mandar a la papelera', 'Ver la lista', 'Cancelar'] });
+    if (a.response === 1) {
+      const txt = path.join(app.getPath('temp'), 'relicario-imagenes-verdes.txt');
+      try { fs.writeFileSync(txt, '\ufeff' + res.files.join('\r\n')); await shell.openPath(txt); } catch (e) { console.error(e); }
+      continue;
+    }
+    if (a.response !== 0) return { ok: false, cancel: true };
+    break;
+  }
+  let trashed = 0, failed = 0, last = 0;
+  for (const f of res.files) {
+    try { await shell.trashItem(f); trashed++; } catch (e) { failed++; }
+    if (Date.now() - last > 700) { last = Date.now(); send(`Mandando a la papelera… ${n(trashed + failed)} de ${n(res.files.length)}`); }
+  }
+  return { ok: true, found: res.files.length, trashed, failed, scanned: res.scanned };
+});
 // Elegir la carpeta de la biblioteca: solo vale si tiene games.json. '' vuelve a la búsqueda automática.
 ipcMain.handle('set-library-folder', (_e, folder) => {
   if (folder && !hasGames(folder)) {
