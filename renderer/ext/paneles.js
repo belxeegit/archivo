@@ -14,8 +14,8 @@
   const OWN = new Set(['sobres', 'album', 'avatares', 'vitrina', 'coleccion']); // ya tienen su dibujo
   // Color de cada sección (las del menú ya traen el suyo; este es el del trazo de color de la ilustración).
   const ACC = { buscar: '#8fb2ff', sagas: '#c7a6ff', estudios: '#9fdc9f', musica: '#ff9fd6', hoy: '#ffc06a', museo: '#a9c0ff', ruleta: '#ff8f86',
-    quiz: '#f0c75e', cancion: '#8fd0ff', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178' };
-  const BASE = { quiz: '#8a6a1e', cancion: '#1e3f5a', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a' };
+    quiz: '#f0c75e', cancion: '#8fd0ff', escuchar: '#7ee0a8', revistas: '#ffcf7a', noticias: '#ff8f86', manuales: '#c9df8a', estanterias: '#e8b98a', tiempo: '#ffc06a', tierlists: '#e3c178', higherlower: '#ff9aa8' };
+  const BASE = { quiz: '#8a6a1e', cancion: '#1e3f5a', escuchar: '#1f6b4a', revistas: '#7a5a2e', noticias: '#7a2e3a', higherlower: '#5a1e2e' };
 
   // ---------- Datos (siempre del archivo; si falta algo, se tira de otra cosa) ----------
   let C = null; // ctx de app.js
@@ -129,6 +129,11 @@
       return fit(`<canvas class="pa-pix" data-pn-pix="${esc(src)}" width="16" height="12"></canvas><div class="pa-qm">?</div>
         <div class="pa-tries"><i class="u"></i><i class="u"></i><i></i><i></i><i></i></div>`);
     },
+    // 2.17.0: «Higher or Lower»: dos carátulas cara a cara, la de la izquierda con su cifra y la otra con ▲ ▼.
+    higherlower() {
+      const cs = C.pickCovers('higherlower-' + new Date().toDateString(), 2); if (cs.length < 2) return '';
+      return fit(`<div class="pa-hl">${img(cs[0])}<b>11,9 M</b></div><div class="pa-hl r">${img(cs[1])}<span><i>▲</i><i>▼</i></span></div><div class="pa-hl-vs">VS</div>`);
+    },
     cancion() {
       return fit(`${hqDisc('#8fd0ff')}<div class="pa-hq-s">${[1, 2, 4, 7, 11, 16].map((t, i) => `<i class="${i < 2 ? 'u' : ''}">${t}s</i>`).join('')}</div>`);
     },
@@ -195,6 +200,7 @@
     estanterias: () => `<path d="M14 98h132M14 56h132" ${st}/><path d="M22 98V66h10v32M34 98V62h12v36M48 98V68h8v30" ${st}/><path d="M60 98V64l10-2 6 36" ${ac}/><path d="M86 98V70h14v28M102 98V66h10v32" ${st}/><path d="M22 56V26h12v30M36 56V30h10v26M96 56V22h12v34M110 56V28h14v28" ${st} opacity=".6"/>`,
     tierlists: () => [['S', 26, 4], ['A', 56, 3], ['B', 86, 2]].map(([l, y, n], i) => `<rect x="14" y="${y - 12}" width="132" height="24" rx="3" ${st} opacity=".35"/><path d="M16 ${y - 9}v18" ${i ? st : ac} stroke-width="4"/>${txt(30, y + 4, l, i ? '#f1ead8' : 'var(--pn-acc)').replace('font-size="8"', 'font-size="15"')}${Array.from({ length: n }, (_, k) => `<rect x="${46 + k * 22}" y="${y - 8}" width="16" height="16" rx="2" ${i || k ? st : ac}${i ? ' opacity=".7"' : ''}/>`).join('')}`).join(''),
     tiempo: () => `<circle cx="80" cy="58" r="40" ${st}/><path d="M80 30v28l18 12" ${ac}/>`,
+    higherlower: () => `<rect x="14" y="20" width="56" height="44" rx="3" ${st}/><rect x="90" y="20" width="56" height="44" rx="3" ${st}/><path d="M80 8v96" ${st} opacity=".35"/><circle cx="80" cy="42" r="11" ${st}/><path d="M24 80h36" ${st} stroke-width="5"/><path d="M108 82l10-10 10 10" ${ac}/><path d="M108 92l10 10 10-10" ${st} opacity=".6"/>`,
   };
   function linea(x) {
     const f = SVG[x.id]; if (!f) return '';
@@ -239,6 +245,10 @@
     quiz() {
       const src = C.pickCovers('quiz-' + new Date().toDateString(), 1)[0]; if (!src) return '';
       return `<canvas class="pc-pix" data-pn-pix="${esc(src)}" width="20" height="14"></canvas>${fit('<div class="pc-q">?</div>')}`;
+    },
+    higherlower() {
+      const cs = C.pickCovers('higherlower-' + new Date().toDateString(), 2); if (cs.length < 2) return '';
+      return `<div class="pc-hl">${cs.map((c) => `<div style="background-image:${url(c)}"></div>`).join('')}</div>${fit('<div class="pa-hl-vs pc-hl-vs">VS</div>')}`;
     },
     cancion() {
       const src = C.pickCovers('cancion-' + new Date().toDateString(), 1)[0];

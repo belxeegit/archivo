@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 2.17.0
+
+- **Nuevo juego en Descubrir: Higher or Lower.** Dos juegos cara a cara, con la pantalla partida en dos y las
+  carátulas en grande. El de la izquierda enseña su dato y tú dices si el de la derecha tiene **más** o **menos**
+  (con ▲ ▼ y **A**). Si aciertas, el de la derecha pasa a la izquierda y sale otro. Racha hasta que falles.
+- **Cuatro preguntas, mezcladas:** ventas (millones de copias en su consola), año de salida (antes o después), nota de
+  la crítica y horas para terminar la historia. Las notas y las horas vienen de IGDB con tus claves de Ajustes →
+  Cuentas, y se van llenando solas mientras juegas. En Ajustes → Pantalla y tema → «Higher or Lower» puedes dejar fija
+  una sola pregunta.
+- **Premio:** si llegas a 10 seguidas, un sobre de cartas (uno al día).
+- Las ventas y los años salen de las listas de juegos más vendidos de cada consola de Wikipedia. Solo aparecen los
+  juegos que tienen carátula en tu archivo.
+
 ## 2.16.4
 
 - La tira con el juego de la carta en 3D baja un poco (separada de la carta) y es más estrecha.
