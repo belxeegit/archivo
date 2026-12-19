@@ -129,7 +129,7 @@
       return fit(`<canvas class="pa-pix" data-pn-pix="${esc(src)}" width="16" height="12"></canvas><div class="pa-qm">?</div>
         <div class="pa-tries"><i class="u"></i><i class="u"></i><i></i><i></i><i></i></div>`);
     },
-    // 2.17.0: Bingo. La cuadrícula de 3 × 3 con algunas casillas ya puestas (las de tu cartón de hoy, si lo has empezado).
+    // 2.18.0: Bingo. La cuadrícula de 3 × 3 con algunas casillas ya puestas (las de tu cartón de hoy, si lo has empezado).
     bingo() {
       const pv = window.RelicarioBingo && window.RelicarioBingo.preview ? window.RelicarioBingo.preview() : null;
       const own = pv ? pv.covers : [];

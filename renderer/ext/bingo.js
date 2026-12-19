@@ -1,4 +1,4 @@
-// 2.17.0: «Bingo» (Explorar → Descubrir). Idea de Juanjo: una cuadrícula 3 × 3 en la que cada casilla pide un juego
+// 2.18.0: «Bingo» (Explorar → Descubrir). Idea de Juanjo: una cuadrícula 3 × 3 en la que cada casilla pide un juego
 // que cumpla dos cosas a la vez, la consola de su fila y lo de su columna (tipo «grid» de juegos, con nombre propio).
 //   · Filas: tres consolas de tu archivo. Columnas: las categorías que eligió Juanjo, mezcladas en cada cartón:
 //     género, saga, estudio (desarrolla o distribuye), década y «empieza por» una letra.

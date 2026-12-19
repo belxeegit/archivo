@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 2.17.0
+## 2.18.0
 
 - **Bingo**, nuevo en **Descubrir**. Un cartón de 3 × 3: cada fila es una consola y cada columna una categoría
   (**género**, **saga**, **estudio**, **década** o **empieza por** una letra). Para cada casilla hay que encontrar un juego

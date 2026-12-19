@@ -1,4 +1,4 @@
-/* 2.17.0: «Bingo» (ext/bingo.js). Diseño A: cuadrícula sobria, consolas a la izquierda y categorías arriba.
+/* 2.18.0: «Bingo» (ext/bingo.js). Diseño A: cuadrícula sobria, consolas a la izquierda y categorías arriba.
    El campo, las sugerencias, el teclado y el final usan las clases de quiz.css (qz-…). */
 .bn-screen { overflow: hidden; }
 .bn { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 31em; grid-template-rows: auto minmax(0, 1fr); column-gap: 3em; row-gap: 1em; }
