@@ -1,5 +1,22 @@
 # Novedades de relicario
 
+## 2.16.1
+
+- **Acabados especiales en las cartas raras.** Cada carta de **oro**, **amatista** o **rubí** lleva ahora uno de los
+  tres acabados de su rareza, al azar pero siempre el mismo para la misma carta:
+  - **Oro ★★★**: lámina de oro (marco de metal y título en oro), grabado fino o purpurina dorada.
+  - **Amatista ★★★★**: hielo roto, arcoíris o cosmos.
+  - **Rubí ★★★★★**: grabado radial, prisma o relieve arcoíris.
+  - El brillo sigue la luz cuando inclinas la carta con el stick o el ratón. Bronce, plata y las animadas, como siempre.
+  - Se quita en Editor de tema → «Cartas: acabados especiales».
+
+- **Borrar las imágenes verdes de Skraper.** En Ajustes → Biblioteca hay una opción nueva, «Borrar imágenes verdes de
+  Skraper». Elige la carpeta de una consola (por ejemplo `roms\nds`) o la de todas: relicario mira todas las carpetas de
+  media (box2dback, box2dfront, box2dside…), busca las plantillas verdes lisas que manda ScreenScraper cuando no tiene
+  la imagen y te dice cuántas hay en cada carpeta. Puedes ver la lista antes, y solo si aceptas se mandan a la
+  **papelera de Windows** (se pueden restaurar). Después, al volver a scrapear la consola en Skraper, solo baja lo que
+  falta.
+
 ## 2.16.0
 
 - **Relax**, una pantalla nueva en **Leer y escuchar**: tus vídeos de paisajes a pantalla completa (el bosque de Hyrule,
@@ -11,15 +28,6 @@
   - **A** (o ▶) otro paisaje, **◀** el anterior, **X** esconde los textos, **B** sale. Los textos se apagan solos a los
     pocos segundos y vuelven al tocar cualquier botón.
   - La miniatura del panel es un fotograma de uno de tus vídeos; sin vídeos, unas montañas dibujadas.
-## 2.15.13
-
-- **Acabados especiales en las cartas raras.** Cada carta de **oro**, **amatista** o **rubí** lleva ahora uno de los
-  tres acabados de su rareza, al azar pero siempre el mismo para la misma carta:
-  - **Oro ★★★**: lámina de oro (marco de metal y título en oro), grabado fino o purpurina dorada.
-  - **Amatista ★★★★**: hielo roto, arcoíris o cosmos.
-  - **Rubí ★★★★★**: grabado radial, prisma o relieve arcoíris.
-  - El brillo sigue la luz cuando inclinas la carta con el stick o el ratón. Bronce, plata y las animadas, como siempre.
-  - Se quita en Editor de tema → «Cartas: acabados especiales».
 
 ## 2.15.11
 
