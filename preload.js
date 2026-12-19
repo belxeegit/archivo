@@ -67,7 +67,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   tierlistSave: (name, dataUrl) => invoke('tierlist-save', name, dataUrl), // 2.2.0: imagen de una tierlist
   openTrailer: (url) => invoke('open-trailer', url),
   onPlatformPhoto: (cb) => ipcRenderer.on('platform-photo', (_e, d) => cb(d)),
-  importSkraper: (folder) => invoke('import-skraper', folder),
+  importSkraper: (folder, opts) => invoke('import-skraper', folder, opts),
   onSkraperProgress: (cb) => ipcRenderer.on('skraper-progress', (_e, t) => cb(t)),
   igdbSync: () => invoke('igdb-sync'),
   igdbCatalog: (id) => invoke('igdb-catalog', id),

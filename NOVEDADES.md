@@ -10,6 +10,12 @@
   - **Skins**: dentro de la carpeta de cada personaje, por ejemplo `avatares\Quirrel - Hollow Knight\3-oro\azul.png`.
     Al abrir la carpeta de un personaje desde la app, las cinco carpetas se crean solas.
   - Lo que dejes suelto sigue con la rareza de siempre. Moverlos no te quita ni te duplica nada de lo que ya tienes.
+## 2.15.10
+
+- **Importar solo lo nuevo de Skraper.** En Ajustes → Biblioteca hay una opción nueva, «Importar solo lo nuevo de
+  Skraper». Elige la carpeta de una consola (por ejemplo `roms\nds`) o la de todas: se salta los juegos cuyos archivos
+  tienen la misma fecha y el mismo tamaño que la última vez, y lo que ya estaba copiado en la biblioteca no se vuelve a
+  leer. Solo entra lo nuevo o lo que ha cambiado. «Importar carpeta de Skraper» sigue igual que siempre.
 
 ## 2.15.9
 

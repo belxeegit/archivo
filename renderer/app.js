@@ -1535,6 +1535,16 @@
         toast(`Skraper: ${r.matched.toLocaleString('es')} juegos reconocidos, ${r.unmatched.toLocaleString('es')} sin reconocer, ${r.files.toLocaleString('es')} archivos${r.perBase && r.perBase.length > 1 ? ' (' + r.perBase.join(', ') + ')' : ''}`);
         if (r.matched) setTimeout(() => location.reload(), 4500);
       } }] : []),
+    // 2.15.10: lo mismo, pero se salta lo que no ha cambiado desde la última importación (fecha y tamaño de cada archivo).
+    ...(api.importSkraper ? [{ label: 'Importar solo lo nuevo de Skraper', value: () => 'salta lo que no ha cambiado', accept: async () => {
+        const f = await api.pickFolder();
+        if (!f) return;
+        toast('Buscando lo nuevo en Skraper…');
+        const r = await api.importSkraper(f, { incremental: true });
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudo importar'); return; }
+        toast(`Skraper: ${(r.changed || 0).toLocaleString('es')} juegos nuevos o cambiados, ${(r.unchanged || 0).toLocaleString('es')} sin cambios${r.unmatched ? ', ' + r.unmatched.toLocaleString('es') + ' sin reconocer' : ''}`);
+        if (r.changed) setTimeout(() => location.reload(), 4500);
+      } }] : []),
     { label: 'Bandas sonoras de fondo', value: () => (config.music.contextual !== false ? 'Según dónde estés' : 'Solo mi música'), change: () => {
         config.music.contextual = config.music.contextual === false; musicContext();
       } },
@@ -1665,7 +1675,7 @@
     ['jugar', 'Jugar y RetroAchievements', 'tus emuladores, tus ROMs y tus logros'],
   ];
   const SECTION_OF = {
-    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
     'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
