@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 2.16.2
+
+- **Los acabados son más raros:** solo 1 de cada 4 cartas de oro, amatista o rubí lleva acabado; las demás tienen el
+  brillo de siempre.
+- **8 acabados especiales, todavía más raros.** Más o menos 1 de cada 8 cartas con acabado lleva, en vez del normal de
+  su rareza, uno de estos: **kintsugi** (grietas de oro), **vidriera**, **aurora boreal**,
+  **cáusticas** (luz de agua), **píxel**, **tele CRT**, **topográfico** o **escarcha**. Siempre el mismo para la misma carta.
+- **Ver la carta en 3D.** En el álbum (y en el sobre, cuando X está libre) pulsa **X** y la carta sale un poco más grande
+  para girarla a gusto con el stick derecho o el ratón y ver bien el acabado. **A** la abre en grande como siempre, **B** cierra.
+
 ## 2.16.1
 
 - **Acabados especiales en las cartas raras.** Cada carta de **oro**, **amatista** o **rubí** lleva ahora uno de los

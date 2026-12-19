@@ -398,7 +398,7 @@
     if (!h || k.startsWith('g:') || k.startsWith('o:')) return h;
     const st = starsOf(k), fx = foilOf(k, st);
     let out = h.replace('class="sb-card ', `class="sb-card sb-rzb sb-rzb${st}${fx ? ` sb-fl sb-fl-${fx}` : ''} `);
-    if (fx) out = out.replace(/(<div class="sb-fim">[\s\S]*?)(<\/div><div class="sb-holo">)/, '$1<i class="sb-fla"></i><i class="sb-flb"></i>$2');
+    if (fx) out = out.replace(/(<div class="sb-fim">[\s\S]*?)(<\/div><div class="sb-holo">)/, '$1<i class="sb-flc"></i><i class="sb-flb"></i><i class="sb-fla"></i>$2');
     return out;
   }
   // 2.15.13 (Juanjo): acabado especial de las cartas raras (foils.css). Le toca uno de los 3 de su rareza al azar,
@@ -407,8 +407,15 @@
   function foilOf(k, st) {
     if (!FOILS[st] || (window.Theme && Theme.json && Theme.json.cardFoils === false)) return '';
     let h = 5381; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 33) ^ k.charCodeAt(i)) >>> 0;
+    // 2.16.2 (Juanjo): solo 1 de cada 4 cartas raras lleva acabado; las demás, el brillo de siempre.
+    const h3 = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
+    if (h3 % 100 >= FOIL_P) return '';
+    // 2.16.2 (Juanjo): acabados especiales, más raros: más o menos 1 de cada 8 de las que llevan acabado.
+    const h2 = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
+    if (h2 % 100 < FOIL_SPECIAL_P) return FOIL_SPECIAL[(h2 >>> 8) % FOIL_SPECIAL.length];
     return FOILS[st][h % 3];
   }
+  const FOIL_SPECIAL = ['kin', 'vid', 'aur', 'cau', 'pix', 'crt', 'top', 'esc'], FOIL_SPECIAL_P = 12, FOIL_P = 25;
   function cardHtml0(c, attrs = '') {
     const x = cardInfo(c); if (!x) return '';
     const r = c.r;
@@ -780,8 +787,14 @@
     overlay(per ? 'sb-scene-per' : art ? 'sb-scene-art' : '', `<img src="${esc(s.url)}" alt=""><div class="sb-scene-tx"><div class="hero-kicker">✦ ${per ? 'Personaje' : art ? 'Arte' : 'Escena'}${where}</div><h2>${esc(s.title)}</h2></div>`);
     sceneGame = g; B.hints();
   }
-  const sceneHints = () => (sceneSkin ? [['A', sceneSkin.isAvatar ? 'Ponérmelo de avatar' : 'Ponérmela de avatar'], ['B', 'Cerrar']] : sceneGame ? [['A', 'Abrir ficha del juego'], ['B', 'Cerrar']] : [['B', 'Cerrar']]);
+  const sceneHints = () => (scene3d() ? [['R', 'Girar la carta'], ['A', 'Verla en grande'], ['B', 'Cerrar']] : sceneSkin ? [['A', sceneSkin.isAvatar ? 'Ponérmelo de avatar' : 'Ponérmela de avatar'], ['B', 'Cerrar']] : sceneGame ? [['A', 'Abrir ficha del juego'], ['B', 'Cerrar']] : [['B', 'Cerrar']]);
   function sceneAction(a) {
+    if (scene3d()) { // 2.16.2: carta en 3D
+      const k = document.getElementById('sb-scene').dataset.k;
+      if (a === 'accept') { closeScene(); B.play('accept'); openCard({ k }); B.hints(); return true; }
+      if (a === 'back' || a === 'mark') { closeScene(); B.play('back'); B.hints(); }
+      return true;
+    }
     if (a === 'accept' && sceneSkin) {
       const s = sceneSkin; closeScene();
       if (window.Profile && window.Profile.wearSkin && window.Profile.wearSkin(s.avatar, s.name)) { B.play('accept'); B.toast(s.isAvatar ? `Tu avatar ahora es ${s.who}` : `Ahora llevas a ${s.who} · ${s.title}`); B.refresh(); }
@@ -798,6 +811,14 @@
       <div class="sb-o-tx"><div class="hero-kicker">✦ Objeto mítico · ${esc(o.saga)}</div><h2>${esc(o.name)}</h2>
       <div class="sb-o-from">${esc(o.from)}${o.year ? ` · ${o.year}` : ''}</div><p>${esc(o.text)}</p></div>`);
   }
+  // 2.16.2 (Juanjo): la carta en 3D, un poco más grande que en el álbum, para girarla con el stick o el ratón y ver bien el acabado.
+  function show3d(k) {
+    const c = { k, r: rOfKey(k) }, h = cardHtml(c); if (!h) return;
+    overlay('sb-scene-3d', `<div class="sb-3dbox">${h}</div><div class="sb-scene-tx"><small>Gírala con el stick derecho o el ratón</small></div>`);
+    const d = document.getElementById('sb-scene'); if (d) { d.dataset.k = k; fitCovers(d); const cd = d.querySelector('.sb-card'); if (cd) cd.onclick = (e) => e.stopPropagation(); }
+    B.play('accept');
+  }
+  const scene3d = () => document.querySelector('#sb-scene.sb-scene-3d .sb-card');
   function closeScene() {
     if (gifDucked) { gifDucked = false; if (window.Music && Music.duck) Music.duck(false); if (window.Ambient && Ambient.duck) Ambient.duck(false); }
     sceneGame = null; sceneSkin = null; const d = document.getElementById('sb-scene'); if (d) { d.remove(); return true; } return false; }
@@ -815,7 +836,7 @@
       if (isDown(fanFocus)) return [['◀ ▶', 'Carta'], ['A', 'Girar'], ['X', 'Girar todas'], ['RB', 'Girar y guardar'], ['Y', 'Mi álbum'], ['B', 'Volver']];
       const c = S.today && S.today.cards[fanFocus];
       const a = !c ? 'Ver' : c.k.startsWith('g:') ? 'Abrir ficha del juego' : c.k.startsWith('o:') ? 'Ver el objeto' : c.k.startsWith('v:') ? 'Verlo en la vitrina' : c.k.startsWith('p:') ? 'Ver el personaje' : c.k.startsWith('a:') ? 'Ver el arte' : c.k.startsWith('k:') ? 'Ver la skin' : c.k.startsWith('n:') ? 'Verla a pantalla completa' : 'Ver la escena';
-      return [['◀ ▶', 'Carta'], ['A', a], ...(anyDown() ? [['X', 'Girar todas']] : c && c.rep && !c.swapped && !repeatsOn() ? [['X', 'Cambiar repetida']] : []), ['RB', anyDown() ? 'Girar y guardar' : 'Guardar cartas'], ['Y', 'Mi álbum'], ['B', 'Volver']];
+      return [['◀ ▶', 'Carta'], ['A', a], ...(anyDown() ? [['X', 'Girar todas']] : c && c.rep && !c.swapped && !repeatsOn() ? [['X', 'Cambiar repetida']] : c && can3d(c.k) ? [['X', 'Ver en 3D']] : []), ['RB', anyDown() ? 'Girar y guardar' : 'Guardar cartas'], ['Y', 'Mi álbum'], ['B', 'Volver']];
     },
     onAction: (a) => {
       if (document.getElementById('sb-scene')) return sceneAction(a);
@@ -825,6 +846,10 @@
       if (a === 'right' && intro() && B.focused && B.focused.classList.contains('sb-packbtn') && foilOn() && tearOn()) { setCut(B.focused, (cutState ? cutState.p : 0) + 0.09); return true; }
       if (a === 'next' && view() === 'fan') { if (anyDown()) flipAll(() => saveCards()); else saveCards(); return true; }
       if (a === 'mark' && view() === 'fan' && anyDown()) { flipAll(); return true; }
+      if (a === 'mark' && view() === 'fan') { // 2.16.2: con X libre, la carta en 3D
+        const c = S.today && !intro() && S.today.cards[fanFocus];
+        if (c && !(c.rep && !c.swapped && !repeatsOn()) && can3d(c.k)) { show3d(c.k); return true; }
+      }
       if (a === 'mark' && repeatsOn()) return true; // con repetidas permitidas ya no se cambian
       if (a === 'mark') {
         const c = S.today && !intro() && S.today.cards[fanFocus];
@@ -835,6 +860,9 @@
     },
   });
 
+  // 2.16.2: qué cartas se pueden ver en 3D (las de imagen; no los objetos, modelos, avatares ni las que faltan)
+  const can3d = (k) => !!k && /^[epan]:/.test(k) && !!S.cards[k] && !!sceneByKey(k);
+  const albumKey = () => (B.focused && B.focused.closest && B.focused.closest('.sb-grid') && !B.focused.dataset.miss ? B.focused.dataset.k : '');
   // ---------- Pantalla: Mi álbum ----------
   let albumEl = null, albumFilter = 'all';
   function filters() {
@@ -890,15 +918,16 @@
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();
     // 1.14.1: los apartados de la izquierda también se eligen con clic (con mando, LB/RB)
     el.querySelectorAll('.sb-filter[data-f]').forEach((b) => { b.onclick = () => { if (b.dataset.f === albumFilter) return; albumFilter = b.dataset.f; B.play('move'); paintAlbum(el); }; });
-    setTimeout(() => B.focus(el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')));
+    setTimeout(() => { B.focus(el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')); B.hints(); }); // 2.16.2: con la carta ya enfocada (X «Ver en 3D»)
   }
   B.registerScreen('sobres-album', {
     render: (el) => { ready.then(() => loadScenes()).then(() => { paintAlbum(el); B.hints(); }); },
     onShow: () => { if (albumEl && B.screen === 'sobres-album') paintAlbum(albumEl); },
     get crumb() { return ['Explorar', 'Sobres', 'Mi álbum']; },
-    hints: () => (document.getElementById('sb-scene') ? sceneHints() : [['LB RB', 'Apartado'], ['A', 'Ver'], ['B', 'Volver']]),
+    hints: () => (document.getElementById('sb-scene') ? sceneHints() : [['LB RB', 'Apartado'], ['A', 'Ver'], ...(can3d(albumKey()) ? [['X', 'Ver en 3D']] : []), ['B', 'Volver']]),
     onAction: (a) => {
       if (document.getElementById('sb-scene')) return sceneAction(a);
+      if (a === 'mark') { const k = albumKey(); if (can3d(k)) show3d(k); return true; } // 2.16.2
       if (a === 'prev' || a === 'next') {
         const fl = filters(), i = fl.findIndex((f) => f.id === albumFilter);
         albumFilter = fl[(i + (a === 'next' ? 1 : -1) + fl.length) % fl.length].id;
@@ -917,7 +946,7 @@
   window.addEventListener('mousemove', (e) => { mouse = { x: e.clientX, y: e.clientY, t: performance.now() }; }, { passive: true });
   function tiltTarget() {
     if (B.screen !== 'sobres' && B.screen !== 'sobres-album') return null;
-    if (document.getElementById('sb-scene')) return null;
+    if (document.getElementById('sb-scene')) return scene3d(); // 2.16.2: la carta en 3D sí se gira
     const pk = B.screen === 'sobres' && document.querySelector('.sb-packbtn:not(.sb-tearing) .sb-foilwrap'); // 1.7.0: el sobre también se inclina
     if (pk) return pk;
     const f = document.querySelector('.sb-slot.focused .sb-card, .sb-grid .sb-card.focused');
@@ -933,15 +962,18 @@
     // Objetivo: stick derecho > ratón encima de la carta (último segundo y medio) > balanceo suave.
     let gx = 0, gy = 0;
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
-    const r = el.getBoundingClientRect();
+    const r = el.getBoundingClientRect(), big = !!el.closest('#sb-scene');
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) { gx = st.x; gy = st.y; }
-    else if (mouse && t - mouse.t < 1500 && mouse.x > r.left - 40 && mouse.x < r.right + 40 && mouse.y > r.top - 40 && mouse.y < r.bottom + 40) {
+    else if (big && mouse && t - mouse.t < 2500) { // 2.16.2: en 3D el ratón la gira desde cualquier parte de la pantalla
+      gx = Math.max(-1, Math.min(1, (mouse.x - (r.left + r.width / 2)) / (r.width * 1.1))); gy = Math.max(-1, Math.min(1, (mouse.y - (r.top + r.height / 2)) / (r.height * 0.9)));
+    } else if (mouse && t - mouse.t < 1500 && mouse.x > r.left - 40 && mouse.x < r.right + 40 && mouse.y > r.top - 40 && mouse.y < r.bottom + 40) {
       gx = Math.max(-1, Math.min(1, ((mouse.x - r.left) / r.width) * 2 - 1)); gy = Math.max(-1, Math.min(1, ((mouse.y - r.top) / r.height) * 2 - 1));
     } else { gx = Math.sin(t / 1400) * 0.45; gy = Math.sin(t / 1900 + 1) * 0.3; }
     tv.x += (gx - tv.x) * 0.12; tv.y += (gy - tv.y) * 0.12;
     el.classList.add('sb-tilt');
-    el.style.setProperty('--ry', (tv.x * 14).toFixed(2) + 'deg');
-    el.style.setProperty('--rx', (-tv.y * 12).toFixed(2) + 'deg');
+    const am = big ? 2.4 : 1; // 2.16.2: en 3D gira bastante más
+    el.style.setProperty('--ry', (tv.x * 14 * am).toFixed(2) + 'deg');
+    el.style.setProperty('--rx', (-tv.y * 12 * am).toFixed(2) + 'deg');
     el.style.setProperty('--mx', (50 + tv.x * 45).toFixed(1) + '%');
     el.style.setProperty('--my', (50 + tv.y * 45).toFixed(1) + '%');
     el.style.setProperty('--gl', Math.min(1, 0.35 + Math.hypot(tv.x, tv.y)).toFixed(2));
