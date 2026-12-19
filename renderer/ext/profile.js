@@ -187,15 +187,17 @@
   // ---------- Datos ----------
   let prof = { name: '', avatar: '', console: '', unlocked: {}, tiers: {}, skins: {} };
   const saveProf = () => B.store.set('perfil', prof);
-  let images = {}, imageNames = {}; // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
+  let images = {}, imageNames = {}, imgStars = {}; // imgStars (2.15.11): rareza elegida con la carpeta 1-bronce … 5-rubi
+   // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
   async function loadImages() {
-    images = {}; imageNames = {}; aliasFound = {}; stills = {};
+    images = {}; imageNames = {}; imgStars = {}; aliasFound = {}; stills = {};
     try {
       const fileOf = {};
       for (const f of (B.listUserFiles ? await B.listUserFiles('avatares') : []) || []) {
         const m = /^(.+)\.(png|jpe?g|webp|gif|avif)$/i.exec(f.name);
         if (!m) continue;
         const k = m[1].toLowerCase(), prev = fileOf[k];
+        if (f.stars) imgStars[k] = Math.max(imgStars[k] || 0, f.stars); // 2.15.11
         // 2.12.0: «link.png» y «link.gif» juntos = el mismo avatar; se ve el que se mueve y la quieta va al circulito.
         if (prev && isAnim(f.name) !== isAnim(prev.name)) {
           if (isAnim(f.name)) { stills[f.url] = prev.url; } else { stills[prev.url] = f.url; continue; }
@@ -225,7 +227,7 @@
     try { sounds = (api.avatarSonidos ? await api.avatarSonidos() : null) || {}; } catch (e) { sounds = {}; } // 1.17.1
     // 1.17.1: Agro ya no es avatar (su hueco es de Wander). Su imagen, si la tienes, no se vuelve avatar de sobre; y el
     // Wander que tenías de sobre («Wander - Shadow of the Colossus») pasa a ser el del logro, con su imagen y skins.
-    for (const m of [images, imageNames, skinDirs, sounds]) {
+    for (const m of [images, imageNames, imgStars, skinDirs, sounds]) {
       for (const old of Object.keys(RETIRED)) delete m[old];
       for (const [id, alias] of Object.entries(ALIAS)) {
         // 2.3.0: da igual cómo se escriba el archivo («Red - Pokemon» sin tilde, mayúsculas…)
@@ -339,11 +341,11 @@
   // sobres (clave k:<id>/<archivo>). En los de sobre no hay básica: todas son cartas (la suelta es k:<id>/).
   function skinsOf(id) {
     const out = [], dir = (skinDirs[id] && skinDirs[id].files) || [], extra = isExtra(id);
-    if (images[id]) out.push({ file: '', name: extra ? 'Original' : 'Original', url: images[id], base: !extra, key: extra ? `k:${id}/` : '' });
+    if (images[id]) out.push({ file: '', name: extra ? 'Original' : 'Original', url: images[id], base: !extra, key: extra ? `k:${id}/` : '', stars: imgStars[id] || 0 });
     dir.forEach((f, i) => {
-      if (extra) { out.push({ file: f.name, name: skinName(f.name), url: f.url, base: false, key: `k:${id}/${f.name}` }); return; }
+      if (extra) { out.push({ file: f.name, name: skinName(f.name), url: f.url, base: false, key: `k:${id}/${f.name}`, stars: f.stars || 0 }); return; }
       const base = !images[id] && i === 0;
-      out.push({ file: f.name, name: skinName(f.name), url: f.url, base, key: base ? '' : `k:${id}/${f.name}` });
+      out.push({ file: f.name, name: skinName(f.name), url: f.url, base, key: base ? '' : `k:${id}/${f.name}`, stars: f.stars || 0 });
     });
     return out;
   }
@@ -372,7 +374,7 @@
   // primera carta (el personaje) mientras no es tuyo y luego el resto de sus skins.
   function skinCards() {
     const out = [];
-    const push = (av, s, first) => out.push({ key: s.key, name: s.file, url: s.url, title: first ? av.name : s.name, who: av.name, game: av.from, avatar: av.id, color: av.color, isAvatar: !!first });
+    const push = (av, s, first) => out.push({ key: s.key, name: s.file, url: s.url, title: first ? av.name : s.name, who: av.name, game: av.from, avatar: av.id, color: av.color, isAvatar: !!first, stars: s.stars || 0 });
     for (const av of AVATARS) {
       if (!avUnlocked(av)) continue;
       for (const s of skinsOf(av.id)) if (!s.base) push(av, s);

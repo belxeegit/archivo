@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 2.15.11
+
+- **Tú eliges la rareza de avatares y skins**, igual que con las cartas: carpetas **1-bronce**, **2-plata**, **3-oro**,
+  **4-amatista** y **5-rubi**.
+  - **Avatares** (el personaje): dentro de `usuario\avatares` (ya vienen creadas). Arrastra ahí la imagen del personaje,
+    por ejemplo `avatares\5-rubi\Abby - The Last of Us Parte II.webp`. Si tiene frase (.txt) o sonido, puedes moverlos con
+    él o dejarlos donde estaban: valen en los dos sitios.
+  - **Skins**: dentro de la carpeta de cada personaje, por ejemplo `avatares\Quirrel - Hollow Knight\3-oro\azul.png`.
+    Al abrir la carpeta de un personaje desde la app, las cinco carpetas se crean solas.
+  - Lo que dejes suelto sigue con la rareza de siempre. Moverlos no te quita ni te duplica nada de lo que ya tienes.
+
 ## 2.15.9
 
 - **La barrita de scroll, al borde de la ventana.** Ya no pisa los paneles (en Mi perfil se montaba encima): va pegada

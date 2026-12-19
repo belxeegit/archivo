@@ -1207,10 +1207,32 @@ ipcMain.handle('list-user-files', (_e, dir) => {
   const d = path.resolve(base, String(dir || ''));
   if (d !== base && !d.startsWith(base + path.sep)) return [];
   try {
-    return fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.isFile() && !f.name.startsWith('.'))
-      .map((f) => ({ name: f.name, url: fileUrl(d, f.name) }));
+    const ents = fs.readdirSync(d, { withFileTypes: true }), out = new Map();
+    for (const f of ents) if (f.isFile() && !f.name.startsWith('.')) out.set(f.name, { name: f.name, url: fileUrl(d, f.name) });
+    // 2.15.11 (Juanjo): en usuario/avatares, lo que hay dentro de 1-bronce … 5-rubi cuenta como si estuviera suelto,
+    // pero con la rareza de su carpeta (si está en los dos sitios, manda la carpeta).
+    if (path.relative(base, d).toLowerCase() === 'avatares') {
+      for (const sd of ents) {
+        const st = sd.isDirectory() ? rarezaOfDir(sd.name) : 0; if (!st) continue;
+        const dd = path.join(d, sd.name);
+        try { for (const f of fs.readdirSync(dd, { withFileTypes: true })) if (f.isFile() && !f.name.startsWith('.')) out.set(f.name, { name: f.name, url: fileUrl(dd, f.name), stars: st }); } catch (e) { /* sin permiso */ }
+      }
+    }
+    return [...out.values()];
   } catch (e) { return []; }
 });
+// 2.15.11: archivos sueltos de usuario/avatares, contando los de las carpetas de rareza: [{ name, dir }]
+function avatarLooseFiles(base) {
+  const out = [];
+  for (const d of fs.readdirSync(base, { withFileTypes: true })) {
+    if (d.name.startsWith('.')) continue;
+    if (d.isFile()) out.push({ name: d.name, dir: base });
+    else if (d.isDirectory() && rarezaOfDir(d.name)) {
+      try { for (const f of fs.readdirSync(path.join(base, d.name), { withFileTypes: true })) if (f.isFile() && !f.name.startsWith('.')) out.push({ name: f.name, dir: path.join(base, d.name) }); } catch (e) { /* sin permiso */ }
+    }
+  }
+  return out;
+}
 // 1.9.0: skins de avatares. Cada subcarpeta de usuario/avatares (p. ej. avatares/knight/) guarda las versiones
 // de ese personaje: { knight: { dir: 'knight', files: [{ name, url }, …] } }. Solo imágenes; el resto se ignora.
 // 1.9.1: las carpetas de personajes sin logro («Quirrel - Hollow Knight») son avatares que se ganan en los sobres.
@@ -1220,25 +1242,35 @@ ipcMain.handle('avatar-frases', () => {
   const base = path.join(dataDir(), 'usuario', 'avatares'), out = {};
   const read = (f) => { try { return fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/)[0].trim().slice(0, 300); } catch (e) { return ''; } };
   try {
+    for (const f of avatarLooseFiles(base)) if (/\.txt$/i.test(f.name)) { const t = read(path.join(f.dir, f.name)); if (t) out[f.name.replace(/\.txt$/i, '').toLowerCase()] = t; } // 2.15.11: también en las carpetas de rareza
     for (const d of fs.readdirSync(base, { withFileTypes: true })) {
-      if (d.name.startsWith('.')) continue;
-      if (d.isFile() && /\.txt$/i.test(d.name)) { const t = read(path.join(base, d.name)); if (t) out[d.name.replace(/\.txt$/i, '').toLowerCase()] = t; }
-      else if (d.isDirectory()) { const t = read(path.join(base, d.name, 'frase.txt')); if (t) out[d.name.toLowerCase()] = t; }
+      if (d.name.startsWith('.') || !d.isDirectory() || rarezaOfDir(d.name)) continue;
+      const t = read(path.join(base, d.name, 'frase.txt')); if (t) out[d.name.toLowerCase()] = t;
     }
   } catch (e) { /* aún no hay carpeta */ }
   return out;
 });
 ipcMain.handle('avatar-skins', () => {
   const base = path.join(dataDir(), 'usuario', 'avatares'), out = {};
+  // 2.15.11: carpetas de rareza en avatares\ (solo si la carpeta ya existe)
+  try { if (fs.existsSync(base)) for (const r of RAREZA_DIRS) fs.mkdirSync(path.join(base, r), { recursive: true }); } catch (e) { /* da igual */ }
   try {
+    const img = (f) => f.isFile() && !f.name.startsWith('.') && /\.(png|jpe?g|webp|gif|avif)$/i.test(f.name);
     for (const d of fs.readdirSync(base, { withFileTypes: true })) {
-      if (!d.isDirectory() || d.name.startsWith('.')) continue;
+      if (!d.isDirectory() || d.name.startsWith('.') || rarezaOfDir(d.name)) continue; // 2.15.11: 1-bronce… no son personajes
       const dir = path.join(base, d.name);
       try {
-        const files = fs.readdirSync(dir, { withFileTypes: true })
-          .filter((f) => f.isFile() && !f.name.startsWith('.') && /\.(png|jpe?g|webp|gif|avif)$/i.test(f.name))
-          .map((f) => f.name).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
-        if (files.length) out[d.name.toLowerCase()] = { dir: d.name, files: files.map((n) => ({ name: n, url: fileUrl(dir, n) })) };
+        const ents = fs.readdirSync(dir, { withFileTypes: true }), byName = new Map();
+        for (const f of ents) if (img(f)) byName.set(f.name, { name: f.name, url: fileUrl(dir, f.name) });
+        // 2.15.11 (Juanjo): skins dentro de 1-bronce … 5-rubi (en la carpeta del personaje) = esa rareza. Es la misma skin
+        // esté donde esté (se reconoce por el nombre del archivo).
+        for (const sd of ents) {
+          const st = sd.isDirectory() ? rarezaOfDir(sd.name) : 0; if (!st) continue;
+          const dd = path.join(dir, sd.name);
+          try { for (const f of fs.readdirSync(dd, { withFileTypes: true })) if (img(f)) byName.set(f.name, { name: f.name, url: fileUrl(dd, f.name), stars: st }); } catch (e) { /* sin permiso */ }
+        }
+        const files = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+        if (files.length) out[d.name.toLowerCase()] = { dir: d.name, files };
       } catch (e) { /* carpeta sin permiso: se salta */ }
     }
   } catch (e) { /* aún no hay carpeta */ }
@@ -1250,10 +1282,10 @@ ipcMain.handle('avatar-sonidos', () => {
   const base = path.join(dataDir(), 'usuario', 'avatares'), out = {}, re = /\.(ogg|mp3|wav|m4a|opus|flac)$/i;
   const push = (k, u) => { (out[k] = out[k] || []).push(u); };
   try {
+    for (const f of avatarLooseFiles(base)) if (re.test(f.name)) push(f.name.replace(re, '').toLowerCase(), fileUrl(f.dir, f.name)); // 2.15.11: también en las carpetas de rareza
     for (const d of fs.readdirSync(base, { withFileTypes: true })) {
-      if (d.name.startsWith('.')) continue;
-      if (d.isFile() && re.test(d.name)) push(d.name.replace(re, '').toLowerCase(), fileUrl(base, d.name));
-      else if (d.isDirectory()) {
+      if (d.name.startsWith('.') || rarezaOfDir(d.name)) continue;
+      if (d.isDirectory()) {
         try {
           const dir = path.join(base, d.name);
           for (const f of fs.readdirSync(dir, { withFileTypes: true })) if (f.isFile() && !f.name.startsWith('.') && re.test(f.name)) push(d.name.toLowerCase(), fileUrl(dir, f.name));
@@ -1271,7 +1303,12 @@ ipcMain.handle('avatar-skins-open-dir', (_e, id) => {
   let name = raw.toLowerCase().replace(/[^\w-]/g, '');
   try { const hit = fs.readdirSync(base).find((n) => n.toLowerCase() === raw.toLowerCase()); if (hit) name = hit; } catch (e) { /* aún no hay carpeta */ }
   const d = name ? path.join(base, name) : base;
-  try { fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); } catch (e) { return ''; }
+  try {
+    fs.mkdirSync(d, { recursive: true });
+    // 2.15.11: las carpetas de rareza, para arrastrar ahí avatares (en avatares\) o skins (en la carpeta del personaje)
+    for (const r of RAREZA_DIRS) { try { fs.mkdirSync(path.join(d, r), { recursive: true }); } catch (e) { /* da igual */ } }
+    return shell.openPath(d);
+  } catch (e) { return ''; }
 });
 ipcMain.handle('store-get', (_e, name) => readJSON(storeFile(name), null));
 ipcMain.handle('store-set', (_e, name, data) => {
