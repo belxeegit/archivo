@@ -2056,6 +2056,7 @@
     { group: 'Animaciones', label: 'Sobres: pueden salir repetidas', get: (j) => (j.packRepeats !== false ? 'Sí' : 'No'), set: (j) => { j.packRepeats = j.packRepeats === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Cartas: rareza', get: (j) => (j.cardRarity !== 'color' ? 'Pastilla negra, estrellas de color' : 'Pastilla de color, estrellas negras'),
       set: (j) => { j.cardRarity = j.cardRarity !== 'color' ? 'color' : 'negra'; } }, // 2.14.0: de serie, pastilla negra (Juanjo)
+    { group: 'Animaciones', label: 'Cartas: acabados especiales', get: (j) => (j.cardFoils !== false ? 'Sí' : 'No'), set: (j) => { j.cardFoils = j.cardFoils === false; } }, // 2.15.13: foils de oro, amatista y rubí
     { group: 'Animaciones', label: 'Sobres: cartel ¡Nueva!', get: (j) => (j.packNewTag !== false ? 'Sí' : 'No'), set: (j) => { j.packNewTag = j.packNewTag === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Álbum: ver a contraluz las cartas que faltan', get: (j) => (j.albumMissing !== false ? 'Sí' : 'No'), set: (j) => { j.albumMissing = j.albumMissing === false; } }, // 1.13.0
     { group: 'Animaciones', label: 'Visor 3D: cartucho modelado', get: (j) => (j.cart3d !== false ? 'Sí' : 'No'), set: (j) => { j.cart3d = j.cart3d === false; } }, // 1.15.0

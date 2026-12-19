@@ -395,7 +395,19 @@
   // 2.14.0 (Juanjo): el filo de cada carta especial lleva el color liso de su rareza.
   function cardHtml(c, attrs = '') {
     const h = cardHtml0(c, attrs), k = String(c.k);
-    return h && !k.startsWith('g:') && !k.startsWith('o:') ? h.replace('class="sb-card ', `class="sb-card sb-rzb sb-rzb${starsOf(k)} `) : h;
+    if (!h || k.startsWith('g:') || k.startsWith('o:')) return h;
+    const st = starsOf(k), fx = foilOf(k, st);
+    let out = h.replace('class="sb-card ', `class="sb-card sb-rzb sb-rzb${st}${fx ? ` sb-fl sb-fl-${fx}` : ''} `);
+    if (fx) out = out.replace(/(<div class="sb-fim">[\s\S]*?)(<\/div><div class="sb-holo">)/, '$1<i class="sb-fla"></i><i class="sb-flb"></i>$2');
+    return out;
+  }
+  // 2.15.13 (Juanjo): acabado especial de las cartas raras (foils.css). Le toca uno de los 3 de su rareza al azar,
+  // pero siempre el mismo para la misma carta (sale de su nombre). Se apaga en Editor de tema → «Cartas: acabados especiales».
+  const FOILS = { 3: ['oroA', 'oroB', 'oroC'], 4: ['amaA', 'amaB', 'amaC'], 5: ['rubA', 'rubB', 'rubC'] };
+  function foilOf(k, st) {
+    if (!FOILS[st] || (window.Theme && Theme.json && Theme.json.cardFoils === false)) return '';
+    let h = 5381; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 33) ^ k.charCodeAt(i)) >>> 0;
+    return FOILS[st][h % 3];
   }
   function cardHtml0(c, attrs = '') {
     const x = cardInfo(c); if (!x) return '';

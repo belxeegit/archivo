@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 2.15.13
+
+- **Acabados especiales en las cartas raras.** Cada carta de **oro**, **amatista** o **rubí** lleva ahora uno de los
+  tres acabados de su rareza, al azar pero siempre el mismo para la misma carta:
+  - **Oro ★★★**: lámina de oro (marco de metal y título en oro), grabado fino o purpurina dorada.
+  - **Amatista ★★★★**: hielo roto, arcoíris o cosmos.
+  - **Rubí ★★★★★**: grabado radial, prisma o relieve arcoíris.
+  - El brillo sigue la luz cuando inclinas la carta con el stick o el ratón. Bronce, plata y las animadas, como siempre.
+  - Se quita en Editor de tema → «Cartas: acabados especiales».
+
 ## 2.15.11
 
 - **Tú eliges la rareza de avatares y skins**, igual que con las cartas: carpetas **1-bronce**, **2-plata**, **3-oro**,
