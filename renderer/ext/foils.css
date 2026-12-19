@@ -134,6 +134,10 @@ html.reduce-motion .sb-fla, html.reduce-motion .sb-flb { animation: none; }
 .sb-3dbtn i { font-style: normal; display: inline-grid; place-items: center; width: 1.3vw; height: 1.3vw; border-radius: 50%; background: #fff; color: #111; font-size: .62vw; }
 .sb-3dbtn:hover { color: #fff; text-decoration: underline; }
 .sb-scene-3d { gap: 1.6vw; }
+/* 2.16.4 (Juanjo): la tira, más abajo, separada de la carta */
+.sb-scene.sb-scene-3d .sb-3dstrip { margin-top: 5vw; gap: .6vw; padding: .45vw .7vw .45vw .45vw; }
+.sb-scene-3d .sb-3dbtns { gap: .6vw; margin-left: .2vw; }
+.sb-scene-3d .sb-3dg b { font-size: .85vw; }
 /* la regla general «.sb-scene img» (arte a pantalla completa) no debe tocar la carta ni la tira */
 .sb-scene.sb-scene-3d .sb-fim img { width: 100%; height: 100%; max-width: none; max-height: none; box-shadow: none; border-radius: 0; object-fit: cover; }
 .sb-scene.sb-scene-3d .sb-3dstrip > img { width: 2.6vw; height: 3.6vw; max-width: none; max-height: none; object-fit: cover; border-radius: .2vw; box-shadow: 0 .2vw .5vw rgba(0, 0, 0, .6); }
