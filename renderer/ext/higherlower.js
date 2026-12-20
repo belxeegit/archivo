@@ -155,11 +155,12 @@
   }
 
   // ---------- Pantalla ----------
-  function side(e, cls, inner, long) {
+  // hideYear: en la pregunta de año, el de la derecha no enseña su año hasta responder.
+  function side(e, cls, inner, long, hideYear) {
     const g = e.g, d = e.d;
     return `<section class="hl-half ${cls}"><div class="hl-bg" style="background-image:url('${esc(g.cover).replace(/'/g, '%27')}')"></div>
       <div class="hl-col"><div class="hl-cov"><img src="${esc(g.cover)}" alt="" decoding="async"></div>
-      <h2 class="hl-t${long ? ' long' : ''}">${esc(d.t)}</h2><div class="hl-m">${esc([platName(g), d.y].filter(Boolean).join(' · '))}</div>${inner}</div></section>`;
+      <h2 class="hl-t${long ? ' long' : ''}">${esc(d.t)}</h2><div class="hl-m">${esc([platName(g), hideYear ? '' : d.y].filter(Boolean).join(' · '))}</div>${inner}</div></section>`;
   }
   function paint(reveal) {
     const el = root; if (!el || !G) return;
@@ -190,7 +191,7 @@
     } else if (G.prized) {
       foot = '<div class="hl-end hl-prize"><div class="hl-pack"></div><p><b>¡10 seguidas! Un sobre de cartas</b><span>Ya lo tienes en Mi colección → Sobres</span></p></div>';
     }
-    el.innerHTML = `<div class="hl">${side(L, 'hl-l', shown(L), long)}${side(R, 'hl-r', right, long)}<div class="hl-line"></div>${mid}
+    el.innerHTML = `<div class="hl">${side(L, 'hl-l', shown(L), long)}${side(R, 'hl-r', right, long, G.state === 'ask' && G.cat === 'anyo')}<div class="hl-line"></div>${mid}
       <div class="hl-chip"><i class="${dot}"></i>${esc(c.label)}</div><div class="hl-streak">Racha <b>${G.streak}</b></div>${foot}</div>`;
     B.setBackground('higherlower', '', '#0a0c14');
     el.querySelectorAll('[data-dir]').forEach((b) => (b.onclick = () => answer(b.dataset.dir)));

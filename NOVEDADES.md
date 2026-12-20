@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 2.19.2
+
+- **Higher or Lower:** en la pregunta de año de salida, el juego de la derecha ya no enseña su año bajo el nombre
+  (solo la consola) hasta que respondes. Las de ventas, nota y horas no lo enseñaban ya.
 ## 2.19.1
 
 - **Adivina la canción:** si la canción no tiene carátula, al terminar sale una nota ♪ en el cuadro y en el centro del
