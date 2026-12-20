@@ -3,7 +3,8 @@
 // partida en dos, con la carátula grande de cada juego y su fondo desenfocado detrás.
 //   · Cuatro preguntas, mezcladas: ventas (millones de copias en su consola), año de salida (antes / después), nota de
 //     la crítica (Metacritic; si no, la media de la prensa de IGDB) y horas para terminar la historia (IGDB, con las
-//     claves de Ajustes → Cuentas). En Ajustes → «Higher or Lower» se puede dejar fija una sola.
+//     claves de Ajustes → Cuentas). 2.19.6: + nota de los jugadores, horas al 100 %, en cuántas consolas salió y
+//     juegos de su saga (todas de IGDB). En Ajustes → «Higher or Lower» se puede dejar fija una sola.
 //   · Los datos NO están en el catálogo (allí solo hay año en uno de cada cinco juegos): vienen de
 //     higherlower-datos.js, sacado de las listas de más vendidos de cada consola en Wikipedia. Solo salen los
 //     juegos que además están en tu archivo con carátula.
@@ -24,6 +25,15 @@
       fmt: (v) => String(v), unit: (e) => (e.d.mc ? 'de 100 en Metacritic' : 'de 100, media de la prensa (IGDB)') },
     horas: { label: 'Horas para terminarlo', kick: 'Se tarda', up: 'Más horas', down: 'Menos horas', val: (e) => (igdb.get(e.id) || {}).h || null,
       fmt: (v) => String(v).replace('.', ',') + ' h', unit: () => 'en terminar la historia (IGDB)' },
+    // 2.19.6: cuatro más, también de IGDB.
+    jugadores: { label: 'Nota de los jugadores', kick: 'Los jugadores le dan', up: 'Más alta', down: 'Más baja', val: (e) => (igdb.get(e.id) || {}).u || null,
+      fmt: (v) => String(v), unit: () => 'de 100, votos de jugadores (IGDB)' },
+    completo: { label: 'Horas al 100 %', kick: 'Al 100 % se tarda', up: 'Más horas', down: 'Menos horas', val: (e) => (igdb.get(e.id) || {}).f || null,
+      fmt: (v) => String(v).replace('.', ',') + ' h', unit: () => 'para sacarlo todo (IGDB)' },
+    consolas: { label: 'En cuántas consolas salió', kick: 'Salió en', up: 'Más', down: 'Menos', val: (e) => (igdb.get(e.id) || {}).p || null,
+      fmt: (v) => String(v), unit: (e) => ((igdb.get(e.id) || {}).p === 1 ? 'consola' : 'consolas') + ' (IGDB)' },
+    saga: { label: 'Juegos de su saga', kick: 'Su saga tiene', up: 'Más', down: 'Menos', val: (e) => (igdb.get(e.id) || {}).s || null,
+      fmt: (v) => String(v), unit: (e) => `juegos en «${(igdb.get(e.id) || {}).sn || 'su saga'}» (IGDB)` },
   };
   const CAT_IDS = Object.keys(CATS);
 
@@ -83,7 +93,9 @@
         if (r && r.nokeys) { igdbOff = true; break; }
         if (!r || !r.ok) { await new Promise((ok) => setTimeout(ok, 2000)); continue; }
         const d = r.data || {};
-        igdb.set(e.id, { c: d.critics && (d.criticsCount || 0) >= 3 ? d.critics : 0, h: d.main || 0 });
+        igdb.set(e.id, { c: d.critics && (d.criticsCount || 0) >= 3 ? d.critics : 0, h: d.main || 0,
+          u: d.users && (d.usersCount || 0) >= 5 ? d.users : 0, f: d.full || 0, p: d.platforms || 0,
+          s: (d.saga && d.saga.games) || 0, sn: (d.saga && d.saga.name) || '' });
         await new Promise((ok) => setTimeout(ok, 120));
       }
     } finally { igdbRun = false; }
@@ -209,7 +221,7 @@
       if (!box.isConnected) return;
       const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
       const v = from + (to - from) * e;
-      box.textContent = c.fmt(G.cat === 'ventas' ? Math.round(v * 100) / 100 : G.cat === 'horas' ? Math.round(v * 2) / 2 : Math.round(v));
+      box.textContent = c.fmt(G.cat === 'ventas' ? Math.round(v * 100) / 100 : (G.cat === 'horas' || G.cat === 'completo') ? Math.round(v * 2) / 2 : Math.round(v));
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -254,7 +266,8 @@
 
   B.registerSetting({
     label: 'Higher or Lower', section: 'pantalla',
-    value: () => ({ mix: 'Mezcla de preguntas', ventas: 'Solo ventas', anyo: 'Solo año de salida', nota: 'Solo nota de la crítica', horas: 'Solo horas para terminarlo' }[catPref()] || 'Mezcla de preguntas'),
+    value: () => ({ mix: 'Mezcla de preguntas', ventas: 'Solo ventas', anyo: 'Solo año de salida', nota: 'Solo nota de la crítica', horas: 'Solo horas para terminarlo',
+      jugadores: 'Solo nota de los jugadores', completo: 'Solo horas al 100 %', consolas: 'Solo en cuántas consolas salió', saga: 'Solo juegos de su saga' }[catPref()] || 'Mezcla de preguntas'),
     change: (d) => {
       const c = B.config; c.ui = c.ui || {};
       const all = ['mix', ...CAT_IDS], i = Math.max(0, all.indexOf(catPref()));

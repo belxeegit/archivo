@@ -271,11 +271,12 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     const all = readJSON(file, {});
     const old = all[g.id];
     // 2.9.2: los «sin datos» guardados antes de la 2.9.2 (sin v) no valen: se vuelve a preguntar.
-    if (old && (!old.none || old.v) && Date.now() - old.at < (old.none ? 7 : 30) * 864e5) return old.data;
+    // 2.19.6: los guardados antes de la v 3 no traen consolas ni saga (Higher or Lower): se vuelven a pedir.
+    if (old && (!old.none || old.v) && (old.none || old.v >= 3) && Date.now() - old.at < (old.none ? 7 : 30) * 864e5) return old.data;
     const gid = await findId(g);
     let data = null;
     if (gid) {
-      const [x] = await query('games', `fields name, url, aggregated_rating, aggregated_rating_count, rating, rating_count; where id = ${gid};`);
+      const [x] = await query('games', `fields name, url, aggregated_rating, aggregated_rating_count, rating, rating_count, platforms, collections.name, collections.games; where id = ${gid};`);
       let t = null;
       try { [t] = await query('game_time_to_beats', `fields hastily, normally, completely, count; where game_id = ${gid};`); }
       catch (e) { log('IGDB duración:', e.message); }
@@ -285,10 +286,13 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
         critics: x.aggregated_rating ? Math.round(x.aggregated_rating) : 0, criticsCount: x.aggregated_rating_count || 0,
         users: x.rating ? Math.round(x.rating) : 0, usersCount: x.rating_count || 0,
         main: t ? h(t.hastily) : 0, extras: t ? h(t.normally) : 0, full: t ? h(t.completely) : 0,
+        // 2.19.6 (Higher or Lower): en cuántas consolas salió y cuántos juegos tiene su saga («collection» de IGDB).
+        platforms: (x.platforms || []).length,
+        saga: (() => { const c = (x.collections || []).filter((k) => k && k.name && (k.games || []).length > 1)[0]; return c ? { name: c.name, games: c.games.length } : null; })(),
       };
     }
     const none = !data || (!data.critics && !data.users && !data.main && !data.extras && !data.full);
-    all[g.id] = { at: Date.now(), v: 2, none, data };
+    all[g.id] = { at: Date.now(), v: 3, none, data };
     try { fs.writeFileSync(file, JSON.stringify(all)); } catch (e) { /* nada */ }
     return data;
   }
