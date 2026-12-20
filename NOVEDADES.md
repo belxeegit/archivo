@@ -1,5 +1,32 @@
 # Novedades de relicario
 
+## 2.19.4
+
+- **Cambiar de canción sin entrar en relicario.** Con la app en segundo plano, las **teclas multimedia del teclado**
+  (⏭ siguiente, ⏮ anterior, ⏯ pausa) y los **toques de los auriculares** (normalmente doble toque = siguiente,
+  triple = anterior, un toque = pausa) mandan en la música de relicario. Windows enseña además el nombre de la
+  canción, el juego y la carátula en el cuadrito de volumen.
+- En tu música de fondo, «anterior» vuelve al principio de la canción; en la cola de la pantalla Música va a la de antes.
+
+## 2.19.3
+
+- **El inicio sale antes.** El GIF de la carpeta `inicio` empieza a cargarse nada más abrir relicario, mientras se lee
+  el archivo, y lo lee la ventana directamente del disco: ahora aparece a la vez que el nombre, sin esperar. Además
+  las extensiones se cargan todas a la vez, el logo de carga se va antes y el nombre aparece en 0,7 s (antes 1,4 s).
+- **La carta en 3D, también con el ratón.** Agárrala y **arrástrala** para girarla (se queda como la dejas), la
+  **rueda** la acerca y la aleja y el **clic derecho** la pone recta. En el álbum y en el sobre, el **clic derecho**
+  sobre una carta tuya la abre en 3D, y al pasar el ratón por encima ya sale el botón «X Ver en 3D» abajo.
+
+## 2.19.2
+
+- **Higher or Lower:** en la pregunta de año de salida, el juego de la derecha ya no enseña su año bajo el nombre
+  (solo la consola) hasta que respondes. Las de ventas, nota y horas no lo enseñaban ya.
+
+## 2.19.1
+
+- **Adivina la canción:** si la canción no tiene carátula, al terminar sale una nota ♪ en el cuadro y en el centro del
+  disco, en vez de un cuadro vacío.
+
 ## 2.19.0
 
 - **Nuevo juego en Descubrir: Higher or Lower.** Dos juegos cara a cara, con la pantalla partida en dos y las
