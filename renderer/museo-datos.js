@@ -106,6 +106,20 @@ window.RELICARIO_MUSEO = {
     models: ['Xbox 360', 'Xbox 360 S (2010)', 'Xbox 360 E (2013)'],
     keyGames: ['Halo 3', 'Gears of War', 'Mass Effect 2', 'Forza Motorsport 4', 'Fable II', 'Left 4 Dead 2', 'Red Dead Redemption', 'Halo - Reach'],
   },
+  ps4: {
+    tags: ['Sony', '2013', 'alta definición', 'Blu-ray'],
+    text: 'Salió en noviembre de 2013 en América y el 29 de noviembre en Europa. Sony aprendió de la PS3: arquitectura sencilla, precio más bajo y un catálogo enorme de exclusivas narrativas. El botón Share y el juego en remoto la hicieron también la consola de las capturas y los directos.',
+    facts: [['117 M', 'consolas vendidas'], ['2013', 'llega a Europa']],
+    models: ['PlayStation 4', 'PlayStation 4 Slim (2016)', 'PlayStation 4 Pro (2016)', 'PlayStation VR (2016)'],
+    keyGames: ['Bloodborne', 'God of War', 'Last of Us Part II', 'Uncharted 4', "Marvel's Spider-Man", 'Horizon Zero Dawn', 'Ghost of Tsushima', 'Persona 5'],
+  },
+  switch: {
+    tags: ['Nintendo', '2017', 'híbrida', 'cartucho'],
+    text: 'Salió en todo el mundo el 3 de marzo de 2017. Es sobremesa y portátil a la vez: se saca del dock y la partida sigue en la mano, con los Joy-Con separables para jugar a dos. Tras el tropiezo de Wii U, se convirtió en una de las consolas más vendidas de la historia.',
+    facts: [['154 M', 'consolas vendidas'], ['2017', 'llega a Europa']],
+    models: ['Nintendo Switch', 'Switch Lite (2019)', 'Switch OLED (2021)'],
+    keyGames: ['Legend of Zelda - Breath of the Wild', 'Super Mario Odyssey', 'Animal Crossing - New Horizons', 'Mario Kart 8 Deluxe', 'Super Smash Bros. Ultimate', 'Legend of Zelda - Tears of the Kingdom', 'Splatoon 2', 'Xenoblade Chronicles 2'],
+  },
   steam: {
     tags: ['Valve', '2003', 'PC', 'digital'],
     text: 'No es una consola, sino la tienda y biblioteca de PC de Valve. Nació en septiembre de 2003 para actualizar Counter-Strike y en 2004 Half-Life 2 la hizo obligatoria. Con los años se convirtió en el gran escaparate del PC y del juego independiente, y en 2022 saltó al bolsillo con la Steam Deck.',
