@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.19.4
+
+- **Cambiar de canción sin entrar en relicario.** Con la app en segundo plano, las **teclas multimedia del teclado**
+  (⏭ siguiente, ⏮ anterior, ⏯ pausa) y los **toques de los auriculares** (normalmente doble toque = siguiente,
+  triple = anterior, un toque = pausa) mandan en la música de relicario. Windows enseña además el nombre de la
+  canción, el juego y la carátula en el cuadrito de volumen.
+- En tu música de fondo, «anterior» vuelve al principio de la canción; en la cola de la pantalla Música va a la de antes.
 ## 2.19.3
 
 - **El inicio sale antes.** El GIF de la carpeta `inicio` empieza a cargarse nada más abrir relicario, mientras se lee
