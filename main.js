@@ -1565,7 +1565,8 @@ ipcMain.handle('splash-gifs', () => {
     fs.mkdirSync(root, { recursive: true });
     const leeme = path.join(root, 'LEEME.txt');
     if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, 'Pon aquí GIF animados (también .webp, .png o .jpg) para la pantalla de inicio de relicario.\r\nEn cada arranque sale uno al azar, a pantalla completa y un poco oscurecido, con el nombre encima.\r\nSe quita en Ajustes → Editor de tema → Animaciones → «Inicio: GIF de la carpeta inicio».\r\n');
-    return fs.readdirSync(root).filter((f) => /\.(gif|webp|png|jpe?g)$/i.test(f)).map((f) => fileUrl(root, f));
+    // 2.19.1: file:// para que la ventana lo lea sola del disco mientras aquí se carga el archivo (antes esperaba a eso).
+    return fs.readdirSync(root).filter((f) => /\.(gif|webp|png|jpe?g)$/i.test(f)).map((f) => pathToFileURL(path.join(root, f)).href);
   } catch (e) { logLine('GIF de inicio:', e.message); return []; }
 });
 ipcMain.handle('save-screenshot', async (_e, name) => {

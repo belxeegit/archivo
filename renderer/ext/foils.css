@@ -121,7 +121,8 @@ html.reduce-motion .sb-fla, html.reduce-motion .sb-flb { animation: none; }
 .sb-scene-3d { background: rgba(4, 5, 10, .86); gap: 2.2vw; }
 .sb-3dbox { perspective: 70vw; } /* del tamaño de la carta del sobre: algo más grande que en el álbum */
 .sb-scene-3d .sb-card { cursor: grab; }
-.sb-scene-3d .sb-card.sb-tilt { transform: perspective(60vw) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)); }
+.sb-scene-3d .sb-card.sb-tilt { transform: perspective(60vw) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) scale(var(--zm, 1)); } /* 2.19.1: --zm = rueda del ratón */
+.sb-scene-3d { cursor: grab; } .sb-scene-3d:active { cursor: grabbing; } /* 2.19.1: se arrastra desde cualquier parte */
 .sb-scene-3d .sb-scene-tx { margin-top: .4vw; }
 .sb-scene-3d .sb-scene-tx small { display: block; margin-top: .4vw; color: #aab2c8; font-size: .85vw; letter-spacing: .04em; }
 

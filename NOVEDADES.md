@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 2.19.1
+
+- **El inicio sale antes.** El GIF de la carpeta `inicio` empieza a cargarse nada más abrir relicario, mientras se lee
+  el archivo, y lo lee la ventana directamente del disco: ahora aparece a la vez que el nombre, sin esperar. Además
+  las extensiones se cargan todas a la vez, el logo de carga se va antes y el nombre aparece en 0,7 s (antes 1,4 s).
+- **La carta en 3D, también con el ratón.** Agárrala y **arrástrala** para girarla (se queda como la dejas), la
+  **rueda** la acerca y la aleja y el **clic derecho** la pone recta. En el álbum y en el sobre, el **clic derecho**
+  sobre una carta tuya la abre en 3D, y al pasar el ratón por encima ya sale el botón «X Ver en 3D» abajo.
+
 ## 2.19.0
 
 - **Nuevo juego en Descubrir: Higher or Lower.** Dos juegos cara a cara, con la pantalla partida en dos y las

@@ -91,11 +91,22 @@
     const tick = setInterval(() => { if (p < Math.min(floor + 0.14, 0.94)) set(p + 0.012); }, 220);
     return {
       to(v) { floor = Math.max(floor, v); if (p < floor) set(floor); },
-      done() { clearInterval(tick); set(1); return still || document.documentElement.classList.contains('reduce-motion') ? Promise.resolve() : new Promise((r) => setTimeout(r, 650)); },
+      done() { clearInterval(tick); set(1); return still || document.documentElement.classList.contains('reduce-motion') ? Promise.resolve() : new Promise((r) => setTimeout(r, 350)); }, // 2.19.1: 650 → 350 ms
     };
   })();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // que se pinte la pantalla de carga antes de recibir el archivo
   bootFill.to(0.06);
+  // 2.19.1 (Juanjo: tardaba en salir el GIF del inicio): el GIF se elige y empieza a cargar ya, mientras se lee el
+  // archivo, y no al final. Lo carga Chromium directamente del disco (file://), sin esperar al proceso principal.
+  const splashGif = () => api.splashGifs().then((list) => {
+    if (!list || !list.length) return null;
+    const im = document.createElement('img'); im.className = 'splash-gif'; im.alt = ''; im.decoding = 'async';
+    const ready = new Promise((res) => { im.onload = () => res(true); im.onerror = () => res(false); });
+    im.src = list[Math.floor(Math.random() * list.length)];
+    return { im, ready };
+  }).catch(() => null);
+  let splashGifFirst = null;
+  try { if (api.splashGifs && localStorage.getItem('rel-splash-gifs') !== '0') splashGifFirst = splashGif(); } catch (e) { /* nada */ }
   const state = await api.getState();
   bootFill.to(0.4);
   let config = state.config;
@@ -189,6 +200,7 @@
     if (t) curTheme = t;
     Theme.apply(t);
     try { localStorage.setItem('rel-boot-fill', Theme.json.bootFill === false ? '0' : '1'); } catch (e) { /* la pantalla de carga lo lee antes del tema */ }
+    try { localStorage.setItem('rel-splash-gifs', (Theme.json.splash || {}).gifs === false ? '0' : '1'); } catch (e) { /* 2.19.1: para cargar el GIF antes que el tema */ }
     if (railP) { buildPlatformRail(railP.sel); if (currentPlatform) buildGameRail(railG ? railG.sel : 0); }
   }
   api.onThemeChanged((t) => applyTheme(t)); // recarga en vivo al guardar archivos del tema
@@ -4011,14 +4023,12 @@
       el.classList.add('gif-wait');
       const noGif = () => el.classList.remove('gif-wait');
       const tm = setTimeout(noGif, 4000);
-      api.splashGifs().then((list) => {
-        if (!splashOpen || !list || !list.length) { clearTimeout(tm); noGif(); return; }
-        const im = document.createElement('img'); im.className = 'splash-gif'; im.alt = '';
-        im.onload = () => { clearTimeout(tm); if (splashOpen) el.classList.add('has-gif'); noGif(); };
-        im.onerror = () => { clearTimeout(tm); noGif(); };
-        im.src = list[Math.floor(Math.random() * list.length)];
-        el.querySelector('.splash-bg').after(im);
-      }).catch(() => { clearTimeout(tm); noGif(); });
+      const gp = splashGifFirst || splashGif(); splashGifFirst = null; // 2.19.1: el primero ya viene cargándose desde el arranque
+      gp.then((g) => {
+        if (!splashOpen || !g) { clearTimeout(tm); noGif(); return; }
+        el.querySelector('.splash-bg').after(g.im);
+        g.ready.then((ok) => { clearTimeout(tm); if (ok && splashOpen) el.classList.add('has-gif'); noGif(); });
+      });
     }
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
     el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
@@ -4165,15 +4175,15 @@
 
   // ---------- Arranque ----------
   // Carga las extensiones (renderer/ext/*.js y *.css) antes de construir la interfaz.
-  for (const f of await api.listExt()) {
-    await new Promise((res) => {
-      if (f.endsWith('.css')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f; l.onload = l.onerror = res; document.head.appendChild(l); return; }
-      const sc = document.createElement('script'); sc.src = f; sc.onload = sc.onerror = res; document.body.appendChild(sc);
-    });
-  }
+  // 2.19.1: todas a la vez (antes una detrás de otra, ~70 archivos); async = false hace que se ejecuten en su orden.
+  const ambientList = api.scanAmbient();
+  await Promise.all((await api.listExt()).map((f) => new Promise((res) => {
+    if (f.endsWith('.css')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f; l.onload = l.onerror = res; document.head.appendChild(l); return; }
+    const sc = document.createElement('script'); sc.async = false; sc.src = f; sc.onload = sc.onerror = res; document.body.appendChild(sc);
+  })));
   bootFill.to(0.6);
   for (const x of ext.explore) if (!x.show || x.show()) { if (x.first) EXPLORE.unshift(x); else EXPLORE.push(x); } // 1.1: tarjetas de Explorar de las extensiones (Revistas); 1.7.0: first = justo tras las consolas (Mi colección)
-  Ambient.load(await api.scanAmbient());
+  Ambient.load(await ambientList);
   bootFill.to(0.7);
   await useTheme(config.theme);
   bootFill.to(0.85);
