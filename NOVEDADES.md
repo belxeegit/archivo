@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 2.20.0
+
+- **Relax con clips cortos:** ya no hacen falta vídeos de una hora. Pon clips de 1 o 2 minutos en
+  Relicario-datos\fondos y se repiten en bucle sin que se note el corte: un poco antes del final, el vídeo vuelve a
+  empezar fundiéndose con el que acaba, imagen y sonido.
+- **Sonido aparte (opcional):** si pones al lado un sonido con el mismo nombre (por ejemplo
+  «Bosque Perdido - Ocarina of Time.mp3» junto a «Bosque Perdido - Ocarina of Time.mp4»), el vídeo va mudo y ese
+  sonido hace su propio bucle, también sin cortes. Vale .mp3, .ogg, .m4a, .wav, .opus o .flac.
+
 ## 2.19.10
 
 - **Música → «Todas las canciones»:** apartado nuevo en el menú de la izquierda (debajo de Inicio) con todas tus

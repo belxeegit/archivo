@@ -1505,11 +1505,15 @@ ipcMain.handle('scan-fondos', () => {
     for (const e of entries) {
       const full = path.join(d, e.name);
       if (e.isDirectory()) walk(full, depth + 1);
-      else if (/\.(mp4|webm|m4v|mov|mkv|ogv)$/i.test(e.name)) items.push({ name: path.basename(e.name, path.extname(e.name)), url: 'boxshelf://local/' + encodeURIComponent(full) });
+      else if (/\.(mp4|webm|m4v|mov|mkv|ogv)$/i.test(e.name)) items.push({ name: path.basename(e.name, path.extname(e.name)), url: 'boxshelf://local/' + encodeURIComponent(full), dir: d });
+      else if (/\.(mp3|ogg|oga|opus|m4a|wav|flac)$/i.test(e.name)) sounds.set(path.join(d, path.basename(e.name, path.extname(e.name))).toLowerCase(), 'boxshelf://local/' + encodeURIComponent(full));
     }
   };
+  // 2.20.0: un sonido con el mismo nombre que el vídeo («Sitio - Juego.mp3») suena en bucle aparte y el vídeo va mudo.
+  const sounds = new Map();
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { /* nada */ }
   walk(dir, 0);
+  for (const it of items) { const a = sounds.get(path.join(it.dir, it.name).toLowerCase()); if (a) it.audio = a; delete it.dir; }
   items.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
   return { dir, items };
 });

@@ -4,6 +4,7 @@
 //  · Nombre «Sitio - Juego.mp4» (como en Música): sale el sitio en grande y el juego debajo. Sin guion, solo el nombre.
 //  · Cada vídeo trae su propia ambientación: al entrar se paran tu música de fondo y el sonido ambiente, y vuelven al
 //    salir. El vídeo suena con el volumen de la música (config.music.volume).
+//  · 2.20.0: clips cortos que se repiten sin cortes (ver seamless) y sonido aparte con el mismo nombre (.mp3, .ogg…).
 //  · A o ▶ otro paisaje, ◀ el anterior, X esconde o enseña los textos, B sale. Los textos se apagan solos a los pocos
 //    segundos y vuelven al tocar cualquier botón.
 // No toca nada de lo que ya había: es una pantalla y una tarjeta nuevas.
@@ -64,33 +65,75 @@
       <div class="rx-count">${pos + 1} / ${list.length}</div>`;
     box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
   }
+  // 2.20.0: bucle sin cortes. Dos copias del mismo archivo: un poco antes del final, la otra arranca desde el principio
+  // y se funden (imagen y sonido), así no se ve el salto ni se oye el corte al volver a empezar. Sirve para clips de
+  // 1-2 minutos. Si hay un sonido con el mismo nombre («Sitio - Juego.mp3»), el vídeo va mudo y ese sonido hace su
+  // propio bucle aparte (así el sonido puede durar distinto que la imagen y el corte nunca coincide).
+  const FADE = 1.6;
+  function seamless(tag, url, volume, opts) {
+    const isV = tag === 'video', box = isV ? document.createElement('div') : null;
+    if (box) box.className = 'rx-video';
+    const els = [0, 1].map(() => {
+      const e = document.createElement(tag);
+      e.preload = 'auto'; e.src = url; e.volume = 0;
+      if (isV) { e.playsInline = true; e.muted = !!(opts && opts.mute); e.className = 'rx-v'; box.appendChild(e); }
+      return e;
+    });
+    let cur = 0, fadeAt = 0, timer = null, gone = false, z = 1;
+    const loopSelf = () => { const d = els[0].duration; return d && isFinite(d) && d < FADE * 4; }; // clip muy corto: bucle normal
+    els[0].volume = volume; if (isV) els[0].classList.add('on');
+    function tick() {
+      if (gone) return;
+      const a = els[cur], b = els[1 - cur], d = a.duration;
+      if (fadeAt) {
+        const k = Math.min(1, (performance.now() - fadeAt) / (FADE * 1000));
+        b.volume = volume * k; a.volume = volume * (1 - k);
+        if (k >= 1) { a.pause(); if (isV) a.classList.remove('on'); cur = 1 - cur; fadeAt = 0; }
+      } else if (d && isFinite(d) && !els[0].loop && d - a.currentTime < FADE + 0.15) {
+        b.currentTime = 0; b.volume = 0;
+        if (isV) { b.style.zIndex = ++z; b.classList.add('on'); }
+        b.play().catch(() => {});
+        fadeAt = performance.now();
+      }
+    }
+    els[0].addEventListener('loadedmetadata', () => { if (loopSelf()) els[0].loop = true; }, { once: true });
+    return {
+      el: box, first: els[0],
+      play() { els[0].play().catch(() => {}); timer = setInterval(tick, 50); },
+      destroy() { gone = true; clearInterval(timer); els.forEach((e) => { e.pause(); e.removeAttribute('src'); e.load(); }); if (box) box.remove(); },
+    };
+  }
+  let sound = null; // el sonido aparte del paisaje que se ve
   function show(step) {
     if (!root || !list.length) return;
     if (order.length !== list.length) shuffle();
     if (step) pos = (pos + step + order.length) % order.length;
     const it = list[order[pos]];
     const stage = root.querySelector('.rx-stage');
-    const v = document.createElement('video');
-    Object.assign(v, { src: it.url, loop: true, autoplay: true, playsInline: true });
-    v.volume = vol();
-    v.className = 'rx-video';
+    const lp = seamless('video', it.url, it.audio ? 0 : vol(), { mute: !!it.audio });
+    const v = lp.el;
+    v._loop = lp;
     const done = () => {
       if (!v.isConnected) return;
       requestAnimationFrame(() => v.classList.add('in'));
       [...stage.querySelectorAll('.rx-video')].filter((o) => o !== v).forEach((o) => {
         o.classList.remove('in');
-        setTimeout(() => { o.pause(); o.removeAttribute('src'); o.load(); o.remove(); }, 1400);
+        setTimeout(() => { if (o._loop) o._loop.destroy(); else o.remove(); }, 1400);
       });
     };
-    v.addEventListener('playing', done, { once: true });
-    v.addEventListener('error', () => { v.remove(); if (list.length > 1 && step !== 0) { /* se salta el que no se puede ver */ setTimeout(() => show(step || 1), 200); } }, { once: true });
+    lp.first.addEventListener('playing', done, { once: true });
+    lp.first.addEventListener('error', () => { lp.destroy(); if (list.length > 1 && step !== 0) { /* se salta el que no se puede ver */ setTimeout(() => show(step || 1), 200); } }, { once: true });
     stage.appendChild(v);
+    lp.play();
+    if (sound) { const old = sound; sound = null; setTimeout(() => old.destroy(), 700); }
+    if (it.audio) { sound = seamless('audio', it.audio, vol()); sound.play(); }
     info(it);
     wake();
   }
   function stopAll() {
     clearTimeout(hideTimer); clearTimeout(clockTimer);
-    if (root) root.querySelectorAll('.rx-video').forEach((o) => { o.pause(); o.removeAttribute('src'); o.load(); o.remove(); });
+    if (root) root.querySelectorAll('.rx-video').forEach((o) => { if (o._loop) o._loop.destroy(); else o.remove(); });
+    if (sound) { sound.destroy(); sound = null; }
     duck(false);
   }
   function paint() {
@@ -103,6 +146,7 @@
           <p>Pon tus vídeos de paisajes en esta carpeta y aparecerán aquí, a pantalla completa y con su propio sonido:</p>
           <code>${esc(dir || 'Relicario-datos\\fondos')}</code>
           <p class="rx-tip">Llámalos «Sitio - Juego», por ejemplo <i>Bosque Perdido - Ocarina of Time.mp4</i>, y saldrá el nombre del sitio y del juego.</p>
+          <p class="rx-tip">Basta con clips de 1 o 2 minutos: se repiten en bucle sin que se note el corte. Si quieres el sonido aparte, pon al lado <i>Bosque Perdido - Ocarina of Time.mp3</i> y hará su propio bucle.</p>
           <button type="button" class="rx-btn" data-nav data-act="reload">Volver a mirar la carpeta</button>
         </div></div>`;
       root.querySelector('[data-act="reload"]').onclick = () => reload();
