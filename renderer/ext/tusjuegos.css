@@ -1,0 +1,7 @@
+/* relicario 2.19.9 — «Tus juegos»: marca ▶ en las carátulas de los juegos de los que tienes la ROM.
+   Va pegada al borde de abajo, en el centro: así cae siempre sobre la carátula, sea apaisada o alta. */
+.badge-rom { display: none; }
+.cover:has(.badge-rom)::after { content: "▶"; position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 45%); z-index: 2;
+  display: grid; place-items: center; width: 2.1em; height: 2.1em; padding-left: .14em; border-radius: 99px; box-sizing: border-box;
+  font-size: max(11px, .62em); line-height: 1; color: #fff; background: rgba(10, 12, 20, .9);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 4px 12px rgba(0, 0, 0, .55); pointer-events: none; }

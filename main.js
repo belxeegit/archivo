@@ -848,6 +848,7 @@ ipcMain.handle('retro', async (_e, method, ...a) => {
       case 'plan': return retro.plan(retroGame(a[0]));
       case 'launch': return retro.launch(retroGame(a[0]));
       case 'matchRom': { const g = retroGame(a[0]); return await retro.matchRom(g.platform, retro.findRom(g)); }
+      case 'owned': return retro.owned((Array.isArray(a[0]) ? a[0] : []).map(retroGame)); // 2.19.9: «Tus juegos»
       case 'overview': return retro.overview(a[0]);
       case 'setEmu': return retro.setEmu(String(a[0]), String(a[1]));
       case 'pick': return await retro.pick(String(a[0]), String(a[1] || ''));
