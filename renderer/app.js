@@ -4015,27 +4015,33 @@
     }
     el.querySelector('.splash-sub').textContent = (!sp.subtitle || /^el archivo de videojuegos$/i.test(sp.subtitle)) ? 'el gran archivo de los videojuegos' : sp.subtitle;
     // 2.19.5 (Juanjo: «que salga todo a la vez, aunque tarde más al cargar»): el inicio no se enseña hasta tener
-    // listos el GIF, las letras del nombre y del resto, y la carátula del juego del día (como mucho 10 s). Mientras,
+    // listos el GIF, las letras del nombre y del resto, y la carátula del juego del día (como mucho 25 s desde la 2.19.7). Mientras,
     // sigue la pantalla de carga. Con GIF ya no se prepara el mosaico de carátulas (no se ve y retrasaba lo demás).
     el.classList.remove('has-gif', 'gif-wait'); el.querySelector('.splash-gif')?.remove();
-    const loaded = (im) => new Promise((res) => { if (!im || im.complete) return res(); im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); });
+    // 2.19.7: además de cargadas, las imágenes se descodifican antes de enseñarlas (si no, en tu PC salían un poco después).
+    const decoded = (im) => (im && im.naturalWidth && im.decode ? im.decode().catch(() => {}) : null);
+    const loaded = (im) => new Promise((res) => { if (!im || im.complete) return res(); im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); }).then(() => decoded(im));
     let gifOk = false;
-    const waits = [];
+    const waits = [], t0 = performance.now(), took = {}; // took: cuánto tardó cada cosa (va a registro.txt)
+    const timed = (name, p) => Promise.resolve(p).then(() => { took[name] = Math.round(performance.now() - t0); });
     // 1.0.1: si hay GIF en Relicario-datos/inicio/, uno al azar de fondo, a pantalla completa (en vez del mosaico).
     if (sp.gifs !== false && api.splashGifs) {
       const gp = splashGifFirst || splashGif(); splashGifFirst = null; // 2.19.3: el primero ya viene cargándose desde el arranque
-      waits.push(gp.then((g) => g && g.ready.then((ok) => { if (ok) { el.querySelector('.splash-bg').after(g.im); gifOk = true; } })));
+      waits.push(timed('gif', gp.then((g) => g && g.ready.then((ok) => (ok ? decoded(g.im) : null)).then(() => { if (g.im.naturalWidth) { el.querySelector('.splash-bg').after(g.im); gifOk = true; } }))));
     }
     // Las fuentes del inicio (se piden ya, aunque aún esté escondido).
     for (const q of ['.splash-title', '.splash-sub', '.splash-text', '.splash-press', '.splash-daily b', '.splash-daily small']) {
       const n = el.querySelector(q); if (!n || !document.fonts) continue;
       const cs = getComputedStyle(n);
-      waits.push(document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} 64px ${cs.fontFamily}`, n.textContent || 'relicario').catch(() => {}));
+      waits.push(timed('letra' + q.replace(/\W+/g, '-'), document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} 64px ${cs.fontFamily}`, n.textContent || 'relicario').catch(() => {})));
     }
     // La carátula del juego del día y, si no hay GIF, la imagen de fondo.
-    if (dailyGame && dailyGame.cover) waits.push(loaded(dg.querySelector('img')));
-    if (bg) { const im = new Image(); im.src = bg; waits.push(loaded(im)); }
-    splashShown = Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 10000))]).then(() => {
+    if (dailyGame && dailyGame.cover) { const ci = dg.querySelector('img'); waits.push(timed('caratula-del-dia', loaded(ci).then(() => ci && ci.naturalWidth && ci.classList.add('ld')))); }
+    if (bg) { const im = new Image(); im.src = bg; waits.push(timed('fondo', loaded(im))); }
+    // 2.19.7: hasta 25 s (antes 10): Juanjo prefiere esperar más con tal de que salga todo junto.
+    let late = false;
+    splashShown = Promise.race([Promise.all(waits), new Promise((r) => setTimeout(() => { late = true; r(); }, 25000))]).then(() => {
+      try { api.splashLog && api.splashLog(`listo en ${Math.round(performance.now() - t0)} ms${late ? ' (se pasó de 25 s)' : ''} · ` + Object.entries(took).map(([k, v]) => `${k} ${v}`).join(', ')); } catch (e) { /* nada */ }
       if (!splashOpen) return; // se pulsó algo durante la carga
       if (gifOk) el.classList.add('has-gif');
       splashMotion(el, gifOk ? { ...sp, mosaic: false } : sp);

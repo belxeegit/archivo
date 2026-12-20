@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.19.7
+
+- **Inicio, otra vuelta:** antes de quitar la pantalla de carga, el GIF y la carátula del juego del día ya están
+  descodificados (no solo descargados), y la espera máxima sube de 10 a 25 s, para que nombre, juego del día y GIF
+  salgan juntos también en equipos más lentos.
+- En `Relicario-datos\registro.txt` queda una línea «Inicio:» con lo que tardó cada cosa (GIF, letras, carátula del
+  día), por si algo sigue llegando tarde.
+
 ## 2.19.6
 
 - **Higher or Lower:** en la pregunta de año de salida, ninguno de los dos juegos pone ya el año junto a la consola

@@ -64,6 +64,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   scanFondos: () => invoke('scan-fondos'), // 2.16.0: Relax
   consoleSounds: () => invoke('console-sounds'),
   splashGifs: () => invoke('splash-gifs'),
+  splashLog: (t) => ipcRenderer.send('splash-log', String(t).slice(0, 400)), // 2.19.7: tiempos del inicio en registro.txt
   saveScreenshot: (name) => invoke('save-screenshot', name),
   tierlistSave: (name, dataUrl) => invoke('tierlist-save', name, dataUrl), // 2.2.0: imagen de una tierlist
   openTrailer: (url) => invoke('open-trailer', url),
