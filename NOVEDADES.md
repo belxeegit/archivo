@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.19.6
+
+- **Higher or Lower:** en la pregunta de año de salida, ninguno de los dos juegos pone ya el año junto a la consola
+  (sale grande debajo, así que sobraba).
+- **Higher or Lower: cuatro preguntas nuevas**, de IGDB como la nota y las horas: **nota de los jugadores** (votos de
+  la gente, no de la prensa), **horas para completarlo al 100 %**, **en cuántas consolas salió** y **cuántos juegos
+  tiene su saga**. Entran en la mezcla y se pueden dejar fijas en Ajustes → «Higher or Lower».
+
 ## 2.19.5
 
 - **El inicio sale entero de golpe.** La pantalla de carga se queda hasta que están listos el GIF, el nombre
