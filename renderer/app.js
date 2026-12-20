@@ -3972,7 +3972,7 @@
   })();
 
   // "Pulsa cualquier botón": se configura en theme.json -> "splash" (ver TEMAS.md).
-  let splashOpen = false, splashDone = null, dailyGame = null, dailyToday = null;
+  let splashOpen = false, splashDone = null, dailyGame = null, dailyToday = null, splashShown = Promise.resolve();
   function openSplash(onClose) {
     const sp = Theme.json.splash || {};
     if (sp.enabled === false) return false;
@@ -4014,25 +4014,35 @@
       el.querySelector('.splash-text').textContent = sp.text || `${lib.games.length.toLocaleString('es')} juegos · ${lib.platforms.length} consolas · ${press}`;
     }
     el.querySelector('.splash-sub').textContent = (!sp.subtitle || /^el archivo de videojuegos$/i.test(sp.subtitle)) ? 'el gran archivo de los videojuegos' : sp.subtitle;
-    splashMotion(el, sp);
-    // 1.0.1: si hay GIF en Relicario-datos/inicio/, uno al azar de fondo, a pantalla completa (en vez del mosaico).
+    // 2.19.5 (Juanjo: «que salga todo a la vez, aunque tarde más al cargar»): el inicio no se enseña hasta tener
+    // listos el GIF, las letras del nombre y del resto, y la carátula del juego del día (como mucho 10 s). Mientras,
+    // sigue la pantalla de carga. Con GIF ya no se prepara el mosaico de carátulas (no se ve y retrasaba lo demás).
     el.classList.remove('has-gif', 'gif-wait'); el.querySelector('.splash-gif')?.remove();
-    // 1.14.1: mientras se busca y carga el GIF no se enseñan las carátulas del mosaico (antes asomaban un momento).
-    // Si no hay GIF, falla o tarda más de 4 s, sale el mosaico como siempre.
+    const loaded = (im) => new Promise((res) => { if (!im || im.complete) return res(); im.addEventListener('load', res, { once: true }); im.addEventListener('error', res, { once: true }); });
+    let gifOk = false;
+    const waits = [];
+    // 1.0.1: si hay GIF en Relicario-datos/inicio/, uno al azar de fondo, a pantalla completa (en vez del mosaico).
     if (sp.gifs !== false && api.splashGifs) {
-      el.classList.add('gif-wait');
-      const noGif = () => el.classList.remove('gif-wait');
-      const tm = setTimeout(noGif, 4000);
       const gp = splashGifFirst || splashGif(); splashGifFirst = null; // 2.19.3: el primero ya viene cargándose desde el arranque
-      gp.then((g) => {
-        if (!splashOpen || !g) { clearTimeout(tm); noGif(); return; }
-        el.querySelector('.splash-bg').after(g.im);
-        g.ready.then((ok) => { clearTimeout(tm); if (ok && splashOpen) el.classList.add('has-gif'); noGif(); });
-      });
+      waits.push(gp.then((g) => g && g.ready.then((ok) => { if (ok) { el.querySelector('.splash-bg').after(g.im); gifOk = true; } })));
     }
+    // Las fuentes del inicio (se piden ya, aunque aún esté escondido).
+    for (const q of ['.splash-title', '.splash-sub', '.splash-text', '.splash-press', '.splash-daily b', '.splash-daily small']) {
+      const n = el.querySelector(q); if (!n || !document.fonts) continue;
+      const cs = getComputedStyle(n);
+      waits.push(document.fonts.load(`${cs.fontStyle} ${cs.fontWeight} 64px ${cs.fontFamily}`, n.textContent || 'relicario').catch(() => {}));
+    }
+    // La carátula del juego del día y, si no hay GIF, la imagen de fondo.
+    if (dailyGame && dailyGame.cover) waits.push(loaded(dg.querySelector('img')));
+    if (bg) { const im = new Image(); im.src = bg; waits.push(loaded(im)); }
+    splashShown = Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 10000))]).then(() => {
+      if (!splashOpen) return; // se pulsó algo durante la carga
+      if (gifOk) el.classList.add('has-gif');
+      splashMotion(el, gifOk ? { ...sp, mosaic: false } : sp);
+      el.hidden = false;
+    });
     el.style.setProperty('--splash-in', sp.fadeIn || '1200ms');
     el.style.setProperty('--splash-out', sp.fadeOut || '700ms');
-    el.hidden = false;
     document.body.classList.add('splash-on');
     splashOpen = true; splashDone = onClose;
     el.onclick = () => closeSplash();
@@ -4191,7 +4201,7 @@
   push('platforms');
   const startSound = async () => { Ambient.play(config.ambient.sound, config.ambient.volume); await reloadMusic(); };
   await bootFill.done(); // el angelito se acaba de llenar antes de irse
-  if (!openSplash(startSound)) await startSound();
+  if (!openSplash(startSound)) await startSound(); else await splashShown; // 2.19.5: la carga sigue hasta que el inicio está entero
   { const b = $('#boot'); if (b) { b.classList.add('out'); setTimeout(() => b.remove(), 700); } } // fuera la pantalla de carga
   window.__boxshelf = { state, stack, get focused() { return focused; }, get tab() { return tab; } }; // para pruebas
 })();

@@ -8,6 +8,13 @@
   la gente, no de la prensa), **horas para completarlo al 100 %**, **en cuántas consolas salió** y **cuántos juegos
   tiene su saga**. Entran en la mezcla y se pueden dejar fijas en Ajustes → «Higher or Lower».
 
+## 2.19.5
+
+- **El inicio sale entero de golpe.** La pantalla de carga se queda hasta que están listos el GIF, el nombre
+  «relicario» con su letra, el subtítulo y el juego del día con su carátula, y entonces aparece todo a la vez
+  (si algo tarda más de 10 s, sale igualmente). Con GIF ya no se prepara por detrás el mosaico de carátulas, que no se
+  veía y hacía esperar al resto.
+
 ## 2.19.4
 
 - **Cambiar de canción sin entrar en relicario.** Con la app en segundo plano, las **teclas multimedia del teclado**
