@@ -6,6 +6,15 @@
   canciones en una sola lista. Escuchar o Aleatorio con todas, orden A–Z o por juego, y buscar por canción, juego o
   compositor con el teclado en pantalla. A escucha desde la que elijas y X la guarda en Favoritas, como en el resto.
 
+## 2.19.9
+
+- **Tus juegos:** una tarjeta nueva junto a las consolas con los juegos del archivo de los que tienes la ROM (los
+  busca en tu carpeta de ROMs, igual que el botón Jugar). Dentro están todos juntos de la A a la Z, y con LB/RB pasas
+  a los de una sola consola. Si aún no has elegido la carpeta de ROMs, la tarjeta te lleva a elegirla.
+- **Marca ▶:** en la lista de cada consola, los juegos que tienes llevan un ▶ pequeño debajo de la carátula.
+- En Ajustes → Pantalla y tema: «Tus juegos» (junto a las consolas, en Mi colección o quitarla) y «Marca ▶ en los
+  juegos que tienes».
+
 ## 2.19.8
 
 - **Ya no se queda colgado al entrar.** Al poco de abrir, el escáner de carátulas del móvil repasaba de golpe las

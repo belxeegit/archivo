@@ -203,6 +203,31 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return '';
   }
 
+  // 2.19.9 «Tus juegos»: de una lista de fichas, las que tienen ROM. Cada archivo cuenta para una sola ficha
+  // (la primera que lo encuentra por su nombre exacto; si no, por título), así no salen juegos repetidos.
+  // Devuelve { ids: [id…], files: {consola: nº de ROMs en su carpeta}, loose: {consola: ROMs sin ficha} }.
+  function owned(list) {
+    const byFile = new Map(), got = new Set(), files = {}, loose = {};
+    const all = (list || []).filter((g) => g && g.id && g.platform);
+    // Primero las que casan por nombre exacto (más fiables), luego por título.
+    for (const exactOnly of [true, false]) {
+      for (const g of all) {
+        const ix = scanRoms(g.platform);
+        files[g.platform] = ix.n;
+        if (!ix.n || got.has(g.id)) continue;
+        let f = '';
+        if (exactOnly) { for (const v of [g.prefer, ...(g.versions || [])].filter(Boolean)) { f = ix.exact.get(norm(v)); if (f) break; } }
+        else f = findRom(g);
+        if (f && !byFile.has(f)) { byFile.set(f, g.id); got.add(g.id); }
+      }
+    }
+    for (const p of Object.keys(files)) {
+      const mine = new Set(scanRoms(p).exact.values());
+      loose[p] = [...mine].filter((f) => !byFile.has(f)).length;
+    }
+    return { ids: [...got], files, loose };
+  }
+
   // Huella de RetroAchievements de una ROM de cartucho (MD5 con las cabeceras quitadas como hace rcheevos).
   function romHash(platform, file) {
     try {
@@ -328,7 +353,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return false;
   }
 
-  return { ready, index, game, profile, findRom, matchRom, plan, launch, overview, setEmu, pick, rescan: () => romIndex.clear(),
+  return { ready, index, game, profile, findRom, owned, matchRom, plan, launch, overview, setEmu, pick, rescan: () => romIndex.clear(),
     _test: { romHash, titleKeys, norm, scanRoms } };
 }
 
