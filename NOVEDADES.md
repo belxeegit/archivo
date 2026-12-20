@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.19.10
+
+- **Música → «Todas las canciones»:** apartado nuevo en el menú de la izquierda (debajo de Inicio) con todas tus
+  canciones en una sola lista. Escuchar o Aleatorio con todas, orden A–Z o por juego, y buscar por canción, juego o
+  compositor con el teclado en pantalla. A escucha desde la que elijas y X la guarda en Favoritas, como en el resto.
+
 ## 2.19.9
 
 - **Tus juegos:** una tarjeta nueva junto a las consolas con los juegos del archivo de los que tienes la ROM (los
