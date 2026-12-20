@@ -188,11 +188,14 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     const o = ONLY[id];
     if (!o) throw new Error('IGDB: consola no prevista ' + id);
     progress(`IGDB: bajando el catálogo de ${o.name}…`);
-    const cat = (await catalog(o.pid, (n) => progress(`IGDB: ${o.name}, ${n} juegos leídos…`))).filter(isMainGame);
+    // 2.21.0: fuera las fichas vacías (sin carátula ni fecha de salida: suelen ser anuncios o juegos que no llegaron a salir).
+    const cat = (await catalog(o.pid, (n) => progress(`IGDB: ${o.name}, ${n} juegos leídos…`))).filter(isMainGame)
+      .filter((x) => (x.cover && x.cover.image_id) || x.first_release_date);
     const media = (iid, kind, size, img) => ({ src: `media/${kind}/${iid}-${img}.jpg`, url: IMG(size, img) });
     const games = cat.map((x) => {
       const s = slim(x), gid = `igdb-${id}-${x.id}`;
-      const cov = s.cover ? media(x.id, 'cover', 't_cover_big_2x', s.cover) : null;
+      // 2.21.0: carátula en grande (t_1080p, la mayor que da IGDB sin pasar al original), como el resto del arte.
+      const cov = s.cover ? media(x.id, 'cover-hd', 't_1080p', s.cover) : null;
       const art = [
         ...(cov ? [{ type: 'box_front', label: 'IGDB', ...cov }] : []),
         ...s.artworks.map((a) => ({ type: 'fanart', label: 'IGDB', ...media(x.id, 'fanart', 't_1080p', a) })),
@@ -208,13 +211,37 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     const lib = { platforms: [{ id, name: o.name, maker: o.maker, year: o.year }], games };
     fs.writeFileSync(path.join(dir, 'games.json.part'), JSON.stringify(lib));
     fs.renameSync(path.join(dir, 'games.json.part'), path.join(dir, 'games.json'));
-    fs.writeFileSync(path.join(dir, 'catalogo.json'), JSON.stringify({ id, source: 'igdb', games: games.length, installed: new Date().toISOString() }));
+    fs.writeFileSync(path.join(dir, 'catalogo.json'), JSON.stringify({ id, source: 'igdb', v: 2, games: games.length, installed: new Date().toISOString() }));
     return { ok: true, id, name: o.name, games: games.length };
   }
   // Rehace los catálogos de IGDB que ya tengas (para que salgan los juegos nuevos).
   async function refreshCatalogs(progress) {
     const out = [];
     for (const id of Object.keys(ONLY)) if (fs.existsSync(path.join(dataDir(), 'catalogos', 'Archivo-biblioteca-' + id, 'catalogo.json'))) out.push(await buildCatalog(id, progress));
+    return out;
+  }
+
+  // 2.21.0 · PS4 y Switch como el resto de consolas: al abrir relicario, si tienes las claves de IGDB, se crean solas
+  // la primera vez y se rehacen cada semana (como la actualización semanal de los catálogos de GitHub) para que
+  // salgan los juegos nuevos. catalogos/igdb-conocidos.json apunta las que ya se crearon solas: si quitas una en
+  // Ajustes → Catálogos, no vuelve. Devuelve { added: [nombres], updated: [nombres] }.
+  async function autoCatalogs(progress = () => {}) {
+    const out = { added: [], updated: [] };
+    const { id: cid, secret } = creds();
+    if (!cid || !secret) return out;
+    const file = path.join(dataDir(), 'catalogos', 'igdb-conocidos.json');
+    let known = readJSON(file, null);
+    if (!Array.isArray(known)) known = [];
+    const metaOf = (id) => readJSON(path.join(dataDir(), 'catalogos', 'Archivo-biblioteca-' + id, 'catalogo.json'), null);
+    for (const id of Object.keys(ONLY)) {
+      const m = metaOf(id);
+      if (!m && known.includes(id)) continue; // la quitaste tú
+      if (m && Date.now() - (Date.parse(m.installed) || 0) < 7 * 864e5 && m.v === 2) continue; // al día
+      const r = await buildCatalog(id, m ? () => {} : progress); // la semanal, sin avisos de progreso
+      (m ? out.updated : out.added).push(r.name);
+      if (!known.includes(id)) known.push(id);
+      try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(known)); } catch (e) { /* nada */ }
+    }
     return out;
   }
 
@@ -365,7 +392,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return true;
   }
 
-  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, characters, scores, extras, forget, test };
+  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, autoCatalogs, characters, scores, extras, forget, test };
 }
 
 module.exports = { createIgdb, _test: { norm, loose, similar } };

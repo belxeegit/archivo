@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.21.0
+
+- **PlayStation 4 y Nintendo Switch, como el resto de consolas:** salen en el menú con su logo, su foto, su color y
+  su ficha en el Museo, y todos sus juegos en el archivo. Como no tienen catálogo en libretro, se crean con tus
+  claves de IGDB: la primera vez que abras relicario se bajan solas (tarda un minuto) y saldrán al volver a abrirlo.
+  Cada semana se rehacen para que aparezcan los juegos nuevos. Carátulas en grande (1080p), descripción, estudios,
+  género, año, capturas, ilustraciones y tráilers de IGDB. Si quitas una en Ajustes → Catálogos de consolas, no vuelve.
+
 ## 2.20.0
 
 - **Relax con clips cortos:** ya no hacen falta vídeos de una hora. Pon clips de 1 o 2 minutos en

@@ -270,5 +270,39 @@
         "title": "Anuncios de Xbox 360 de otros países (búsqueda en YouTube)"
       }
     ]
+  },
+  "ps4": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/PS4-Console-wDS4.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Sony-PlayStation-4-PS4-wDualShock-4.jpg?width=1280"
+    ],
+    "photoCredit": "PlayStation 4 · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+PlayStation+4+espa%C3%B1ol",
+        "title": "Anuncios de PlayStation 4 en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=PlayStation+4+TV+commercial",
+        "title": "Anuncios de PlayStation 4 de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "switch": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Switch-wJoyCons-BlRd-Standing-FL.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Switch-Console-Docked-wJoyConRB.jpg?width=1280"
+    ],
+    "photoCredit": "Nintendo Switch · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Nintendo+Switch+espa%C3%B1ol",
+        "title": "Anuncios de Nintendo Switch en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Nintendo+Switch+TV+commercial",
+        "title": "Anuncios de Nintendo Switch de otros países (búsqueda en YouTube)"
+      }
+    ]
   }
 }

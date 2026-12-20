@@ -669,7 +669,8 @@ app.whenReady().then(() => {
     .then((names) => { if (names.length) sendWin('catalogs-updated', names); })
     .then(() => catalogs.addNew((t) => sendWin('catalog-progress', t)))
     .then((r) => { if (r && (r.installed.length || r.available.length)) sendWin('catalogs-new', r); })
-    .catch((e) => logLine('Catálogos:', e.message)), 12000);
+    .catch((e) => logLine('Catálogos:', e.message))
+    .then(() => igdbAutoCatalogs()), 12000);
 });
 
 const upd = require('./updater').setup({ send: (c, d) => { if (win && !win.isDestroyed()) win.webContents.send(c, d); }, log: logLine });
@@ -972,6 +973,18 @@ ipcMain.handle('igdb-sync', async (e) => {
     return { ok: false, error: err.message };
   } finally { igdbBusy = false; }
 });
+// 2.21.0: PS4 y Switch se crean solas desde IGDB (con tus claves) y se rehacen cada semana. Ver igdb.autoCatalogs.
+async function igdbAutoCatalogs() {
+  if (igdbBusy) return;
+  igdbBusy = true;
+  try {
+    const r = await igdb.autoCatalogs((t) => sendWin('catalog-progress', t));
+    if (r.added.length || r.updated.length) logLine('IGDB catálogos:', JSON.stringify(r));
+    if (r.added.length) sendWin('catalogs-new', { installed: r.added, available: [] });
+    if (r.updated.length) sendWin('catalogs-updated', r.updated);
+  } catch (err) { logLine('IGDB catálogos solos:', err.message); }
+  finally { igdbBusy = false; }
+}
 ipcMain.handle('igdb-catalog', async (e, id) => {
   if (igdbBusy) return { ok: false, error: 'IGDB está ocupado; espera a que acabe.' };
   igdbBusy = true;
