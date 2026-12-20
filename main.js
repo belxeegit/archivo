@@ -1569,6 +1569,7 @@ ipcMain.handle('splash-gifs', () => {
     return fs.readdirSync(root).filter((f) => /\.(gif|webp|png|jpe?g)$/i.test(f)).map((f) => pathToFileURL(path.join(root, f)).href);
   } catch (e) { logLine('GIF de inicio:', e.message); return []; }
 });
+ipcMain.on('splash-log', (_e, t) => logLine('Inicio:', t)); // 2.19.7
 ipcMain.handle('save-screenshot', async (_e, name) => {
   const img = await win.webContents.capturePage();
   const f = path.join(dataDir(), 'usuario', String(name).replace(/[^\w-]/g, '_') + '.png');
