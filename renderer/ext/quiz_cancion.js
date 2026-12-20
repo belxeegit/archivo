@@ -245,7 +245,7 @@
         return `<circle r="${R}" class="hq-arc${!done && i > s ? ' off' : ''}" stroke-dasharray="${len.toFixed(1)} ${C}" stroke-dashoffset="${(-(a / MAX) * C).toFixed(1)}"/>`;
       }).join('');
       const grooves = Array.from({ length: 30 }, (_, i) => `<circle r="${95 + i * 5}" class="hq-groove"/>`).join('');
-      const label2 = done && (G.s.cover || G.s.art) ? `<image href="${esc(G.s.cover || G.s.art)}" x="-88" y="-88" width="176" height="176" clip-path="url(#hq-lab)" preserveAspectRatio="xMidYMid slice"/>` : '<text y="22" text-anchor="middle" class="hq-q">?</text>';
+      const label2 = done && (G.s.cover || G.s.art) ? `<image href="${esc(G.s.cover || G.s.art)}" x="-88" y="-88" width="176" height="176" clip-path="url(#hq-lab)" preserveAspectRatio="xMidYMid slice"/>` : `<text y="22" text-anchor="middle" class="hq-q">${done ? '♪' : '?'}</text>`; // 2.19.1: sin carátula, una nota
       return `<div class="hq-vinilo"><svg viewBox="-320 -320 640 640" class="hq-disc-svg"><defs><clipPath id="hq-lab"><circle r="88"/></clipPath>
         <radialGradient id="hq-v" r="1"><stop offset=".3" stop-color="#16181f"/><stop offset="1" stop-color="#050608"/></radialGradient></defs>
         <g class="hq-arcs" transform="rotate(-90)">${arcs}<circle r="${R}" class="hq-arc-on" stroke-dasharray="0 ${C}" data-c="${C}"/></g>
@@ -335,7 +335,7 @@
         ${G.daily ? '<p class="qz-next">Mañana, otra canción. Mientras, juega las que quieras en partida libre.</p>' : ''}
         <div class="qz-btns">${g ? '<button type="button" class="btn" data-nav data-act="ficha">Ver la ficha</button>' : ''}<button type="button" class="btn" data-nav data-act="album">Abrir en Música</button><button type="button" class="btn" data-nav data-act="free">${G.daily ? 'Partida libre' : 'Otra partida'}</button></div>`;
     }
-    const sung = done ? `<div class="hq-sung"><div class="hq-cover">${so.cover || so.art ? `<img src="${esc(so.cover || so.art)}" alt="">` : ''}</div><div><div class="qz-sec">Sonaba</div><b>${esc(so.title)}</b><small>${esc((so.composers || []).join(', '))}</small></div></div>` : '';
+    const sung = done ? `<div class="hq-sung"><div class="hq-cover">${so.cover || so.art ? `<img src="${esc(so.cover || so.art)}" alt="">` : '<i>♪</i>'}</div><div><div class="qz-sec">Sonaba</div><b>${esc(so.title)}</b><small>${esc((so.composers || []).join(', '))}</small></div></div>` : '';
     el.innerHTML = `<div class="qz hq">${head}<div class="qz-stage"><div class="hq-box${done ? ' done' : ''}">${sung}<div class="hq-stage"></div></div>
       <div class="hq-steps">${stepsHtml()}</div></div><div class="qz-side${kbOpen && !done ? ' qz-typing' : ''}">${side}</div></div>`;
     // De fondo, nada que chive el juego; al terminar, su carátula.

@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 2.19.1
+
+- **Adivina la canción:** si la canción no tiene carátula, al terminar sale una nota ♪ en el cuadro y en el centro del
+  disco, en vez de un cuadro vacío.
+
 ## 2.19.0
 
 - **Nuevo juego en Descubrir: Higher or Lower.** Dos juegos cara a cara, con la pantalla partida en dos y las

@@ -53,6 +53,8 @@
 .hq-sung { flex: none; display: flex; align-items: center; gap: 1.4em; padding: 1.4em 1.6em 0; }
 .hq-cover { flex: none; height: 6.4em; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #0b0d14; box-shadow: 0 .8em 2em rgba(0, 0, 0, .6); }
 .hq-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* 2.19.1: canción sin carátula: una nota en el cuadro, como en Música */
+.hq-cover > i { display: grid; place-items: center; height: 100%; font-style: normal; font-size: 2.6em; color: rgba(255, 255, 255, .35); }
 .hq-sung b { display: block; font-family: var(--bs-font-title); font-size: 1.4em; line-height: 1.15; }
 .hq-sung small { display: block; color: #aab2c8; margin-top: .3em; }
 .hq-sung .qz-sec { margin-bottom: .4em; }
