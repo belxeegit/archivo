@@ -155,7 +155,8 @@
   }
 
   // ---------- Pantalla ----------
-  // hideYear: en la pregunta de año, el de la derecha no enseña su año hasta responder.
+  // hideYear: en la pregunta de año, ninguno de los dos pone el año junto a la consola (ya sale grande abajo,
+  // y en el de la derecha daría la respuesta).
   function side(e, cls, inner, long, hideYear) {
     const g = e.g, d = e.d;
     return `<section class="hl-half ${cls}"><div class="hl-bg" style="background-image:url('${esc(g.cover).replace(/'/g, '%27')}')"></div>
@@ -191,7 +192,7 @@
     } else if (G.prized) {
       foot = '<div class="hl-end hl-prize"><div class="hl-pack"></div><p><b>¡10 seguidas! Un sobre de cartas</b><span>Ya lo tienes en Mi colección → Sobres</span></p></div>';
     }
-    el.innerHTML = `<div class="hl">${side(L, 'hl-l', shown(L), long)}${side(R, 'hl-r', right, long, G.state === 'ask' && G.cat === 'anyo')}<div class="hl-line"></div>${mid}
+    el.innerHTML = `<div class="hl">${side(L, 'hl-l', shown(L), long, G.cat === 'anyo')}${side(R, 'hl-r', right, long, G.cat === 'anyo')}<div class="hl-line"></div>${mid}
       <div class="hl-chip"><i class="${dot}"></i>${esc(c.label)}</div><div class="hl-streak">Racha <b>${G.streak}</b></div>${foot}</div>`;
     B.setBackground('higherlower', '', '#0a0c14');
     el.querySelectorAll('[data-dir]').forEach((b) => (b.onclick = () => answer(b.dataset.dir)));

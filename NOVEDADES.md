@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 2.19.6
+
+- **Higher or Lower:** en la pregunta de año de salida, ninguno de los dos juegos pone ya el año junto a la consola
+  (sale grande debajo, así que sobraba).
+
 ## 2.19.4
 
 - **Cambiar de canción sin entrar en relicario.** Con la app en segundo plano, las **teclas multimedia del teclado**
