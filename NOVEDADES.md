@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.19.8
+
+- **Ya no se queda colgado al entrar.** Al poco de abrir, el escáner de carátulas del móvil repasaba de golpe las
+  ~28.000 portadas de tus carpetas y relicario dejaba de responder 20-30 s (por eso al pulsar en el inicio no pasaba
+  nada hasta un rato después). Ahora lo hace a trocitos, sin frenar nada, y empieza medio minuto después de abrir.
+  Si escaneas con el móvil antes, se hace en ese momento, como siempre.
+
 ## 2.19.7
 
 - **Inicio, otra vuelta:** antes de quitar la pantalla de carga, el GIF y la carátula del juego del día ya están
