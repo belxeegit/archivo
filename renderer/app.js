@@ -1750,7 +1750,7 @@
   function renderCrumb() {
     const s = current();
     const parts = s === 'platforms' ? ['relicario']
-      : s === 'games' ? (currentPlatform && currentPlatform.games ? ['Explorar', currentPlatform.kicker, currentPlatform.name] : ['relicario', currentPlatform && currentPlatform.name])
+      : s === 'games' ? (currentPlatform && currentPlatform.games ? (typeof currentPlatform.crumb === 'function' ? currentPlatform.crumb() : ['Explorar', currentPlatform.kicker, currentPlatform.name]) : ['relicario', currentPlatform && currentPlatform.name])
       : s === 'search' ? ['Explorar', 'Buscar']
       : s === 'timeline' ? ['Explorar', 'Línea del tiempo']
       : s === 'sagas' ? ['Explorar', 'Sagas']
@@ -1775,7 +1775,7 @@
   function renderHints() {
     let h = {
       platforms: [['A', 'Entrar'], ...(window.Relic && window.Relic.enabled() ? [['▲', 'Relic']] : []), ...menuHints(), ...(railP && railPlats()[railP.sel] && (railPlats()[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
-      games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
+      games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', currentPlatform.siblingsLabel || 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
       detail: (game && game.versions.length > 1 ? [['LT RT', 'Versión']] : []).concat(tab === 'manual' && game && (game.manualPages.length || game.manualUrl) ? [['LB RB', 'Pestaña'], ['▲ ▼', 'Página'], ['A', 'Ampliar'], ['B', 'Volver']]
         : tab === 'musica' ? [['LB RB', 'Pestaña'], ['A', 'Escuchar'], ['Y', 'Siguiente pista'], ['B', 'Volver']]
         : extTabHints() || [['LB RB', 'Pestaña'], ['A', 'Elegir'], ['B', 'Volver']]),
@@ -3421,12 +3421,14 @@
     { id: 'leer', name: 'Leer y escuchar', color: '#1f6b4a', sub: 'Lo que se lee y se oye',
       ids: ['escuchar', 'revistas', 'noticias', 'manuales', 'relax'] },
     { id: 'mio', name: 'Mi colección', color: '#3a2f66', sub: 'Todo lo que has ido consiguiendo',
-      ids: ['estanterias', 'sobres', 'coleccion'] },
+      ids: ['tusjuegos', 'estanterias', 'sobres', 'coleccion'] },
   ];
   const groupIdOf = (x) => (MENU_GROUPS.find((g) => g.ids.includes(x.id)) || MENU_GROUPS[0]).id;
+  // 2.19.9: una tarjeta con place 'consolas' (Tus juegos) va en la fila justo detrás de las consolas, fuera de los apartados.
+  const pinnedExplore = () => EXPLORE.filter((x) => x.place === 'consolas' && !(x.hide && x.hide()));
   function menuGroups() {
     return MENU_GROUPS.map((g) => ({ ...g, icon: MG_ICON[g.id],
-      items: EXPLORE.filter((x) => groupIdOf(x) === g.id).sort((a, b) => (g.ids.indexOf(a.id) + 1 || 99) - (g.ids.indexOf(b.id) + 1 || 99)) }))
+      items: EXPLORE.filter((x) => x.place !== 'consolas' && !(x.hide && x.hide()) && groupIdOf(x) === g.id).sort((a, b) => (g.ids.indexOf(a.id) + 1 || 99) - (g.ids.indexOf(b.id) + 1 || 99)) }))
       .filter((g) => g.items.length);
   }
   // Dentro de la pantalla de Mi colección, «Mi colección» (álbum, avatares y vitrina) se abre en sus tres partes.
@@ -3448,22 +3450,23 @@
   let menuTab = 0; const menuTabSel = {};
   function menuView() {
     const m = menuMode();
-    if (m === 'no') return { mode: m, plats: lib.platforms, items: EXPLORE, groupAt: [] };
+    if (m === 'no') return { mode: m, plats: lib.platforms, items: [...pinnedExplore(), ...EXPLORE.filter((x) => x.place !== 'consolas' && !(x.hide && x.hide()))], groupAt: [] };
     const gs = menuGroups();
     if (m === 'apartados') {
       const items = gs.map((g) => ({ id: 'grupo-' + g.id, icon: g.icon, name: g.name, color: g.color, kicker: 'Apartado', group: g,
         open: () => openHub(g.id),
         meta: () => { const l = hubItems(g); return l.slice(0, 3).map((x) => x.name).join(', ') + (l.length > 3 ? '…' : ''); },
         text: () => `${g.sub}: ${hubItems(g).map((x, i) => (i ? x.name.toLowerCase() : x.name)).join(', ')}.` }));
-      return { mode: m, plats: lib.platforms, items, groupAt: [], groups: gs };
+      const pin = pinnedExplore();
+      return { mode: m, plats: lib.platforms, items: [...pin, ...items], groupAt: [...pin.map(() => null), ...items.map(() => undefined)], groups: gs };
     }
     if (m === 'rotulos') {
-      const items = [], groupAt = [];
+      const items = [...pinnedExplore()], groupAt = items.map(() => ({ name: 'Consolas', id: 'consolas' }));
       gs.forEach((g) => g.items.forEach((x, i) => { items.push(x); groupAt.push({ name: g.name, id: g.id, first: i === 0 }); }));
       return { mode: m, plats: lib.platforms, items, groupAt, groups: gs };
     }
     menuTab = Math.max(0, Math.min(menuTab, gs.length));
-    if (!menuTab) return { mode: m, plats: lib.platforms, items: [], groupAt: [], groups: gs };
+    if (!menuTab) { const pin = pinnedExplore(); return { mode: m, plats: lib.platforms, items: pin, groupAt: pin.map(() => ({ name: 'Consolas', id: 'consolas' })), groups: gs }; }
     const g = gs[menuTab - 1];
     return { mode: m, plats: [], items: g.items, groupAt: g.items.map(() => ({ name: g.name, id: g.id })), groups: gs };
   }
@@ -3535,6 +3538,9 @@
   }
   function coversFor(id, n) {
     try {
+      // 2.19.9: una tarjeta de extensión puede decir de qué juegos salen sus carátulas (Tus juegos: los tuyos).
+      const xc = EXPLORE.find((y) => y.id === id && typeof y.coverGames === 'function');
+      if (xc) { const t = (xc.coverGames() || []).filter((g) => g && g.cover); if (t.length) return pickCovers(id, Math.min(n, t.length), t); }
       if (id === 'hoy') { const t = todayGames(); if (t.some((g) => g.cover)) return pickCovers(id, n, t); }
       if (id === 'escuchar' || id === 'musica') { const t = lib.games.filter((g) => g.soundtracks && g.soundtracks.length); if (t.length >= n) return pickCovers(id, n, t); }
       if (id === 'manuales') { const t = lib.games.filter(hasManual); if (t.length >= n) return pickCovers(id, n, t); }
