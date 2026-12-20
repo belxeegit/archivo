@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 2.19.1
+## 2.19.3
 
 - **El inicio sale antes.** El GIF de la carpeta `inicio` empieza a cargarse nada más abrir relicario, mientras se lee
   el archivo, y lo lee la ventana directamente del disco: ahora aparece a la vez que el nombre, sin esperar. Además

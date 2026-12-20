@@ -91,12 +91,12 @@
     const tick = setInterval(() => { if (p < Math.min(floor + 0.14, 0.94)) set(p + 0.012); }, 220);
     return {
       to(v) { floor = Math.max(floor, v); if (p < floor) set(floor); },
-      done() { clearInterval(tick); set(1); return still || document.documentElement.classList.contains('reduce-motion') ? Promise.resolve() : new Promise((r) => setTimeout(r, 350)); }, // 2.19.1: 650 → 350 ms
+      done() { clearInterval(tick); set(1); return still || document.documentElement.classList.contains('reduce-motion') ? Promise.resolve() : new Promise((r) => setTimeout(r, 350)); }, // 2.19.3: 650 → 350 ms
     };
   })();
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // que se pinte la pantalla de carga antes de recibir el archivo
   bootFill.to(0.06);
-  // 2.19.1 (Juanjo: tardaba en salir el GIF del inicio): el GIF se elige y empieza a cargar ya, mientras se lee el
+  // 2.19.3 (Juanjo: tardaba en salir el GIF del inicio): el GIF se elige y empieza a cargar ya, mientras se lee el
   // archivo, y no al final. Lo carga Chromium directamente del disco (file://), sin esperar al proceso principal.
   const splashGif = () => api.splashGifs().then((list) => {
     if (!list || !list.length) return null;
@@ -200,7 +200,7 @@
     if (t) curTheme = t;
     Theme.apply(t);
     try { localStorage.setItem('rel-boot-fill', Theme.json.bootFill === false ? '0' : '1'); } catch (e) { /* la pantalla de carga lo lee antes del tema */ }
-    try { localStorage.setItem('rel-splash-gifs', (Theme.json.splash || {}).gifs === false ? '0' : '1'); } catch (e) { /* 2.19.1: para cargar el GIF antes que el tema */ }
+    try { localStorage.setItem('rel-splash-gifs', (Theme.json.splash || {}).gifs === false ? '0' : '1'); } catch (e) { /* 2.19.3: para cargar el GIF antes que el tema */ }
     if (railP) { buildPlatformRail(railP.sel); if (currentPlatform) buildGameRail(railG ? railG.sel : 0); }
   }
   api.onThemeChanged((t) => applyTheme(t)); // recarga en vivo al guardar archivos del tema
@@ -4023,7 +4023,7 @@
       el.classList.add('gif-wait');
       const noGif = () => el.classList.remove('gif-wait');
       const tm = setTimeout(noGif, 4000);
-      const gp = splashGifFirst || splashGif(); splashGifFirst = null; // 2.19.1: el primero ya viene cargándose desde el arranque
+      const gp = splashGifFirst || splashGif(); splashGifFirst = null; // 2.19.3: el primero ya viene cargándose desde el arranque
       gp.then((g) => {
         if (!splashOpen || !g) { clearTimeout(tm); noGif(); return; }
         el.querySelector('.splash-bg').after(g.im);
@@ -4175,7 +4175,7 @@
 
   // ---------- Arranque ----------
   // Carga las extensiones (renderer/ext/*.js y *.css) antes de construir la interfaz.
-  // 2.19.1: todas a la vez (antes una detrás de otra, ~70 archivos); async = false hace que se ejecuten en su orden.
+  // 2.19.3: todas a la vez (antes una detrás de otra, ~70 archivos); async = false hace que se ejecuten en su orden.
   const ambientList = api.scanAmbient();
   await Promise.all((await api.listExt()).map((f) => new Promise((res) => {
     if (f.endsWith('.css')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f; l.onload = l.onerror = res; document.head.appendChild(l); return; }

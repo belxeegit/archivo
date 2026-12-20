@@ -535,7 +535,7 @@
     if (saveB) saveB.onclick = () => saveCards();
     fitCovers(el);
     el.querySelectorAll('.sb-slot').forEach((s) => {
-      s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); setTimeout(() => B.hints()); }); // 2.19.1: con el ratón también cambia «X Ver en 3D»
+      s.addEventListener('bs-focus', () => { fanFocus = +s.dataset.i; title(); setTimeout(() => B.hints()); }); // 2.19.3: con el ratón también cambia «X Ver en 3D»
       s.onclick = () => { if (hero) { endHero(); return; } const i = +s.dataset.i; if (isDown(i)) flipCard(i); else openCard(t.cards[i]); };
     });
     const firstDown = t.cards.findIndex((c, j) => isDown(j));
@@ -754,7 +754,7 @@
   function overlay(cls, html) {
     closeScene();
     const d = document.createElement('div'); d.className = 'sb-scene ' + cls; d.id = 'sb-scene';
-    put(d, html); d.onclick = () => { if (Date.now() - drag3dEnd < 250) return; closeScene(); }; document.body.appendChild(d); // 2.19.1: soltar tras arrastrar no la cierra
+    put(d, html); d.onclick = () => { if (Date.now() - drag3dEnd < 250) return; closeScene(); }; document.body.appendChild(d); // 2.19.3: soltar tras arrastrar no la cierra
     B.hints();
   }
   let sceneGame = null; // juego de la carta especial abierta en grande (A abre su ficha)
@@ -926,7 +926,7 @@
     // 2.15.9: si el apartado elegido queda abajo (Avatares y skins), la lista baja hasta él.
     { const on = el.querySelector('.sb-filter.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }
     el.querySelectorAll('.sb-grid [data-k]').forEach((b) => { b.onclick = () => { const k = b.dataset.k; openCard({ k }); }; });
-    el.querySelectorAll('.sb-grid [data-nav]').forEach((b) => b.addEventListener('bs-focus', () => setTimeout(() => B.hints()))); // 2.19.1: «X Ver en 3D» también al pasar el ratón
+    el.querySelectorAll('.sb-grid [data-nav]').forEach((b) => b.addEventListener('bs-focus', () => setTimeout(() => B.hints()))); // 2.19.3: «X Ver en 3D» también al pasar el ratón
     el.querySelectorAll('.sb-grid [data-miss]').forEach((b) => { b.onclick = () => B.toast('Aún no la tienes · sale en los sobres'); });
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();
     // 1.14.1: los apartados de la izquierda también se eligen con clic (con mando, LB/RB)
@@ -956,7 +956,7 @@
   const tiltOn = () => !(window.Theme && Theme.json && Theme.json.cardTilt === false) && !document.documentElement.classList.contains('reduce-motion');
   let tiltCard = null, tiltRaf = 0, mouse = null;
   const tv = { x: 0, y: 0 };
-  // 2.19.1 (Juanjo: con el ratón no se podía): en la carta en 3D se agarra y se arrastra con el ratón (se queda como
+  // 2.19.3 (Juanjo: con el ratón no se podía): en la carta en 3D se agarra y se arrastra con el ratón (se queda como
   // la dejas, igual que el visor «Ver en 3D» de las cajas), la rueda acerca y aleja y el clic derecho la pone recta.
   const d3 = { x: 0, y: 0, z: 1, held: false };
   let drag3d = null, drag3dEnd = 0;
@@ -1015,7 +1015,7 @@
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
     const r = el.getBoundingClientRect(), big = !!el.closest('#sb-scene');
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) { gx = st.x; gy = st.y; if (big) d3.held = false; }
-    else if (big && d3.held) { gx = d3.x; gy = d3.y; } // 2.19.1: arrastrada con el ratón, se queda como la dejas
+    else if (big && d3.held) { gx = d3.x; gy = d3.y; } // 2.19.3: arrastrada con el ratón, se queda como la dejas
     else if (big) { gx = Math.sin(t / 1400) * 0.45; gy = Math.sin(t / 1900 + 1) * 0.3; }
     else if (mouse && t - mouse.t < 1500 && mouse.x > r.left - 40 && mouse.x < r.right + 40 && mouse.y > r.top - 40 && mouse.y < r.bottom + 40) {
       gx = Math.max(-1, Math.min(1, ((mouse.x - r.left) / r.width) * 2 - 1)); gy = Math.max(-1, Math.min(1, ((mouse.y - r.top) / r.height) * 2 - 1));
@@ -1028,7 +1028,7 @@
     el.style.setProperty('--rx', (-tv.y * 12 * am).toFixed(2) + 'deg');
     el.style.setProperty('--mx', Math.max(0, Math.min(100, 50 + tv.x * 45)).toFixed(1) + '%');
     el.style.setProperty('--my', Math.max(0, Math.min(100, 50 + tv.y * 45)).toFixed(1) + '%');
-    if (big) el.style.setProperty('--zm', d3.z.toFixed(3)); // 2.19.1: rueda del ratón
+    if (big) el.style.setProperty('--zm', d3.z.toFixed(3)); // 2.19.3: rueda del ratón
     el.style.setProperty('--gl', Math.min(1, 0.35 + Math.hypot(tv.x, tv.y)).toFixed(2));
     tiltRaf = requestAnimationFrame(tiltLoop);
   }
