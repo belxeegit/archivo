@@ -7,6 +7,7 @@
   triple = anterior, un toque = pausa) mandan en la música de relicario. Windows enseña además el nombre de la
   canción, el juego y la carátula en el cuadrito de volumen.
 - En tu música de fondo, «anterior» vuelve al principio de la canción; en la cola de la pantalla Música va a la de antes.
+
 ## 2.19.3
 
 - **El inicio sale antes.** El GIF de la carpeta `inicio` empieza a cargarse nada más abrir relicario, mientras se lee
@@ -15,10 +16,12 @@
 - **La carta en 3D, también con el ratón.** Agárrala y **arrástrala** para girarla (se queda como la dejas), la
   **rueda** la acerca y la aleja y el **clic derecho** la pone recta. En el álbum y en el sobre, el **clic derecho**
   sobre una carta tuya la abre en 3D, y al pasar el ratón por encima ya sale el botón «X Ver en 3D» abajo.
+
 ## 2.19.2
 
 - **Higher or Lower:** en la pregunta de año de salida, el juego de la derecha ya no enseña su año bajo el nombre
   (solo la consola) hasta que respondes. Las de ventas, nota y horas no lo enseñaban ya.
+
 ## 2.19.1
 
 - **Adivina la canción:** si la canción no tiene carátula, al terminar sale una nota ♪ en el cuadro y en el centro del
