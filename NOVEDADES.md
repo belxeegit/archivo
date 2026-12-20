@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.21.1
+
+- **Skraper también en PS4 y Switch:** al importar una carpeta de Skraper, los juegos de PS4 y Switch se reconocen
+  por su nombre y reciben traseras, lomos, capturas y demás arte, como el resto de consolas. La descripción de
+  Skraper (en tu idioma) sustituye a la de IGDB en inglés. Al rehacerse cada semana, lo importado se conserva.
+
 ## 2.21.0
 
 - **PlayStation 4 y Nintendo Switch, como el resto de consolas:** salen en el menú con su logo, su foto, su color y

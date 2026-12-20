@@ -185,7 +185,9 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
   let unchanged = 0, changed = 0;
   // Índice de versiones por consola: nombre normalizado → [juego, versión].
   const byPlat = new Map();
-  for (const g of lib.games) for (const v of g.versions || []) {
+  // 2.21.1: los juegos de PS4 y Switch (catálogo de IGDB) no traen versiones: se emparejan por su título y, si Skraper
+  // los reconoce, se les crea una versión con ese nombre para guardar ahí su arte, como en el resto de consolas.
+  for (const g of lib.games) for (const v of (g.versions && g.versions.length ? g.versions : /^igdb-/.test(String(g.id)) ? [{ name: g.title }] : [])) {
     if (!byPlat.has(g.platform)) byPlat.set(g.platform, new Map());
     // 1.1.5: el mismo juego puede estar en dos bibliotecas (p. ej. la del zip y el catálogo bajado de GitHub). Antes
     // solo se rellenaba una copia y a veces no era la que enseña la app; ahora se rellenan todas.
@@ -237,10 +239,13 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
       baseSeen.add(hits[0][1]);
       // Solo copias del mismo juego (mismo id): dos juegos distintos con nombres casi iguales no se mezclan.
       for (const [g, v] of hits.filter(([h]) => h.id === hits[0][0].id)) {
+        if (!(g.versions || []).includes(v)) (g.versions = g.versions || []).push(v); // 2.21.1: versión nueva de un juego de IGDB
       // Datos: la descripción de Skraper se usa si no había; el resto solo rellena huecos.
       if (gx) {
         const desc = tag1(gx, 'desc');
         if (desc && !g.description) g.description = desc;
+        // 2.21.1: en PS4 y Switch la de IGDB viene en inglés: manda la de Skraper (en tu idioma) y se guarda al rehacer.
+        else if (desc && /^IGDB/.test(g.descriptionSource || '') && /^igdb-/.test(String(g.id))) { g.description = desc; g.descriptionSource = 'ScreenScraper'; g.descriptionSk = true; }
         for (const k of ['developer', 'publisher', 'genre']) if (!g[k] && tag1(gx, k)) g[k] = tag1(gx, k);
         const pl = (tag1(gx, 'players').match(/\d+/) || [])[0];
         if (!g.players && pl) g.players = pl;

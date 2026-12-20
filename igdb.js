@@ -208,6 +208,19 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     }).sort((a, b) => a.title.localeCompare(b.title));
     const dir = path.join(dataDir(), 'catalogos', 'Archivo-biblioteca-' + id);
     fs.mkdirSync(dir, { recursive: true });
+    // 2.21.1: al rehacerlo (cada semana) se conserva lo importado de Skraper: versiones con su arte, arte suelto
+    // «_sk_», logo, manual, vídeo y la descripción en español. Los ids de IGDB no cambian.
+    const prev = new Map((readJSON(path.join(dir, 'games.json'), { games: [] }).games || []).map((g) => [g.id, g]));
+    const sk = (p) => typeof p === 'string' && /_sk_/.test(p.split('/').pop());
+    for (const g of games) {
+      const o = prev.get(g.id); if (!o) continue;
+      if (o.versions && o.versions.length) g.versions = o.versions;
+      for (const a of o.art || []) if (a && sk(a.src) && !g.art.some((x) => x.src === a.src)) g.art.push(a);
+      for (const k of ['logo', 'manual', 'video']) if (sk(o[k])) g[k] = o[k];
+      if (sk(o.cover)) g.cover = o.cover;
+      if (o.descriptionSk && o.description) { g.description = o.description; g.descriptionSk = true; g.descriptionSource = o.descriptionSource || g.descriptionSource; }
+      for (const k of ['players', 'rating']) if (o[k] != null && g[k] == null) g[k] = o[k];
+    }
     const lib = { platforms: [{ id, name: o.name, maker: o.maker, year: o.year }], games };
     fs.writeFileSync(path.join(dir, 'games.json.part'), JSON.stringify(lib));
     fs.renameSync(path.join(dir, 'games.json.part'), path.join(dir, 'games.json'));
