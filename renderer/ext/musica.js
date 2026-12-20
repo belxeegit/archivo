@@ -313,7 +313,7 @@
   if (mi0) { mi0.classList.add('mu-clickable'); mi0.title = 'Abrir Música'; mi0.addEventListener('click', () => open()); }
 
   // ---------- Pantalla ----------
-  const SECTIONS = [['inicio', '⌂', 'Inicio'], ['consolas', '▦', 'Por consola'], ['compositores', '✎', 'Compositores'], ['favoritas', '♥', 'Favoritas'], ['cola', '☰', 'Cola']];
+  const SECTIONS = [['inicio', '⌂', 'Inicio'], ['todas', '♫', 'Canciones'], ['consolas', '▦', 'Por consola'], ['compositores', '✎', 'Compositores'], ['favoritas', '♥', 'Favoritas'], ['cola', '☰', 'Cola']];
   let root = null, section = 'inicio', view = null, views = [], lastNav = {};
   function open() {
     if (B.screen === 'musica') return;
@@ -343,6 +343,7 @@
       <span class="mu-st"><b>${esc(s.title)}</b><small>${esc([s.gameName, s.composers.join(', ')].filter(Boolean).join(' · '))}</small></span>
       <span class="mu-fav ${isFav(s) ? 'on' : ''}">♥</span><span class="mu-d" data-dur="${esc(s.url)}">${fmt(dur.get(s.url))}</span></button>`).join('')}</div>`;
   }
+  let allSort = 'az', allQ = '';
   // Listas de canciones de la vista actual, para A (escuchar desde ahí) y X (favorita).
   let lists = {};
 
@@ -367,6 +368,19 @@
         ${day && dayAlbums.length ? `<h2 class="mu-h2">${esc(day.name)} <small>compositor del día</small></h2><div class="mu-row">${dayAlbums.map((a) => albumCard(a)).join('')}</div>` : ''}
         <h2 class="mu-h2">Todos tus juegos <small>${albums.length}</small></h2>
         <div class="mu-grid">${albums.map((a) => albumCard(a)).join('')}</div>`;
+    }
+    if (v.type === 'todas') { // 2.19.10: todas tus canciones en una lista
+      const qn = B.norm(allQ || '');
+      let l = songs.filter((s) => !qn || B.norm([s.title, s.gameName, s.composers.join(' ')].join(' ')).includes(qn));
+      const t = (s) => B.norm(s.title || ''), g = (s) => B.norm(s.gameName || '~');
+      l = l.slice().sort(allSort === 'juego' ? (a, b) => g(a).localeCompare(g(b)) || songs.indexOf(a) - songs.indexOf(b) : (a, b) => t(a).localeCompare(t(b)) || g(a).localeCompare(g(b)));
+      lists.t = l;
+      return `<header class="mu-head"><span class="mu-avatar big all">♫</span><div><div class="hero-kicker">Tu música</div><h1 class="mu-h1">Todas las canciones</h1>
+        <p class="mu-meta">${allQ ? `${l.length} de ${songs.length} · «${esc(allQ)}»` : `${songs.length} ${songs.length === 1 ? 'canción' : 'canciones'} · ${albums.length} ${albums.length === 1 ? 'juego' : 'juegos'}`}</p>
+        <div class="mu-btns">${l.length ? '<button type="button" class="mu-btn on" data-nav data-k="playall" data-ctx="t">▶ Escuchar</button><button type="button" class="mu-btn" data-nav data-k="shuffle" data-ctx="t">⤨ Aleatorio</button>' : ''}
+        <button type="button" class="mu-btn" data-nav data-k="all-sort">Orden: ${allSort === 'juego' ? 'por juego' : 'A–Z'}</button>
+        <button type="button" class="mu-btn" data-nav data-k="all-search">⌕ ${allQ ? 'Cambiar búsqueda' : 'Buscar'}</button>${allQ ? '<button type="button" class="mu-btn" data-nav data-k="all-clear">✕ Ver todas</button>' : ''}</div></div></header>
+        ${l.length ? songRows(l, 't') : '<p class="mu-meta">No hay ninguna canción con ese nombre.</p>'}`;
     }
     if (v.type === 'consolas') {
       return `<h1 class="mu-h1">Por consola</h1>${consoles().map((c) => `<h2 class="mu-h2">${esc(c.name)} <small>${c.albums.length} ${c.albums.length === 1 ? 'juego' : 'juegos'} · ${c.songs.length} ${c.songs.length === 1 ? 'canción' : 'canciones'}</small>
@@ -540,6 +554,9 @@
   function act(b) {
     const k = b.dataset.k, i = b.dataset.i;
     if (k === 'sec') { if (section !== i || view) { section = i; view = null; views = []; B.play('move'); paintBody(); } focusFirst(); return; }
+    if (k === 'all-sort') { allSort = allSort === 'juego' ? 'az' : 'juego'; B.play('move'); paintBody(true); focusFirst('.mu-body [data-k="all-sort"]'); return; }
+    if (k === 'all-search') { B.play('accept'); B.nameEditor(root.querySelector('.mu-body'), { label: 'Canción, juego o compositor', value: allQ }, (q) => { allQ = (q || '').trim(); paintBody(); focusFirst(allQ ? '.mu-body .mu-song' : '.mu-body [data-k="all-search"]'); }); return; }
+    if (k === 'all-clear') { allQ = ''; B.play('move'); paintBody(); focusFirst('.mu-body [data-k="all-search"]'); return; }
     if (k === 'al') { B.play('accept'); return go({ type: 'album', key: i }); }
     if (k === 'comp') { B.play('accept'); const c = composers()[+i]; return c && go({ type: 'comp', name: c.name }); }
     if (k === 'radio') { const c = consoles().find((x) => x.id === i); if (c) { playList(c.songs, 0, true); B.toast(`Radio ${c.name}`); } return; }
