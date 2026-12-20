@@ -87,12 +87,18 @@ function createEscaner(opts) {
       gameById = new Map(games.map((g) => [g.id, g]));
       const idx = H.createIndex(), have = new Set(), packGames = new Set();
       // 1) las de serie (solo de juegos que están en tu archivo)
+      // 2.19.8: el índice se hace a trocitos de ~10 ms, soltando el proceso principal entre medias. Antes, con las
+      // huellas ya en caché, recorría las ~28.000 portadas de golpe y relicario no respondía durante 20-30 s.
+      let slice = Date.now();
+      const breathe = async () => { if (Date.now() - slice > 10) { await new Promise((r) => setTimeout(r, 4)); slice = Date.now(); } };
       for (const dir of opts.packDirs()) {
         let files = []; try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.huellas')); } catch (e) { continue; }
         for (const f of files) {
+          await breathe();
           try {
             const { head, body } = readPack(fs.readFileSync(path.join(dir, f)));
             for (let i = 0; i < head.count; i++) {
+              if ((i & 1023) === 0) await breathe();
               const k = head.keys[i]; if (have.has(k) || !gameById.has(k.split('|')[0])) continue;
               have.add(k); packGames.add(k.split('|')[0]); idx.add(k, body.subarray(i * H.D, (i + 1) * H.D), head.ar[i]);
             }
@@ -108,6 +114,7 @@ function createEscaner(opts) {
       localProgress = { done: 0, total: todo.length }; changed();
       let dirty = 0, lastSave = Date.now();
       for (const c of todo) {
+        await breathe();
         let st; try { st = fs.statSync(c.file); } catch (e) { localProgress.done++; continue; }
         const ck = c.file + '|' + st.size + '|' + Math.round(st.mtimeMs);
         let e = cache[ck];

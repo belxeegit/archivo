@@ -1721,7 +1721,8 @@ ipcMain.handle('escaner', async (_e, method, ...args) => {
   return null;
 });
 app.whenReady().then(() => setTimeout(() => {
-  if (require('./escaner').wasEnabled(dataDir())) getEscaner().start().then(() => getEscaner().buildIndex()).catch((e) => logLine('Escáner:', e.message));
+  // 2.19.8: el índice de huellas, medio minuto después (no compite con el arranque; si escaneas antes, se hace entonces).
+  if (require('./escaner').wasEnabled(dataDir())) getEscaner().start().then(() => setTimeout(() => getEscaner().buildIndex(), 30000)).catch((e) => logLine('Escáner:', e.message));
 }, 6000));
 
 ipcMain.handle('open-data-dir', () => shell.openPath(dataDir()));
