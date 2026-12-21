@@ -238,7 +238,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
 
   // ---------- El bucle (de uno en uno) ----------
-  let done = 0, running = false, stopAsked = false, sleepUntil = 0, wake = null, lastError = '', current = null, counts = null;
+  let again = false, done = 0, running = false, stopAsked = false, sleepUntil = 0, wake = null, lastError = '', current = null, counts = null;
   function status() {
     if (st.day !== today()) { st.day = today(); st.today = 0; }
     return { on: !!st.on, running, mode: st.mode, kinds: st.kinds || ESSENTIAL, platforms: st.platforms, today: st.today, limit: limit(), total: st.total,
@@ -311,10 +311,13 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
           await wait(250); // sin agobiar a ScreenScraper
         }
       }
-      if (!stopAsked) { st.on = false; current = null; }
+      if (!stopAsked && !again) { st.on = false; current = null; }
     } catch (e) { lastError = e.message; log('ScreenScraper (descargas):', e.stack || e.message); }
     finally {
       flush(); saveState(); running = false; current = null; resetMemo(); push();
+      // 2.22.7: si le diste a Empezar (u otras consolas) mientras acababa, vuelve a empezar con lo nuevo.
+      if (again && st.on) { again = false; setTimeout(resume, 500); }
+      again = false;
     }
   }
   function start(opts = {}) {
@@ -323,8 +326,11 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     if (Array.isArray(opts.kinds)) st.kinds = opts.kinds.filter((k) => EVERYTHING.includes(k));
     if (!st.platforms.length) return status();
     st.on = true; saveState();
+    // 2.22.7: antes, Pausar y Empezar enseguida dejaba «En marcha» sin bajar nada (el bucle viejo acababa por la pausa
+    // y no arrancaba otro). Ahora la pausa se anula y, si el bucle ya iba, se repasa la lista al acabar.
+    stopAsked = false;
     if (!running) loop();
-    else if (wake) wake();
+    else { again = true; if (wake) wake(); }
     return status();
   }
   function pause() { st.on = false; stopAsked = true; saveState(); if (wake) wake(); push(); return status(); }
@@ -343,6 +349,13 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
   // Al abrir relicario: si estaba en marcha, sigue sola.
   function resume() { if (st.on && st.platforms.length && !running) loop(); }
+  // 2.22.7: vigilante: si está en marcha pero el bucle se ha parado por lo que sea, sigue solo (cada minuto).
+  const guard = setInterval(() => {
+    if (!st.on || running || stopAsked || !st.platforms.length) return;
+    log('ScreenScraper (descargas): estaba en marcha pero parada; sigo', lastError ? '(' + lastError + ')' : '');
+    loop();
+  }, 60e3);
+  if (guard.unref) guard.unref();
 
   const save = () => { flush(); saveState(); }; // al cerrar relicario
   // 2.22.2: «Borrar imágenes verdes»: lo bajado que se ha mandado a la papelera se olvida (se volverá a pedir).

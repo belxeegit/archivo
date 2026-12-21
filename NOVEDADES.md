@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.22.7
+
+- **La descarga de ScreenScraper ya no se queda parada:** si pausabas y le dabas a Empezar enseguida (o cambiabas
+  algo mientras acababa un juego), salía «En marcha» sin bajar nada. Ahora sigue, y si por lo que sea se para
+  estando en marcha, vuelve a arrancar sola al minuto.
+- **«Borrar imágenes verdes» no bloquea relicario:** mientras revisa miles de imágenes, la app sigue respondiendo y la
+  descarga sigue bajando.
+
 ## 2.22.6
 
 - **Cantos de la caja 3D del color de la caja:** en «Ver en 3D», todos los cantos de las cajas de cartón (SNES,
