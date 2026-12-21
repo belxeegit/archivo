@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.21.5
+
+- **ScreenScraper funciona aunque no acepte tu usuario:** si las claves de desarrollador están bien pero tu usuario o
+  tu contraseña normal no, relicario sigue solo con las de desarrollador (con menos peticiones al día) en vez de
+  fallar. «Probar las claves» te lo dice.
+
 ## 2.21.4
 
 - **Probar las claves de ScreenScraper:** en Ajustes → Cuentas, debajo de las de ScreenScraper, «Probar las claves»
