@@ -88,10 +88,11 @@
     return {
       // 2.15.7: si la ficha enseña la foto de la caja 3D ya hecha (.dc-render3d), esa foto no vale de portada.
       cover: src(q('.b3-front img')) || src(q('img.dc-cover:not(.dc-render3d)')) || findArt(g, 'box_front') || g.cover || '',
-      back: src(q('.b3-back > img:not(.b3-back-logo)')),
+      // 2.21.3: si la ficha no los enseña (otro estilo de ficha), del arte del juego.
+      back: src(q('.b3-back > img:not(.b3-back-logo)')) || findArt(g, 'box_back'),
       // En las cajas apaisadas (N64…) la ficha pasa el lomo a la cara de arriba (.b3-top).
-      spine: src(q('.b3-spine > img')) || src(q('.b3-top > img.b3-topimg')),
-      full: (box && box.dataset.full) || '',
+      spine: src(q('.b3-spine > img')) || src(q('.b3-top > img.b3-topimg')) || findArt(g, 'box_spine'),
+      full: (box && box.dataset.full) || findArt(g, 'box_full'),
     };
   }
   // Primero el arte de la versión elegida; luego el del juego (la foto del cartucho puede estar solo ahí).
@@ -341,6 +342,15 @@
     if (my !== tok) return;
     const st = el.querySelector('.v3-stage'); st.appendChild(v.renderer.domElement); wirePointer(v.renderer.domElement);
     for (const k of ['caja', 'soporte']) { if (objs[k]) { v.holder.remove(objs[k]); dispose(objs[k]); objs[k] = null; } }
+    // 2.21.3: sin contraportada o sin lomo, se piden a ScreenScraper (con las claves de desarrollador) antes de montarla.
+    if ((!faces.back || !faces.spine) && !faces.full && window.boxshelf && window.boxshelf.ssBox) {
+      try {
+        const ready = window.boxshelf.ssReady ? await window.boxshelf.ssReady() : true;
+        const r = ready ? await Promise.race([window.boxshelf.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId }), new Promise((res) => setTimeout(() => res(null), 15000))]) : null;
+        if (r && r.ok) { faces.back = faces.back || r.back || ''; faces.spine = faces.spine || r.spine || ''; }
+      } catch (e) { console.warn('visor3d ScreenScraper', e); }
+      if (my !== tok) return;
+    }
     const [caja, sop] = await Promise.all([makeBox(v.THREE, g, faces).catch((e) => { console.warn('visor3d caja', e); return null; }), makeCart(v.THREE, g, faces).catch((e) => { console.warn('visor3d soporte', e); return null; })]);
     if (my !== tok) { dispose(caja); dispose(sop); return; }
     objs = { caja, soporte: sop };

@@ -1084,6 +1084,8 @@
   // Contraportada y lomo: si el juego no los trae y hay claves de desarrollador de ScreenScraper, se piden una vez.
   const boxAsked = new Set();
   async function loadBoxFaces(g) {
+    // 2.21.3: si pusiste las claves de ScreenScraper con la app abierta, se vuelve a mirar (antes hacía falta reiniciar).
+    if (!ssReady && api.ssReady && !boxAsked.has(g.id)) ssReady = await api.ssReady().catch(() => false);
     if (!ssReady || !api.ssBox || boxAsked.has(g.id)) return;
     const art = g.art || [];
     if (art.some((a) => a.type === 'box_back') && art.some((a) => a.type === 'box_spine')) return;
@@ -2748,6 +2750,9 @@
     const byKey = new Map();
     for (const g of lib.games) {
       if (!g.franchise && SAGA_SKIP.test(g.title)) continue; // recopilatorios («2 Games in One», «3-in-1»…)
+      // 2.21.3: los de PS4 y Switch (catálogo de IGDB) ya traen su saga de IGDB: si no la traen, no se adivina por el
+      // título (un «Golf» cualquiera de PS4 se metía en la saga Mario por el Golf de NES).
+      if (!g.franchise && /^igdb-/.test(String(g.id))) continue;
       const tk = sagaKeyOf(g.title);
       const name = g.franchise || (fromTitle.has(tk) ? best(fromTitle.get(tk)) : '');
       const key = name ? 'f:' + norm(name) : tk.length >= 3 ? 't:' + tk : '';
