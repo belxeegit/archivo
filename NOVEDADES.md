@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.22.4
+
+- **Descargar de ScreenScraper dice qué falta:** debajo de cada consola sale qué tipos les faltan a los juegos «por
+  bajar» (por ejemplo «manual 250 · cartucho o disco 40»). Lo que Skraper no bajó porque ScreenScraper no lo tiene
+  se pide una sola vez; si tampoco está, ese juego deja de contar.
+
 ## 2.22.3
 
 - **Arranca bastante más rápido:** desde que llegaron PS4 y Switch (miles de fichas con mucho arte), pasar la

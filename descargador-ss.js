@@ -260,12 +260,14 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     for (const g of games) {
       await breathe();
       if (!ssSystems[g.platform]) continue;
-      const c = out[g.platform] || (out[g.platform] = { games: 0, pending: 0, done: 0, nf: 0 });
+      const c = out[g.platform] || (out[g.platform] = { games: 0, pending: 0, done: 0, nf: 0, miss: {} });
       c.games++;
       const x = platData(g.platform).games[g.id];
-      if (x && x.nf) c.nf++;
-      else if (needs(g).length) c.pending++;
-      else c.done++;
+      if (x && x.nf) { c.nf++; continue; }
+      const ns = needs(g);
+      if (!ns.length) { c.done++; continue; }
+      c.pending++;
+      for (const k of ns) c.miss[k] = (c.miss[k] || 0) + 1; // 2.22.4: qué falta, para verlo en la pantalla
     }
     return out;
   }
@@ -294,7 +296,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
             try {
               const r = await doGame(g, need);
               const c = counts[p];
-              if (c) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; }
+              if (c) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; }
               lastError = '';
               break;
             } catch (e) {
