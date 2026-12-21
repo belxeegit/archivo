@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.21.3
+
+- **Bingo sin casillas imposibles:** los juegos de PS4 y Switch ya no se meten en una saga por parecerse en el título
+  (un «Golf» de PS4 contaba como saga Mario por el Golf de NES). Solo cuenta la saga que dice IGDB.
+- **Contraportada y lomo de ScreenScraper en «Ver en 3D»:** si a la caja le faltan, el visor los pide a ScreenScraper
+  con tus claves de desarrollador antes de montarla, también con la ficha de pestañas. Y si pones las claves con la
+  app abierta, ya no hace falta reiniciarla.
+
 ## 2.21.2
 
 - **Tarjeta de Switch modelada en 3D:** en «Ver en 3D» la tarjeta de Switch ya tiene su forma real (21 × 31 mm, negra,
