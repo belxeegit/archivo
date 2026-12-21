@@ -104,6 +104,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   ssManual: (g) => invoke('ss-manual', g),
   ssBox: (g) => invoke('ss-box', g),
   ssReady: () => invoke('ss-ready'),
+  ssTest: () => invoke('ss-test'),
   onPapelProgress: (cb) => ipcRenderer.on('papel-progress', (_e, t) => cb(t)),
   updateCheck: () => invoke('update-check'),
   catalogsList: () => invoke('catalogs-list'),
