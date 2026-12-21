@@ -1561,11 +1561,19 @@
         if (r.changed) setTimeout(() => location.reload(), 4500);
       } }] : []),
     // 2.15.12: borra las plantillas verdes de ScreenScraper para que Skraper vuelva a bajar solo lo que falta.
-    ...(api.skraperCleanGreen ? [{ label: 'Borrar imágenes verdes de Skraper', value: () => 'para volver a scrapear solo lo que falta', accept: async () => {
+    // 2.22.2: sin elegir carpeta: primero pregunta si en tu biblioteca o en una carpeta de Skraper (la de antes).
+    ...(api.skraperCleanGreen ? [{ label: 'Borrar imágenes verdes', value: () => 'de tu biblioteca o de una carpeta de Skraper', accept: async () => {
+        let r = api.libraryCleanGreen ? await api.libraryCleanGreen() : { skraper: true };
+        if (r && r.library && r.ok) {
+          if (!r.found) { toast(`No hay imágenes verdes (${r.scanned.toLocaleString('es')} revisadas)`); return; }
+          toast(`${r.trashed.toLocaleString('es')} imágenes verdes a la papelera y quitadas de las fichas${r.failed ? ` (${r.failed.toLocaleString('es')} no se pudieron)` : ''}. «Descargar de ScreenScraper» puede volver a pedirlas. Recargando…`);
+          setTimeout(() => location.reload(), 4500); return;
+        }
+        if (r && !r.skraper) { if (r.cancel) toast('No se ha borrado nada'); else if (r.error) toast(r.error); else if (r.ok && !r.found) toast(`No hay imágenes verdes (${(r.scanned || 0).toLocaleString('es')} revisadas)`); return; }
         const f = await api.pickFolder();
         if (!f) return;
         toast('Buscando imágenes verdes…');
-        const r = await api.skraperCleanGreen(f);
+        r = await api.skraperCleanGreen(f);
         if (!r || r.cancel) { if (r && r.cancel) toast('No se ha borrado nada'); return; }
         if (!r.ok) { toast(r.error || 'No se pudo'); return; }
         if (!r.found) { toast(`No hay imágenes verdes (${r.scanned.toLocaleString('es')} revisadas)`); return; }
@@ -1701,7 +1709,7 @@
     ['jugar', 'Jugar y RetroAchievements', 'tus emuladores, tus ROMs y tus logros'],
   ];
   const SECTION_OF = {
-    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes de Skraper': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes de Skraper': 'biblioteca', 'Borrar imágenes verdes': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
     'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',

@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 2.22.2
+
+- **Descargar de ScreenScraper «A mi gusto»:** en «Qué bajar», además de «Lo esencial» y «Todo», puedes marcar uno a
+  uno los tipos de imagen que quieres (portada, contraportada, lomo, logo, cartucho, manual, caja 3D, fondo, vídeo…).
+  Si luego marcas algo más, solo se pide eso.
+- **Borrar imágenes verdes sin elegir carpeta:** Ajustes → Biblioteca → «Borrar imágenes verdes» pregunta primero
+  dónde: en tu biblioteca de relicario (lo importado de Skraper y lo bajado de ScreenScraper; se quitan también de las
+  fichas y «Descargar de ScreenScraper» puede volver a pedirlas) o en una carpeta de Skraper, como antes.
+
 ## 2.22.1
 
 - **«Todo» en Descargar de ScreenScraper baja lo mismo que Skraper:** además de lo de antes, la marquesina, el Steam

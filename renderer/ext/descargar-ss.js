@@ -13,7 +13,14 @@
     accept: () => B.openScreen('descargar-ss') });
 
   const MODES = { esencial: ['Lo esencial', 'caja por delante y por detrás, lomo, logo, cartucho o disco y manual'],
-    todo: ['Todo', 'lo esencial y además caja 3D, caja desplegada, pegatina, pantalla de título, captura, fondo, marquesina, Steam Grid, mapa, mezcla y vídeo'] };
+    todo: ['Todo', 'lo esencial y además caja 3D, caja desplegada, pegatina, pantalla de título, captura, fondo, marquesina, Steam Grid, mapa, mezcla y vídeo'],
+    elegir: ['A mi gusto', 'marca debajo, uno a uno, lo que quieres'] };
+  const MODE_ORDER = ['esencial', 'todo', 'elegir'];
+  // 2.22.2: los tipos que se pueden marcar en «A mi gusto» (mismo orden que EVERYTHING de descargador-ss.js).
+  const KINDS = [['box_front', 'Portada (si falta)'], ['box_back', 'Contraportada'], ['box_spine', 'Lomo'], ['logo', 'Logo (si falta)'],
+    ['media', 'Cartucho o disco'], ['manual', 'Manual'], ['box_full', 'Caja desplegada'], ['box_3d', 'Caja 3D'],
+    ['media_label', 'Pegatina del cartucho o disco'], ['title_screen', 'Pantalla de título'], ['screenshot', 'Captura'],
+    ['fanart', 'Fondo'], ['video', 'Vídeo'], ['marquee', 'Marquesina'], ['steamgrid', 'Steam Grid'], ['map', 'Mapa'], ['mix', 'Mezcla']];
   const hhmm = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
   function stateLine(s) {
@@ -57,6 +64,7 @@
       <div class="acc-list">
         <button type="button" class="setting" data-nav data-ssdl="go"><span class="setting-label">Empezar a descargar</span><span class="setting-value">›</span></button>
         <button type="button" class="setting" data-nav data-ssdl="mode"><span class="setting-label">Qué bajar</span><span class="setting-value"></span></button>
+        <div class="ssdl-tipos" hidden></div>
         <h2 class="acc-group">Consolas <small>A para incluirla o quitarla; van en este orden</small></h2>
         <button type="button" class="setting" data-nav data-ssdl="all"><span class="setting-label">Todas</span><span class="setting-value"></span></button>
         <div class="ssdl-consolas"><p class="acc-help">Mirando tu biblioteca…</p></div>
@@ -69,7 +77,7 @@
       <span class="setting-label">${esc(p.name)}${p.year ? ` <small>${p.year}</small>` : ''}</span><span class="setting-value"></span></button>`).join('');
     paintMode(el); paintAll(el); paintStatus(el);
     el.querySelector('[data-ssdl="go"]').onclick = () => toggleRun(el);
-    el.querySelector('[data-ssdl="mode"]').onclick = () => setMode(el);
+    el.querySelector('[data-ssdl="mode"]').onclick = () => setMode(el, 1);
     el.querySelector('[data-ssdl="all"]').onclick = () => setPlatforms(el, info.platforms.length === all.length ? [] : all.map((p) => p.id));
     el.querySelectorAll('[data-ssdl-p]').forEach((b) => (b.onclick = () => {
       const id = b.dataset.ssdlP, cur = info.platforms;
@@ -80,6 +88,25 @@
   function paintMode(el) {
     const v = el.querySelector('[data-ssdl="mode"] .setting-value'); const m = MODES[info.mode] || MODES.esencial;
     if (v) v.innerHTML = `‹ ${esc(m[0])} ›<small class="ssdl-sub">${esc(m[1])}</small>`;
+    const box = el.querySelector('.ssdl-tipos'); if (!box) return;
+    box.hidden = info.mode !== 'elegir';
+    if (box.hidden) { box.innerHTML = ''; return; }
+    const on = new Set(info.kinds || []);
+    if (!box.children.length) {
+      box.innerHTML = KINDS.map(([k, label]) => `<button type="button" class="setting" data-nav data-ssdl-k="${k}"><span class="setting-label">${esc(label)}</span><span class="setting-value"></span></button>`).join('');
+      box.querySelectorAll('[data-ssdl-k]').forEach((b) => (b.onclick = () => toggleKind(el, b.dataset.ssdlK)));
+    }
+    box.querySelectorAll('[data-ssdl-k]').forEach((b) => {
+      b.querySelector('.setting-value').innerHTML = `<span class="ssdl-check${on.has(b.dataset.ssdlK) ? ' on' : ''}">${on.has(b.dataset.ssdlK) ? '✓' : ''}</span>`;
+    });
+  }
+  async function toggleKind(el, k) {
+    B.play('move');
+    const cur = info.kinds || [];
+    const kinds = cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k];
+    info = { ...info, ...(await api.ssdlConfig({ kinds })) };
+    paintMode(el);
+    const r = await api.ssdlInfo(); if (r && r.ok) { info = r; paintStatus(el); }
   }
   function paintAll(el) {
     const v = el.querySelector('[data-ssdl="all"] .setting-value');
@@ -91,9 +118,10 @@
     paintAll(el); paintStatus(el);
     if (info.on) await api.ssdlStart({ platforms: list });
   }
-  async function setMode(el) {
+  async function setMode(el, dir) {
     B.play('move');
-    info = { ...info, ...(await api.ssdlConfig({ mode: info.mode === 'todo' ? 'esencial' : 'todo' })) };
+    const i = MODE_ORDER.indexOf(info.mode), d = typeof dir === 'number' ? dir : 1;
+    info = { ...info, ...(await api.ssdlConfig({ mode: MODE_ORDER[(Math.max(0, i) + d + MODE_ORDER.length) % MODE_ORDER.length] })) };
     paintMode(el);
     const r = await api.ssdlInfo(); if (r && r.ok) { info = r; paintStatus(el); }
   }
@@ -102,7 +130,8 @@
     if (info.on) { info = { ...info, ...(await api.ssdlPause()) }; B.toast('Descarga en pausa'); }
     else {
       if (!info.platforms.length) { B.toast('Elige antes alguna consola (o «Todas»)'); return; }
-      const r = await api.ssdlStart({ platforms: info.platforms, mode: info.mode });
+      if (info.mode === 'elegir' && !(info.kinds || []).length) { B.toast('Marca antes algo que bajar'); return; }
+      const r = await api.ssdlStart({ platforms: info.platforms, mode: info.mode, kinds: info.kinds });
       if (r && r.nokeys) { B.toast('Faltan el ID y la contraseña de desarrollador de ScreenScraper (Ajustes → Cuentas)'); return; }
       info = { ...info, ...r }; dirtyLib = true;
       B.toast('Descargando de ScreenScraper en segundo plano');
@@ -123,7 +152,7 @@
     onAction(a) {
       const el = document.querySelector('[data-screen="descargar-ss"]');
       const f = B.focused;
-      if ((a === 'left' || a === 'right') && f && f.dataset && f.dataset.ssdl === 'mode' && el && info) { setMode(el); return true; }
+      if ((a === 'left' || a === 'right') && f && f.dataset && f.dataset.ssdl === 'mode' && el && info) { setMode(el, a === 'left' ? -1 : 1); return true; }
       if (a === 'back') { live = false; if (dirtyLib) B.toast('Lo bajado se verá al volver a abrir relicario'); dirtyLib = false; }
       return false;
     },
