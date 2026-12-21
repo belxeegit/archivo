@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.21.6
+
+- **«Probar las claves de ScreenScraper» ya no da error si solo falla tu usuario:** la prueba pedía los datos de tu
+  cuenta, que sin usuario no se pueden ver; ahora comprueba las claves de desarrollador con otra petición y te dice
+  que van bien.
+
 ## 2.21.5
 
 - **ScreenScraper funciona aunque no acepte tu usuario:** si las claves de desarrollador están bien pero tu usuario o
