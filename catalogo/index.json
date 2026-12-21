@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-14T21:15:31+00:00",
+ "updated": "2026-12-21T01:14:50+00:00",
  "catalogs": [
   {
    "id": "snes",
@@ -137,12 +137,12 @@
    "name": "Nintendo DS",
    "maker": "Nintendo",
    "year": 2004,
-   "games": 3904,
-   "covers": 3637,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 756035,
-   "rawBytes": 15287420,
-   "sha256": "f30167ffbdcea0d4f341dd138c4fdb8cc11211cb6450dab565351f8336273ed7",
+   "games": 3895,
+   "covers": 3628,
+   "updated": "2026-12-21T01:14:50+00:00",
+   "bytes": 757838,
+   "rawBytes": 15280540,
+   "sha256": "d7b4add2d66f19d3286b247f16bba2a83e74f64a68f84f6d5a27ce9ad3cbfdad",
    "file": "nds.json.gz"
   },
   {
