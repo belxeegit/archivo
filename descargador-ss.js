@@ -128,7 +128,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     if (c.user && !noUser && badUser !== userKey(c)) { p.set('ssid', c.user.trim()); p.set('sspassword', (c.password || '').trim()); }
     return p;
   }
-  const count = () => { if (st.day !== today()) { st.day = today(); st.today = 0; } st.today++; st.total++; };
+  const count = () => { if (st.day !== today()) { st.day = today(); st.today = 0; } st.today++; st.total++; speed.req++; };
   // Devuelve el JSON, null si ScreenScraper no conoce el juego, o lanza un error con .wait (ms) si hay que esperar.
   async function ss(endpoint, extra, noUser) {
     const p = params(noUser);
@@ -163,6 +163,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     if (r.status === 430 || r.status === 431) { const err = new Error('Límite de hoy alcanzado'); err.tomorrow = true; throw err; }
     if (!r.ok) return false;
     const buf = Buffer.from(await r.arrayBuffer());
+    speed.bytes += buf.length;
     if (buf.length < 1000 || !ok(buf)) return false; // «NOMEDIA», texto de error…
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file + '.tmp', buf); fs.renameSync(file + '.tmp', file);
@@ -238,6 +239,13 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
 
   // ---------- El bucle (de uno en uno) ----------
+  // 2.22.8: cuánto tarda de verdad (va a registro.txt cada 25 juegos), para saber si lo lento es ScreenScraper.
+  const speed = { t: Date.now(), games: 0, req: 0, bytes: 0, wait: 0 };
+  function speedLog() {
+    const min = (Date.now() - speed.t) / 60e3; if (min <= 0) return;
+    log(`ScreenScraper (descargas): ${speed.games} juegos en ${min.toFixed(1)} min (${(speed.games / min).toFixed(1)}/min) · ${speed.req} peticiones (${((Date.now() - speed.t - speed.wait) / 1000 / Math.max(1, speed.req)).toFixed(1)} s cada una) · ${(speed.bytes / 1048576).toFixed(0)} MB bajados · ${Math.round(speed.wait / 1000)} s esperando`);
+    Object.assign(speed, { t: Date.now(), games: 0, req: 0, bytes: 0, wait: 0 });
+  }
   let again = false, done = 0, running = false, stopAsked = false, sleepUntil = 0, wake = null, lastError = '', current = null, counts = null;
   function status() {
     if (st.day !== today()) { st.day = today(); st.today = 0; }
@@ -247,6 +255,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   const push = () => send(status());
   function snooze(ms, why) {
     sleepUntil = Date.now() + ms; lastError = why || '';
+    speed.wait += ms; log('ScreenScraper (descargas): espero', Math.round(ms / 1000), 's ·', why || '');
     push();
     return new Promise((r) => { wake = r; setTimeout(r, ms); }).then(() => { wake = null; sleepUntil = 0; });
   }
@@ -308,7 +317,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
             }
           }
           if (++done % 5 === 0) { flush(); saveState(); }
-          await wait(250); // sin agobiar a ScreenScraper
+          if (++speed.games >= 25) speedLog();
+          await wait(60); // 2.22.8: antes 250 ms; ScreenScraper solo pide no pasarse de hilos (uno a la vez)
         }
       }
       if (!stopAsked && !again) { st.on = false; current = null; }
