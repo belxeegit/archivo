@@ -17,3 +17,6 @@
 @media (prefers-reduced-motion: reduce) { [data-screen="descargar-ss"] .ssdl-estado.activo .ssdl-punto { animation: none; } }
 [data-screen="descargar-ss"] .ssdl-consolas { display: flex; flex-direction: column; gap: 8px; }
 [data-screen="descargar-ss"] .ssdl-consolas .setting .setting-value { white-space: nowrap; overflow: visible; }
+/* 2.22.2: «A mi gusto», los tipos uno a uno, en dos columnas */
+[data-screen="descargar-ss"] .ssdl-tipos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+[data-screen="descargar-ss"] .ssdl-tipos[hidden] { display: none; }

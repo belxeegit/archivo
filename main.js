@@ -729,6 +729,76 @@ ipcMain.handle('import-skraper', async (_e, folder, opts) => {
     return res;
   } catch (e) { console.error(e); return { ok: false, error: e.message }; }
 });
+// 2.22.2: «Borrar imágenes verdes» sin elegir carpeta: primero pregunta dónde (tu biblioteca de relicario o una carpeta de
+// Skraper). En la biblioteca mira el arte de cada biblioteca (media/) y lo bajado de ScreenScraper, manda las verdes a la
+// papelera y las quita de games.json (copia antes en games.json.antes-de-verdes) para que no salgan rotas; lo bajado de
+// ScreenScraper se olvida y «Descargar de ScreenScraper» lo vuelve a pedir (prueba otra región).
+ipcMain.handle('library-clean-green', async () => {
+  const where = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 2, title: 'Relicario',
+    message: '¿Dónde busco las imágenes verdes de ScreenScraper?',
+    detail: 'En tu biblioteca de relicario: lo importado de Skraper y lo bajado de ScreenScraper. Se quitan también de las fichas.\n\nEn una carpeta de Skraper: para que Skraper vuelva a bajar solo lo que falta.',
+    buttons: ['En mi biblioteca', 'En una carpeta de Skraper…', 'Cancelar'] });
+  if (where.response === 1) return { ok: false, skraper: true };
+  if (where.response !== 0) return { ok: false, cancel: true };
+  const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
+  const steamDir = path.resolve(steam.root(), 'Archivo-biblioteca-steam');
+  const roots = [...libraryDirs().filter((d) => path.resolve(d) !== steamDir).map((d) => path.join(d, 'media')), ssdl.dir()].filter((d) => fs.existsSync(d));
+  const found = [], byDir = {};
+  let scanned = 0;
+  try {
+    for (const r of roots) {
+      const res = await require('./skraper').findGreen(r, (t) => send(t));
+      found.push(...res.files); scanned += res.scanned;
+      for (const f of res.files) { const k = path.relative(path.dirname(r), path.dirname(f)); byDir[k] = (byDir[k] || 0) + 1; }
+    }
+  } catch (e) { console.error(e); return { ok: false, error: e.message }; }
+  if (!found.length) return { ok: true, found: 0, trashed: 0, scanned };
+  const n = (x) => x.toLocaleString('es');
+  const rows = Object.entries(byDir).sort((a, b) => b[1] - a[1]);
+  const detail = rows.slice(0, 14).map(([d, c]) => `${d}: ${n(c)}`).join('\n') + (rows.length > 14 ? `\n… y ${rows.length - 14} carpetas más` : '')
+    + `\n\n(Revisadas ${n(scanned)} imágenes de tu biblioteca)\n\nVan a la papelera de Windows y se quitan de las fichas. Si te equivocas, se pueden restaurar desde la papelera (y games.json.antes-de-verdes).`;
+  for (;;) {
+    const a = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 2, title: 'Relicario',
+      message: `¿Mandar a la papelera ${n(found.length)} imágenes verdes de ScreenScraper?`, detail,
+      buttons: ['Mandar a la papelera', 'Ver la lista', 'Cancelar'] });
+    if (a.response === 1) {
+      const txt = path.join(app.getPath('temp'), 'relicario-imagenes-verdes.txt');
+      try { fs.writeFileSync(txt, '\ufeff' + found.join('\r\n')); await shell.openPath(txt); } catch (e) { console.error(e); }
+      continue;
+    }
+    if (a.response !== 0) return { ok: false, cancel: true };
+    break;
+  }
+  const gone = new Set();
+  let failed = 0, last = 0;
+  for (const f of found) {
+    try { await shell.trashItem(f); gone.add(path.resolve(f)); } catch (e) { failed++; }
+    if (Date.now() - last > 700) { last = Date.now(); send(`Mandando a la papelera… ${n(gone.size + failed)} de ${n(found.length)}`); }
+  }
+  // Fuera de las fichas: arte, portada y logo que apuntaban a lo borrado (del juego y de cada versión).
+  const { libs } = rawLibraries();
+  for (const { dir, file, lib } of libs) {
+    if (path.resolve(dir) === steamDir) continue;
+    const dead = (src) => typeof src === 'string' && src && !/^[a-z]+:/i.test(src) && gone.has(path.resolve(dir, src));
+    let changed = false;
+    for (const g of lib.games) {
+      for (const o of [g, ...(g.versions || [])]) {
+        if (Array.isArray(o.art) && o.art.some((a) => a && dead(a.src))) { o.art = o.art.filter((a) => !(a && dead(a.src))); changed = true; }
+        for (const k of ['cover', 'logo']) if (dead(o[k])) { o[k] = ''; changed = true; }
+        if (Array.isArray(o.screenshots) && o.screenshots.some(dead)) { o.screenshots = o.screenshots.filter((x) => !dead(x)); changed = true; }
+      }
+      if (!g.cover) { const v = (g.versions || []).find((x) => x.cover); const a = (g.art || []).find((x) => x.type === 'box_front'); if (v || a) { g.cover = v ? v.cover : a.src; changed = true; } }
+      for (const v of g.versions || []) if (!v.cover) { const a = (v.art || []).find((x) => x.type === 'box_front'); if (a) { v.cover = a.src; changed = true; } }
+    }
+    if (!changed) continue;
+    const bak = path.join(dir, 'games.json.antes-de-verdes');
+    try { if (!fs.existsSync(bak)) fs.copyFileSync(file, bak); fs.writeFileSync(file + '.tmp', JSON.stringify(lib, null, 1)); fs.renameSync(file + '.tmp', file); }
+    catch (e) { logLine('Borrar verdes:', e.message); }
+  }
+  let forgot = 0; try { forgot = ssdl.forget(gone); } catch (e) { logLine('Borrar verdes (ScreenScraper):', e.message); }
+  logLine(`Borrar verdes: ${gone.size} a la papelera, ${failed} no se pudieron, ${forgot} de ScreenScraper para volver a pedir`);
+  return { ok: true, found: found.length, trashed: gone.size, failed, scanned, library: true };
+});
 // 2.15.12: borrar las plantillas verdes de ScreenScraper de una carpeta de Skraper, para que al volver a scrapear Skraper
 // baje solo lo que falta (se salta lo que ya existe). Cuenta, pregunta y las manda a la papelera de Windows.
 ipcMain.handle('skraper-clean-green', async (_e, folder) => {

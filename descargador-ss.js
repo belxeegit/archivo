@@ -25,7 +25,7 @@ const MEDIA = [['box-2D', 'box_front'], ['box-2D-back', 'box_back'], ['box-2D-si
 const ESSENTIAL = ['box_front', 'box_back', 'box_spine', 'logo', 'media', 'manual'];
 const EVERYTHING = [...ESSENTIAL, 'box_full', 'box_3d', 'media_label', 'title_screen', 'screenshot', 'fanart', 'video',
   'marquee', 'steamgrid', 'map', 'mix'];
-const TODO = 'todo2'; // 2.22.1: los juegos ya bajados con el «Todo» de la 2.22.0 vuelven a mirar lo nuevo
+const TODO = 'todo2'; // 2.22.1 (fichas viejas): ya se pidió todo EVERYTHING
 const DISC = new Set(['ps1', 'ps2', 'ps3', 'ps4', 'gc', 'wii', 'dc', 'x360']);
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -55,7 +55,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
 
   // estado.json: { on, platforms: [ids en orden], mode: 'esencial'|'todo', day, today, limit, total }
   let st = readJSON(stateFile(), null) || {};
-  st = { on: false, platforms: [], mode: 'esencial', day: today(), today: 0, limit: 20000, total: 0, ...st };
+  st = { on: false, platforms: [], mode: 'esencial', kinds: [...ESSENTIAL], day: today(), today: 0, limit: 20000, total: 0, ...st };
   const saveState = () => { try { writeJSON(stateFile(), st); } catch (e) { log('ScreenScraper (descargas):', e.message); } };
   const plats = new Map(); // consola → { games: { id: { ss, m, nf, got: {tipo: ruta}, d: {datos} } } }
   const platData = (p) => { if (!plats.has(p)) plats.set(p, readJSON(platFile(p), null) || { games: {} }); return plats.get(p); };
@@ -104,16 +104,18 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     for (const k of Object.keys(loc)) if (loc[k]) have.add(k);
     return have;
   }
-  const wanted = () => (st.mode === 'todo' ? EVERYTHING : ESSENTIAL);
-  const tag = () => (st.mode === 'todo' ? TODO : 'esencial');
+  // 2.22.2: «A mi gusto» = los tipos que marques uno a uno (st.kinds).
+  const wanted = () => (st.mode === 'todo' ? EVERYTHING : st.mode === 'elegir' ? EVERYTHING.filter((k) => (st.kinds || []).includes(k)) : ESSENTIAL);
+  // Lo que ya se le pidió a ScreenScraper para este juego (si no lo bajó, es que no lo tiene). Las fichas de la 2.22.0/1
+  // guardaban solo el modo.
+  const askedOf = (x) => new Set(x.asked || (x.m === TODO ? EVERYTHING : x.m === 'todo' ? EVERYTHING.slice(0, 13) : x.m === 'esencial' ? ESSENTIAL : []));
   function needs(g) {
     const pd = platData(g.platform), x = pd.games[g.id];
     if (x && x.nf) return [];
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
-    // Ya se le preguntó a ScreenScraper en este modo (o en «todo»): lo que falta es que no lo tiene.
-    if (x && (x.m === TODO || x.m === tag())) return [];
-    return wanted().filter((k) => !have.has(k));
+    const asked = x ? askedOf(x) : new Set();
+    return wanted().filter((k) => !have.has(k) && !asked.has(k));
   }
 
   // ---------- Peticiones ----------
@@ -201,7 +203,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const pd = platData(g.platform);
     const x = pd.games[g.id] || { got: {} };
     const j = await findGame(g);
-    if (!j) { pd.games[g.id] = { ...x, nf: 1, m: tag() }; dirty.add(g.platform); return { nf: true }; }
+    if (!j) { pd.games[g.id] = { ...x, nf: 1 }; dirty.add(g.platform); return { nf: true }; }
     x.ss = String(j.id);
     // Datos: los que vienen en la misma respuesta (no gastan peticiones).
     const d = x.d || {};
@@ -230,7 +232,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         break;
       }
     }
-    x.m = x.m === TODO ? TODO : tag(); delete x.nf;
+    x.asked = [...new Set([...askedOf(x), ...need])]; delete x.m; delete x.nf;
     pd.games[g.id] = x; dirty.add(g.platform);
     return { files: n };
   }
@@ -239,7 +241,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   let done = 0, running = false, stopAsked = false, sleepUntil = 0, wake = null, lastError = '', current = null, counts = null;
   function status() {
     if (st.day !== today()) { st.day = today(); st.today = 0; }
-    return { on: !!st.on, running, mode: st.mode, platforms: st.platforms, today: st.today, limit: limit(), total: st.total,
+    return { on: !!st.on, running, mode: st.mode, kinds: st.kinds || ESSENTIAL, platforms: st.platforms, today: st.today, limit: limit(), total: st.total,
       sleepUntil, error: lastError, current, counts, user: !badUser };
   }
   const push = () => send(status());
@@ -308,7 +310,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
   function start(opts = {}) {
     if (opts.platforms) st.platforms = opts.platforms.filter((p) => ssSystems[p]);
-    if (opts.mode) st.mode = opts.mode === 'todo' ? 'todo' : 'esencial';
+    if (opts.mode) st.mode = ['todo', 'elegir'].includes(opts.mode) ? opts.mode : 'esencial';
+    if (Array.isArray(opts.kinds)) st.kinds = opts.kinds.filter((k) => EVERYTHING.includes(k));
     if (!st.platforms.length) return status();
     st.on = true; saveState();
     if (!running) loop();
@@ -318,7 +321,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   function pause() { st.on = false; stopAsked = true; saveState(); if (wake) wake(); push(); return status(); }
   function configure(opts = {}) {
     if (opts.platforms) st.platforms = opts.platforms.filter((p) => ssSystems[p]);
-    if (opts.mode) st.mode = opts.mode === 'todo' ? 'todo' : 'esencial';
+    if (opts.mode) st.mode = ['todo', 'elegir'].includes(opts.mode) ? opts.mode : 'esencial';
+    if (Array.isArray(opts.kinds)) st.kinds = opts.kinds.filter((k) => EVERYTHING.includes(k));
     if (opts.limit) st.limit = Math.max(100, +opts.limit || 20000);
     saveState();
     if (!running) counts = null;
@@ -332,7 +336,23 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   function resume() { if (st.on && st.platforms.length && !running) loop(); }
 
   const save = () => { flush(); saveState(); }; // al cerrar relicario
-  return { save, merge, resetMemo, start, pause, configure, info, resume, status, _test: { needs, findGame, doGame, present } };
+  // 2.22.2: «Borrar imágenes verdes»: lo bajado que se ha mandado a la papelera se olvida (se volverá a pedir).
+  function forget(files) {
+    const set = new Set([...files].map((f) => path.resolve(f)));
+    let n = 0;
+    let ents = []; try { ents = fs.readdirSync(root()).filter((f) => f.endsWith('.json') && f !== 'estado.json'); } catch (e) { return 0; }
+    for (const f of ents) {
+      const p = f.slice(0, -5), pd = platData(p);
+      for (const x of Object.values(pd.games || {})) for (const [k, rel] of Object.entries(x.got || {})) {
+        if (!set.has(path.resolve(root(), rel))) continue;
+        delete x.got[k]; x.asked = [...askedOf(x)].filter((a) => a !== k); delete x.m; dirty.add(p); n++;
+      }
+    }
+    flush(); resetMemo(); counts = null;
+    return n;
+  }
+  const dir = () => root();
+  return { forget, dir, save, merge, resetMemo, start, pause, configure, info, resume, status, _test: { needs, findGame, doGame, present } };
 }
 
 module.exports = { createDescargador, ESSENTIAL, EVERYTHING };
