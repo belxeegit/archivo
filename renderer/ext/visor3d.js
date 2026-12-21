@@ -342,15 +342,6 @@
     if (my !== tok) return;
     const st = el.querySelector('.v3-stage'); st.appendChild(v.renderer.domElement); wirePointer(v.renderer.domElement);
     for (const k of ['caja', 'soporte']) { if (objs[k]) { v.holder.remove(objs[k]); dispose(objs[k]); objs[k] = null; } }
-    // 2.21.3: sin contraportada o sin lomo, se piden a ScreenScraper (con las claves de desarrollador) antes de montarla.
-    if ((!faces.back || !faces.spine) && !faces.full && window.boxshelf && window.boxshelf.ssBox) {
-      try {
-        const ready = window.boxshelf.ssReady ? await window.boxshelf.ssReady() : true;
-        const r = ready ? await Promise.race([window.boxshelf.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId }), new Promise((res) => setTimeout(() => res(null), 15000))]) : null;
-        if (r && r.ok) { faces.back = faces.back || r.back || ''; faces.spine = faces.spine || r.spine || ''; }
-      } catch (e) { console.warn('visor3d ScreenScraper', e); }
-      if (my !== tok) return;
-    }
     const [caja, sop] = await Promise.all([makeBox(v.THREE, g, faces).catch((e) => { console.warn('visor3d caja', e); return null; }), makeCart(v.THREE, g, faces).catch((e) => { console.warn('visor3d soporte', e); return null; })]);
     if (my !== tok) { dispose(caja); dispose(sop); return; }
     objs = { caja, soporte: sop };
@@ -360,7 +351,25 @@
     resetView(true);
     layout(true);
     startLoop();
+    // 2.21.3/2.21.4: sin contraportada o sin lomo, se piden a ScreenScraper (claves de desarrollador) SIN hacer esperar:
+    // la caja sale ya y, si llegan, se vuelve a montar con las caras de verdad. Lo que falla no se repite en la sesión.
+    const bx = window.boxshelf;
+    if (caja && (!faces.back || !faces.spine) && !faces.full && bx && bx.ssBox && !ssTried.has(g.id)) {
+      ssTried.add(g.id);
+      (async () => {
+        if (bx.ssReady && !(await bx.ssReady())) return;
+        const r = await bx.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId });
+        if (!r || !r.ok || (!r.back && !r.spine) || my !== tok || !objs.caja) return;
+        faces.back = faces.back || r.back || ''; faces.spine = faces.spine || r.spine || '';
+        const nb = await makeBox(v.THREE, g, faces).catch(() => null);
+        if (!nb || my !== tok || !objs.caja) { dispose(nb); return; }
+        nb.position.copy(objs.caja.position); nb.rotation.copy(objs.caja.rotation); nb.scale.copy(objs.caja.scale); nb.visible = objs.caja.visible;
+        v.holder.remove(objs.caja); dispose(objs.caja); objs.caja = nb; v.holder.add(nb);
+        layout(true);
+      })().catch((e) => console.warn('visor3d ScreenScraper', e));
+    }
   }
+  const ssTried = new Set();
   function setMode(m) {
     if (!MODES.some((x) => x[0] === m) || !el) return;
     if (m !== mode) { mode = m; resetView(); layout(); }

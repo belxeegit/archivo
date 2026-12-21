@@ -948,6 +948,12 @@ ipcMain.handle('ss-box', async (_e, g) => {
   try { const r = await papel.boxArt(papelGame(g)); return { ok: true, back: r.back ? fileUrl('', r.back) : '', spine: r.spine ? fileUrl('', r.spine) : '' }; }
   catch (err) { logLine('Caja:', err.message); return { ok: false, error: err.message }; }
 });
+ipcMain.handle('ss-test', async () => {
+  const e = accountsEnv();
+  if (!e.SCREENSCRAPER_DEVID || !e.SCREENSCRAPER_DEVPASSWORD) return { ok: false, nokeys: true };
+  try { return { ok: true, ...(await papel.test()) }; }
+  catch (err) { logLine('ScreenScraper (probar claves):', err.message); return { ok: false, error: err.message }; }
+});
 ipcMain.handle('ss-ready', () => { const e = accountsEnv(); return !!(e.SCREENSCRAPER_DEVID && e.SCREENSCRAPER_DEVPASSWORD); });
 // ---------- IGDB: completar descripciones, tráilers y carátulas grandes ----------
 const igdb = require('./igdb').createIgdb({

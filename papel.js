@@ -167,7 +167,19 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     const r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT } });
     const text = await r.text();
-    if (!r.ok) throw new Error(r.status === 430 || r.status === 431 ? 'ScreenScraper: has llegado al límite de hoy' : r.status === 403 || r.status === 401 ? 'ScreenScraper no acepta las claves (Ajustes → Cuentas)' : 'ScreenScraper respondió ' + r.status);
+    // 2.21.4: el aviso dice qué ha fallado de verdad (ScreenScraper lo explica en el texto de la respuesta).
+    if (!r.ok) {
+      const why = text.replace(/\s+/g, ' ').trim().slice(0, 160);
+      const msg = r.status === 430 || r.status === 431 ? 'ScreenScraper: has llegado al límite de hoy'
+        : r.status === 403 && /d[ée]velopp/i.test(why) ? 'ScreenScraper no acepta el ID o la contraseña de DESARROLLADOR (Ajustes → Cuentas)'
+        : r.status === 403 ? 'ScreenScraper no acepta tu usuario o tu contraseña (Ajustes → Cuentas)'
+        : r.status === 401 || r.status === 423 ? 'ScreenScraper está saturado o cerrado ahora mismo; prueba más tarde'
+        : r.status === 429 ? 'ScreenScraper: demasiadas peticiones a la vez; prueba en un momento'
+        : r.status === 404 ? 'ScreenScraper no conoce este juego'
+        : 'ScreenScraper respondió ' + r.status;
+      log('ScreenScraper', endpoint, r.status, why);
+      throw new Error(msg + (why && r.status !== 404 ? ` (dice: «${why}»)` : ''));
+    }
     try { return JSON.parse(text); } catch (e) { throw new Error('ScreenScraper: ' + text.slice(0, 120)); }
   }
   const nameOf = (j) => (j.noms || []).map((n) => n.text);
@@ -232,7 +244,14 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     return out;
   }
 
-  return { find, openIa, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal, boxDir };
+  // 2.21.4: probar las claves (Ajustes → Cuentas): datos de tu cuenta y cuántas peticiones llevas hoy.
+  async function test() {
+    const r = await ss('ssuserInfos.php', {});
+    const u = (r.response && r.response.ssuser) || {};
+    return { user: u.id || '', today: +u.requeststoday || 0, max: +u.maxrequestsperday || 0, threads: +u.maxthreads || 0 };
+  }
+
+  return { test, find, openIa, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal, boxDir };
 }
 
 module.exports = { createPapel, SS_SYSTEMS };

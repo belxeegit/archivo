@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.21.4
+
+- **Probar las claves de ScreenScraper:** en Ajustes → Cuentas, debajo de las de ScreenScraper, «Probar las claves»
+  (también se prueban solas al guardarlas). Dice si van bien, con cuántas peticiones llevas hoy, o qué falla
+  exactamente: el ID o la contraseña de desarrollador, tu usuario, o que ScreenScraper esté saturado.
+- **«Ver en 3D» entra al momento:** la caja sale enseguida y, si le faltan la contraportada o el lomo, se
+  piden a ScreenScraper y se ponen solos cuando llegan (en la 2.21.3 esperaba hasta 15 segundos).
+
 ## 2.21.3
 
 - **Bingo sin casillas imposibles:** los juegos de PS4 y Switch ya no se meten en una saga por parecerse en el título

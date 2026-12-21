@@ -2270,6 +2270,12 @@
       <div class="acc-edit" hidden><label class="acc-edit-label"></label><input class="acc-input" autocomplete="off" spellcheck="false">
         <p class="acc-edit-help">Intro para guardar, Esc para cancelar. Déjalo vacío y guarda para borrarlo.</p><div class="osk-full"></div></div>`;
     el.querySelectorAll('[data-acc]').forEach((b) => (b.onclick = () => editAccount(el, b.dataset.acc)));
+    // 2.21.4: probar las claves de ScreenScraper cuando quieras (debajo de las suyas).
+    const last = el.querySelector('[data-acc="screenscraper.devpassword"]');
+    if (last && api.ssTest) {
+      last.insertAdjacentHTML('afterend', '<button type="button" class="setting" data-nav data-sstest><span class="setting-label">Probar las claves de ScreenScraper</span><span class="setting-value">›</span></button>');
+      el.querySelector('[data-sstest]').onclick = () => { Theme.play('accept'); toast('Probando ScreenScraper…'); testSS(); };
+    }
     focus(el.querySelector('[data-acc]'), true);
   }
   function editAccount(el, key) {
@@ -2300,6 +2306,14 @@
     if (pad) { paint(); focus(osk.querySelector('button'), true); } else { inp.focus(); }
     renderHints();
   }
+  function testSS() {
+    if (!api.ssTest) return Promise.resolve();
+    return api.ssTest().then((r) => {
+      if (r && r.ok) { ssReady = true; toast(`ScreenScraper: claves correctas ✓${r.user ? ' · ' + r.user : ''}${r.max ? ` · ${r.today.toLocaleString('es')} de ${r.max.toLocaleString('es')} peticiones hoy` : ''}`); }
+      else if (r && r.nokeys) toast('ScreenScraper: faltan el ID y la contraseña de desarrollador');
+      else toast((r && r.error) || 'ScreenScraper: no se ha podido conectar');
+    }).catch(() => {});
+  }
   async function saveAccount(el) {
     const key = accEdit, v = el.querySelector('.acc-input').value;
     await api.accountsSet(key, v);
@@ -2313,6 +2327,8 @@
         else if (r && !r.nokeys) toast('IGDB: ' + (r.error || 'no se ha podido conectar'));
       }).catch(() => {});
     }
+    // 2.21.4: igual con ScreenScraper, en cuanto están el ID y la contraseña de desarrollador.
+    if (key.startsWith('screenscraper.')) testSS();
     await renderAccounts(el);
     focus(el.querySelector(`[data-acc="${key}"]`), true);
     renderHints();
