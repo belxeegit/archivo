@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.22.1
+
+- **«Todo» en Descargar de ScreenScraper baja lo mismo que Skraper:** además de lo de antes, la marquesina, el Steam
+  Grid, el mapa y la mezcla (sin los logos carbono y acero). Lo bajado sale ya en la pestaña Arte aunque tengas
+  elegida una versión del juego.
+
 ## 2.22.0
 
 - **Descargar de ScreenScraper sin Skraper:** en Ajustes → Biblioteca → «Descargar de ScreenScraper» eliges las
