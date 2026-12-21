@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.22.8
+
+- **Descargar de ScreenScraper, algo más ágil:** la pausa entre juegos baja de 0,25 s a 0,06 s (ScreenScraper solo
+  pide ir de uno en uno). Y cada 25 juegos apunta en `registro.txt` a qué ritmo va: juegos por minuto, segundos por
+  petición, megas bajados y tiempo esperando, para saber si lo lento es ScreenScraper.
+- **Ya no se para en 20.000 peticiones:** con claves de desarrollador ScreenScraper deja 100.000 al día. Si algún día
+  llegas a tu límite de verdad, ScreenScraper avisa y relicario sigue al día siguiente.
+
 ## 2.22.7
 
 - **La descarga de ScreenScraper ya no se queda parada:** si pausabas y le dabas a Empezar enseguida (o cambiabas
