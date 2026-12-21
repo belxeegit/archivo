@@ -6,6 +6,9 @@
   DS) ScreenScraper deja verde solo la mitad de la contraportada y pone la portada al lado. Antes no contaban como
   verdes; ahora sí, y van a la papelera como las demás (la portada del juego sigue estando aparte). Tampoco se
   importan de Skraper ni se bajan de ScreenScraper.
+- **Y busca mucho más rápido:** antes miraba cada imagen entera (unas 10 por segundo; con decenas de miles parecía
+  colgado). Ahora solo abre las que pueden ser verdes. Mientras busca dice qué consola está mirando, y en
+  `registro.txt` queda cuántas ha revisado y encontrado en cada carpeta.
 
 ## 2.22.8
 

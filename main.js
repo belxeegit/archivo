@@ -751,7 +751,10 @@ ipcMain.handle('library-clean-green', async () => {
   let scanned = 0;
   try {
     for (const r of roots) {
-      const res = await require('./skraper').findGreen(r, (t) => send(t));
+      // 2.22.9: dice qué carpeta está mirando y deja en registro.txt lo que ha encontrado en cada una.
+      const name = path.basename(path.dirname(r)).replace(/^(archivo|alejandria|relicario)-biblioteca-?/i, '') || path.basename(r), t0 = Date.now();
+      const res = await require('./skraper').findGreen(r, (t) => send(`${name} · ${t}`));
+      logLine(`Borrar verdes: ${r} · ${res.scanned} imágenes, ${res.files.length} verdes, ${res.undecoded || 0} sin poder leer, ${Math.round((Date.now() - t0) / 1000)} s`);
       found.push(...res.files); scanned += res.scanned;
       for (const f of res.files) { const k = path.relative(path.dirname(r), path.dirname(f)); byDir[k] = (byDir[k] || 0) + 1; }
     }
