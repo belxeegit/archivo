@@ -1,0 +1,19 @@
+/* relicario 2.22.0 — Descargar de ScreenScraper (renderer/ext/descargar-ss.js) */
+[data-screen="descargar-ss"] .ssdl-estado { max-width: 56em; margin: 0 0 1.4em; padding: 1em 1.2em; border-radius: 12px; background: rgba(0, 0, 0, .35); }
+[data-screen="descargar-ss"] .ssdl-linea { display: flex; align-items: center; gap: .7em; font-size: 1.15em; }
+[data-screen="descargar-ss"] .ssdl-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-screen="descargar-ss"] .ssdl-punto { flex: none; width: .65em; height: .65em; border-radius: 50%; background: #888; }
+[data-screen="descargar-ss"] .ssdl-estado.activo .ssdl-punto { background: var(--accent, #e0484f); animation: ssdl-late 1.4s ease-in-out infinite; }
+[data-screen="descargar-ss"] .ssdl-estado.espera .ssdl-punto { background: #d9a441; }
+[data-screen="descargar-ss"] .ssdl-estado.parado .ssdl-punto { background: #c33; }
+[data-screen="descargar-ss"] .ssdl-barra { height: 6px; margin: .9em 0 .5em; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+[data-screen="descargar-ss"] .ssdl-barra i { display: block; height: 100%; background: var(--accent, #e0484f); transition: width .4s; }
+[data-screen="descargar-ss"] .ssdl-cupo { font-size: .85em; opacity: .65; }
+[data-screen="descargar-ss"] .ssdl-sub { display: block; font-size: .72em; opacity: .6; margin-top: .2em; text-align: right; }
+[data-screen="descargar-ss"] .ssdl-check { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em;
+  margin-left: .9em; border-radius: 4px; border: 2px solid rgba(255, 255, 255, .35); font-size: .8em; vertical-align: -.15em; }
+[data-screen="descargar-ss"] .ssdl-check.on { background: var(--accent, #e0484f); border-color: transparent; color: #fff; }
+@keyframes ssdl-late { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { [data-screen="descargar-ss"] .ssdl-estado.activo .ssdl-punto { animation: none; } }
+[data-screen="descargar-ss"] .ssdl-consolas { display: flex; flex-direction: column; gap: 8px; }
+[data-screen="descargar-ss"] .ssdl-consolas .setting .setting-value { white-space: nowrap; overflow: visible; }

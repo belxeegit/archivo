@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 2.22.0
+
+- **Descargar de ScreenScraper sin Skraper:** en Ajustes → Biblioteca → «Descargar de ScreenScraper» eliges las
+  consolas (o «Todas», también PS4 y Switch) y relicario baja solo lo que le falta a cada juego: la caja por delante y
+  por detrás, el lomo, el logo, el cartucho o disco y el manual («Lo esencial»), o además caja 3D, caja desplegada,
+  pegatina, pantalla de título, capturas, fondos y vídeo («Todo»). También rellena la descripción en español, el
+  estudio, el género y los jugadores si faltaban. Va de uno en uno, en segundo plano, se puede pausar, sigue donde
+  lo dejó al volver a abrir relicario y para al llegar al límite de peticiones del día (sigue al día siguiente).
+  Lo que ya tienes (lo importado de Skraper, lo de libretro, tus manuales) no se toca. Se guarda aparte, en
+  `Relicario-datos/screenscraper/`, y se ve al volver a abrir relicario.
+
 ## 2.21.6
 
 - **«Probar las claves de ScreenScraper» ya no da error si solo falla tu usuario:** la prueba pedía los datos de tu
