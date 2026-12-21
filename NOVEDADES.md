@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 2.21.2
+
+- **Tarjeta de Switch modelada en 3D:** en «Ver en 3D» la tarjeta de Switch ya tiene su forma real (21 × 31 mm, negra,
+  con la muesca del lado, el labio de agarre arriba y los contactos dorados detrás), como los cartuchos del resto.
+
 ## 2.21.1
 
 - **Skraper también en PS4 y Switch:** al importar una carpeta de Skraper, los juegos de PS4 y Switch se reconocen

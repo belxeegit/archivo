@@ -294,6 +294,42 @@
   M.ds = card(false);
   M['3ds'] = card(true);
 
+  // 2.21.2 · Tarjeta de Switch (21 × 31 × 3,3 mm): negra, cantos redondeados, muesca en el lado derecho arriba, labio
+  // de agarre arriba algo más grueso, pegatina casi entera delante y, detrás, la ventana con dos filas de contactos.
+  M.sw = {
+    w: 21, h: 31, d: 3.3, col: '#232427', name: 'Tarjeta',
+    label: [-9, -13, 9, 11],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 0.4;
+      const outline = (k) => { const s = new THREE.Shape(), x1 = hw - k, y0 = -hh + k, y1 = hh - k;
+        s.moveTo(-x1 + 1.2, y0); s.lineTo(x1 - 1.2, y0); s.quadraticCurveTo(x1, y0, x1, y0 + 1.2);
+        // Muesca del lado derecho, cerca de arriba (la que impide meterla al revés).
+        s.lineTo(x1, y1 - 7.2); s.lineTo(x1 - 0.9, y1 - 6.6); s.lineTo(x1 - 0.9, y1 - 4.6); s.lineTo(x1, y1 - 4);
+        s.lineTo(x1, y1 - 1.6); s.quadraticCurveTo(x1, y1, x1 - 1.6, y1);
+        s.lineTo(-x1 + 1.6, y1); s.quadraticCurveTo(-x1, y1, -x1, y1 - 1.6); s.lineTo(-x1, y0 + 1.2); s.quadraticCurveTo(-x1, y0, -x1 + 1.2, y0); s.closePath(); return s; };
+      grp.add(slab(THREE, outline(b), -d / 2 + 0.25, d / 2 - 0.3, b, mat, 3));
+      // Labio de arriba: sobresale un poco por delante y por detrás.
+      const lip = new THREE.Shape(); rr(lip, -hw + 0.5, hh - 3.6, hw - 1.4, hh - 0.5, [1.2, 1.2, 0.4, 0.4]);
+      grp.add(slab(THREE, lip, -d / 2, d / 2, 0.3, mat, 3));
+      ribs(THREE, grp, mat, { x0: -6, x1: 6, y0: hh - 2.6, y1: hh - 1.4, n: 2, z: d / 2, thick: 0.35, out: 0.15 });
+      // Marco de la pegatina, un pelo hundida.
+      const L = this.label, fr = new THREE.Shape(); rr(fr, -hw + 0.9, -hh + 0.9, hw - 0.9, hh - 3.8, 0.9); fr.holes.push(holeRR(THREE, L[0] - 0.25, L[1] - 0.25, L[2] + 0.25, L[3] + 0.25, 0.7));
+      grp.add(slab(THREE, fr, d / 2 - 0.55, d / 2 - 0.15, 0.12, mat, 2));
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 0.3 + 0.03, 0.7);
+      // Detrás: ventana hundida abajo con dos filas de contactos dorados.
+      const win = new THREE.Mesh(new THREE.BoxGeometry(w - 4.4, 6.4, 0.3), new THREE.MeshStandardMaterial({ color: shade(THREE, col, 0.45), roughness: 0.9 }));
+      win.position.set(0, -hh + 4.4, -d / 2 + 0.12); grp.add(win);
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd4a94a, metalness: 1, roughness: 0.28 });
+      for (const [row, n] of [[-hh + 2.6, 9], [-hh + 5.8, 8]]) for (let i = 0; i < n; i++) {
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.4, 0.2), gold);
+        pad.position.set(-hw + 3.4 + (i + (n === 8 ? 0.5 : 0)) * ((w - 6.8) / 8), row, -d / 2 + 0.03); grp.add(pad);
+      }
+      // Rebaje de la parte de atrás, encima de la ventana.
+      const bk = new THREE.Shape(); rr(bk, -hw + 1.4, -hh + 8.4, hw - 1.4, hh - 4.4, 0.8); bk.holes.push(holeRR(THREE, -hw + 2.2, -hh + 9.2, hw - 2.2, hh - 5.2, 0.5));
+      grp.add(slab(THREE, bk, -d / 2 - 0.1, -d / 2 + 0.35, 0.08, mat, 2));
+    },
+  };
+
   // ---------- Montaje ----------
   function build(THREE, kind, { photo, label, cover } = {}) {
     const m = M[kind];
