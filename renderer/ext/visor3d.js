@@ -73,6 +73,25 @@
       return n ? `rgb(${(r / n) | 0},${(g / n) | 0},${(b / n) | 0})` : null;
     } catch (e) { return null; }
   }
+  // 2.22.5-2.22.6: color que domina en un borde de la imagen ('l', 'r', 't', 'b', o 'all' = todo el contorno). Antes era la media del borde y salían
+  // colores de barro (amarillo + negro = marrón); ahora el canto sigue el color que trae la portada en ese lado: negro,
+  // rojo, blanco… Se mira un poco hacia dentro, porque los escaneos traen el filo blanco o roto.
+  function edgeColor(src, side) {
+    try {
+      const M = 96, cv = document.createElement('canvas'); cv.width = cv.height = M;
+      const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, M, M);
+      const d = x.getImageData(0, 0, M, M).data, a = Math.round(M * 0.015), b = Math.round(M * 0.05), bins = new Map();
+      for (const sd of side === 'all' ? ['l', 'r', 't', 'b'] : [side]) for (let i = 0; i < M; i++) for (let k = a; k < b; k++) {
+        const side = sd, X = side === 'l' ? k : side === 'r' ? M - 1 - k : i, Y = side === 't' ? k : side === 'b' ? M - 1 - k : i, o = (Y * M + X) * 4;
+        if (d[o + 3] < 200) continue;
+        const key = (d[o] >> 5) * 64 + (d[o + 1] >> 5) * 8 + (d[o + 2] >> 5), e = bins.get(key) || [0, 0, 0, 0];
+        e[0] += d[o]; e[1] += d[o + 1]; e[2] += d[o + 2]; e[3]++; bins.set(key, e);
+      }
+      let best = null; for (const e of bins.values()) if (!best || e[3] > best[3]) best = e;
+      return best ? `rgb(${(best[0] / best[3]) | 0},${(best[1] / best[3]) | 0},${(best[2] / best[3]) | 0})` : null;
+    } catch (e) { return null; }
+  }
+  const isLight = (c) => { const m = String(c).match(/\d+/g); if (!m) return /^#e/i.test(c); const [r, g, b] = m.map(Number); return 0.299 * r + 0.587 * g + 0.114 * b > 170; };
   const coverFit = (x, im, X, Y, W, H) => {
     const s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s;
     x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.drawImage(im, X + (W - w) / 2, Y + (H - h) / 2, w, h); x.restore();
@@ -158,7 +177,10 @@
       x.fillStyle = 'rgba(8,9,14,.78)'; x.fillRect(0, 0, backC.width, backC.height);
       x.fillStyle = '#fff'; x.font = `700 ${Math.round(backC.width / 18)}px sans-serif`; x.textAlign = 'center'; x.fillText(title.slice(0, 34), backC.width / 2, backC.height * 0.18);
     }
-    const sideCol = plastic || edge([0, 0, 3, N]);
+    // 2.22.6: el lomo que se dibuja (sin foto) va del mismo color que los cantos.
+    // Un solo color para todos los cantos de la caja (Juanjo no quiere dos distintos): el que domina en todo el contorno.
+    const boxEdge = plastic ? null : edgeColor(cov, 'all');
+    const sideCol = plastic || boxEdge || edge([0, 0, 3, N]);
     if (!spineC) {
       spineC = document.createElement('canvas');
       const L = 1400, S = Math.max(60, Math.round((L * depth) / (land ? W : H)));
@@ -168,16 +190,21 @@
       let fs = Math.round(S * 0.42);
       x.font = `700 ${fs}px sans-serif`;
       const tw = x.measureText(title).width; if (tw > L * 0.88) fs = Math.max(10, Math.floor((fs * L * 0.88) / tw));
-      x.fillStyle = sideCol === '#e9e9ea' ? '#1b1c20' : '#fff'; // 2.15.7: en el lomo blanco de DS, el título en negro
+      x.fillStyle = isLight(sideCol) ? '#1b1c20' : '#fff'; // 2.15.7: en el lomo blanco (DS…), el título en negro
       x.font = `700 ${fs}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
       if (land) x.fillText(title, L / 2, S / 2); else { x.translate(S / 2, L / 2); x.rotate(Math.PI / 2); x.fillText(title, 0, 0); }
     }
     const geo = new THREE.BoxGeometry(W, H, depth);
     const frontT = tex(canvasOf(cov)), backT = tex(backC), spineT = tex(spineC);
     // Orden de caras de BoxGeometry: +x, -x, +y, -y, +z (frente), -z (dorso).
+    // 2.22.6: todos los cantos de cartón del mismo color, el que domina en el contorno de la portada (si falla, la media de antes).
+    const card = (side, r) => plain(boxEdge || edge(r));
+    const right = () => card('r', [N - 3, 0, N, N]), left = () => card('l', [0, 0, 3, N]);
+    const top = () => card('t', [0, 0, N, 3]), bottom = () => card('b', [0, N - 3, N, N]);
+    const side = (f) => (plastic ? plain(plastic) : f());
     const mats = land
-      ? [plain(plastic || edge([N - 3, 0, N, N])), plain(plastic || edge([0, 0, 3, N])), mat({ map: spineT }), plain(plastic || edge([0, N - 3, N, N])), mat({ map: frontT }), mat({ map: backT })]
-      : [plain(plastic || edge([N - 3, 0, N, N])), mat({ map: spineT }), plain(plastic || edge([0, 0, N, 3])), plain(plastic || edge([0, N - 3, N, N])), mat({ map: frontT }), mat({ map: backT })];
+      ? [side(right), side(left), mat({ map: spineT }), side(bottom), mat({ map: frontT }), mat({ map: backT })]
+      : [side(right), mat({ map: spineT }), side(top), side(bottom), mat({ map: frontT }), mat({ map: backT })];
     const mesh = new THREE.Mesh(geo, mats);
     mesh.castShadow = true;
     const grp = new THREE.Group(); grp.add(mesh);

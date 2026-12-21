@@ -102,6 +102,7 @@ const greenByHash = new Map();
 function isGreenTemplate(f) {
   let key = '';
   try {
+    if (fs.statSync(f).size > 8e6) return false; // 2.22.7: las plantillas verdes son pequeñas; no se descodifica lo enorme
     const buf = fs.readFileSync(f);
     key = buf.length + ':' + require('crypto').createHash('md5').update(buf).digest('hex');
     if (greenByHash.has(key)) return greenByHash.get(key);
@@ -130,7 +131,7 @@ function isGreenTemplate(f) {
 async function findGreen(root, progress = () => {}) {
   const files = (await walk(root)).filter((f) => isImage(path.extname(f).toLowerCase()));
   const found = [], byDir = {};
-  let last = 0;
+  let last = 0, breath = Date.now();
   for (let i = 0; i < files.length; i++) {
     const f = files[i];
     if (isGreenTemplate(f)) {
@@ -139,7 +140,10 @@ async function findGreen(root, progress = () => {}) {
         ? path.basename(path.dirname(path.dirname(path.dirname(f)))) : path.basename(path.dirname(path.dirname(f)));
       const k = `${sys}\\${d}`; byDir[k] = (byDir[k] || 0) + 1;
     }
-    if (Date.now() - last > 700) { last = Date.now(); progress(`Buscando imágenes verdes… ${i + 1} de ${files.length} (${found.length} verdes)`); await new Promise((r) => setImmediate(r)); }
+    // 2.22.7: suelta la app cada pocos ms (antes solo cada 0,7 s: con miles de imágenes relicario dejaba de responder y
+    // la descarga de ScreenScraper se quedaba parada mientras tanto).
+    if (Date.now() - breath > 25) { await new Promise((r) => setTimeout(r, 4)); breath = Date.now(); }
+    if (Date.now() - last > 700) { last = Date.now(); progress(`Buscando imágenes verdes… ${i + 1} de ${files.length} (${found.length} verdes)`); }
   }
   return { files: found, byDir, scanned: files.length };
 }

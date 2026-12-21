@@ -1,5 +1,27 @@
 # Novedades de relicario
 
+## 2.22.7
+
+- **La descarga de ScreenScraper ya no se queda parada:** si pausabas y le dabas a Empezar enseguida (o cambiabas
+  algo mientras acababa un juego), salía «En marcha» sin bajar nada. Ahora sigue, y si por lo que sea se para
+  estando en marcha, vuelve a arrancar sola al minuto.
+- **«Borrar imágenes verdes» no bloquea relicario:** mientras revisa miles de imágenes, la app sigue respondiendo y la
+  descarga sigue bajando.
+
+## 2.22.6
+
+- **Cantos de la caja 3D del color de la caja:** en «Ver en 3D», todos los cantos de las cajas de cartón (SNES,
+  N64…) van de un mismo color, el que más hay en el contorno de la portada: negros en las cajas americanas de Super
+  Nintendo, blancos, rojos o del color que toque. Antes salía la media del borde y a veces quedaba un marrón que no
+  pegaba. El lomo que se dibuja cuando no hay foto también va de ese color (con el título en negro si es claro). Las
+  cajas de plástico (PS2, DS, Switch…) siguen igual.
+
+## 2.22.4
+
+- **Descargar de ScreenScraper dice qué falta:** debajo de cada consola sale qué tipos les faltan a los juegos «por
+  bajar» (por ejemplo «manual 250 · cartucho o disco 40»). Lo que Skraper no bajó porque ScreenScraper no lo tiene
+  se pide una sola vez; si tampoco está, ese juego deja de contar.
+
 ## 2.22.3
 
 - **Arranca bastante más rápido:** desde que llegaron PS4 y Switch (miles de fichas con mucho arte), pasar la

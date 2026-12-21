@@ -21,6 +21,9 @@
     ['media', 'Cartucho o disco'], ['manual', 'Manual'], ['box_full', 'Caja desplegada'], ['box_3d', 'Caja 3D'],
     ['media_label', 'Pegatina del cartucho o disco'], ['title_screen', 'Pantalla de título'], ['screenshot', 'Captura'],
     ['fanart', 'Fondo'], ['video', 'Vídeo'], ['marquee', 'Marquesina'], ['steamgrid', 'Steam Grid'], ['map', 'Mapa'], ['mix', 'Mezcla']];
+  const SHORT = { box_front: 'portada', box_back: 'contraportada', box_spine: 'lomo', logo: 'logo', media: 'cartucho o disco', manual: 'manual',
+    box_full: 'caja desplegada', box_3d: 'caja 3D', media_label: 'pegatina', title_screen: 'pantalla de título', screenshot: 'captura',
+    fanart: 'fondo', video: 'vídeo', marquee: 'marquesina', steamgrid: 'Steam Grid', map: 'mapa', mix: 'mezcla' };
   const hhmm = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
   function stateLine(s) {
@@ -55,7 +58,10 @@
   function consoleText(p) {
     const c = (info && info.counts && info.counts[p.id]) || null, on = info && info.platforms.includes(p.id);
     const nums = c ? `${n(c.pending)} por bajar · ${n(c.done)} completos${c.nf ? ` · ${n(c.nf)} no están` : ''}` : '';
-    return `${esc(nums)}<span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span>`;
+    // 2.22.4: qué es lo que falta (lo que más, primero), para ver de dónde sale el «por bajar».
+    const miss = c && c.pending && c.miss ? Object.entries(c.miss).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+      .map(([k, v]) => `${SHORT[k] || k} ${n(v)}`).join(' · ') : '';
+    return `${esc(nums)}<span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span>${miss ? `<small class="ssdl-falta">falta: ${esc(miss)}</small>` : ''}`;
   }
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Descargar de ScreenScraper</h1>
