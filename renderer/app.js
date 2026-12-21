@@ -155,7 +155,8 @@
     box_front: 'Portada', box_back: 'Contraportada', box_spine: 'Lomo', box_3d: 'Caja 3D', box_full: 'Caja desplegada',
     media: 'Cartucho / disco', media_label: 'Carátula del soporte', steamgrid: 'Steam Grid', media_scan: 'Escaneo del soporte', logo: 'Logo', screenshot: 'Captura',
     title_screen: 'Pantalla de título', fanart: 'Fondo', banner: 'Banner', artwork: 'Ilustración', marquee: 'Marquesina',
-    flyer: 'Folleto', map: 'Mapa', ost_cover: 'Portada de la banda sonora', ost_scan: 'Libreto de la banda sonora',
+    flyer: 'Folleto', map: 'Mapa', mix: 'Mezcla', // 2.22.1: mix de ScreenScraper (descargador-ss.js)
+    ost_cover: 'Portada de la banda sonora', ost_scan: 'Libreto de la banda sonora',
   };
   // Todo el arte de un juego en una lista: arte declarado + portada + capturas, sin repetir.
   function artOf(g) {

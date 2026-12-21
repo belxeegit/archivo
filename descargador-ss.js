@@ -17,10 +17,15 @@ const REGIONS = ['es', 'sp', 'eu', 'wor', 'us', 'uk', 'fr', 'jp', 'ss'];
 const MEDIA = [['box-2D', 'box_front'], ['box-2D-back', 'box_back'], ['box-2D-side', 'box_spine'], ['box-texture', 'box_full'],
   ['box-3D', 'box_3d'], ['wheel-hd', 'logo'], ['wheel', 'logo'], ['support-2D', 'media'], ['support-texture', 'media_label'],
   ['sstitle', 'title_screen'], ['ss', 'screenshot'], ['fanart', 'fanart'], ['manuel', 'manual'],
-  ['video-normalized', 'video'], ['video', 'video']];
+  ['video-normalized', 'video'], ['video', 'video'],
+  // 2.22.1: lo demás que bajaba Skraper (sin los logos carbono y acero, que Juanjo no quiere)
+  ['screenmarquee', 'marquee'], ['screenmarqueesmall', 'marquee'], ['steamgrid', 'steamgrid'], ['maps', 'map'],
+  ['mixrbv1', 'mix'], ['mixrbv2', 'mix']];
 // «Lo esencial»: la caja por delante y por detrás, el lomo, el logo, el cartucho o disco y el manual.
 const ESSENTIAL = ['box_front', 'box_back', 'box_spine', 'logo', 'media', 'manual'];
-const EVERYTHING = [...ESSENTIAL, 'box_full', 'box_3d', 'media_label', 'title_screen', 'screenshot', 'fanart', 'video'];
+const EVERYTHING = [...ESSENTIAL, 'box_full', 'box_3d', 'media_label', 'title_screen', 'screenshot', 'fanart', 'video',
+  'marquee', 'steamgrid', 'map', 'mix'];
+const TODO = 'todo2'; // 2.22.1: los juegos ya bajados con el «Todo» de la 2.22.0 vuelven a mirar lo nuevo
 const DISC = new Set(['ps1', 'ps2', 'ps3', 'ps4', 'gc', 'wii', 'dc', 'x360']);
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -77,6 +82,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       const url = fileUrl('', abs);
       if (kind === 'manual') { if (!g.manualUrl) { g.manualPath = abs; g.manualUrl = url; } continue; }
       if (kind === 'video') { if (!g.video) g.video = url; continue; }
+      // 2.22.1: también en cada versión, porque la pestaña Arte enseña el de la versión elegida (si no, no salía).
+      for (const v of g.versions || []) if (v && Array.isArray(v.art) && !v.art.some((a) => a.type === kind)) v.art.push({ type: kind, src: url, label: 'ScreenScraper' });
       if (g.art.some((a) => a.type === kind)) continue;
       g.art.push({ type: kind, src: url, label: 'ScreenScraper' });
       if (kind === 'box_front' && !g.cover) g.cover = url;
@@ -98,13 +105,14 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return have;
   }
   const wanted = () => (st.mode === 'todo' ? EVERYTHING : ESSENTIAL);
+  const tag = () => (st.mode === 'todo' ? TODO : 'esencial');
   function needs(g) {
     const pd = platData(g.platform), x = pd.games[g.id];
     if (x && x.nf) return [];
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
     // Ya se le preguntó a ScreenScraper en este modo (o en «todo»): lo que falta es que no lo tiene.
-    if (x && (x.m === 'todo' || x.m === st.mode)) return [];
+    if (x && (x.m === TODO || x.m === tag())) return [];
     return wanted().filter((k) => !have.has(k));
   }
 
@@ -193,7 +201,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const pd = platData(g.platform);
     const x = pd.games[g.id] || { got: {} };
     const j = await findGame(g);
-    if (!j) { pd.games[g.id] = { ...x, nf: 1, m: st.mode }; dirty.add(g.platform); return { nf: true }; }
+    if (!j) { pd.games[g.id] = { ...x, nf: 1, m: tag() }; dirty.add(g.platform); return { nf: true }; }
     x.ss = String(j.id);
     // Datos: los que vienen en la misma respuesta (no gastan peticiones).
     const d = x.d || {};
@@ -222,7 +230,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         break;
       }
     }
-    x.m = x.m === 'todo' ? 'todo' : st.mode; delete x.nf;
+    x.m = x.m === TODO ? TODO : tag(); delete x.nf;
     pd.games[g.id] = x; dirty.add(g.platform);
     return { files: n };
   }

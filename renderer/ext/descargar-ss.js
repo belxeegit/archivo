@@ -13,7 +13,7 @@
     accept: () => B.openScreen('descargar-ss') });
 
   const MODES = { esencial: ['Lo esencial', 'caja por delante y por detrás, lomo, logo, cartucho o disco y manual'],
-    todo: ['Todo', 'lo esencial y además caja 3D, caja desplegada, pegatina, pantalla de título, capturas, fondos y vídeo'] };
+    todo: ['Todo', 'lo esencial y además caja 3D, caja desplegada, pegatina, pantalla de título, captura, fondo, marquesina, Steam Grid, mapa, mezcla y vídeo'] };
   const hhmm = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
   function stateLine(s) {
