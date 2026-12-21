@@ -1107,3 +1107,10 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 #splash.has-gif::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 45%, rgba(0, 0, 0, .55)); }
 #splash.has-gif .splash-content { z-index: 1; }
 #splash.has-gif .splash-daily { z-index: 2; }
+
+/* 2.22.3: Catálogos, Descargar de ScreenScraper y Cuentas bajan con el mando (con PS4 y Switch, Catálogos ya no cabe).
+   La zona que se mueve empieza bajo la barra de arriba y acaba sobre la barra de botones: nada se solapa. */
+.screen[data-screen="catalogos"], .screen[data-screen="descargar-ss"], .screen[data-screen="cuentas"] {
+  top: max(96px, calc(7vw - 38px)); bottom: calc(64px + var(--hints-lift) + 10px);
+  padding-top: 0; padding-bottom: 24px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; scroll-padding: 12px 0 24px; }
+.screen[data-screen="catalogos"] > *, .screen[data-screen="descargar-ss"] > *, .screen[data-screen="cuentas"] > * { flex-shrink: 0; }

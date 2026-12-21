@@ -107,7 +107,10 @@
   }).catch(() => null);
   let splashGifFirst = null;
   try { if (api.splashGifs && localStorage.getItem('rel-splash-gifs') !== '0') splashGifFirst = splashGif(); } catch (e) { /* nada */ }
-  const state = await api.getState();
+  const bootT = [['ventana', Math.round(performance.now())]], bootMark = (k) => bootT.push([k, Math.round(performance.now())]); // 2.22.3: tiempos del arranque
+  let state = await api.getState();
+  if (typeof state === 'string') state = JSON.parse(state); // 2.22.3: llega como texto (mucho más rápido)
+  bootMark('biblioteca');
   bootFill.to(0.4);
   let config = state.config;
   config.ui = { sounds: true, volume: 0.5, ...(config.ui || {}) };
@@ -4234,14 +4237,19 @@
     if (f.endsWith('.css')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f; l.onload = l.onerror = res; document.head.appendChild(l); return; }
     const sc = document.createElement('script'); sc.async = false; sc.src = f; sc.onload = sc.onerror = res; document.body.appendChild(sc);
   })));
+  bootMark('extensiones');
   bootFill.to(0.6);
   for (const x of ext.explore) if (!x.show || x.show()) { if (x.first) EXPLORE.unshift(x); else EXPLORE.push(x); } // 1.1: tarjetas de Explorar de las extensiones (Revistas); 1.7.0: first = justo tras las consolas (Mi colección)
   Ambient.load(await ambientList);
+  bootMark('ambiente');
   bootFill.to(0.7);
   await useTheme(config.theme);
+  bootMark('tema');
   bootFill.to(0.85);
   buildPlatformRail(0);
   push('platforms');
+  bootMark('menu');
+  try { api.splashLog && api.splashLog('arranque (ms desde que se abre la ventana): ' + bootT.map(([k, v]) => `${k} ${v}`).join(', ')); } catch (e) { /* nada */ }
   const startSound = async () => { Ambient.play(config.ambient.sound, config.ambient.volume); await reloadMusic(); };
   await bootFill.done(); // el angelito se acaba de llenar antes de irse
   if (!openSplash(startSound)) await startSound(); else await splashShown; // 2.19.5: la carga sigue hasta que el inicio está entero

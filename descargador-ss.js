@@ -252,9 +252,13 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
   function msToTomorrow() { const d = new Date(); d.setHours(24, 5, 0, 0); return d - Date.now(); }
   // Recuento por consola (lo que queda y lo hecho), para la pantalla.
-  function tally(games) {
+  // 2.22.3: cede el proceso cada pocos ms (con decenas de miles de juegos lo dejaba congelado al abrir relicario).
+  let lastBreath = Date.now();
+  const breathe = async () => { if (Date.now() - lastBreath > 12) { await new Promise((r) => setImmediate(r)); lastBreath = Date.now(); } };
+  async function tally(games) {
     const out = {};
     for (const g of games) {
+      await breathe();
       if (!ssSystems[g.platform]) continue;
       const c = out[g.platform] || (out[g.platform] = { games: 0, pending: 0, done: 0, nf: 0 });
       c.games++;
@@ -269,14 +273,17 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     if (running) return;
     running = true; stopAsked = false; lastError = '';
     try {
+      await wait(0);
       const games = rawGames();
-      counts = tally(games);
+      counts = await tally(games);
       push();
       for (const p of [...st.platforms]) {
         if (stopAsked) break;
         const list = games.filter((g) => g.platform === p && ssSystems[p]);
         // Primero los que tienen menos (más le van a lucir), luego el resto; dentro, por título.
-        const q = list.map((g) => [g, needs(g)]).filter(([, n]) => n.length).sort((a, b) => b[1].length - a[1].length || String(a[0].title).localeCompare(String(b[0].title)));
+        const q = [];
+        for (const g of list) { await breathe(); const n = needs(g); if (n.length) q.push([g, n]); }
+        q.sort((a, b) => b[1].length - a[1].length || String(a[0].title).localeCompare(String(b[0].title)));
         for (const [g, need] of q) {
           if (stopAsked) break;
           if (st.day !== today()) { st.day = today(); st.today = 0; }
@@ -328,8 +335,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     if (!running) counts = null;
     return status();
   }
-  function info() {
-    if (!counts && !running) counts = tally(rawGames());
+  async function info() {
+    if (!counts && !running) counts = await tally(rawGames());
     return status();
   }
   // Al abrir relicario: si estaba en marcha, sigue sola.
