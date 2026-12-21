@@ -1,12 +1,12 @@
 # Novedades de relicario
 
-## 2.22.5
+## 2.22.6
 
-- **Cantos de la caja 3D del color de la caja:** en «Ver en 3D», los cantos de las cajas de cartón (SNES, N64…)
-  siguen el color que trae la portada en ese borde: negros en las cajas americanas de Super Nintendo, blancos, rojos
-  o del color que toque. Antes salía la media del borde y a veces quedaba un marrón que no pegaba. El lomo que se
-  dibuja cuando no hay foto también sigue ese color (con el título en negro si el canto es claro). Las cajas de
-  plástico (PS2, DS, Switch…) siguen igual.
+- **Cantos de la caja 3D del color de la caja:** en «Ver en 3D», todos los cantos de las cajas de cartón (SNES,
+  N64…) van de un mismo color, el que más hay en el contorno de la portada: negros en las cajas americanas de Super
+  Nintendo, blancos, rojos o del color que toque. Antes salía la media del borde y a veces quedaba un marrón que no
+  pegaba. El lomo que se dibuja cuando no hay foto también va de ese color (con el título en negro si es claro). Las
+  cajas de plástico (PS2, DS, Switch…) siguen igual.
 
 ## 2.22.4
 

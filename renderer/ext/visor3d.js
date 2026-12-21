@@ -73,7 +73,7 @@
       return n ? `rgb(${(r / n) | 0},${(g / n) | 0},${(b / n) | 0})` : null;
     } catch (e) { return null; }
   }
-  // 2.22.5: color que domina en un borde de la imagen ('l', 'r', 't', 'b'). Antes era la media del borde y salían
+  // 2.22.5-2.22.6: color que domina en un borde de la imagen ('l', 'r', 't', 'b', o 'all' = todo el contorno). Antes era la media del borde y salían
   // colores de barro (amarillo + negro = marrón); ahora el canto sigue el color que trae la portada en ese lado: negro,
   // rojo, blanco… Se mira un poco hacia dentro, porque los escaneos traen el filo blanco o roto.
   function edgeColor(src, side) {
@@ -81,8 +81,8 @@
       const M = 96, cv = document.createElement('canvas'); cv.width = cv.height = M;
       const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(src, 0, 0, M, M);
       const d = x.getImageData(0, 0, M, M).data, a = Math.round(M * 0.015), b = Math.round(M * 0.05), bins = new Map();
-      for (let i = 0; i < M; i++) for (let k = a; k < b; k++) {
-        const X = side === 'l' ? k : side === 'r' ? M - 1 - k : i, Y = side === 't' ? k : side === 'b' ? M - 1 - k : i, o = (Y * M + X) * 4;
+      for (const sd of side === 'all' ? ['l', 'r', 't', 'b'] : [side]) for (let i = 0; i < M; i++) for (let k = a; k < b; k++) {
+        const side = sd, X = side === 'l' ? k : side === 'r' ? M - 1 - k : i, Y = side === 't' ? k : side === 'b' ? M - 1 - k : i, o = (Y * M + X) * 4;
         if (d[o + 3] < 200) continue;
         const key = (d[o] >> 5) * 64 + (d[o + 1] >> 5) * 8 + (d[o + 2] >> 5), e = bins.get(key) || [0, 0, 0, 0];
         e[0] += d[o]; e[1] += d[o + 1]; e[2] += d[o + 2]; e[3]++; bins.set(key, e);
@@ -177,8 +177,10 @@
       x.fillStyle = 'rgba(8,9,14,.78)'; x.fillRect(0, 0, backC.width, backC.height);
       x.fillStyle = '#fff'; x.font = `700 ${Math.round(backC.width / 18)}px sans-serif`; x.textAlign = 'center'; x.fillText(title.slice(0, 34), backC.width / 2, backC.height * 0.18);
     }
-    // 2.22.5: el lomo que se dibuja (sin foto) sigue el color del borde de la portada que toca (arriba en las apaisadas).
-    const sideCol = plastic || edgeColor(cov, land ? 't' : 'l') || edge([0, 0, 3, N]);
+    // 2.22.6: el lomo que se dibuja (sin foto) va del mismo color que los cantos.
+    // Un solo color para todos los cantos de la caja (Juanjo no quiere dos distintos): el que domina en todo el contorno.
+    const boxEdge = plastic ? null : edgeColor(cov, 'all');
+    const sideCol = plastic || boxEdge || edge([0, 0, 3, N]);
     if (!spineC) {
       spineC = document.createElement('canvas');
       const L = 1400, S = Math.max(60, Math.round((L * depth) / (land ? W : H)));
@@ -195,8 +197,8 @@
     const geo = new THREE.BoxGeometry(W, H, depth);
     const frontT = tex(canvasOf(cov)), backT = tex(backC), spineT = tex(spineC);
     // Orden de caras de BoxGeometry: +x, -x, +y, -y, +z (frente), -z (dorso).
-    // 2.22.5: cantos de cartón del color que domina en ese borde de la portada (si falla, la media de antes).
-    const card = (side, r) => plain(edgeColor(cov, side) || edge(r));
+    // 2.22.6: todos los cantos de cartón del mismo color, el que domina en el contorno de la portada (si falla, la media de antes).
+    const card = (side, r) => plain(boxEdge || edge(r));
     const right = () => card('r', [N - 3, 0, N, N]), left = () => card('l', [0, 0, 3, N]);
     const top = () => card('t', [0, 0, N, 3]), bottom = () => card('b', [0, N - 3, N, N]);
     const side = (f) => (plastic ? plain(plastic) : f());
