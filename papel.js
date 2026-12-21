@@ -155,18 +155,27 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
   // ---------- ScreenScraper: manuales ----------
   const manualFile = (gameId) => path.join(dataDir(), 'manuales', String(gameId).replace(/[^\w.-]/g, '_') + '.pdf');
   const hasManual = (gameId) => { try { return fs.statSync(manualFile(gameId)).size > 1000; } catch (e) { return false; } };
-  function ssParams() {
+  // 2.21.5: si ScreenScraper no acepta tu usuario y contraseña normales (pero sí las de desarrollador), se sigue sin
+  // ellos: funciona igual, con el cupo de un usuario anónimo. Se vuelve a probar si cambias el usuario o la contraseña.
+  let badUser = '';
+  const userKey = (c) => c.user + '\u0000' + (c.password || '');
+  function ssParams(noUser) {
     const c = creds();
     if (!c.devid || !c.devpassword) throw new Error('Faltan las claves de desarrollador de ScreenScraper (Ajustes → Cuentas)');
-    const p = new URLSearchParams({ devid: c.devid, devpassword: c.devpassword, softname: SOFT, output: 'json' });
-    if (c.user) { p.set('ssid', c.user); p.set('sspassword', c.password || ''); }
+    const p = new URLSearchParams({ devid: c.devid.trim(), devpassword: c.devpassword.trim(), softname: SOFT, output: 'json' });
+    if (c.user && !noUser && badUser !== userKey(c)) { p.set('ssid', c.user.trim()); p.set('sspassword', (c.password || '').trim()); }
     return p;
   }
-  async function ss(endpoint, extra) {
-    const p = ssParams();
+  async function ss(endpoint, extra, noUser) {
+    const p = ssParams(noUser);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
     const r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT } });
     const text = await r.text();
+    if (r.status === 403 && p.has('ssid') && /utilisateur/i.test(text)) {
+      badUser = userKey(creds());
+      log('ScreenScraper: no acepta tu usuario o contraseña; sigo solo con las claves de desarrollador');
+      return ss(endpoint, extra, true);
+    }
     // 2.21.4: el aviso dice qué ha fallado de verdad (ScreenScraper lo explica en el texto de la respuesta).
     if (!r.ok) {
       const why = text.replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -246,7 +255,16 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
 
   // 2.21.4: probar las claves (Ajustes → Cuentas): datos de tu cuenta y cuántas peticiones llevas hoy.
   async function test() {
-    const r = await ss('ssuserInfos.php', {});
+    badUser = ''; // al probar, se vuelve a intentar con tu usuario
+    const c = creds();
+    if (!c.user) { await ss('systemesListe.php', {}); return { user: '', noUser: true }; }
+    let r;
+    try { r = await ss('ssuserInfos.php', {}); }
+    catch (e) { throw e; }
+    if (badUser) { // tu usuario no vale, pero las claves de desarrollador sí (si no, habría fallado arriba)
+      await ss('systemesListe.php', {}, true);
+      return { user: '', badUser: true };
+    }
     const u = (r.response && r.response.ssuser) || {};
     return { user: u.id || '', today: +u.requeststoday || 0, max: +u.maxrequestsperday || 0, threads: +u.maxthreads || 0 };
   }
