@@ -113,14 +113,19 @@ function isGreenTemplate(f) {
     const img = nativeImage.createFromPath(f);
     if (!img.isEmpty()) {
       const bmp = img.resize({ width: 40, height: 40 }).toBitmap(); // BGRA
-      let green = 0, seen = 0;
+      // 2.22.9: también por mitades. En las cajas desplegadas (box_full, más anchas que altas) ScreenScraper pone
+      // verde solo la mitad de la contraportada y la portada de verdad al lado (Juanjo: miles en DS).
+      const { width: w0, height: h0 } = img.getSize(), wide = w0 > h0 * 1.2;
+      const side = [[0, 0], [0, 0]]; // [verdes, vistos] de la mitad izquierda y de la derecha
       for (let i = 0; i < bmp.length; i += 4) {
         if (bmp[i + 3] < 128) continue;
-        seen++;
+        const half = ((i / 4) % 40) < 20 ? 0 : 1;
+        side[half][1]++;
         const b = bmp[i], g = bmp[i + 1], r = bmp[i + 2];
-        if (g > 170 && r < 100 && b < 100 && g - Math.max(r, b) > 100) green++;
+        if (g > 170 && r < 100 && b < 100 && g - Math.max(r, b) > 100) side[half][0]++;
       }
-      out = seen > 0 && green / seen > 0.7;
+      const green = side[0][0] + side[1][0], seen = side[0][1] + side[1][1];
+      out = (seen > 0 && green / seen > 0.7) || (wide && side.some(([gr, se]) => se > 0 && gr / se > 0.8));
     }
   } catch (e) { out = false; }
   greenByHash.set(key, out);
@@ -300,7 +305,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
           } catch (e) { /* se importa normal */ }
         }
         if (!quick) {
-          if (isImage(ext) && isChroma(f)) { skipped = true; continue; }
+          if (isImage(ext) && (isChroma(f) || (kind === 'box_full' && isGreenTemplate(f)))) { skipped = true; continue; }
           if (box2d && isRender3d(f)) kind = 'box_3d';
         }
         const rel = ['media', g.platform, kind, fname].join('/');

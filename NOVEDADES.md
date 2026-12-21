@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.22.9
+
+- **«Borrar imágenes verdes» encuentra las cajas desplegadas a medias:** en muchas cajas desplegadas (sobre todo de
+  DS) ScreenScraper deja verde solo la mitad de la contraportada y pone la portada al lado. Antes no contaban como
+  verdes; ahora sí, y van a la papelera como las demás (la portada del juego sigue estando aparte). Tampoco se
+  importan de Skraper ni se bajan de ScreenScraper.
+
 ## 2.22.8
 
 - **Descargar de ScreenScraper, algo más ágil:** la pausa entre juegos baja de 0,25 s a 0,06 s (ScreenScraper solo
