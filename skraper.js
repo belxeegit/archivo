@@ -99,28 +99,65 @@ function isChroma(f) {
 // PS2). Es más tolerante que isChroma (el JPEG la ensucia y alguna lleva letras), como la del visor 3D (2.15.7): verde
 // intenso en más del 70 % de la imagen. Las plantillas suelen ser idénticas, así que se recuerda por tamaño + md5.
 const greenByHash = new Map();
+// Ancho y alto de un PNG, JPEG, GIF o WebP leyendo solo la cabecera (null si no se sabe).
+function headerSize(b) {
+  try {
+    if (b[0] === 0x89 && b.toString('latin1', 1, 4) === 'PNG') return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    if (b.toString('latin1', 0, 3) === 'GIF') return { w: b.readUInt16LE(6), h: b.readUInt16LE(8) };
+    if (b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+      const t = b.toString('latin1', 12, 16);
+      if (t === 'VP8X') return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+      if (t === 'VP8 ') return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+      if (t === 'VP8L') { const n = b.readUInt32LE(21); return { w: 1 + (n & 0x3fff), h: 1 + ((n >> 14) & 0x3fff) }; }
+      return null;
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      for (let i = 2; i < b.length - 9;) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) { i += 2; continue; }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+  } catch (e) { /* no se sabe */ }
+  return null;
+}
+let undecoded = 0; // 2.22.9: imágenes que no se pudieron leer (van al registro)
 function isGreenTemplate(f) {
   let key = '';
   try {
-    if (fs.statSync(f).size > 8e6) return false; // 2.22.7: las plantillas verdes son pequeñas; no se descodifica lo enorme
+    const size = fs.statSync(f).size;
+    if (size > 8e6) return false; // 2.22.7: las plantillas verdes son pequeñas; no se descodifica lo enorme
     const buf = fs.readFileSync(f);
+    // 2.22.9: descodificar cada imagen grande costaba ~0,1 s (con decenas de miles parecía colgado). Una imagen casi toda
+    // verde liso pesa muy poco, así que lo que pesa más de 250 KB solo se mira si es apaisado (caja desplegada con media
+    // caja verde); el tamaño en píxeles se lee de la cabecera, sin descodificar.
+    if (size > 250e3) { const d = headerSize(buf); if (d && d.w <= d.h * 1.2) return false; }
     key = buf.length + ':' + require('crypto').createHash('md5').update(buf).digest('hex');
     if (greenByHash.has(key)) return greenByHash.get(key);
   } catch (e) { return false; }
   let out = false;
   try {
     const { nativeImage } = require('electron');
-    const img = nativeImage.createFromPath(f);
+    let img = nativeImage.createFromPath(f);
+    if (img.isEmpty()) img = nativeImage.createFromBuffer(fs.readFileSync(f)); // 2.22.9: por si la extensión engaña
+    if (img.isEmpty()) undecoded++;
     if (!img.isEmpty()) {
       const bmp = img.resize({ width: 40, height: 40 }).toBitmap(); // BGRA
-      let green = 0, seen = 0;
+      // 2.22.9: también por mitades. En las cajas desplegadas (box_full, más anchas que altas) ScreenScraper pone
+      // verde solo la mitad de la contraportada y la portada de verdad al lado (Juanjo: miles en DS).
+      const { width: w0, height: h0 } = img.getSize(), wide = w0 > h0 * 1.2;
+      const side = [[0, 0], [0, 0]]; // [verdes, vistos] de la mitad izquierda y de la derecha
       for (let i = 0; i < bmp.length; i += 4) {
         if (bmp[i + 3] < 128) continue;
-        seen++;
+        const half = ((i / 4) % 40) < 20 ? 0 : 1;
+        side[half][1]++;
         const b = bmp[i], g = bmp[i + 1], r = bmp[i + 2];
-        if (g > 170 && r < 100 && b < 100 && g - Math.max(r, b) > 100) green++;
+        if (g > 170 && r < 100 && b < 100 && g - Math.max(r, b) > 100) side[half][0]++;
       }
-      out = seen > 0 && green / seen > 0.7;
+      const green = side[0][0] + side[1][0], seen = side[0][1] + side[1][1];
+      out = (seen > 0 && green / seen > 0.7) || (wide && side.some(([gr, se]) => se > 0 && gr / se > 0.8));
     }
   } catch (e) { out = false; }
   greenByHash.set(key, out);
@@ -129,6 +166,7 @@ function isGreenTemplate(f) {
 // Busca las plantillas verdes en una carpeta de Skraper (una consola o todas). Devuelve la lista y cuántas hay por
 // subcarpeta de media (box2dback, box2dfront…). No borra nada.
 async function findGreen(root, progress = () => {}) {
+  undecoded = 0;
   const files = (await walk(root)).filter((f) => isImage(path.extname(f).toLowerCase()));
   const found = [], byDir = {};
   let last = 0, breath = Date.now();
@@ -145,7 +183,8 @@ async function findGreen(root, progress = () => {}) {
     if (Date.now() - breath > 25) { await new Promise((r) => setTimeout(r, 4)); breath = Date.now(); }
     if (Date.now() - last > 700) { last = Date.now(); progress(`Buscando imágenes verdes… ${i + 1} de ${files.length} (${found.length} verdes)`); }
   }
-  return { files: found, byDir, scanned: files.length };
+  const bad = undecoded; undecoded = 0;
+  return { files: found, byDir, scanned: files.length, undecoded: bad };
 }
 const isImage = (ext) => ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
 async function walk(dir, out = []) {
@@ -300,7 +339,7 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
           } catch (e) { /* se importa normal */ }
         }
         if (!quick) {
-          if (isImage(ext) && isChroma(f)) { skipped = true; continue; }
+          if (isImage(ext) && (isChroma(f) || (kind === 'box_full' && isGreenTemplate(f)))) { skipped = true; continue; }
           if (box2d && isRender3d(f)) kind = 'box_3d';
         }
         const rel = ['media', g.platform, kind, fname].join('/');
@@ -353,4 +392,4 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
   return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames, unchanged, changed };
 }
 
-module.exports = { importSkraper, findGreen, _test: { norm, kindOf, decode, isChroma, isGreenTemplate } };
+module.exports = { importSkraper, findGreen, _test: { norm, kindOf, decode, isChroma, isGreenTemplate, headerSize } };
