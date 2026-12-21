@@ -1567,6 +1567,7 @@
     // 2.22.2: sin elegir carpeta: primero pregunta si en tu biblioteca o en una carpeta de Skraper (la de antes).
     ...(api.skraperCleanGreen ? [{ label: 'Borrar imágenes verdes', value: () => 'de tu biblioteca o de una carpeta de Skraper', accept: async () => {
         let r = api.libraryCleanGreen ? await api.libraryCleanGreen() : { skraper: true };
+        if (r && r.pickConsole) { openExtScreen('verdes'); return; } // 2.23.0: consola por consola (ext/verdes.js)
         if (r && r.library && r.ok) {
           if (!r.found) { toast(`No hay imágenes verdes (${r.scanned.toLocaleString('es')} revisadas)`); return; }
           toast(`${r.trashed.toLocaleString('es')} imágenes verdes a la papelera y quitadas de las fichas${r.failed ? ` (${r.failed.toLocaleString('es')} no se pudieron)` : ''}. «Descargar de ScreenScraper» puede volver a pedirlas. Recargando…`);

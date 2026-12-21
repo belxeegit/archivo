@@ -1114,3 +1114,6 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
   top: max(96px, calc(7vw - 38px)); bottom: calc(64px + var(--hints-lift) + 10px);
   padding-top: 0; padding-bottom: 24px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; scroll-padding: 12px 0 24px; }
 .screen[data-screen="catalogos"] > *, .screen[data-screen="descargar-ss"] > *, .screen[data-screen="cuentas"] > * { flex-shrink: 0; }
+.screen[data-screen="verdes"] { top: max(96px, calc(7vw - 38px)); bottom: calc(64px + var(--hints-lift) + 10px);
+  padding-top: 0; padding-bottom: 24px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; scroll-padding: 12px 0 24px; }
+.screen[data-screen="verdes"] > * { flex-shrink: 0; }
