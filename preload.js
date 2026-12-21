@@ -104,6 +104,11 @@ contextBridge.exposeInMainWorld('boxshelf', {
   ssManual: (g) => invoke('ss-manual', g),
   ssBox: (g) => invoke('ss-box', g),
   ssReady: () => invoke('ss-ready'),
+  ssdlInfo: () => ipcRenderer.invoke('ssdl-info'), // 2.22.0: descargar de ScreenScraper sin Skraper
+  ssdlStart: (opts) => invoke('ssdl-start', opts),
+  ssdlPause: () => invoke('ssdl-pause'),
+  ssdlConfig: (opts) => invoke('ssdl-config', opts),
+  onSsdlStatus: (cb) => ipcRenderer.on('ssdl-status', (_e, s) => cb(s)),
   ssTest: () => invoke('ss-test'),
   onPapelProgress: (cb) => ipcRenderer.on('papel-progress', (_e, t) => cb(t)),
   updateCheck: () => invoke('update-check'),

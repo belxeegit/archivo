@@ -431,6 +431,7 @@ function loadOne(libDir) {
       tracks: (al.tracks || []).map((t) => ({ ...t, url: t.src ? fileUrl(libDir, t.src) : '' })),
     }));
     g.video = g.videoUrl ? ru(g.video, g.videoUrl) : fileUrl(libDir, g.video); delete g.videoUrl; // videoUrl: se baja la 1.ª vez (Steam)
+    ssdlMerge(g); // 2.22.0: lo bajado de ScreenScraper sin Skraper (descargador-ss.js), solo huecos
     igdb.merge(g);
   }
   return lib;
@@ -954,6 +955,25 @@ ipcMain.handle('ss-test', async () => {
   try { return { ok: true, ...(await papel.test()) }; }
   catch (err) { logLine('ScreenScraper (probar claves):', err.message); return { ok: false, error: err.message }; }
 });
+// ---------- 2.22.0: descargar de ScreenScraper sin Skraper (descargador-ss.js) ----------
+// Por lotes, de uno en uno, en segundo plano y reanudable. Lo bajado va a Relicario-datos/screenscraper/ y se añade al
+// cargar la biblioteca (games.json no se toca); lo que ya tiene cada juego (Skraper, libretro…) manda.
+const ssdl = require('./descargador-ss').createDescargador({
+  net, dataDir, log: logLine, ssSystems: require('./papel').SS_SYSTEMS,
+  creds: () => { const e = accountsEnv(); return { user: e.SCREENSCRAPER_USER || '', password: e.SCREENSCRAPER_PASSWORD || '', devid: e.SCREENSCRAPER_DEVID || '', devpassword: e.SCREENSCRAPER_DEVPASSWORD || '' }; },
+  rawGames: () => rawLibraries().merged.games,
+  hasLocal: (g) => { const b = papel.boxLocal(g.id); return { box_back: !!b.back, box_spine: !!b.spine, manual: papel.hasManual(g.id) }; },
+  isGreen: (f) => require('./skraper')._test.isGreenTemplate(f),
+  send: (s) => sendWin('ssdl-status', s),
+});
+function ssdlMerge(g) { try { ssdl.merge(g, fileUrl); } catch (e) { /* aún no está creado */ } }
+const ssdlPlatforms = () => { const S = require('./papel').SS_SYSTEMS; return rawLibraries().merged.platforms.filter((p) => S[p.id]).map((p) => ({ id: p.id, name: p.name, year: p.year })); };
+ipcMain.handle('ssdl-info', () => { try { return { ok: true, ...ssdl.info(), all: ssdlPlatforms() }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('ssdl-start', (_e, opts) => { const k = accountsEnv(); if (!k.SCREENSCRAPER_DEVID || !k.SCREENSCRAPER_DEVPASSWORD) return { ok: false, nokeys: true }; return { ok: true, ...ssdl.start(opts || {}) }; });
+ipcMain.handle('ssdl-pause', () => ({ ok: true, ...ssdl.pause() }));
+ipcMain.handle('ssdl-config', (_e, opts) => ({ ok: true, ...ssdl.configure(opts || {}) }));
+app.on('before-quit', () => { try { ssdl.save(); } catch (e) { /* nada */ } });
+setTimeout(() => { try { ssdl.resume(); } catch (e) { logLine('ScreenScraper (descargas):', e.message); } }, 25000); // sigue donde lo dejó
 ipcMain.handle('ss-ready', () => { const e = accountsEnv(); return !!(e.SCREENSCRAPER_DEVID && e.SCREENSCRAPER_DEVPASSWORD); });
 // ---------- IGDB: completar descripciones, tráilers y carátulas grandes ----------
 const igdb = require('./igdb').createIgdb({

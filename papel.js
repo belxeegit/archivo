@@ -174,6 +174,7 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     if (r.status === 403 && p.has('ssid') && /utilisateur/i.test(text)) {
       badUser = userKey(creds());
       log('ScreenScraper: no acepta tu usuario o contraseña; sigo solo con las claves de desarrollador');
+      if (endpoint === 'ssuserInfos.php') throw new Error('ScreenScraper no acepta tu usuario o tu contraseña');
       return ss(endpoint, extra, true);
     }
     // 2.21.4: el aviso dice qué ha fallado de verdad (ScreenScraper lo explica en el texto de la respuesta).
@@ -259,8 +260,10 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     const c = creds();
     if (!c.user) { await ss('systemesListe.php', {}); return { user: '', noUser: true }; }
     let r;
+    // 2.21.6: ssuserInfos sin usuario también falla, así que si ScreenScraper rechaza tu usuario se comprueban
+    // las claves de desarrollador con otra petición que no necesita usuario.
     try { r = await ss('ssuserInfos.php', {}); }
-    catch (e) { throw e; }
+    catch (e) { if (!badUser) throw e; }
     if (badUser) { // tu usuario no vale, pero las claves de desarrollador sí (si no, habría fallado arriba)
       await ss('systemesListe.php', {}, true);
       return { user: '', badUser: true };
