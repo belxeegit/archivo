@@ -55,7 +55,10 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
 
   // estado.json: { on, platforms: [ids en orden], mode: 'esencial'|'todo', day, today, limit, total }
   let st = readJSON(stateFile(), null) || {};
-  st = { on: false, platforms: [], mode: 'esencial', kinds: [...ESSENTIAL], day: today(), today: 0, limit: 20000, total: 0, ...st };
+  st = { on: false, platforms: [], mode: 'esencial', kinds: [...ESSENTIAL], day: today(), today: 0, limit: 100000, total: 0, ...st };
+  // 2.22.8: el tope era 20.000 al día, pero con claves de desarrollador ScreenScraper deja 100.000 (lo dice tu ficha de
+  // miembro). Si te pasas del tuyo, ScreenScraper responde 430 y se sigue al día siguiente, así que no hace falta más.
+  if (st.limit === 20000) st.limit = 100000;
   const saveState = () => { try { writeJSON(stateFile(), st); } catch (e) { log('ScreenScraper (descargas):', e.message); } };
   const plats = new Map(); // consola → { games: { id: { ss, m, nf, got: {tipo: ruta}, d: {datos} } } }
   const platData = (p) => { if (!plats.has(p)) plats.set(p, readJSON(platFile(p), null) || { games: {} }); return plats.get(p); };
@@ -348,7 +351,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     if (opts.platforms) st.platforms = opts.platforms.filter((p) => ssSystems[p]);
     if (opts.mode) st.mode = ['todo', 'elegir'].includes(opts.mode) ? opts.mode : 'esencial';
     if (Array.isArray(opts.kinds)) st.kinds = opts.kinds.filter((k) => EVERYTHING.includes(k));
-    if (opts.limit) st.limit = Math.max(100, +opts.limit || 20000);
+    if (opts.limit) st.limit = Math.max(100, +opts.limit || 100000);
     saveState();
     if (!running) counts = null;
     return status();
