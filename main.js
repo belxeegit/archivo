@@ -689,9 +689,13 @@ ipcMain.handle('update-install', () => upd.install());
 ipcMain.handle('open-release', () => { const st = upd.state(); shell.openExternal(st.url || `https://github.com/${require('./updater').REPO}/releases/latest`); });
 
 ipcMain.handle('get-state', () => {
-  const st = { config: loadConfig(), library: loadLibrary(), themes: listThemes(), dataDir: dataDir(), libraryDir: libraryDir(), libraryDirs: libraryDirs(), portable: !!process.env.PORTABLE_EXECUTABLE_DIR, version: app.getVersion() };
+  const t0 = Date.now(), library = loadLibrary();
+  logLine('Arranque: biblioteca leída en', Date.now() - t0, 'ms ·', library.games.length, 'juegos'); // 2.22.3
+  const st = { config: loadConfig(), library, themes: listThemes(), dataDir: dataDir(), libraryDir: libraryDir(), libraryDirs: libraryDirs(), portable: !!process.env.PORTABLE_EXECUTABLE_DIR, version: app.getVersion() };
   if (pendingPhotos.size) setTimeout(downloadPhotos, 3000);
-  return st;
+  // 2.22.3: va como texto. Con PS4 y Switch (miles de fichas con mucho arte) pasar el objeto tal cual a la ventana
+  // tardaba muchísimo más que leer la biblioteca; un JSON se copia de golpe y se lee enseguida.
+  return JSON.stringify(st);
 });
 // Importar una carpeta de Skraper (ver skraper.js): copia su arte a la biblioteca y actualiza games.json
 // (antes guarda una copia en games.json.antes-de-skraper).
@@ -1032,13 +1036,21 @@ const ssdl = require('./descargador-ss').createDescargador({
   net, dataDir, log: logLine, ssSystems: require('./papel').SS_SYSTEMS,
   creds: () => { const e = accountsEnv(); return { user: e.SCREENSCRAPER_USER || '', password: e.SCREENSCRAPER_PASSWORD || '', devid: e.SCREENSCRAPER_DEVID || '', devpassword: e.SCREENSCRAPER_DEVPASSWORD || '' }; },
   rawGames: () => rawLibraries().merged.games,
-  hasLocal: (g) => { const b = papel.boxLocal(g.id); return { box_back: !!b.back, box_spine: !!b.spine, manual: papel.hasManual(g.id) }; },
+  hasLocal: (g) => { const s = ssdlSeen(), sid = String(g.id).replace(/[^\w.-]/g, '_'); return { box_back: s.cajas.has(sid + '-back.img'), box_spine: s.cajas.has(sid + '-spine.img'), manual: s.manuales.has(sid + '.pdf') }; },
   isGreen: (f) => require('./skraper')._test.isGreenTemplate(f),
   send: (s) => sendWin('ssdl-status', s),
 });
+// 2.22.3: contraportadas, lomos y manuales bajados desde la ficha: una lista de cada carpeta (vale 1 min) en vez de mirar
+// archivo por archivo, que con decenas de miles de juegos dejaba relicario congelado al abrir.
+let ssdlSeenMemo = null;
+function ssdlSeen() {
+  if (ssdlSeenMemo && Date.now() - ssdlSeenMemo.t < 60e3) return ssdlSeenMemo;
+  const ls = (d) => { try { return new Set(fs.readdirSync(d)); } catch (e) { return new Set(); } };
+  return (ssdlSeenMemo = { t: Date.now(), cajas: ls(papel.boxDir()), manuales: ls(path.join(dataDir(), 'manuales')) });
+}
 function ssdlMerge(g) { try { ssdl.merge(g, fileUrl); } catch (e) { /* aún no está creado */ } }
 const ssdlPlatforms = () => { const S = require('./papel').SS_SYSTEMS; return rawLibraries().merged.platforms.filter((p) => S[p.id]).map((p) => ({ id: p.id, name: p.name, year: p.year })); };
-ipcMain.handle('ssdl-info', () => { try { return { ok: true, ...ssdl.info(), all: ssdlPlatforms() }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('ssdl-info', async () => { try { return { ok: true, ...(await ssdl.info()), all: ssdlPlatforms() }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('ssdl-start', (_e, opts) => { const k = accountsEnv(); if (!k.SCREENSCRAPER_DEVID || !k.SCREENSCRAPER_DEVPASSWORD) return { ok: false, nokeys: true }; return { ok: true, ...ssdl.start(opts || {}) }; });
 ipcMain.handle('ssdl-pause', () => ({ ok: true, ...ssdl.pause() }));
 ipcMain.handle('ssdl-config', (_e, opts) => ({ ok: true, ...ssdl.configure(opts || {}) }));

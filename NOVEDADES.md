@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 2.22.3
+
+- **Arranca bastante más rápido:** desde que llegaron PS4 y Switch (miles de fichas con mucho arte), pasar la
+  biblioteca a la ventana tardaba muchísimo; ahora va de golpe como texto. En `registro.txt` quedan los tiempos de
+  cada paso del arranque (líneas «Arranque:» e «Inicio: arranque…»).
+- **Descargar de ScreenScraper no congela relicario:** al volver a abrir con una descarga a medias, repasar todos los
+  juegos dejaba la app parada un rato; ahora lo hace poco a poco.
+- **Catálogos, Descargar de ScreenScraper y Cuentas bajan con el mando:** las listas largas (con PS4, Switch o los
+  tipos de «A mi gusto») ya no se cortan por abajo, y lo que baja se queda entre la barra de arriba y la de botones,
+  sin pisarlas.
+
 ## 2.22.2
 
 - **Descargar de ScreenScraper «A mi gusto»:** en «Qué bajar», además de «Lo esencial» y «Todo», puedes marcar uno a
