@@ -52,10 +52,15 @@
 
   // Las capturas de partida que el juego ya trae (sin pantallas de título, que llevan el nombre) y sus vídeos.
   const isTitleShot = (s) => /title|sstitle|titlescreen/i.test(String(s || ''));
+  // 2.26.6 (Juanjo): las «mix» de Skraper/ScreenScraper (captura con la caja 3D, el cartucho y el logo encima) llegan a
+  // veces como captura y regalan la respuesta. Fuera por el nombre y, sobre todo, por la imagen: son PNG con fondo
+  // transparente, y una captura de verdad no tiene ni un píxel transparente.
+  const isMixName = (s) => /(^|[\/\\_-])(mix(rbv\d?|v\d)?|miximages?|composite)([\/\\_.-]|$)/i.test(dec(String(s || '').split(/[?#]/)[0]));
+  const dec = (x) => { try { return decodeURIComponent(x); } catch (e) { return x; } };
   function localShots(g) {
     const titleSrc = new Set((g.art || []).filter((a) => a.type === 'title_screen').map((a) => a.src));
     const out = [];
-    const add = (s) => { if (s && !titleSrc.has(s) && !isTitleShot(s) && !out.includes(s)) out.push(s); };
+    const add = (s) => { if (s && !titleSrc.has(s) && !isTitleShot(s) && !isMixName(s) && !out.includes(s)) out.push(s); };
     for (const a of g.art || []) if (a.type === 'screenshot' && !a.igdb) add(a.src);
     for (const s of g.screenshots || []) add(s);
     return out;
@@ -128,7 +133,12 @@
       const d = x.getImageData(0, 0, 16, 12).data, v = [];
       for (let i = 0; i < d.length; i += 4) v.push(d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11);
       const m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length);
-      return { bits: v.map((y) => (y > m ? 1 : 0)), m, sd };
+      // Parte transparente (mezclas con caja y logo): se mira en una copia algo mayor.
+      const a = document.createElement('canvas'); a.width = 48; a.height = 36;
+      const ax = a.getContext('2d', { willReadFrequently: true }); ax.drawImage(src, 0, 0, 48, 36);
+      const ad = ax.getImageData(0, 0, 48, 36).data; let tr = 0;
+      for (let i = 3; i < ad.length; i += 4) if (ad[i] < 235) tr++;
+      return { bits: v.map((y) => (y > m ? 1 : 0)), m, sd, transp: tr / (48 * 36) };
     } catch (e) { return null; } // imagen que no deja leer píxeles
   }
   const dist = (a, b) => { let n = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) n++; return n; };
@@ -166,6 +176,7 @@
       if (kept.length >= 12) return;
       if (p) {
         if (p.sd < 14 || p.m < 14) return; // negra, blanca o lisa
+        if (p.transp > 0.02) return; // mezcla con caja, cartucho y logo (fondo transparente)
         if (kept.some((k) => k.p && dist(k.p.bits, p.bits) <= 20)) return; // la misma (otra región, otro tamaño)
       } else if (kept.some((k) => k.d.src === d.src)) return;
       kept.push({ d, p, local });
@@ -226,6 +237,15 @@
     }
     return null;
   }
+  async function hasMix(shots) {
+    for (const d of shots || []) {
+      if (!d || !d.src) continue;
+      if (isMixName(d.src)) return true;
+      const im = await loadImg(d.src), p = im && print(im);
+      if (p && p.transp > 0.02) return true;
+    }
+    return false;
+  }
   async function dailyGame(onTry) {
     const today = iso();
     if (!Q.daily || Q.daily.date !== today || !byId(Q.daily.id) || !(Q.daily.shots || []).length) {
@@ -234,6 +254,16 @@
       Q.daily = { date: today, id: f.g.id, shots: f.shots, guesses: [], done: false, won: false };
       Q.seen = [...(Q.seen || []), key(f.g.title)].slice(-200);
       save();
+    } else if (!Q.daily.done && !Q.daily.checked) {
+      // 2.26.6: un reto guardado por una versión anterior puede llevar una mezcla con la caja: se rehacen sus capturas
+      // (mismo juego y mismos intentos); si el juego ya no llega a seis y no se ha jugado, se elige otro.
+      const bad = await hasMix(Q.daily.shots);
+      if (bad) {
+        const g = byId(Q.daily.id), shots = g && await gather(g, 'relicario-captura-' + today + ':' + g.id);
+        if (shots) Q.daily.shots = shots;
+        else if (!(Q.daily.guesses || []).length) { Q.daily = null; save(); return dailyGame(onTry); }
+      }
+      Q.daily.checked = true; save();
     }
     return { daily: true, g: byId(Q.daily.id), shots: Q.daily.shots, guesses: Q.daily.guesses, done: Q.daily.done, won: Q.daily.won, num: dayNum(today) };
   }
