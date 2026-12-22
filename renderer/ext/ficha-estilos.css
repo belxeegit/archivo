@@ -227,7 +227,11 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .reduce-motion.ficha-cine [data-screen="detail"] .detail { scroll-behavior: auto; }
 .reduce-motion.ficha-caja .detail-cover .dc-main, .reduce-motion.ficha-caja .fe-inside { transition: none; }
 /* 1.10.3: icono «Ver en 3D» donde estaba la tira de miniaturas (abre el visor de caja y cartucho). */
-.ficha-pestanas .fe-3d { all: unset; position: absolute; z-index: 2; left: var(--fe-pl, calc(6 * var(--vw))); bottom: calc(2 * var(--vw)); cursor: pointer; display: flex; align-items: center; gap: calc(.7 * var(--vw));
+/* 2.26.3 (Juanjo): justo debajo de la portada (que acaba a 8 vw del borde), sin taparla. La barra de ayudas ocupa todo el ancho:
+   que el ratón la atraviese donde no hay botones. */
+body[data-screen="detail"] #hints { pointer-events: none; }
+body[data-screen="detail"] #hints > * { pointer-events: auto; }
+.ficha-pestanas .fe-3d { all: unset; position: absolute; z-index: 2; left: var(--fe-pl, calc(6 * var(--vw))); top: calc(100% - 7.5 * var(--vw)); cursor: pointer; display: flex; align-items: center; gap: calc(.7 * var(--vw));
   padding: calc(.55 * var(--vw)) calc(1.2 * var(--vw)) calc(.55 * var(--vw)) calc(.7 * var(--vw)); border-radius: 999px; font-size: calc(1 * var(--vw)); font-weight: 600; color: #fff; background: rgba(8, 9, 14, .45);
   backdrop-filter: blur(calc(.5 * var(--vw))); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); transition: transform .2s, box-shadow .2s, background .2s; }
 .ficha-pestanas .fe-3d svg { font-size: calc(2.1 * var(--vw)); }
