@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 2.26.3
+## 2.26.4
 
 - **Ficha con pestañas más ancha:** con portadas verticales, el menú y el contenido empiezan más a la izquierda y ganan
   casi la mitad de ancho. La portada se ve igual de grande. Con las cuadradas y apaisadas el panel se queda en su sitio.

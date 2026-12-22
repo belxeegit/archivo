@@ -146,7 +146,7 @@
     for (const src of list.slice(0, 16)) { const z = await imgSize(src); if (z && z.h > z.w * 1.12) return { src, portrait: true }; }
     return { src: list[0] || '', portrait: false };
   }
-  // 2.26.3: portada tan alta que cabe a su tamaño completo en la columna estrecha de Pestañas laterales (.fe-narrow).
+  // 2.26.4: portada tan alta que cabe a su tamaño completo en la columna estrecha de Pestañas laterales (.fe-narrow).
   const fitsNarrow = (src) => imgSize(src).then((z) => !!z && z.w <= z.h * .82);
   const isTall = (src) => imgSize(src).then((z) => !!z && z.h > z.w * 1.12);
 
@@ -226,7 +226,7 @@
       big.onerror = () => { if (shown === src && list[0] && list[0].src !== src) showSrc(list[0].src, list[0].type); };
       big.classList.toggle('pix', ['screenshot', 'title_screen'].includes(type));
       isTall(src).then((t) => { if (shown === src) { a.classList.toggle('tall', t); big.src = src; } });
-      // 2.26.3 (Juanjo): con portada vertical sobraba hueco a la derecha del arte; el panel empieza más a la izquierda.
+      // 2.26.4 (Juanjo): con portada vertical sobraba hueco a la derecha del arte; el panel empieza más a la izquierda.
       // Con las cuadradas y apaisadas no, porque habría que encoger la portada.
       fitsNarrow(src).then((n) => { if (shown === src && a.isConnected) d.classList.toggle('fe-narrow', n); });
       fill.style.backgroundImage = `url("${src}")`;
