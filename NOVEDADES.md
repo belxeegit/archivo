@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.26.2
+
+- **Ver en 3D, cartucho de NES:** ahora es como el gris de verdad: la pegatina vertical arriba a la derecha, la columna de
+  estrías a la izquierda y la parte de abajo más estrecha. Antes la pegatina iba en un hueco apaisado y salía cortada.
+- **Pegatinas enteras en todas las consolas:** se cortaban también en Super Nintendo, DS y 3DS. Sus cartuchos tienen ya
+  las proporciones reales, y Super Nintendo distingue el modelo europeo del americano según la foto.
+
 ## 2.26.1
 
 - **Logo nuevo:** las estrellas blancas que rebotan con la bola lima sustituyen al baúl de píxeles en el icono y en la
