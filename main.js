@@ -737,29 +737,51 @@ ipcMain.handle('import-skraper', async (_e, folder, opts) => {
 // Skraper). En la biblioteca mira el arte de cada biblioteca (media/) y lo bajado de ScreenScraper, manda las verdes a la
 // papelera y las quita de games.json (copia antes en games.json.antes-de-verdes) para que no salgan rotas; lo bajado de
 // ScreenScraper se olvida y «Descargar de ScreenScraper» lo vuelve a pedir (prueba otra región).
-ipcMain.handle('library-clean-green', async () => {
+// 2.23.0: consola por consola (Juanjo: todas de golpe era pesadísimo). Sin consola, pregunta dónde y, si es tu biblioteca,
+// la ventana abre la lista de consolas (pantalla «verdes», ext/verdes.js) y vuelve a llamar con { platform }.
+const greenSteamDir = () => path.resolve(steam.root(), 'Archivo-biblioteca-steam');
+function greenRoots(platform) {
+  const libs = libraryDirs().filter((d) => path.resolve(d) !== greenSteamDir());
+  if (!platform || platform === '*') return [...libs.map((d) => path.join(d, 'media')), ssdl.dir()].filter((d) => fs.existsSync(d));
+  const safeP = String(platform).replace(/[^\w.-]/g, '_');
+  return [...libs.map((d) => path.join(d, 'media', safeP)), path.join(ssdl.dir(), safeP)].filter((d) => fs.existsSync(d));
+}
+ipcMain.handle('green-consoles', () => {
+  const plats = rawLibraries().merged.platforms, out = [];
+  const ids = new Set();
+  for (const r of greenRoots('*')) { try { for (const e of fs.readdirSync(r, { withFileTypes: true })) if (e.isDirectory()) ids.add(e.name); } catch (e) { /* nada */ } }
+  for (const p of plats) if (ids.has(p.id)) out.push({ id: p.id, name: p.name, year: p.year || 0 });
+  out.sort((a, b) => (+a.year || 9999) - (+b.year || 9999) || String(a.name).localeCompare(String(b.name)));
+  return out;
+});
+ipcMain.handle('library-clean-green', async (_e, opts) => {
+  const platform = opts && opts.platform;
+  if (!platform) {
   const where = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 2, title: 'Relicario',
     message: '¿Dónde busco las imágenes verdes de ScreenScraper?',
     detail: 'En tu biblioteca de relicario: lo importado de Skraper y lo bajado de ScreenScraper. Se quitan también de las fichas.\n\nEn una carpeta de Skraper: para que Skraper vuelva a bajar solo lo que falta.',
     buttons: ['En mi biblioteca', 'En una carpeta de Skraper…', 'Cancelar'] });
   if (where.response === 1) return { ok: false, skraper: true };
   if (where.response !== 0) return { ok: false, cancel: true };
+  return { ok: true, pickConsole: true };
+  }
   const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
-  const steamDir = path.resolve(steam.root(), 'Archivo-biblioteca-steam');
-  const roots = [...libraryDirs().filter((d) => path.resolve(d) !== steamDir).map((d) => path.join(d, 'media')), ssdl.dir()].filter((d) => fs.existsSync(d));
+  const steamDir = greenSteamDir();
+  const roots = greenRoots(platform);
   const found = [], byDir = {};
   let scanned = 0;
   try {
     for (const r of roots) {
       // 2.22.9: dice qué carpeta está mirando y deja en registro.txt lo que ha encontrado en cada una.
-      const name = path.basename(path.dirname(r)).replace(/^(archivo|alejandria|relicario)-biblioteca-?/i, '') || path.basename(r), t0 = Date.now();
+      const libOf = platform === '*' ? path.dirname(r) : path.dirname(path.dirname(r));
+      const name = path.resolve(r).startsWith(path.resolve(ssdl.dir())) ? 'bajado de ScreenScraper' : (path.basename(libOf).replace(/^(archivo|alejandria|relicario)-biblioteca-?/i, '') || path.basename(libOf)), t0 = Date.now();
       const res = await require('./skraper').findGreen(r, (t) => send(`${name} · ${t}`));
       logLine(`Borrar verdes: ${r} · ${res.scanned} imágenes, ${res.files.length} verdes, ${res.undecoded || 0} sin poder leer, ${Math.round((Date.now() - t0) / 1000)} s`);
       found.push(...res.files); scanned += res.scanned;
       for (const f of res.files) { const k = path.relative(path.dirname(r), path.dirname(f)); byDir[k] = (byDir[k] || 0) + 1; }
     }
   } catch (e) { console.error(e); return { ok: false, error: e.message }; }
-  if (!found.length) return { ok: true, found: 0, trashed: 0, scanned };
+  if (!found.length) return { ok: true, found: 0, trashed: 0, scanned, library: true };
   const n = (x) => x.toLocaleString('es');
   const rows = Object.entries(byDir).sort((a, b) => b[1] - a[1]);
   const detail = rows.slice(0, 14).map(([d, c]) => `${d}: ${n(c)}`).join('\n') + (rows.length > 14 ? `\n… y ${rows.length - 14} carpetas más` : '')

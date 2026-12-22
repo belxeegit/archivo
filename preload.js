@@ -71,7 +71,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   onPlatformPhoto: (cb) => ipcRenderer.on('platform-photo', (_e, d) => cb(d)),
   importSkraper: (folder, opts) => invoke('import-skraper', folder, opts),
   skraperCleanGreen: (folder) => invoke('skraper-clean-green', folder),
-  libraryCleanGreen: () => invoke('library-clean-green'), // 2.22.2: sin elegir carpeta
+  libraryCleanGreen: (opts) => invoke('library-clean-green', opts), greenConsoles: () => ipcRenderer.invoke('green-consoles'), // 2.22.2: sin elegir carpeta
   onSkraperProgress: (cb) => ipcRenderer.on('skraper-progress', (_e, t) => cb(t)),
   igdbSync: () => invoke('igdb-sync'),
   igdbCatalog: (id) => invoke('igdb-catalog', id),

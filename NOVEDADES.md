@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.23.0
+
+- **Borrar imágenes verdes, consola por consola:** en Ajustes → Biblioteca → «Borrar imágenes verdes» → «En mi
+  biblioteca» sale la lista de tus consolas. Eliges una, te dice cuántas verdes tiene y, si le dices que sí, van a la
+  papelera; luego sigues con la siguiente. Cada consola dice cómo quedó, y al salir relicario se recarga para que las
+  fichas salgan sin lo borrado. Sigue estando «Todas a la vez» al final de la lista.
+
 ## 2.22.9
 
 - **«Borrar imágenes verdes» encuentra las cajas desplegadas a medias:** en muchas cajas desplegadas (sobre todo de
