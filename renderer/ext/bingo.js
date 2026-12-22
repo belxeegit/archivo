@@ -57,6 +57,140 @@
     return s;
   }
 
+  // ---------- Color de la portada (2.27.0) ----------
+  // Cuenta la portada que enseña la app para ese juego (la de su ficha; si cambias la carátula, se vuelve a mirar).
+  // Se reduce a 40 × 56, se quitan los bordes y la franja de la consola (la negra de PS2, la blanca de DS, la tira de
+  // GBA…) y cada píxel se cuenta como uno de 8 colores, o gris si no tiene color claro. Solo vale si un color ocupa al
+  // menos la mitad de lo que queda y el segundo no pasa de una quinta parte. Si no, es dudosa: no cuenta para ninguno.
+  // En el cartón solo salen los 6 colores que cualquiera nombra igual (naranja y morado cuentan, pero no salen).
+  const COLORS = [
+    ['roja', 'Roja', 'roja'], ['azul', 'Azul', 'azul'], ['verde', 'Verde', 'verde'],
+    ['amarilla', 'Amarilla', 'amarilla'], ['negra', 'Negra', 'negra'], ['blanca', 'Blanca', 'blanca'],
+  ];
+  const CLEAR = 0.5, SECOND = 0.2;
+  // Zona que se mira de cada portada [x0, x1, y0, y1] (sin la franja de la consola).
+  const CROP = { def: [0.12, 0.9, 0.15, 0.92], nds: [0.1, 0.84, 0.22, 0.92], '3ds': [0.1, 0.84, 0.22, 0.92], gba: [0.17, 0.92, 0.12, 0.92],
+    gb: [0.17, 0.92, 0.12, 0.92], gbc: [0.17, 0.92, 0.12, 0.92], ps2: [0.1, 0.92, 0.16, 0.94], gc: [0.1, 0.92, 0.16, 0.94],
+    wii: [0.1, 0.92, 0.17, 0.94], x360: [0.1, 0.92, 0.17, 0.94], ps3: [0.1, 0.92, 0.17, 0.94], ps1: [0.14, 0.92, 0.12, 0.92] };
+  function pixelColor(r, g, b) {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), v = max / 255, s = max ? (max - min) / max : 0;
+    if (v < 0.22 || (v < 0.32 && s < 0.5)) return 'negra';
+    if (s < 0.16 && v > 0.8) return 'blanca';
+    if (s < 0.28) return 'gris';
+    const d = max - min;
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    if (h < 18 || h >= 340) return 'roja';
+    if (h < 42) return v < 0.6 ? 'gris' : 'naranja'; // marrón: sin color claro
+    if (h < 68) return 'amarilla';
+    if (h < 165) return 'verde';
+    if (h < 255) return 'azul';
+    return 'morada';
+  }
+  function coverShares(img, pid) {
+    const W = 40, H = 56, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, n = {}, [x0, x1, y0, y1] = CROP[pid] || CROP.def; let tot = 0;
+    for (let y = Math.round(H * y0); y < Math.round(H * y1); y++) for (let i = Math.round(W * x0); i < Math.round(W * x1); i++) {
+      const o = (y * W + i) * 4; if (d[o + 3] < 128) continue;
+      const k = pixelColor(d[o], d[o + 1], d[o + 2]); n[k] = (n[k] || 0) + 1; tot++;
+    }
+    const list = Object.entries(n).map(([k, m]) => [k, Math.round((m / (tot || 1)) * 100) / 100]).sort((a, b) => b[1] - a[1]);
+    const [a, b] = list;
+    return { color: a && a[0] !== 'gris' && a[1] >= CLEAR && (!b || b[1] <= SECOND) ? a[0] : '', list };
+  }
+  const loadImg = (src) => new Promise((ok) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  // Las portadas de los catálogos de GitHub ya vienen miradas (bingo-colores-datos.js). Las demás que estén en tu disco
+  // (las de Skraper, por ejemplo) se van mirando en segundo plano y se guardan en usuario/bingo-colores.json; nada se
+  // descarga para esto. Si respondes con un juego cuya portada no se ha mirado, se mira en ese momento.
+  const COVERS = (() => {
+    let data = {}, loaded = false, dirty = 0, running = false, counts = null;
+    const st = { ver: 0 };
+    const sig = (src) => String(src || '').length + ':' + String(src || '').slice(-32);
+    Promise.resolve(B.store.get('bingo-colores')).then((d) => { if (d && d.c) data = d.c; }).catch(() => {}).then(() => { loaded = true; st.ver++; });
+    const persist = () => { try { Promise.resolve(B.store.set('bingo-colores', { v: 1, c: data })).catch(() => {}); } catch (e) { /* sin disco */ } };
+    const SHIP = window.RelicarioBingoColores || {}, LETTER = { r: 'roja', a: 'azul', v: 'verde', y: 'amarilla', n: 'negra', b: 'blanca' };
+    // ¿Es la portada del catálogo de GitHub? (…/catalogos/Archivo-biblioteca-x/media/x/box_front/<archivo>)
+    const catFile = (src) => { let p = ''; try { p = decodeURIComponent(String(src || '')); } catch (e) { p = String(src || ''); } const m = p.match(/[\\/]catalogos[\\/]Archivo-biblioteca-[^\\/]+[\\/]media[\\/][^\\/]+[\\/]box_front[\\/]([^\\/]+)\.\w+$/); return m ? m[1] : null; };
+    const entry = (g) => {
+      const e = data[g.id]; if (e && e[1] === sig(g.cover)) return e;
+      const f = catFile(g.cover); if (f == null) return null;
+      const x = SHIP[g.id]; return [x && x.slice(1) === f ? LETTER[x[0]] : '', sig(g.cover)];
+    };
+    const local = (src) => /^boxshelf:\/\/local\//.test(String(src || '')) && catFile(src) == null;
+    const changed = () => { st.ver++; counts = null; };
+    async function analyze(g) {
+      if (!g.cover) return '';
+      const e = entry(g); if (e) return e[0];
+      const im = await loadImg(g.cover);
+      let c = '';
+      try { if (im) c = coverShares(im, g.platform).color; } catch (err) { /* portada que no se deja leer */ }
+      data[g.id] = [c, sig(g.cover)];
+      if (++dirty % 40 === 0) { changed(); persist(); }
+      return c;
+    }
+    async function run() {
+      if (running || !loaded || !B.library.games.length) return;
+      running = true;
+      try {
+        build();
+        const by = new Map();
+        for (const t of titles) for (const g of t.games) if (g.cover && local(g.cover) && !entry(g)) { if (!by.has(g.platform)) by.set(g.platform, []); by.get(g.platform).push([t.fame, g]); }
+        const lanes = [...by.values()].map((l) => l.sort((a, b) => b[0] - a[0]).map((x) => x[1]));
+        const queue = [];
+        for (let i = 0; lanes.some((l) => i < l.length); i++) for (const l of lanes) if (l[i]) queue.push(l[i]);
+        for (const g of queue) {
+          await analyze(g);
+          await new Promise((ok) => setTimeout(ok, document.hidden ? 400 : 150));
+        }
+      } finally { running = false; changed(); persist(); }
+    }
+    return {
+      st, run, analyze,
+      color: (g) => { const e = g.cover && entry(g); return e ? e[0] : ''; },
+      pending: (gs) => gs.some((g) => g.cover && !entry(g)),
+      // Antes de dar por mala una respuesta en una casilla de color, se miran las portadas que falten.
+      ensure: async (gs) => { const todo = gs.filter((g) => g.cover && !entry(g)).slice(0, 8); if (!todo.length) return; await Promise.all(todo.map(analyze)); changed(); },
+      count: (c) => { if (!counts) { counts = {}; for (const g of B.library.games) { const e = g.cover && entry(g); if (e && e[0]) counts[e[0]] = (counts[e[0]] || 0) + 1; } } return counts[c] || 0; },
+    };
+  })();
+
+  // ---------- Nota de 90 o más (2.27.0) ----------
+  // Lista de IGDB con sus claves (igdb-top90.json, 30 días). Se empareja por consola y nombre (o nombres alternativos);
+  // sin claves no hay lista y la categoría no sale.
+  const IGDB_PLAT = { 18: 'nes', 19: 'snes', 4: 'n64', 33: 'gb', 22: 'gbc', 24: 'gba', 7: 'ps1', 8: 'ps2', 9: 'ps3', 48: 'ps4', 23: 'dc', 21: 'gc', 5: 'wii', 20: 'nds', 37: '3ds', 12: 'x360', 130: 'switch' };
+  const SCORES = (() => {
+    const ids = new Set(), st = { ver: 0 };
+    let list = null, size = -1;
+    const mkey = (t) => key(t).replace(/\b(the|a|an)\b/g, ' ').replace(/ +/g, ' ').trim(); // «Legend of Zelda, The - Ocarina» = «The Legend of Zelda: Ocarina»
+    function match() {
+      size = B.library.games.length; ids.clear();
+      if (!list) return;
+      const idx = new Map();
+      const add = (k, g) => { if (!k) return; const a = idx.get(k); if (a) a.push(g); else idx.set(k, [g]); };
+      for (const g of B.library.games) { add(g.platform + '|' + mkey(g.title), g); if (g.igdb && g.igdb.id) add('id|' + g.igdb.id, g); }
+      for (const x of list) {
+        for (const g of idx.get('id|' + x.id) || []) ids.add(g.id);
+        const names = [x.n, ...(x.a || [])];
+        for (const p of x.p || []) {
+          const pid = IGDB_PLAT[p]; if (!pid) continue;
+          for (const n of names) for (const g of idx.get(pid + '|' + mkey(n)) || []) ids.add(g.id);
+        }
+      }
+      st.ver++;
+    }
+    async function load() {
+      const api = window.boxshelf || {};
+      if (!api.igdbTop90) return;
+      const r = await api.igdbTop90().catch(() => null);
+      if (r && r.ok && Array.isArray(r.list)) { list = r.list; match(); }
+    }
+    let loading = null;
+    // El cartón espera a la lista como mucho 5 s (la primera vez se pide a IGDB; luego sale del archivo al momento).
+    const ready = () => (loading = loading || Promise.race([load().catch(() => {}), new Promise((ok) => setTimeout(ok, 5000))]));
+    return { st, load, ready, has: (id) => { if (size !== B.library.games.length) match(); return ids.has(id); }, get size() { if (size !== B.library.games.length) match(); return ids.size; } };
+  })();
+
   // ---------- Categorías ----------
   // Géneros: lo que venga de la biblioteca (inglés) o de Skraper (español), agrupado.
   const GENRES = [
@@ -95,12 +229,11 @@
   // 2.27.0 (Juanjo: «más variedad» y «más grande»). Categorías nuevas que se pueden comprobar en TODAS las consolas,
   // también en las que el catálogo trae sin año ni género (PS1, PS2, Wii, DS, Xbox 360…):
   //   · group: grupos de consolas («Una portátil», «De Sony», «Nintendo de sobremesa», «En cartucho», «En disco»).
-  //   · region: «Solo salió en Japón» / «Salió en Europa» (regiones de sus versiones).
   //   · multi: salió en 3 o más consolas de tu archivo.
   //   · word: una palabra en el título («Super», «Dragon», «Star»…).
-  //   · played: lo tienes como jugado en tu diario (solo si hay de sobra).
-  // Y los cartones ya no son siempre «consolas a la izquierda»: a veces las filas son sagas, estudios o géneros y las
-  // columnas consolas, o filas de grupos de consolas.
+  //   · score: nota de la crítica de 90 o más (IGDB, con sus claves).
+  //   · color: portada en la que manda claramente un color (las dudosas no cuentan).
+  // Y los ejes van cambiando: consolas a la izquierda, consolas arriba, grupos de consolas, o cartones sin consolas.
   const GROUPS = [
     ['port', 'Una portátil', 'de una portátil', ['gb', 'gbc', 'gba', 'nds', '3ds', 'psp', 'vita', 'gg', 'switch']],
     ['sony', 'De Sony', 'de una consola de Sony', ['ps1', 'ps2', 'ps3', 'ps4', 'ps5', 'psp', 'vita']],
@@ -109,16 +242,9 @@
     ['disc', 'En disco', 'que saliera en disco', null],
   ];
   const inGroup = (G, pid) => { const p = plat(pid); return G[3] ? G[3].includes(pid) : !!p && p.media === G[0]; };
-  const REGIONS = [
-    ['jp', 'Solo en Japón', 'que solo saliera en Japón'],
-    ['eu', 'Salió en Europa', 'que saliera en Europa'],
-  ];
-  const regsOf = (g) => [g.region, ...(g.versions || []).map((v) => v.region)].filter(Boolean).join(',');
-  const JP = /jap[aó]n|japan|jp/i, EU = /europe|europa|spain|españa|france|francia|germany|alemania|italy|italia|uk|united kingdom|reino unido|pal|eu|netherlands|sweden|scandinavia|australia/i;
   const WORDS = ['super', 'dragon', 'star', 'world', 'legend', 'adventure', 'battle', 'dark', 'monster', 'king', 'island', 'ninja', 'quest', 'wars', 'party', 'street', 'space', 'magic', 'tales'];
   const wordRe = (w) => new RegExp(`(^| )${w}s?( |$)`);
-  const playedSet = () => { try { const d = window.Diary && window.Diary.data; return d && d.games ? d.games : null; } catch (e) { return null; } };
-  // Una categoría guardada es { k, v }: plat, genre, studio, saga, decade, letter, group, region, multi, word, played.
+  // Una categoría guardada es { k, v }: plat, genre, studio, saga, decade, letter, group, multi, word, score, color.
   function test(c, g) {
     switch (c.k) {
       case 'plat': return g.platform === c.v;
@@ -128,10 +254,10 @@
       case 'decade': return !!g.year && Math.floor(g.year / 10) * 10 === c.v;
       case 'letter': return firstLetter(g.title) === c.v;
       case 'group': { const G = GROUPS.find((x) => x[0] === c.v); return !!G && inGroup(G, g.platform); }
-      case 'region': { const r = regsOf(g); if (!r) return false; return c.v === 'jp' ? r.split(',').every((x) => JP.test(x)) : EU.test(r); }
       case 'multi': { const t = tByKey && tByKey.get(key(g.title)); return !!t && t.pids.size >= 3; }
       case 'word': return wordRe(c.v).test(key(g.title));
-      case 'played': { const d = playedSet(); const e = d && d[g.id]; return !!e && (e.status === 'jugado' || e.status === 'jugando'); }
+      case 'score': return SCORES.has(g.id);
+      case 'color': return COVERS.color(g) === c.v;
       default: return false;
     }
   }
@@ -144,10 +270,10 @@
       case 'decade': return { kick: 'Década', v: `Años ${String(c.v).slice(2)}`, q: `de los ${String(c.v).slice(2)}` };
       case 'letter': return { kick: 'Empieza por', v: c.v, q: `que empiece por ${c.v}` };
       case 'group': { const G = GROUPS.find((x) => x[0] === c.v) || []; return { kick: 'Consolas', v: G[1] || c.v, q: G[2] || '' }; }
-      case 'region': { const R = REGIONS.find((x) => x[0] === c.v) || []; return { kick: 'Región', v: R[1] || c.v, q: R[2] || '' }; }
       case 'multi': return { kick: 'Multiconsola', v: 'En 3 o más consolas', q: 'que saliera en 3 o más consolas' };
       case 'word': { const w = c.v[0].toUpperCase() + c.v.slice(1); return { kick: 'En el título', v: `«${w}»`, q: `con «${w}» en el título` }; }
-      case 'played': return { kick: 'Tu diario', v: 'Lo has jugado', q: 'que hayas jugado' };
+      case 'score': return { kick: 'Crítica', v: 'Nota de 90 o más', q: 'con nota de 90 o más' };
+      case 'color': { const C = COLORS.find((x) => x[0] === c.v) || []; return { kick: 'Portada', v: C[1] || c.v, q: `con la portada ${C[2] || c.v}` }; }
       default: return { kick: '', v: '', q: '' };
     }
   }
@@ -186,9 +312,10 @@
   let catCache = new Map(), catSize = -1;
   function catGames(c) {
     if (catSize !== B.library.games.length) { catCache = new Map(); catSize = B.library.games.length; }
-    const k = c.k + ':' + c.v;
+    // Lo de color y nota cambia mientras se van mirando portadas o llega la lista de IGDB: va con su número de versión.
+    const k = c.k + ':' + c.v + (c.k === 'color' ? ':' + COVERS.st.ver : c.k === 'score' ? ':' + SCORES.st.ver : '');
     let set = catCache.get(k);
-    if (!set) { set = new Set(B.library.games.filter((g) => !JUNK.test(g.title || '') && test(c, g))); if (c.k !== 'played') catCache.set(k, set); }
+    if (!set) { set = new Set(B.library.games.filter((g) => !JUNK.test(g.title || '') && test(c, g))); catCache.set(k, set); }
     return set;
   }
   function answers(r, c) {
@@ -202,15 +329,17 @@
 
   // ---------- Hacer un cartón ----------
   function wpick(r, list, w) { let tot = 0; for (const x of list) tot += w(x); let v = r() * tot; for (const x of list) { v -= w(x); if (v <= 0) return x; } return list[list.length - 1]; }
-  // Tamaño del cartón (Ajustes → «Tamaño del Bingo»): 3 × 3 de siempre o 4 × 4.
-  const sizePref = () => { const c = B.config || {}; return c.ui && +c.ui.bingoSize === 4 ? 4 : 3; };
-  const NONCONS = ['genre', 'studio', 'saga', 'decade', 'letter', 'region', 'multi', 'word', 'played'];
+  // Siempre 4 × 4 (Juanjo, 22-dic).
+  const sizePref = () => 4;
+  const NONCONS = ['genre', 'studio', 'saga', 'decade', 'letter', 'multi', 'word', 'score', 'color'];
   // Más género, estudio y saga; lo demás, de vez en cuando para que cada cartón sea distinto.
-  const KW = { genre: 3, studio: 3, saga: 2.5, decade: 1, letter: 0.8, region: 1.5, multi: 0.8, word: 1.2, played: 0.6 };
+  const KW = { genre: 3, studio: 3, saga: 2.5, decade: 1, letter: 0.8, multi: 0.25, word: 1.2, score: 0.6, color: 1.5 };
   const LIM = { genre: 2, studio: 2 };
-  const MIN = { saga: 2, played: 2 };
-  // Sagas que salen más a menudo (las suyas).
-  const FAV = /zelda|souls|ace attorney|layton|final fantasy|resident evil|metroid|kingdom hearts|pok[eé]mon|mario/i;
+  const MIN = { saga: 2 };
+  // Lo que puede ir en un eje en los cartones sin consolas (categorías anchas, sin sagas).
+  const BASEK = { color: 3, genre: 2, letter: 1.5, decade: 1.5, score: 0.8, word: 1, multi: 0.4 };
+  const BASELIM = { color: 2 };
+  const minFor = (a, b) => Math.min(MIN[a.k] || 4, MIN[b.k] || 4);
   function makeBoard(seed, N = sizePref()) {
     build();
     const r = rng(seed);
@@ -222,51 +351,68 @@
     const groups = GROUPS.filter((G) => plats.filter((p) => inGroup(G, p.id)).length >= (G[3] ? 2 : 3));
     const t0 = Date.now();
     for (let tries = 0; tries < 700 && Date.now() - t0 < 2500; tries++) {
-      // Qué va en cada lado: consolas a la izquierda (lo de siempre), consolas arriba, o grupos de consolas.
-      const type = wpick(r, ['cons', 'cross', 'group'], (x) => ({ cons: 5, cross: 3, group: groups.length >= N ? 2 : 0 }[x]));
+      // Qué va en cada lado: consolas a la izquierda, consolas arriba, grupos de consolas, o ninguna consola.
+      const type = wpick(r, ['cons', 'cross', 'group', 'free'], (x) => ({ cons: 4, cross: 3, group: groups.length >= N ? 2 : 0, free: 7 }[x]));
+      const pickCat = (k, list) => {
+        if (k === 'genre') return { k, v: list.genre[Math.floor(r() * list.genre.length)].v };
+        const c = wpick(r, list[k], (x) => x.w); return { k, v: c.v };
+      };
       let cons = [];
+      const base = (consGames) => {
+        const sagas = new Map();
+        for (const g of consGames) { const k = sagaKey(g); if (k) { const x = sagas.get(k) || sagas.set(k, { c: new Set(), f: 0 }).get(k); cons.forEach((c, i) => { if (test(c, g)) x.c.add(i); }); x.f = Math.max(x.f, fame(g)); } }
+        const decs = new Map(); for (const g of consGames) if (g.year) { const d = Math.floor(g.year / 10) * 10; decs.set(d, (decs.get(d) || 0) + 1); }
+        return {
+          genre: GENRES.map((x) => ({ v: x[0], w: 1 })),
+          studio: STUDIOS.map((x, i) => ({ v: x[0], w: i < 12 ? 3 : 1 })),
+          saga: [...sagas.entries()].filter(([, x]) => x.c.size === N).map(([v, x]) => ({ v, w: x.f * x.f })),
+          decade: [...decs.entries()].filter(([, n]) => n >= 20).map(([v]) => ({ v, w: 1 })),
+          letter: LETTERS.map((v) => ({ v, w: 'AEIOUQ'.includes(v) ? 0.6 : 1 })),
+          multi: [{ v: 3, w: 1 }],
+          word: WORDS.map((v) => ({ v, w: 1 })),
+          score: SCORES.size >= 100 ? [{ v: 90, w: 1 }] : [],
+          color: COLORS.filter((x) => COVERS.count(x[0]) >= 60).map((x) => ({ v: x[0], w: 1 })),
+        };
+      };
       if (type === 'group') {
         const left = [...groups];
         while (cons.length < N && left.length) { const G = left[Math.floor(r() * left.length)]; cons.push({ k: 'group', v: G[0] }); left.splice(left.indexOf(G), 1); }
+      } else if (type === 'free') {
+        // Un eje de categorías anchas, de tipos distintos, cada una con juegos de sobra.
+        const all = base(games);
+        const n = {};
+        for (let i = 0; i < 30 && cons.length < N; i++) {
+          const k = wpick(r, Object.keys(BASEK), (x) => (all[x].length && (n[x] || 0) < (BASELIM[x] || 1) ? BASEK[x] : 0));
+          if (!all[k].length || (n[k] || 0) >= (BASELIM[k] || 1)) continue;
+          const c = pickCat(k, all);
+          if (cons.some((x) => x.k === c.k && x.v === c.v) || catGames(c).size < 40) continue;
+          cons.push(c); n[k] = (n[k] || 0) + 1;
+        }
       } else {
         const left = [...plats];
         while (cons.length < N && left.length) { const p = wpick(r, left, (x) => Math.sqrt(x.n)); cons.push({ k: 'plat', v: p.id }); left.splice(left.indexOf(p), 1); }
       }
       if (cons.length < N) continue;
-      const consGames = games.filter((g) => cons.some((c) => test(c, g)));
       // Candidatas para el otro lado.
-      const sagas = new Map();
-      for (const g of consGames) { const k = sagaKey(g); if (k) { const x = sagas.get(k) || sagas.set(k, { c: new Set(), f: 0 }).get(k); cons.forEach((c, i) => { if (test(c, g)) x.c.add(i); }); x.f = Math.max(x.f, fame(g)); } }
-      const decs = new Map(); for (const g of consGames) if (g.year) { const d = Math.floor(g.year / 10) * 10; decs.set(d, (decs.get(d) || 0) + 1); }
-      const pl = playedSet();
-      const cand = {
-        genre: GENRES.map((x) => ({ v: x[0], w: 1 })),
-        studio: STUDIOS.map((x, i) => ({ v: x[0], w: i < 12 ? 3 : 1 })),
-        saga: [...sagas.entries()].filter(([, x]) => x.c.size === N).map(([v, x]) => ({ v, w: x.f * x.f * (FAV.test(v) ? 4 : 1) })),
-        decade: [...decs.entries()].filter(([, n]) => n >= 20).map(([v]) => ({ v, w: 1 })),
-        letter: LETTERS.map((v) => ({ v, w: 'AEIOUQ'.includes(v) ? 0.6 : 1 })),
-        region: REGIONS.map((x) => ({ v: x[0], w: 1 })),
-        multi: [{ v: 3, w: 1 }],
-        word: WORDS.map((v) => ({ v, w: 1 })),
-        played: pl && Object.keys(pl).length >= 12 ? [{ v: 1, w: 1 }] : [],
-      };
+      const cand = base(games.filter((g) => cons.some((c) => test(c, g))));
       const other = [], used = new Map();
-      // Se elige una a una, y solo entra si cruzada con TODAS las consolas da juegos de sobra.
-      for (let i = 0; i < 40 && other.length < N; i++) {
-        const k = wpick(r, NONCONS, (x) => (cand[x].length ? KW[x] : 0));
+      for (const c of cons) if (!isCons(c)) used.set(c.k, 99); // en los cartones sin consolas, sin repetir tipo entre ejes
+      // Se elige una a una, y solo entra si cruzada con TODO el otro eje da juegos de sobra.
+      for (let i = 0; i < (type === 'free' ? 90 : 40) && other.length < N; i++) {
+        const k = wpick(r, NONCONS, (x) => (cand[x].length && (used.get(x) || 0) < (LIM[x] || 1) ? KW[x] : 0));
         if ((used.get(k) || 0) >= (LIM[k] || 1) || !cand[k].length) continue;
-        const c = wpick(r, cand[k], (x) => x.w);
-        if (other.some((x) => x.k === k && x.v === c.v)) continue;
-        const o = { k, v: c.v };
-        if (!cons.every((x) => answers(x, o).length >= (MIN[k] || 4))) continue;
+        const o = pickCat(k, cand);
+        if (other.some((x) => x.k === k && x.v === o.v)) continue;
+        if (!cons.every((x) => answers(x, o).length >= minFor(x, o))) continue;
         other.push(o); used.set(k, (used.get(k) || 0) + 1);
       }
       if (other.length < N) continue;
-      const [rows, cols] = type === 'cross' ? [other, cons] : [cons, other];
+      const swap = type === 'cross' || (type === 'free' && r() < 0.5);
+      const [rows, cols] = swap ? [other, cons] : [cons, other];
       // Cada casilla tiene que tener juegos de sobra, y el cartón tiene que poder completarse con juegos distintos.
       const lists = [];
       let ok = true;
-      for (const row of rows) { for (const col of cols) { const o = isCons(row) ? col : row; const a = answers(row, col); if (a.length < (MIN[o.k] || 4)) { ok = false; break; } lists.push(a); } if (!ok) break; }
+      for (const row of rows) { for (const col of cols) { const a = answers(row, col); if (a.length < minFor(row, col)) { ok = false; break; } lists.push(a); } if (!ok) break; }
       if (!ok || !solvable(lists)) continue;
       return { n: N, rows, cols };
     }
@@ -314,6 +460,12 @@
     if (s.cells.includes(t.k)) { B.toast('Ese juego ya está en otra casilla'); B.play('back'); return; }
     const [r, c] = rc(sel);
     build();
+    // Casilla de color: si alguna portada de ese juego no se ha mirado aún, se mira ahora y luego se corrige.
+    if ((r.k === 'color' || c.k === 'color') && COVERS.pending(t.games)) {
+      const cell = sel, g0 = G;
+      COVERS.ensure(t.games).then(() => { if (G === g0 && sel === cell && !G.s.done) answer(t); });
+      return;
+    }
     if (fits(t, r, c)) {
       const list = answers(r, c), i = Math.max(0, list.findIndex((x) => x.k === t.k)), p = list.length > 1 ? i / (list.length - 1) : 0;
       s.cells[sel] = t.k; s.gid[sel] = (gameFor(t, r, c) || {}).id || ''; s.pts[sel] = 10 + 5 * Math.round(4 * p);
@@ -511,8 +663,9 @@
     render: (el) => {
       root = el; typed = ''; sugs = []; kbOpen = false; giveUp = 0;
       el.innerHTML = '<div class="qz-loading">Preparando el cartón…</div>';
-      ready.then(() => {
+      Promise.all([ready, SCORES.ready()]).then(() => {
         if (root !== el) return;
+        setTimeout(() => COVERS.run(), 3000);
         const d = dailyGame();
         G = d || freeGame();
         if (!G) { el.innerHTML = '<div class="qz-loading">Hacen falta más juegos con año y género en tu archivo para el bingo.</div>'; return; }
@@ -554,11 +707,9 @@
     },
   });
 
-  B.registerSetting({
-    label: 'Tamaño del Bingo', section: 'pantalla',
-    value: () => (sizePref() === 4 ? '4 × 4 (16 casillas, 4 fallos)' : '3 × 3 (9 casillas, 3 fallos)'),
-    change: () => { const c = B.config; c.ui = c.ui || {}; c.ui.bingoSize = sizePref() === 4 ? 3 : 4; },
-  });
+
+  // Las portadas se empiezan a mirar al rato de abrir relicario (despacio, sin estorbar).
+  setTimeout(() => { SCORES.ready().then(() => COVERS.run()); }, 45000);
 
   B.registerExplore({ id: 'bingo', icon: '#', name: 'Bingo', color: '#1e4a5a', open: () => B.openScreen('bingo'),
     meta: () => {
@@ -568,7 +719,7 @@
       if (d && d.cells && d.cells.some(Boolean)) return `Cartón nº ${dayNum()} a medias · ${d.cells.filter(Boolean).length} de ${d.cells.length}`;
       return `Cartón nº ${dayNum()} sin jugar${s ? ` · racha de ${s} ${s === 1 ? 'día' : 'días'}` : ''}`;
     },
-    text: () => 'Un cartón de 3 × 3 o 4 × 4 que cruza consolas con géneros, sagas, estudios, décadas, regiones, palabras del título… Encuentra un juego para cada una; si completas el cartón, sobre de regalo.' });
+    text: () => 'Un cartón de 4 × 4 que cruza consolas, géneros, sagas, estudios, décadas, notas, colores de portada, palabras del título… Encuentra un juego para cada una; si completas el cartón, sobre de regalo.' });
   // Para el panel de Descubrir (paneles.js): las cabeceras y las carátulas del cartón de hoy.
   window.RelicarioBingo = {
     preview: () => {

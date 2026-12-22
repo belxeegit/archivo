@@ -86,6 +86,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   igdbScores: (g) => invoke('igdb-scores', g),
   // 2.19.0: lo mismo, en segundo plano (Higher or Lower va pidiendo notas y horas mientras juegas): sin logo girando.
   igdbScoresQuiet: (g) => ipcRenderer.invoke('igdb-scores', g),
+  // 2.27.0: juegos con nota de 90 o más (Bingo), en segundo plano.
+  igdbTop90: () => ipcRenderer.invoke('igdb-top90'),
   igdbExtras: (g) => invoke('igdb-extras', g),
   igdbTest: () => invoke('igdb-test'),
   ripsWatch: (g) => invoke('rips-watch', g),

@@ -976,6 +976,13 @@ ipcMain.handle('igdb-scores', async (_e, g) => {
   try { return { ok: true, data: await igdb.scores(gameArg(g)) }; }
   catch (err) { logLine('Notas IGDB:', err.message); return { ok: false, error: err.message }; }
 });
+// 2.27.0: lista de juegos con nota de 90 o más (categoría del Bingo). Sin claves, nada.
+ipcMain.handle('igdb-top90', async () => {
+  const e = accountsEnv();
+  if (!e.IGDB_CLIENT_ID || !e.IGDB_CLIENT_SECRET) return { ok: false, nokeys: true };
+  try { return { ok: true, list: await igdb.top90() }; }
+  catch (err) { logLine('Notas de 90 (Bingo):', err.message); return { ok: false, error: err.message }; }
+});
 // 2.9.2: al guardar una clave de IGDB se olvida lo de antes y se prueban las nuevas (aviso claro si fallan).
 ipcMain.handle('igdb-test', async () => {
   igdb.forget();

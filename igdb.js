@@ -337,6 +337,22 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return data;
   }
 
+  // 2.27.0 (Bingo) · Todos los juegos con nota de la crítica de 90 o más (aggregated_rating, con 4 reseñas o más).
+  // Unas pocas peticiones de 500; se guarda 30 días en igdb-top90.json.
+  async function top90() {
+    const file = path.join(dataDir(), 'igdb-top90.json');
+    const old = readJSON(file, null);
+    if (old && old.v === 1 && Array.isArray(old.list) && Date.now() - old.at < 30 * 864e5) return old.list;
+    const list = [];
+    for (let off = 0; off < 5000; off += 500) {
+      const page = await query('games', `fields name, alternative_names.name, platforms, aggregated_rating; where aggregated_rating >= 90 & aggregated_rating_count >= 4; sort id asc; limit 500; offset ${off};`);
+      for (const x of page || []) list.push({ id: x.id, n: x.name || '', a: (x.alternative_names || []).map((k) => k && k.name).filter(Boolean).slice(0, 8), p: x.platforms || [], c: Math.round(x.aggregated_rating || 0) });
+      if (!page || page.length < 500) break;
+    }
+    try { fs.writeFileSync(file, JSON.stringify({ v: 1, at: Date.now(), list })); } catch (e) { /* nada */ }
+    return list;
+  }
+
   // 2.10.0 · Edades, ilustraciones oficiales, capturas y tráilers de un juego, pedidos al abrir su ficha (no hace falta
   // «Completar con IGDB»). Se guardan 30 días en igdb-extras.json (7 si no hay nada). Las imágenes se enlazan a
   // images.igdb.com en alta (t_1080p) y los tráilers son vídeos de YouTube. La app los suma a lo que ya hay sin pisar nada.
@@ -392,7 +408,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
   function forget() {
     token = null;
     try { fs.unlinkSync(path.join(dataDir(), 'igdb-token.json')); } catch (e) { /* nada */ }
-    for (const n of ['igdb-notas.json', 'igdb-extras.json']) {
+    for (const n of ['igdb-notas.json', 'igdb-extras.json', 'igdb-top90.json']) {
       const f = path.join(dataDir(), n), all = readJSON(f, null);
       if (!all) continue;
       for (const k of Object.keys(all)) if (all[k] && all[k].none) delete all[k];
@@ -405,7 +421,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return true;
   }
 
-  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, autoCatalogs, characters, scores, extras, forget, test };
+  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, autoCatalogs, characters, scores, top90, extras, forget, test };
 }
 
 module.exports = { createIgdb, _test: { norm, loose, similar } };
