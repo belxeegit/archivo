@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.26.6
+
+- **Adivina la captura ya no chiva el juego:** las imágenes «mix» de Skraper/ScreenScraper (la captura con la caja, el
+  cartucho y el logo encima) se colaban como capturas. Ahora se reconocen por la imagen (tienen fondo transparente) y por
+  el nombre, y se quedan fuera. El reto de hoy, si llevaba una, se rehace con el mismo juego.
+
 ## 2.26.5
 
 - **Portadas borrosas por otras mejores:** muchas portadas del catálogo son muy pequeñas y en la ficha salían borrosas. Ahora
