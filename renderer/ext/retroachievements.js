@@ -169,10 +169,11 @@
     const place = () => {
       const b3 = art.querySelector('.fe-3d');
       if (!b.isConnected) return;
-      const left = b3 ? b3.offsetLeft + b3.offsetWidth + Math.round(innerWidth * 0.008) : Math.round(innerWidth * 0.06);
-      const bottom = b3 ? (parseFloat(b3.style.bottom) || innerWidth * 0.02) : innerWidth * 0.02;
+      const W = Math.min(innerWidth, innerHeight * 1.7778); // = 100 * --vw
+      const left = b3 ? b3.offsetLeft + b3.offsetWidth + Math.round(W * 0.008) : Math.round(W * 0.06);
+      const bottom = b3 ? (parseFloat(b3.style.bottom) || W * 0.02) : W * 0.02;
       b.style.left = left + 'px'; b.style.bottom = bottom + 'px';
-      cap.style.left = left + b.offsetWidth + Math.round(innerWidth * 0.01) + 'px';
+      cap.style.left = left + b.offsetWidth + Math.round(W * 0.01) + 'px';
       cap.style.bottom = bottom + (b.offsetHeight - cap.offsetHeight) / 2 + 'px';
     };
     requestAnimationFrame(place); setTimeout(place, 450);

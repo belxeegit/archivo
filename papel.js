@@ -45,7 +45,8 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     if (fs.existsSync(file) && fs.statSync(file).size > 1000) return file;
     if (dl.has(file)) return dl.get(file);
     const p = (async () => {
-      const r = await net.fetch(url, { headers: { 'User-Agent': SOFT } });
+      let r = await net.fetch(url, { headers: { 'User-Agent': SOFT } });
+      for (let i = 0; r.status === 429 && i < 5; i++) { await new Promise((ok) => setTimeout(ok, 1500)); r = await net.fetch(url, { headers: { 'User-Agent': SOFT } }); }
       if (!r.ok) throw new Error('La descarga respondió ' + r.status);
       const total = +r.headers.get('content-length') || 0;
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -169,7 +170,9 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
   async function ss(endpoint, extra, noUser) {
     const p = ssParams(noUser);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
-    const r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT } });
+    let r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT } });
+    // 2.26.0: «Descargar de ScreenScraper» puede estar usando todos tus hilos: se espera a que quede uno libre.
+    for (let i = 0; r.status === 429 && i < 5; i++) { await new Promise((ok) => setTimeout(ok, 1500)); r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT } }); }
     const text = await r.text();
     if (r.status === 403 && p.has('ssid') && /utilisateur/i.test(text)) {
       badUser = userKey(creds());

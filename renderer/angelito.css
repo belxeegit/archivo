@@ -18,7 +18,7 @@
 /* 2.11.0 (Juanjo): mientras relicario «piensa» (fichas, búsquedas, IGDB, Noticias…) sale el logo pequeño girando, solo el logo,
    abajo a la izquierda (la barra de botones va a la derecha). Aparece tras .45 s para que no salga en lo instantáneo; se va enseguida. Lo enciende preload.js (<html data-pensando>).
    Queda por debajo de la pantalla de carga (#boot, z-index 30), que ya tiene su logo grande. */
-#pensando { position: fixed; left: clamp(10px, .75vw, 20px); bottom: clamp(10px, .75vw, 20px); /* 2.12.1: pegado a la esquina */ z-index: 25; width: clamp(36px, 2.5vw, 64px); aspect-ratio: 1;
+#pensando { position: fixed; left: clamp(10px, calc(.75 * var(--vw)), 20px); bottom: clamp(10px, calc(.75 * var(--vw)), 20px); /* 2.12.1: pegado a la esquina */ z-index: 25; width: clamp(36px, calc(2.5 * var(--vw)), 64px); aspect-ratio: 1;
   border-radius: 50%; background: var(--rel-angelito) center / contain no-repeat; pointer-events: none;
   opacity: 0; transform: scale(.85); transition: opacity .2s ease, transform .2s ease; filter: drop-shadow(0 2px 8px rgba(0, 0, 0, .55));
   animation: pensando-gira 1.8s linear infinite; animation-play-state: paused; }

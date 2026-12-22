@@ -1,5 +1,21 @@
 # Novedades de relicario
 
+## 2.26.0
+
+- **Descargar de ScreenScraper con todos tus hilos:** relicario bajaba siempre de uno en uno. Ahora baja tantos juegos a
+  la vez como hilos te dé ScreenScraper (lo mira solo; si te dan más, los usa) y lo dice en la pantalla de descarga. Los
+  hilos van con tu usuario: si ScreenScraper no lo acepta, la pantalla avisa y sigue de uno en uno.
+- **Más fiable:** si ScreenScraper está ocupado, relicario baja el ritmo, espera y repite. Una imagen o un juego que falla
+  por saturación ya no se da por inexistente, y una descarga colgada ya no lo deja parado.
+- «Probar las claves de ScreenScraper» dice cuántos hilos tienes.
+
+## 2.25.2
+
+- **En ventana ya no se monta nada:** si relicario no está a pantalla completa (en ventana o maximizado), todo se adapta
+  al alto y al ancho de la ventana. Antes solo miraba el ancho, y en Mi colección las cartas, los avatares y el sobre
+  pisaban los títulos, y en Sobres el botón de guardar se montaba con los «¡Nueva!». A pantalla completa sigue igual.
+- **Mi colección:** el sobre ya no toca el borde de arriba de su panel y se ve el pedestal de la Vitrina 3D.
+
 ## 2.25.0
 
 - **Icono nuevo:** el baúl de píxeles con la «r.» blanca encima, cuadrado.

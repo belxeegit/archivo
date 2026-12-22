@@ -29,14 +29,14 @@
 .ra-foot { margin: .3em 0 0; font-size: .7em; opacity: .55; }
 
 /* ---------- Botón Jugar (al lado de «Ver en 3D») ---------- */
-.ficha-pestanas .ra-play { all: unset; position: absolute; z-index: 2; left: 16vw; bottom: 2vw; cursor: pointer; display: flex; align-items: center; gap: .6vw;
-  padding: .75vw 1.5vw .75vw 1.1vw; border-radius: 999px; font-size: 1vw; font-weight: 700;
+.ficha-pestanas .ra-play { all: unset; position: absolute; z-index: 2; left: calc(16 * var(--vw)); bottom: calc(2 * var(--vw)); cursor: pointer; display: flex; align-items: center; gap: calc(.6 * var(--vw));
+  padding: calc(.75 * var(--vw)) calc(1.5 * var(--vw)) calc(.75 * var(--vw)) calc(1.1 * var(--vw)); border-radius: 999px; font-size: calc(1 * var(--vw)); font-weight: 700;
   color: var(--bs-color-on-accent, #1a1400); background: var(--bs-color-accent, #f2c53d); transition: transform .2s, box-shadow .2s; }
-.ficha-pestanas .ra-play svg { font-size: 1.2vw; }
+.ficha-pestanas .ra-play svg { font-size: calc(1.2 * var(--vw)); }
 .ficha-pestanas .ra-play:hover { filter: brightness(1.08); }
 .ficha-pestanas .ra-play.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); transform: scale(1.06); }
-.ficha-pestanas .ra-playcap { position: absolute; z-index: 2; display: grid; gap: .15em; font-size: .72vw; line-height: 1.35; color: rgba(255, 255, 255, .75);
-  max-width: 27vw; text-shadow: 0 1px 6px rgba(0, 0, 0, .8); pointer-events: none; }
+.ficha-pestanas .ra-playcap { position: absolute; z-index: 2; display: grid; gap: .15em; font-size: calc(.72 * var(--vw)); line-height: 1.35; color: rgba(255, 255, 255, .75);
+  max-width: calc(27 * var(--vw)); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); pointer-events: none; }
 .ficha-pestanas .ra-playcap b { color: #fff; font-weight: 600; }
 .ficha-pestanas .ra-playcap span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -54,7 +54,7 @@
 
 /* ---------- Ajustes → Emuladores y ROMs ---------- */
 .ju-screen { overflow-y: auto; }
-.ju { display: grid; gap: 1.1em; max-width: 78vw; padding-top: 3.2vw; }
+.ju { display: grid; gap: 1.1em; max-width: calc(78 * var(--vw)); padding-top: calc(3.2 * var(--vw)); }
 .ju .settings-title { margin: 0 0 .2em; }
 .ju-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
 .ju-c, .ju-root, .ju-r { all: unset; box-sizing: border-box; cursor: pointer; }
@@ -68,7 +68,7 @@
 .ju-root { display: flex; align-items: baseline; gap: 1em; padding: .9em 1.2em; border-radius: .8em; background: rgba(20, 30, 42, .9); border: 1px solid rgba(255, 255, 255, .08); }
 .ju-root span { font-size: .8em; opacity: .75; } .ju-root b { font-family: ui-monospace, Consolas, monospace; font-size: .85em; } .ju-root small { margin-left: auto; font-size: .7em; opacity: .55; }
 .ju-tb { border-radius: .8em; background: rgba(14, 22, 32, .85); border: 1px solid rgba(255, 255, 255, .07); overflow: hidden; }
-.ju-r { width: 100%; display: grid; grid-template-columns: 11vw 17vw minmax(0, 1fr) 8vw; align-items: center; min-height: 2.6em; padding: 0 1.4vw; font-size: .88em; border-top: 1px solid rgba(255, 255, 255, .05); }
+.ju-r { width: 100%; display: grid; grid-template-columns: calc(11 * var(--vw)) calc(17 * var(--vw)) minmax(0, 1fr) calc(8 * var(--vw)); align-items: center; min-height: 2.6em; padding: 0 calc(1.4 * var(--vw)); font-size: .88em; border-top: 1px solid rgba(255, 255, 255, .05); }
 .ju-r.ju-h { cursor: default; min-height: 2.2em; border: 0; font-size: .62em; letter-spacing: .2em; text-transform: uppercase; font-weight: 700; opacity: .55; }
 .ju-r > span:last-child { text-align: right; }
 .ju-r small { opacity: .6; font-size: .85em; } .ju-r small.warn { color: #ffb86b; opacity: 1; }

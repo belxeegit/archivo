@@ -84,7 +84,7 @@
   const hqDisc = (acc) => { const R = 46, C = 2 * Math.PI * R, S = [1, 2, 4, 7, 11, 16];
     const arcs = S.map((t, i) => { const a = i ? S[i - 1] : 0; return `<circle r="${R}" fill="none" stroke="${i < 2 ? acc : 'rgba(255,255,255,.14)'}" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="${(((t - a) / 16) * C - 3).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-(a / 16) * C).toFixed(1)}"/>`; }).join('');
     return `<svg class="pa-hq" viewBox="-50 -50 100 100"><g transform="rotate(-90)">${arcs}</g><circle r="39" fill="#07080c" stroke="rgba(255,255,255,.12)"/>${[30, 26, 22, 34].map((r) => `<circle r="${r}" fill="none" stroke="rgba(255,255,255,.06)"/>`).join('')}<circle r="14" fill="#e9ecf2"/><text y="5.6" text-anchor="middle" font-size="16" font-weight="700" fill="#0a0c14" font-family="var(--bs-font-title, sans-serif)">?</text></svg>`; };
-  const fit = (inner, w) => `<div class="pn-zone"><div class="pn-fit"${w ? ` style="width:${w}vw"` : ''}>${inner}</div></div>`;
+  const fit = (inner, w) => `<div class="pn-zone"><div class="pn-fit"${w ? ` style="width:calc(${w} * var(--vw))"` : ''}>${inner}</div></div>`;
   const PREVIA = {
     buscar() {
       const s = topSagas()[1] || topSagas()[0];
@@ -98,7 +98,7 @@
     sagas() {
       const s = topSagas()[0]; if (!s) return '';
       const gs = sagaPicks(s);
-      return fit(`<div class="pa-tl"></div>${gs.map((g, i) => `<div class="pa-sg" style="left:${i * 6}vw">${img(g.cover, '', `margin-bottom:${i * 1.6}vw`)}<b>${esc(g.year)}</b></div>`).join('')}
+      return fit(`<div class="pa-tl"></div>${gs.map((g, i) => `<div class="pa-sg" style="left:calc(${i * 6} * var(--vw))">${img(g.cover, '', `margin-bottom:calc(${i * 1.6} * var(--vw))`)}<b>${esc(g.year)}</b></div>`).join('')}
         <div class="pa-sgname">${esc(s.name)}</div>`);
     },
     estudios() {
@@ -114,7 +114,7 @@
     hoy() {
       const d = new Date(), g = todayPick() || pickGames('hoy', 1)[0];
       return fit(`<div class="pa-cal"><span>${esc(C.MONTHS_ES[d.getMonth()])}</span><b>${d.getDate()}</b></div>
-        ${g ? `${img(g.cover, 'pa-cv', 'left:8.6vw;top:.6vw;width:8.6vw;height:6.6vw;transform:rotate(3deg)')}${g.year && todayPick() ? `<span class="pa-year">${esc(g.year)}</span>` : ''}` : ''}`);
+        ${g ? `${img(g.cover, 'pa-cv', 'left:calc(8.6 * var(--vw));top:calc(.6 * var(--vw));width:calc(8.6 * var(--vw));height:calc(6.6 * var(--vw));transform:rotate(3deg)')}${g.year && todayPick() ? `<span class="pa-year">${esc(g.year)}</span>` : ''}` : ''}`);
     },
     museo() {
       const ps = photos(2); if (!ps.length) return '';
@@ -164,7 +164,7 @@
       const ns = news(2);
       const rows = ns.length ? ns.map((n) => ({ img: n.img, tag: [n.src, n.ago].filter(Boolean).join(' · '), title: n.title }))
         : pickGames('noticias', 2).map((g, i) => ({ img: shotOf(g), tag: i ? 'Medios en español e inglés' : 'Lo que pasa hoy', title: i ? 'Vandal, 3DJuegos, IGN, Eurogamer…' : 'Las noticias del día, con mando' }));
-      return fit(rows.map((r, i) => `<div class="pa-nw" style="top:${0.4 + i * 4.5}vw${i ? ';opacity:.7' : ''}">${img(r.img)}<div><small>${esc(r.tag)}</small><b>${esc(r.title)}</b></div></div>`).join(''), 22);
+      return fit(rows.map((r, i) => `<div class="pa-nw" style="top:calc(${0.4 + i * 4.5} * var(--vw))${i ? ';opacity:.7' : ''}">${img(r.img)}<div><small>${esc(r.tag)}</small><b>${esc(r.title)}</b></div></div>`).join(''), 22);
     },
     manuales() {
       const g = manualGame() || pickGames('manuales', 1)[0]; if (!g) return '';
@@ -184,7 +184,7 @@
     },
     estanterias() {
       const gs = shelfPick(9); if (!gs.length) return '';
-      return fit(`<div class="pa-shelf"></div>${gs.map((g, i) => `<i class="pa-spine" style="left:${0.6 + i * 1.8}vw;height:${6.4 + ((i * 37) % 5) * 0.35}vw;background-image:${url(g.cover)}"></i>`).join('')}`);
+      return fit(`<div class="pa-shelf"></div>${gs.map((g, i) => `<i class="pa-spine" style="left:calc(${0.6 + i * 1.8} * var(--vw));height:calc(${6.4 + ((i * 37) % 5) * 0.35} * var(--vw));background-image:${url(g.cover)}"></i>`).join('')}`);
     },
   };
 
@@ -237,7 +237,7 @@
     },
     estudios() {
       const t = topEntity('company'); if (!t) return '';
-      return `${full(shotOf(t.gs[0]), 'pc-duo')}<div class="pc-tint" style="--pn-c:#2f7a3a"></div>${fit(`<div class="pc-wm" style="font-size:${Math.min(3, 19 / Math.max(4, t.e.name.length)).toFixed(2)}vw">${esc(t.e.name)}</div>`)}`;
+      return `${full(shotOf(t.gs[0]), 'pc-duo')}<div class="pc-tint" style="--pn-c:#2f7a3a"></div>${fit(`<div class="pc-wm" style="font-size:calc(${Math.min(3, 19 / Math.max(4, t.e.name.length)).toFixed(2)} * var(--vw))">${esc(t.e.name)}</div>`)}`;
     },
     musica() {
       const t = topEntity('person'); if (!t) return '';
@@ -254,7 +254,7 @@
     },
     ruleta() {
       const srcs = C.pickCovers('ruleta', 10); if (srcs.length < 3) return '';
-      return `${full(srcs[0], '', 'filter:blur(1.4vw) brightness(.5) saturate(1.4);inset:-10%')}${fit(`<div class="pa-ptr"></div><div class="pa-wheel pc-wheel">${wheel(srcs)}</div>`)}`;
+      return `${full(srcs[0], '', 'filter:blur(calc(1.4 * var(--vw))) brightness(.5) saturate(1.4);inset:-10%')}${fit(`<div class="pa-ptr"></div><div class="pa-wheel pc-wheel">${wheel(srcs)}</div>`)}`;
     },
     quiz() {
       const src = C.pickCovers('quiz-' + new Date().toDateString(), 1)[0]; if (!src) return '';
@@ -266,21 +266,21 @@
     },
     bingo() {
       const c = C.pickCovers('bingo-' + new Date().toDateString(), 6); if (c.length < 3) return '';
-      return `${full(c[0], '', 'filter:blur(1.4vw) brightness(.4) saturate(1.3);inset:-10%')}${fit(`<div class="pa-bn pc-bn">${[c[1], '', c[2], c[3], c[4], '', '', c[5], ''].map((src) => (src ? `<i style="background-image:${url(src)}"></i>` : '<i class="e"></i>')).join('')}</div>`)}`;
+      return `${full(c[0], '', 'filter:blur(calc(1.4 * var(--vw))) brightness(.4) saturate(1.3);inset:-10%')}${fit(`<div class="pa-bn pc-bn">${[c[1], '', c[2], c[3], c[4], '', '', c[5], ''].map((src) => (src ? `<i style="background-image:${url(src)}"></i>` : '<i class="e"></i>')).join('')}</div>`)}`;
     },
     cancion() {
       const src = C.pickCovers('cancion-' + new Date().toDateString(), 1)[0];
-      return `${src ? full(src, '', 'filter:blur(1.6vw) brightness(.35) saturate(1.2);inset:-10%') : ''}${fit(hqDisc('#8fd0ff'), 10)}`;
+      return `${src ? full(src, '', 'filter:blur(calc(1.6 * var(--vw))) brightness(.35) saturate(1.2);inset:-10%') : ''}${fit(hqDisc('#8fd0ff'), 10)}`;
     },
     escuchar() {
       const m = nowMusic(), g = m ? null : ostGame();
       const cover = (m && m.cover) || (g && g.cover) || C.pickCovers('escuchar', 1)[0]; if (!cover) return '';
       const title = m ? m.title : g ? short(g.title) : '';
-      return `${full(cover, '', 'filter:blur(1.6vw) brightness(.45) saturate(1.3);inset:-10%')}${fit(`<div class="pa-sleeve pc-sleeve" style="background-image:${url(cover)}"></div><div class="pa-vinyl pc-vinyl" style="--lab:${url(cover)}"></div>${title ? `<div class="pc-song">${esc(title)}${m && m.game ? `<small>${esc(m.game)}</small>` : ''}</div>` : ''}`, 25)}`;
+      return `${full(cover, '', 'filter:blur(calc(1.6 * var(--vw))) brightness(.45) saturate(1.3);inset:-10%')}${fit(`<div class="pa-sleeve pc-sleeve" style="background-image:${url(cover)}"></div><div class="pa-vinyl pc-vinyl" style="--lab:${url(cover)}"></div>${title ? `<div class="pc-song">${esc(title)}${m && m.game ? `<small>${esc(m.game)}</small>` : ''}</div>` : ''}`, 25)}`;
     },
     revistas() {
       const ms = mags(1);
-      if (ms.length) return `${full(ms[0], '', 'filter:blur(1.4vw) brightness(.45);inset:-10%')}${fit(`<div class="pc-mag"><img src="${esc(ms[0])}" alt=""></div>`)}`;
+      if (ms.length) return `${full(ms[0], '', 'filter:blur(calc(1.4 * var(--vw))) brightness(.45);inset:-10%')}${fit(`<div class="pc-mag"><img src="${esc(ms[0])}" alt=""></div>`)}`;
       const g = pickGames('revistas', 1)[0];
       return `${full(shotOf(g), 'pc-pxl')}`;
     },
@@ -292,7 +292,7 @@
     manuales() {
       const g = manualGame() || pickGames('manuales', 1)[0]; if (!g) return '';
       const p = (g.manualPages || [])[0];
-      if (p) return `${full(p, '', 'filter:brightness(.4) blur(.3vw);inset:-6%')}${fit(`<div class="pc-page-real">${img(p)}</div>`)}`;
+      if (p) return `${full(p, '', 'filter:brightness(.4) blur(calc(.3 * var(--vw)));inset:-6%')}${fit(`<div class="pc-page-real">${img(p)}</div>`)}`;
       return `<div class="pc-full" style="background:#1d2410"></div><div class="pc-page">${img(shotOf(g))}<div><h4>Cómo jugar</h4><i class="ln"></i><i class="ln" style="width:80%"></i><i class="ln"></i><i class="ln" style="width:60%"></i><i class="ln"></i></div></div>`;
     },
     captura() {
@@ -323,7 +323,7 @@
   // Cada dibujo se hizo para una caja de 17,4 × 9,6 vw y se escala para caber justo encima del título del panel,
   // tenga el título una línea o dos y sea el panel ancho o estrecho. Así nunca pisa el nombre ni la cifra.
   function layout(host) {
-    const vw = window.innerWidth / 100;
+    const vw = Math.min(window.innerWidth / 100, window.innerHeight * 0.017778); // = --vw
     host.querySelectorAll('.mg-panel').forEach((p) => {
       const tx = p.querySelector('.mg-tx');
       p.querySelectorAll('.pn-zone').forEach((z) => {
@@ -332,7 +332,49 @@
         const k = Math.min(z.clientWidth / f.offsetWidth, z.clientHeight / f.offsetHeight, 1.9);
         f.style.setProperty('--k', k > 0 ? k.toFixed(3) : 1);
       });
+      if (tx) fitOwn(p, tx, vw);
     });
+  }
+  // 2.25.2: los paneles con dibujo propio (Sobres, Álbum, Avatares, Vitrina y las carátulas de antes) no se
+  // ajustaban a la altura del panel: en ventana pisaban el título o se cortaban por arriba. Si el dibujo no cabe entre el borde
+  // de arriba y el título, se encoge y se centra en ese hueco; si cabe, se queda exactamente como estaba.
+  const OWN_ART = [['.mg-cards', '.col-card > *'], ['.mg-avs', ':scope > *'], ['.mg-pack', '.mg-pack-in > *'], ['.mg-dorsos', 'i'],
+    ['.mg-fanp', '.mg-c'], ['.mg-day', ':scope > *'], ['.mg-vt', '.col-ped > *']];
+  function fitOwn(p, tx, vw) {
+    const top = 1.1 * vw, end = tx.offsetTop - 0.7 * vw, room = end - top;
+    if (room <= 0) return;
+    // Medidas sin el aumento del panel elegido (scale 1,02).
+    const pr = p.getBoundingClientRect(), z = pr.width / p.offsetWidth || 1;
+    const span = (els) => {
+      let a = Infinity, b = -Infinity;
+      els.forEach((e) => { const r = e.getBoundingClientRect(); if (r.height) { a = Math.min(a, r.top); b = Math.max(b, r.bottom); } });
+      return b > a ? { a: (a - pr.top) / z, b: (b - pr.top) / z } : null;
+    };
+    // Las fotos se ajustan solas a su caja: basta con que la caja acabe encima del título.
+    p.querySelectorAll('.mg-photos, .mg-vt').forEach((el) => {
+      el.style.height = '';
+      if (el.offsetTop + el.offsetHeight > end) el.style.height = (end - el.offsetTop) + 'px';
+    });
+    OWN_ART.forEach(([sel, kids]) => p.querySelectorAll(sel).forEach((el) => {
+      el.style.transform = ''; el.classList.remove('mg-fit');
+      const s = span(el.querySelectorAll(kids)); if (!s) return;
+      // El sobre, siempre con aire arriba; los demás solo se tocan si de verdad se salen o pisan el título.
+      if (sel === '.mg-pack' ? s.a >= top - 1 && s.b <= end + 1 : s.a >= 0 && s.b <= tx.offsetTop) return;
+      const k = Math.min(1, room / (s.b - s.a));
+      // Se encoge alrededor del centro del dibujo y se lleva al centro del hueco (sin moverlo de lado).
+      const mid = (s.a + s.b) / 2;
+      el.style.transformOrigin = `50% ${(mid - el.offsetTop).toFixed(1)}px`;
+      el.style.transform = `translateY(${((top + end) / 2 - mid).toFixed(1)}px) scale(${k.toFixed(3)})`;
+      el.classList.add('mg-fit');
+    }));
+    // La cuenta atrás va a la derecha, donde no hay título: si no cabe encima, usa el alto entero del panel.
+    const t = p.querySelector('.mg-timer');
+    if (t) {
+      t.classList.remove('mg-tall');
+      const s = span(t.querySelectorAll(':scope > *'));
+      const tall = !!s && (s.a < top || s.b > end);
+      t.classList.toggle('mg-tall', tall); p.classList.toggle('mg-side', tall);
+    }
   }
   let resizeOn = false, lastHost = null;
   function after(host) {

@@ -28,7 +28,7 @@ html.reduce-motion .sb-fla, html.reduce-motion .sb-flb { animation: none; }
 .sb-card.sb-rzb.sb-fl.sb-fl-oroA:not(.sb-miss) { background: linear-gradient(115deg, #7a5612, #f3d77e 18%, #a87a22 34%, #fff1c2 48%, #9c6f17 62%, #e6c05a 78%, #6e4d10) !important; }
 .sb-down .sb-card.sb-rzb.sb-fl.sb-fl-oroA:not(.sb-miss) { background: #0d1724 !important; }
 .sb-fl-oroA .sb-fla { mix-blend-mode: overlay; background: linear-gradient(118deg, transparent 22%, rgba(255, 214, 120, .55) 38%, rgba(255, 246, 205, .95) 46%, rgba(255, 196, 80, .5) 54%, transparent 72%); }
-.sb-fl-oroA:not(.sb-miss) .sb-ft-t { background: linear-gradient(100deg, #b88a2c, #fff0b8 30%, #d7a640 50%, #fff5cf 70%, #b0812a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 .15vw .4vw rgba(0, 0, 0, .8)); }
+.sb-fl-oroA:not(.sb-miss) .sb-ft-t { background: linear-gradient(100deg, #b88a2c, #fff0b8 30%, #d7a640 50%, #fff5cf 70%, #b0812a); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 calc(.15 * var(--vw)) calc(.4 * var(--vw)) rgba(0, 0, 0, .8)); }
 /* B · grabado: rayado fino en diagonal */
 .sb-fl-oroB .sb-fla { mix-blend-mode: color-dodge; opacity: .85;
   background: repeating-linear-gradient(62deg, transparent 0 2.2px, rgba(255, 214, 130, .55) 2.2px 3px), linear-gradient(118deg, transparent 15%, rgba(255, 220, 140, .25) 45%, transparent 75%); }
@@ -118,27 +118,27 @@ html.reduce-motion .sb-fla, html.reduce-motion .sb-flb { animation: none; }
 .sb-fl-esc .sb-flc { display: block; background: linear-gradient(160deg, #fff, #dff1ff); mix-blend-mode: screen; -webkit-mask-image: var(--fl-escarcha); mask-image: var(--fl-escarcha); }
 
 /* ---------- 2.16.2 (Juanjo): ver la carta en 3D, un poco más grande que en el álbum, para girarla y ver el acabado ---------- */
-.sb-scene-3d { background: rgba(4, 5, 10, .86); gap: 2.2vw; }
-.sb-3dbox { perspective: 70vw; } /* del tamaño de la carta del sobre: algo más grande que en el álbum */
+.sb-scene-3d { background: rgba(4, 5, 10, .86); gap: calc(2.2 * var(--vw)); }
+.sb-3dbox { perspective: calc(70 * var(--vw)); } /* del tamaño de la carta del sobre: algo más grande que en el álbum */
 .sb-scene-3d .sb-card { cursor: grab; }
-.sb-scene-3d .sb-card.sb-tilt { transform: perspective(60vw) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) scale(var(--zm, 1)); } /* 2.19.3: --zm = rueda del ratón */
+.sb-scene-3d .sb-card.sb-tilt { transform: perspective(calc(60 * var(--vw))) rotateX(var(--rx, 0)) rotateY(var(--ry, 0)) scale(var(--zm, 1)); } /* 2.19.3: --zm = rueda del ratón */
 .sb-scene-3d { cursor: grab; } .sb-scene-3d:active { cursor: grabbing; } /* 2.19.3: se arrastra desde cualquier parte */
-.sb-scene-3d .sb-scene-tx { margin-top: .4vw; }
-.sb-scene-3d .sb-scene-tx small { display: block; margin-top: .4vw; color: #aab2c8; font-size: .85vw; letter-spacing: .04em; }
+.sb-scene-3d .sb-scene-tx { margin-top: calc(.4 * var(--vw)); }
+.sb-scene-3d .sb-scene-tx small { display: block; margin-top: calc(.4 * var(--vw)); color: #aab2c8; font-size: calc(.85 * var(--vw)); letter-spacing: .04em; }
 
 /* 2.16.3 (Juanjo): tira con el juego bajo la carta en 3D */
-.sb-3dstrip { display: flex; align-items: center; gap: .9vw; padding: .55vw .9vw .55vw .55vw; border-radius: .8vw; background: rgba(12, 14, 22, .9); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); cursor: default; }
-.sb-3dstrip > img { width: 2.6vw; height: 3.6vw; object-fit: cover; border-radius: .2vw; box-shadow: 0 .2vw .5vw rgba(0, 0, 0, .6); }
-.sb-3dg b { display: block; font-size: .95vw; } .sb-3dg span { font-size: .62vw; color: #9aa3b8; letter-spacing: .08em; text-transform: uppercase; }
-.sb-3dbtns { display: flex; gap: 1vw; margin-left: .6vw; }
-.sb-3dbtn { display: flex; align-items: center; gap: .35vw; font-size: .72vw; font-weight: 700; cursor: pointer; white-space: nowrap; }
-.sb-3dbtn i { font-style: normal; display: inline-grid; place-items: center; width: 1.3vw; height: 1.3vw; border-radius: 50%; background: #fff; color: #111; font-size: .62vw; }
+.sb-3dstrip { display: flex; align-items: center; gap: calc(.9 * var(--vw)); padding: calc(.55 * var(--vw)) calc(.9 * var(--vw)) calc(.55 * var(--vw)) calc(.55 * var(--vw)); border-radius: calc(.8 * var(--vw)); background: rgba(12, 14, 22, .9); box-shadow: 0 0 0 1px rgba(255, 255, 255, .1); cursor: default; }
+.sb-3dstrip > img { width: calc(2.6 * var(--vw)); height: calc(3.6 * var(--vw)); object-fit: cover; border-radius: calc(.2 * var(--vw)); box-shadow: 0 calc(.2 * var(--vw)) calc(.5 * var(--vw)) rgba(0, 0, 0, .6); }
+.sb-3dg b { display: block; font-size: calc(.95 * var(--vw)); } .sb-3dg span { font-size: calc(.62 * var(--vw)); color: #9aa3b8; letter-spacing: .08em; text-transform: uppercase; }
+.sb-3dbtns { display: flex; gap: calc(1 * var(--vw)); margin-left: calc(.6 * var(--vw)); }
+.sb-3dbtn { display: flex; align-items: center; gap: calc(.35 * var(--vw)); font-size: calc(.72 * var(--vw)); font-weight: 700; cursor: pointer; white-space: nowrap; }
+.sb-3dbtn i { font-style: normal; display: inline-grid; place-items: center; width: calc(1.3 * var(--vw)); height: calc(1.3 * var(--vw)); border-radius: 50%; background: #fff; color: #111; font-size: calc(.62 * var(--vw)); }
 .sb-3dbtn:hover { color: #fff; text-decoration: underline; }
-.sb-scene-3d { gap: 1.6vw; }
+.sb-scene-3d { gap: calc(1.6 * var(--vw)); }
 /* 2.16.4 (Juanjo): la tira, más abajo, separada de la carta */
-.sb-scene.sb-scene-3d .sb-3dstrip { margin-top: 5vw; gap: .6vw; padding: .45vw .7vw .45vw .45vw; }
-.sb-scene-3d .sb-3dbtns { gap: .6vw; margin-left: .2vw; }
-.sb-scene-3d .sb-3dg b { font-size: .85vw; }
+.sb-scene.sb-scene-3d .sb-3dstrip { margin-top: calc(5 * var(--vw)); gap: calc(.6 * var(--vw)); padding: calc(.45 * var(--vw)) calc(.7 * var(--vw)) calc(.45 * var(--vw)) calc(.45 * var(--vw)); }
+.sb-scene-3d .sb-3dbtns { gap: calc(.6 * var(--vw)); margin-left: calc(.2 * var(--vw)); }
+.sb-scene-3d .sb-3dg b { font-size: calc(.85 * var(--vw)); }
 /* la regla general «.sb-scene img» (arte a pantalla completa) no debe tocar la carta ni la tira */
 .sb-scene.sb-scene-3d .sb-fim img { width: 100%; height: 100%; max-width: none; max-height: none; box-shadow: none; border-radius: 0; object-fit: cover; }
-.sb-scene.sb-scene-3d .sb-3dstrip > img { width: 2.6vw; height: 3.6vw; max-width: none; max-height: none; object-fit: cover; border-radius: .2vw; box-shadow: 0 .2vw .5vw rgba(0, 0, 0, .6); }
+.sb-scene.sb-scene-3d .sb-3dstrip > img { width: calc(2.6 * var(--vw)); height: calc(3.6 * var(--vw)); max-width: none; max-height: none; object-fit: cover; border-radius: calc(.2 * var(--vw)); box-shadow: 0 calc(.2 * var(--vw)) calc(.5 * var(--vw)) rgba(0, 0, 0, .6); }

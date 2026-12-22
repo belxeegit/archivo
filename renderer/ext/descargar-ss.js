@@ -45,7 +45,8 @@
     box.className = 'ssdl-estado ' + cls;
     box.innerHTML = `<div class="ssdl-linea"><span class="ssdl-punto"></span><span class="ssdl-texto">${esc(text)}</span></div>
       <div class="ssdl-barra"><i style="width:${pct}%"></i></div>
-      <div class="ssdl-cupo">${n(s.today)} de ${n(s.limit)} peticiones hoy · ${n(s.total)} en total${s.user ? '' : ' · sin tu usuario (solo claves de desarrollador)'}</div>`;
+      <div class="ssdl-cupo">${n(s.today)} de ${n(s.limit)} peticiones hoy · ${n(s.total)} en total${s.on && s.threads > 1 ? ` · ${n(s.threads)} juegos a la vez` : ''}</div>
+      ${s.noUser || !s.user ? `<div class="ssdl-cupo">${s.noUser ? 'Sin tu usuario de ScreenScraper' : 'ScreenScraper no acepta tu usuario o tu contraseña'}: baja de uno en uno. Tus hilos van con tu usuario (Ajustes → Cuentas).</div>` : ''}`;
     const go = el.querySelector('[data-ssdl="go"] .setting-value');
     if (go) go.textContent = s.on ? 'Pausar ›' : (s.platforms.length ? 'Empezar ›' : 'Elige antes alguna consola');
     const go2 = el.querySelector('[data-ssdl="go"] .setting-label');
@@ -65,7 +66,7 @@
   }
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Descargar de ScreenScraper</h1>
-      <p class="acc-help">relicario baja solo, sin Skraper, lo que le falta a cada juego: de uno en uno, en segundo plano y sin pasarse del límite del día. Si cierras relicario, sigue donde lo dejó. Lo que ya tienes (lo de Skraper también) no se toca. Lo nuevo se ve al volver a abrir relicario.</p>
+      <p class="acc-help">relicario baja solo, sin Skraper, lo que le falta a cada juego: en segundo plano, con los hilos que tenga tu cuenta y sin pasarse del límite del día. Si cierras relicario, sigue donde lo dejó. Lo que ya tienes (lo de Skraper también) no se toca. Lo nuevo se ve al volver a abrir relicario.</p>
       <div class="ssdl-estado"></div>
       <div class="acc-list">
         <button type="button" class="setting" data-nav data-ssdl="go"><span class="setting-label">Empezar a descargar</span><span class="setting-value">›</span></button>

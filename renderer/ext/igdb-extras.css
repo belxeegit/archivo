@@ -15,7 +15,7 @@
 .nq-box .igx-ages { order: -1; }
 
 /* B · sello en la esquina de la carátula grande */
-.igx-cover-ages { position: absolute; left: calc(var(--fe-pl, 6vw) + 10.8vw); bottom: 5.05vw; z-index: 5; display: flex; gap: .5vw; font-size: 1.1vw; pointer-events: none; }
+.igx-cover-ages { position: absolute; left: calc(var(--fe-pl, calc(6 * var(--vw))) + calc(10.8 * var(--vw))); bottom: calc(5.05 * var(--vw)); z-index: 5; display: flex; gap: calc(.5 * var(--vw)); font-size: calc(1.1 * var(--vw)); pointer-events: none; }
 #detail-cover .igx-cover-ages { right: .8em; bottom: .8em; font-size: .9em; }
 
 /* C · fila «Edad» en los datos de abajo */
