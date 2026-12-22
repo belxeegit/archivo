@@ -146,6 +146,8 @@
     for (const src of list.slice(0, 16)) { const z = await imgSize(src); if (z && z.h > z.w * 1.12) return { src, portrait: true }; }
     return { src: list[0] || '', portrait: false };
   }
+  // 2.26.4: portada tan alta que cabe a su tamaño completo en la columna estrecha de Pestañas laterales (.fe-narrow).
+  const fitsNarrow = (src) => imgSize(src).then((z) => !!z && z.w <= z.h * .82);
   const isTall = (src) => imgSize(src).then((z) => !!z && z.h > z.w * 1.12);
 
   // ---------- 3 · Scroll de cine ----------
@@ -202,8 +204,6 @@
   // Media pantalla de arte a sangre a la izquierda (al entrar, la carátula vertical si hay; debajo, miniaturas del
   // resto del arte: al elegir una cambia la grande; A la abre en el visor) y las pestañas en columna con su icono.
   const BIG = ['box_front', 'fanart', 'artwork', 'box_back', 'box_full', 'media', 'media_label', 'title_screen', 'screenshot', 'flyer', 'map'];
-  let liftBtn = null;
-  addEventListener('resize', () => { if (liftBtn) liftBtn(); });
   function buildPestanas(g, d) {
     const list = [];
     const first = coverNow(g) || (artList(g).find((x) => BIG.includes(x.type)) || {}).src;
@@ -226,21 +226,15 @@
       big.onerror = () => { if (shown === src && list[0] && list[0].src !== src) showSrc(list[0].src, list[0].type); };
       big.classList.toggle('pix', ['screenshot', 'title_screen'].includes(type));
       isTall(src).then((t) => { if (shown === src) { a.classList.toggle('tall', t); big.src = src; } });
+      // 2.26.4 (Juanjo): con portada vertical sobraba hueco a la derecha del arte; el panel empieza más a la izquierda.
+      // Con las cuadradas y apaisadas no, porque habría que encoger la portada.
+      fitsNarrow(src).then((n) => { if (shown === src && a.isConnected) d.classList.toggle('fe-narrow', n); });
       fill.style.backgroundImage = `url("${src}")`;
     };
     big.onclick = () => B.openArt(shown);
     const b3 = a.querySelector('.fe-3d');
     if (b3) {
       b3.onclick = () => { B.play && B.play('accept'); window.Visor3D.open(g); };
-      // 1.10.5: la barra de ayudas de abajo ocupa todo el ancho y, con letra grande, tapaba el botón para el ratón.
-      const lift = () => {
-        const h = document.querySelector('#hints');
-        if (!b3.isConnected || !h) return;
-        const over = a.getBoundingClientRect().bottom - h.getBoundingClientRect().top;
-        b3.style.bottom = Math.max(0, over) + 14 + 'px';
-      };
-      requestAnimationFrame(lift); setTimeout(lift, 400);
-      liftBtn = lift;
     }
     // 1.16.3 (Juanjo): la portada grande es siempre la de la versión elegida (LT/RT), aunque sea apaisada; antes,
     // si era apaisada, se ponía la vertical de otra región y no cambiaba al cambiar de versión.

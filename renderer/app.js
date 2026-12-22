@@ -782,7 +782,7 @@
     shown.filter((t) => t.after).forEach((t) => { const i = list.findIndex(([id]) => id === t.after); list.splice(i < 0 ? list.length : i + 1, 0, [t.id, t.label]); });
     return list;
   };
-  let game = null, tab = 'info', manualPage = 0, manualCount = 0, viewerList = [], viewerIndex = 0;
+  let game = null, tab = 'info', manualPage = 0, manualCount = 0, manualRatio = .75, viewerList = [], viewerIndex = 0;
 
   // Manuales en PDF: se pintan dentro de la app con pdf.js, página a página.
   let pdfjs = null;
@@ -1228,7 +1228,7 @@
         ${ssReady ? '<button type="button" class="btn ss-manual" data-nav>Buscar el manual en ScreenScraper</button>'
           : '<p class="hint-small">Con tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas) se podrá bajar desde aquí.</p>'}</div>`;
       return `<div class="manual">
-        <div class="manual-page" data-nav>${g.manualPages.length ? `<img src="${esc(g.manualPages[manualPage])}" alt="">` : '<canvas></canvas>'}</div>
+        <div class="manual-page" data-nav style="--page-r:${manualRatio}">${g.manualPages.length ? `<img src="${esc(g.manualPages[manualPage])}" alt="">` : '<canvas></canvas>'}</div>
         <div class="manual-info"><b class="manual-count">Página ${manualPage + 1}${manualCount ? ` de ${manualCount}` : ''}</b><span>▲ ▼ para pasar página · A para ampliar</span></div></div>`;
     }
     if (id === 'musica') {
@@ -1333,11 +1333,17 @@
       if (pg) pg.onclick = () => openViewer(Array.from({ length: manualCount || 1 }, (_, i) => (
         game.manualPages.length ? { src: game.manualPages[i], caption: `Manual · página ${i + 1}` }
           : { pdf: game.manualUrl, page: i + 1, caption: `Manual · página ${i + 1}` })), manualPage);
+      // Proporción de la página, para que Pestañas laterales la enseñe entera y sin franjas.
+      const setRatio = (w, h) => { if (w && h && pg.isConnected) { manualRatio = +(w / h).toFixed(4); pg.style.setProperty('--page-r', manualRatio); } };
+      const im = body.querySelector('.manual-page img');
+      if (im) { im.onload = () => setRatio(im.naturalWidth, im.naturalHeight); if (im.complete) im.onload(); }
       const cv = body.querySelector('.manual-page canvas');
       if (cv) {
         const g = game, p = manualPage;
-        drawPdfPage(g.manualUrl, p + 1, cv, pg.clientWidth || 600, pg.clientHeight || 800).then((n) => {
+        const box = document.documentElement.classList.contains('ficha-pestanas') ? pg.parentElement : pg;
+        drawPdfPage(g.manualUrl, p + 1, cv, box.clientWidth || 600, box.clientHeight || 800).then((n) => {
           if (game !== g) return;
+          setRatio(cv.width, cv.height);
           if (manualCount !== n) { manualCount = n; const c = body.querySelector('.manual-count'); if (c) c.textContent = `Página ${p + 1} de ${n}`; }
         }).catch(() => { pg.innerHTML = '<p class="empty">No se ha podido abrir el PDF del manual.</p>'; });
       }

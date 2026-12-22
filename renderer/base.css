@@ -173,6 +173,7 @@ body.bg-game-art .bg-layer.act { opacity: calc(1 - var(--bs-bg-dim, 0.6)); }
 
 /* Info */
 .info-text { margin: 0 0 1.2em; max-width: 60em; }
+.info-text:not(.empty) { text-align: justify; hyphens: auto; } /* 2.26.4 (Juanjo): descripción justificada */
 .info-meta { display: grid; grid-template-columns: repeat(auto-fill, minmax(12em, 1fr)); gap: 1em 1.6em; margin: 0; }
 .info-meta dt { font-size: .7em; letter-spacing: .14em; text-transform: uppercase; color: var(--bs-color-text-dim, #999); }
 .info-meta dd { margin: .2em 0 0; font-weight: 700; }

@@ -1,5 +1,22 @@
 # Novedades de relicario
 
+## 2.26.5
+
+- **Portadas borrosas por otras mejores:** muchas portadas del catálogo son muy pequeñas y en la ficha salían borrosas. Ahora
+  «Descargar de ScreenScraper» busca otra y la cambia solo si es del mismo país y bastante más grande. Las de Skraper y
+  las tuyas no se tocan.
+- En «Qué bajar» hay una opción nueva, **«Solo mejores portadas»**, para pasar solo eso, consola por consola. También va
+  dentro de «Lo esencial» y «Todo», y se puede marcar en «A mi gusto». La lista dice cuántas ha mejorado en cada consola.
+- Las que pesan mucho se guardan en JPEG de alta calidad para que ocupen menos.
+
+## 2.26.4
+
+- **Ficha con pestañas más ancha:** con portadas verticales, el menú y el contenido empiezan más a la izquierda y ganan
+  casi la mitad de ancho. La portada se ve igual de grande. Con las cuadradas y apaisadas el panel se queda en su sitio.
+- **Manual en la ficha:** la página sale con su forma, sin franjas blancas, y el número de página va debajo sin cortarse.
+- **«Ver en 3D»** está un poco más abajo y ya no tapa la portada.
+- **Descripción justificada** en la pestaña Info.
+
 ## 2.26.3
 
 - **Ver en 3D, tarjeta de 3DS:** ahora es como la real: la pestaña arriba a la derecha a ras del borde, la esquina de abajo
