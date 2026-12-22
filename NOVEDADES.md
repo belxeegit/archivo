@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 2.26.4
+
+- **Ficha con pestañas más ancha:** con portadas verticales, el menú y el contenido empiezan más a la izquierda y ganan
+  casi la mitad de ancho. La portada se ve igual de grande. Con las cuadradas y apaisadas el panel se queda en su sitio.
+- **Manual en la ficha:** la página sale con su forma, sin franjas blancas, y el número de página va debajo sin cortarse.
+- **«Ver en 3D»** está un poco más abajo y ya no tapa la portada.
+- **Descripción justificada** en la pestaña Info.
+
 ## 2.26.3
 
 - **Ver en 3D, tarjeta de 3DS:** ahora es como la real: la pestaña arriba a la derecha a ras del borde, la esquina de abajo

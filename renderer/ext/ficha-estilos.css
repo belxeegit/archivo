@@ -167,6 +167,19 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .ficha-pestanas #tabs button[data-tab="trailer"]::before { content: '▶'; }
 .ficha-pestanas #tabs button.on { opacity: 1; background: var(--bs-color-accent, #8af); color: var(--bs-color-on-accent, #111); }
 
+/* 2.26.4 (Juanjo): panel más ancho con portada vertical (la clase la pone buildPestanas; la portada no encoge). */
+.ficha-pestanas [data-screen="detail"] .detail.fe-narrow, .ficha-pestanas [data-screen="detail"] .detail.wide-cover.fe-narrow { grid-template-columns: calc(calc(41.5 * var(--vw)) - var(--fe-pl, calc(6 * var(--vw)))) minmax(0, 1fr); }
+/* Manual: la página con su proporción (--page-r, la pone app.js), sin franjas, y el número de página debajo en una línea. */
+/* El contenido va siempre en la última fila, la que ocupa todo el alto que queda (el manual lo necesita para medirse). */
+.ficha-pestanas [data-screen="detail"] .detail-panel { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.ficha-pestanas [data-screen="detail"] .detail-panel:has(> .detail-version[hidden]) { grid-template-rows: auto auto minmax(0, 1fr); }
+.ficha-pestanas .manual { container-type: size; width: 100%; flex-direction: column; gap: .7em; }
+.ficha-pestanas .manual-page { aspect-ratio: auto; height: auto; background: none; }
+.ficha-pestanas .manual-page :is(img, canvas) { width: min(100cqw, (100cqh - 2.7em) * var(--page-r, .75)); height: auto; max-width: none; max-height: none; aspect-ratio: var(--page-r, .75); }
+.ficha-pestanas .manual-info { display: flex; align-items: baseline; gap: .9em; max-width: 100%; white-space: nowrap; line-height: 1.5; }
+.ficha-pestanas .manual-info b { font-size: 1.05em; }
+.ficha-pestanas .manual-info span { font-size: .85em; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------- 5 · Carrusel de cartas ---------- */
 .ficha-carrusel [data-screen="detail"] .detail, .ficha-carrusel [data-screen="detail"] .detail.wide-cover { display: flex; flex-direction: column; align-items: center; position: relative; }
 .ficha-carrusel [data-screen="detail"] #detail-cover { display: none; }
@@ -214,7 +227,11 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .reduce-motion.ficha-cine [data-screen="detail"] .detail { scroll-behavior: auto; }
 .reduce-motion.ficha-caja .detail-cover .dc-main, .reduce-motion.ficha-caja .fe-inside { transition: none; }
 /* 1.10.3: icono «Ver en 3D» donde estaba la tira de miniaturas (abre el visor de caja y cartucho). */
-.ficha-pestanas .fe-3d { all: unset; position: absolute; z-index: 2; left: var(--fe-pl, calc(6 * var(--vw))); bottom: calc(2 * var(--vw)); cursor: pointer; display: flex; align-items: center; gap: calc(.7 * var(--vw));
+/* 2.26.4 (Juanjo): justo debajo de la portada (que acaba a 8 vw del borde), sin taparla. La barra de ayudas ocupa todo el ancho:
+   que el ratón la atraviese donde no hay botones. */
+body[data-screen="detail"] #hints { pointer-events: none; }
+body[data-screen="detail"] #hints > * { pointer-events: auto; }
+.ficha-pestanas .fe-3d { all: unset; position: absolute; z-index: 2; left: var(--fe-pl, calc(6 * var(--vw))); top: calc(100% - 7.5 * var(--vw)); cursor: pointer; display: flex; align-items: center; gap: calc(.7 * var(--vw));
   padding: calc(.55 * var(--vw)) calc(1.2 * var(--vw)) calc(.55 * var(--vw)) calc(.7 * var(--vw)); border-radius: 999px; font-size: calc(1 * var(--vw)); font-weight: 600; color: #fff; background: rgba(8, 9, 14, .45);
   backdrop-filter: blur(calc(.5 * var(--vw))); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); transition: transform .2s, box-shadow .2s, background .2s; }
 .ficha-pestanas .fe-3d svg { font-size: calc(2.1 * var(--vw)); }
