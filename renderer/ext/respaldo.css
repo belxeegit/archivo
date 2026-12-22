@@ -1,0 +1,12 @@
+/* relicario 2.24.0 — Copia de seguridad (ext/respaldo.js) */
+[data-screen="respaldo"] .rs-estado { max-width: 56em; margin: 0 0 1.2em; padding: 18px 24px; border-radius: 10px; border-left: 4px solid var(--bs-color-accent, #8af); background: color-mix(in srgb, var(--bs-color-surface, #222) 60%, transparent); display: flex; flex-direction: column; gap: .3em; }
+[data-screen="respaldo"] .rs-estado[hidden] { display: none; }
+[data-screen="respaldo"] .rs-estado b { font-size: 1.2em; }
+[data-screen="respaldo"] .rs-estado span { opacity: .75; font-variant-numeric: tabular-nums; }
+[data-screen="respaldo"] .rs-estado span:empty { display: none; }
+[data-screen="respaldo"] .rs-estado em { font-style: normal; }
+[data-screen="respaldo"] .rs-estado.mal { border-left-color: #e0a030; }
+[data-screen="respaldo"] .setting-label { white-space: nowrap; }
+[data-screen="respaldo"] .setting-label small { opacity: .6; margin-left: .8em; font-size: .85em; }
+[data-screen="respaldo"] .rs-copias .setting-value { max-width: 68%; }
+[data-screen="respaldo"] .rs-pie { margin-top: 1.4em; font-size: .9em; }

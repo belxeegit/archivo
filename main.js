@@ -1332,9 +1332,45 @@ ipcMain.handle('data-dir-choose', async () => {
     return { ok: false, error: 'No se pudieron mover los datos: ' + e.message + '. Tus datos siguen donde estaban.' };
   }
 });
+// ---------- 2.24.0: copia de seguridad de lo tuyo (respaldo.js, ext/respaldo.js) ----------
+let datosCongelados = false; // al restaurar, lo que la ventana quiera guardar ya no vale (pisaría lo restaurado)
+const respaldo = require('./respaldo').createRespaldo({
+  dataDir, log: logLine, version: app.getVersion(),
+  paused: () => dataDirFallback || dataMoving,
+  freeze: (si) => { datosCongelados = si; },
+  onChange: (s) => sendWin('respaldo-estado', s),
+});
+ipcMain.handle('respaldo', async (_e, method, ...a) => {
+  const pick = async (title) => { const r = await dialog.showOpenDialog(win, { title, properties: ['openDirectory', 'createDirectory'] }); return r.canceled ? '' : r.filePaths[0] || ''; };
+  switch (method) {
+    case 'status': return respaldo.status();
+    case 'places': return respaldo.places();
+    case 'list': return respaldo.list(String(a[0] || ''));
+    case 'configure': return respaldo.configure(a[0]);
+    case 'setDest': return respaldo.setDest(a[0]);
+    case 'elegirDestino': { const d = await pick('Elige dónde guardar las copias de seguridad (se creará Relicario-copias dentro)'); return d ? respaldo.setDest(d) : { cancel: true }; }
+    case 'elegirCopias': { const d = await pick('Elige la carpeta donde está Relicario-copias'); return d ? { dir: d } : { cancel: true }; }
+    case 'run': return respaldo.run();
+    case 'open': { const d = respaldo.openDir(); return d ? shell.openPath(d) : ''; }
+    case 'restore': return respaldo.restore(String(a[0] || ''), String(a[1] || ''), () => {
+      const exe = process.env.PORTABLE_EXECUTABLE_FILE; // la portable se relanza desde su .exe, no desde la carpeta temporal
+      app.relaunch(exe ? { execPath: exe } : undefined);
+      app.exit(0); // sin before-quit ni will-quit: nadie escribe encima
+    });
+    default: return null;
+  }
+});
+app.whenReady().then(() => {
+  const t = () => respaldo.tick().catch((e) => logLine('Copia de seguridad:', e.message));
+  // Con calma: ni compite con el arranque ni corre prisa.
+  setTimeout(() => t().then(() => { const n = respaldo.notice(); if (n) sendWin('respaldo-aviso', n); }), 90e3);
+  setInterval(t, 30 * 60e3);
+});
+app.on('will-quit', () => { try { respaldo.onQuit(); } catch (e) { logLine('Copia de seguridad:', e.message); } });
 ipcMain.handle('open-themes-dir', () => shell.openPath(path.join(dataDir(), 'themes')));
 ipcMain.handle('load-theme', (_e, name) => { watchTheme(name); return loadTheme(name); });
 ipcMain.handle('save-config', (_e, cfg) => {
+  if (datosCongelados) return true; // restaurando una copia
   fs.writeFileSync(path.join(dataDir(), 'config.json'), JSON.stringify(cfg, null, 2));
   return true;
 });
@@ -1496,6 +1532,7 @@ ipcMain.handle('avatar-skins-open-dir', (_e, id) => {
 });
 ipcMain.handle('store-get', (_e, name) => readJSON(storeFile(name), null));
 ipcMain.handle('store-set', (_e, name, data) => {
+  if (datosCongelados) return true; // restaurando una copia
   const f = storeFile(name), tmp = f + '.tmp';
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2));

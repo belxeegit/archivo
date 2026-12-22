@@ -38,6 +38,13 @@ Relicario-datos/
   themes/            los temas: aquí diseñas tú la interfaz
 ```
 
+## Copia de seguridad
+
+Ajustes → Cuentas y datos → Copia de seguridad. Elige dónde (OneDrive, otro disco u otra carpeta) y se hace sola, como
+mucho cada 4 horas con relicario abierto y otra al cerrarlo, siempre que algo haya cambiado. Todo queda en `Relicario-copias/`:
+una carpeta por fecha con tus datos y `archivos/` con las imágenes de cartas, avatares y vitrina. Para recuperarla en
+otro PC: «Restaurar una copia» → «Buscar copias en otra carpeta». Las claves de Cuentas hay que ponerlas de nuevo.
+
 ## Catálogos de consolas (desde GitHub)
 
 Ajustes → Catálogos de consolas enseña las consolas publicadas en GitHub. Con A se baja una (o todas), y con A dos veces se quita.

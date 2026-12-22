@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 2.24.0
+
+- **Copia de seguridad automática:** en Ajustes → Cuentas y datos → «Copia de seguridad» eliges dónde se guarda
+  (OneDrive, otro disco o la carpeta que quieras) y ya se hace sola mientras usas relicario y al cerrarlo. Lleva tu
+  diario, cartas, logros, tierlists, minijuegos, ajustes y temas, y también las imágenes de tus cartas, avatares y
+  vitrina (se puede quitar).
+- **Volver atrás:** «Restaurar una copia» enseña las fechas guardadas y lo que había en cada una. Se quedan las 3
+  últimas, una por día de las dos últimas semanas y una por mes del último año. Antes de restaurar guarda cómo está
+  todo, por si te arrepientes.
+- Si el disco de las copias lleva días sin conectarse, relicario avisa al abrir. Las claves de Cuentas no se copian.
+
 ## 2.23.0
 
 - **Borrar imágenes verdes, consola por consola:** en Ajustes → Biblioteca → «Borrar imágenes verdes» → «En mi
