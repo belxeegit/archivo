@@ -9,6 +9,7 @@
 // tiene un juego (lo importado de Skraper, lo de libretro, tus manuales) manda: solo se rellenan huecos.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/';
 const SOFT = 'Relicario';
@@ -22,12 +23,40 @@ const MEDIA = [['box-2D', 'box_front'], ['box-2D-back', 'box_back'], ['box-2D-si
   ['screenmarquee', 'marquee'], ['screenmarqueesmall', 'marquee'], ['steamgrid', 'steamgrid'], ['maps', 'map'],
   ['mixrbv1', 'mix'], ['mixrbv2', 'mix']];
 // «Lo esencial»: la caja por delante y por detrás, el lomo, el logo, el cartucho o disco y el manual.
-const ESSENTIAL = ['box_front', 'box_back', 'box_spine', 'logo', 'media', 'manual'];
-const EVERYTHING = [...ESSENTIAL, 'box_full', 'box_3d', 'media_label', 'title_screen', 'screenshot', 'fanart', 'video',
-  'marquee', 'steamgrid', 'map', 'mix'];
+// 2.26.5: 'cover_hd' = cambiar las portadas pequeñas del catálogo por otra mejor (ver «Portadas pequeñas»); va aparte
+// de los demás tipos, por eso no está en MEDIA y se quita al apuntar lo ya pedido.
+const HD = 'cover_hd';
+const ESSENTIAL = ['box_front', 'box_back', 'box_spine', 'logo', 'media', 'manual', HD];
+const EVERYTHING = ['box_front', 'box_back', 'box_spine', 'logo', 'media', 'manual', 'box_full', 'box_3d', 'media_label',
+  'title_screen', 'screenshot', 'fanart', 'video', 'marquee', 'steamgrid', 'map', 'mix', HD];
+const MODES = ['esencial', 'todo', 'elegir', 'portadas'];
 const TODO = 'todo2'; // 2.22.1 (fichas viejas): ya se pidió todo EVERYTHING
 const TIMEOUT = 2 * 60e3, TIMEOUT_MEDIA = 10 * 60e3; // 2.26.0: una petición colgada no deja parado un hilo
 const DISC = new Set(['ps1', 'ps2', 'ps3', 'ps4', 'gc', 'wii', 'dc', 'x360']);
+
+// ---------- 2.26.5: portadas pequeñas ----------
+// Las portadas de los catálogos vienen de libretro, muchas a 512 px o menos, y en la ficha salen borrosas. Si el lado
+// mayor no llega a SMALL se busca en ScreenScraper la del MISMO país y se cambia solo si es claramente más grande.
+const SMALL = 1000;
+// País de la versión (No-Intro) → región de ScreenScraper. Con varios («USA / Europe») vale cualquiera de ellos.
+const COUNTRY = { japan: ['jp'], usa: ['us'], europe: ['eu'], world: ['wor'], spain: ['sp', 'es'], france: ['fr'], germany: ['de'],
+  italy: ['it'], 'united kingdom': ['uk'], australia: ['au'], korea: ['kr'], taiwan: ['tw'], china: ['cn'], asia: ['asi'],
+  netherlands: ['nl'], sweden: ['se'], denmark: ['dk'], norway: ['no'], finland: ['fi'], portugal: ['pt'], greece: ['gr'],
+  russia: ['ru'], brazil: ['br'], canada: ['ca'], poland: ['pl'] };
+const countryCodes = (region) => [...new Set(String(region || '').split(/\s*[/,]\s*/).flatMap((x) => COUNTRY[x.toLowerCase()] || []))];
+// Reediciones con otra caja (Virtual Console, recopilatorios, ediciones limitadas…): ScreenScraper no las distingue, así
+// que se quedan como están. Valen los idiomas, las revisiones, los discos y las marcas que no cambian la caja.
+const plainEdition = (flags) => (String(flags || '').match(/\(.*?\)/g) || []).every((f) =>
+  /^\(([A-Z][a-z](-[A-Za-z]+)?(, ?|\+|$|(?=\))))+\)$|^\((Rev|Disc|v)\b.*\)$|^\((NDSi Enhanced|EDC|Enhancement Chip|SGB Enhanced|GB Compatible|Rumble Version)[^)]*\)$/.test(f));
+// ¿La nueva merece el cambio? Bastante más grande y de forma parecida (una vertical no sustituye a una apaisada).
+function worthIt(old, now) {
+  const big = (d) => Math.max(d.w, d.h);
+  if (!now || !now.w || !now.h) return false;
+  if (!old.w || !old.h) return big(now) >= 300; // la del catálogo ya no existe
+  const shape = (now.w / now.h) / (old.w / old.h);
+  return big(now) >= big(old) * 1.2 && now.w * now.h >= old.w * old.h * 1.4 && shape < 1.4 && shape > 1 / 1.4;
+}
+const urlKey = (u) => crypto.createHash('sha1').update(u).digest('hex').slice(0, 16);
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   .replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim();
@@ -47,7 +76,7 @@ const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1
 const PDF_OK = (h) => h.toString('latin1', 0, 4) === '%PDF';
 const MP4_OK = (h) => h.toString('latin1', 4, 8) === 'ftyp' || (h[0] === 0x1a && h[1] === 0x45);
 
-function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal = () => ({}), isGreen = () => false, log = () => {}, send = () => {} }) {
+function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal = () => ({}), isGreen = () => false, imageSize = () => null, shrink = (f) => f, log = () => {}, send = () => {} }) {
   const root = () => path.join(dataDir(), 'screenscraper');
   const stateFile = () => path.join(root(), 'estado.json');
   const platFile = (p) => path.join(root(), safe(p) + '.json');
@@ -94,7 +123,119 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       if (kind === 'logo' && !g.logo) g.logo = url;
     }
   }
-  const resetMemo = () => { memo = null; };
+  const resetMemo = () => { memo = null; hdMemo = null; };
+
+  // ---------- 2.26.5: portadas pequeñas ----------
+  // Lo hecho se apunta por la dirección de la portada del catálogo (lleva el nombre exacto del juego y el país), no por el
+  // número del juego: si el catálogo cambia de números, nunca acaba en otro juego. <consola>.json → covers:
+  // { clave: { f: ruta, w, h } si se cambió, { n: 1 } si no hacía falta o no hay otra mejor }.
+  // Solo cuentan las portadas del catálogo: las de Skraper, las tuyas y las de IGDB no se tocan.
+  function catalogCovers(g) {
+    const from = new Map();
+    for (const o of [g, ...(g.versions || [])]) for (const a of (o && o.art) || [])
+      if (a && a.type === 'box_front' && a.src && /\/libretro-thumbnails\/.*\/Named_Boxarts\//.test(a.url || '')) from.set(a.src, a.url);
+    return from;
+  }
+  let hdMemo = null;
+  // Al cargar: portada del catálogo → la mejor que se bajó (o null si en esa consola no hay ninguna).
+  function betterCovers(g, fileUrl) {
+    if (!g || !g.platform) return null;
+    if (!hdMemo) hdMemo = new Map();
+    if (!hdMemo.has(g.platform)) {
+      const pd = readJSON(platFile(g.platform), null), c = (pd && pd.covers) || {}, ok = new Map();
+      let there = new Set(); try { there = new Set(fs.readdirSync(path.join(root(), safe(g.platform), HD))); } catch (e) { /* ninguna */ }
+      for (const [k, x] of Object.entries(c)) if (x.f && there.has(path.basename(x.f))) ok.set(k, x.f);
+      hdMemo.set(g.platform, ok);
+    }
+    const ok = hdMemo.get(g.platform);
+    if (!ok.size) return null;
+    const out = new Map();
+    for (const [src, url] of catalogCovers(g)) { const f = ok.get(urlKey(url)); if (f) out.set(src, fileUrl('', path.join(root(), f))); }
+    return out.size ? out : null;
+  }
+  // Portadas de este juego que aún no se han mirado: una por versión con portada propia.
+  function pendingCovers(g) {
+    const done = platData(g.platform).covers || {}, from = catalogCovers(g), out = [], seen = new Set();
+    if (!from.size) return out;
+    for (const v of (g.versions || []).length ? g.versions : [g]) {
+      const url = v && v.cover && from.get(v.cover);
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      const codes = countryCodes(v.region);
+      if (!codes.length || !plainEdition(v.flags)) continue;
+      const key = urlKey(url);
+      if (!done[key]) out.push({ key, url, codes, file: path.resolve(g.__dir || '', v.cover), title: v.title || g.title, name: v.name || '' });
+    }
+    return out;
+  }
+  const noteCover = (p, key, x) => { const pd = platData(p); (pd.covers = pd.covers || {})[key] = x; dirty.add(p); };
+  // Tamaño de la portada actual: del disco o, si aún no se ha bajado, leyendo solo el principio (no gasta cupo de
+  // ScreenScraper). { w: 0 } = ya no existe; null = no se ha podido saber (se deja para otro día).
+  async function coverSize(c) {
+    let buf = null; try { buf = fs.readFileSync(c.file); } catch (e) { /* aún no está en el disco */ }
+    if (buf) return imageSize(buf);
+    let url = c.url;
+    for (let hop = 0, tries = 0; hop < 4;) {
+      let r;
+      try { r = await net.fetch(url, { headers: { 'User-Agent': SOFT, Range: 'bytes=0-1023' }, signal: AbortSignal.timeout(30e3) }); buf = Buffer.from(await r.arrayBuffer()); }
+      catch (e) { r = null; }
+      if (r && r.status === 404) return { w: 0, h: 0 };
+      if (!r || !r.ok) { if (++tries > 2) return null; await wait(tries * 3000); continue; }
+      const d = imageSize(buf); if (d) return d;
+      const t = buf.length < 400 ? buf.toString('utf8').trim() : ''; // enlace simbólico de libretro (ver fetchArtBuf)
+      if (!t || /[\r\n<>]/.test(t)) return null;
+      url = new URL(t.split('/').map(encodeURIComponent).join('/'), url).href; hop++;
+    }
+    return null;
+  }
+  // De las que quedan por mirar, las que son pequeñas de verdad (las demás se apuntan y no gastan ninguna petición).
+  async function smallCovers(g) {
+    const list = []; let left = false;
+    for (const c of pendingCovers(g)) {
+      const d = await coverSize(c);
+      if (!d) { left = true; continue; }
+      if (Math.max(d.w, d.h) >= SMALL) noteCover(g.platform, c.key, { n: 1 });
+      else list.push({ ...c, old: d });
+    }
+    return { list, left };
+  }
+  async function improveCovers(g, j, list) {
+    const names = (x) => (x.noms || []).map((n) => norm(n.text));
+    const byTitle = new Map(), got = new Map(); // título → juego de ScreenScraper; imagen → { f, w, h } o null
+    if (j.byRom) byTitle.set(norm(j.byRom), j);
+    let n = 0;
+    for (const c of list) {
+      // Una ficha puede juntar dos juegos con cajas distintas («Bee Movie Game» y «Over the Hedge»): se exige el nombre
+      // exacto y, si no está entre los de ese juego, se pregunta por esa versión aparte.
+      const t = norm(c.title);
+      if (!byTitle.has(t)) byTitle.set(t, names(j).includes(t) ? j : c.name ? await byRomName(g, c.name) : null);
+      const jj = byTitle.get(t);
+      const cands = ((jj && jj.medias) || []).filter((m) => m && m.url && m.type === 'box-2D' && c.codes.includes(m.region))
+        .sort((a, b) => c.codes.indexOf(a.region) - c.codes.indexOf(b.region));
+      let res = { n: 1 };
+      for (const m of cands.slice(0, 2)) {
+        const id = jj.id + '|' + m.region;
+        if (!got.has(id)) {
+          const ext = /^(png|jpg|jpeg|webp)$/i.test(m.format || '') ? m.format.toLowerCase() : 'png';
+          let file = path.join(root(), safe(g.platform), HD, `${safe(jj.id)}-${safe(m.region)}.${ext}`), d = null;
+          if (await download(m.url, file, IMG_OK)) {
+            if (!isGreen(file)) { file = shrink(file); d = imageSize(fs.readFileSync(file)); }
+          }
+          got.set(id, { file, d, used: false });
+        }
+        const x = got.get(id);
+        if (!worthIt(c.old, x.d)) continue;
+        x.used = true; n++;
+        res = { f: path.relative(root(), x.file).split(path.sep).join('/'), w: x.d.w, h: x.d.h };
+        break;
+      }
+      noteCover(g.platform, c.key, res);
+    }
+    // Lo bajado que no era mejor no se guarda (salvo que ya lo use otra portada).
+    const inUse = new Set(Object.values(platData(g.platform).covers || {}).map((x) => x.f && path.resolve(root(), x.f)));
+    for (const x of got.values()) if (!x.used && !inUse.has(path.resolve(x.file))) try { fs.unlinkSync(x.file); } catch (e) { /* no estaba */ }
+    return n;
+  }
 
   // ---------- Qué le falta a cada juego ----------
   function present(g) {
@@ -109,7 +250,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return have;
   }
   // 2.22.2: «A mi gusto» = los tipos que marques uno a uno (st.kinds).
-  const wanted = () => (st.mode === 'todo' ? EVERYTHING : st.mode === 'elegir' ? EVERYTHING.filter((k) => (st.kinds || []).includes(k)) : ESSENTIAL);
+  const wanted = () => (st.mode === 'portadas' ? [HD] : st.mode === 'todo' ? EVERYTHING : st.mode === 'elegir' ? EVERYTHING.filter((k) => (st.kinds || []).includes(k)) : ESSENTIAL);
   // Lo que ya se le pidió a ScreenScraper para este juego (si no lo bajó, es que no lo tiene). Las fichas de la 2.22.0/1
   // guardaban solo el modo.
   const askedOf = (x) => new Set(x.asked || (x.m === TODO ? EVERYTHING : x.m === 'todo' ? EVERYTHING.slice(0, 13) : x.m === 'esencial' ? ESSENTIAL : []));
@@ -119,7 +260,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
     const asked = x ? askedOf(x) : new Set();
-    return wanted().filter((k) => !have.has(k) && !asked.has(k));
+    return wanted().filter((k) => (k === HD ? pendingCovers(g).length > 0 : !have.has(k) && !asked.has(k)));
   }
 
   // ---------- Peticiones ----------
@@ -226,15 +367,20 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
 
   // Buscar el juego: por el nombre de la ROM (los catálogos usan los nombres No-Intro/Redump, que ScreenScraper conoce)
   // y, si no, por el título. Con la búsqueda solo vale si el nombre coincide de verdad (no se arriesga a mezclar juegos).
+  async function byRomName(g, name) {
+    const sys = ssSystems[g.platform];
+    const r = await ss('jeuInfos.php', { ...(sys ? { systemeid: String(sys) } : {}), romtype: DISC.has(g.platform) ? 'iso' : 'rom', romnom: name + (DISC.has(g.platform) ? '.iso' : '.zip') });
+    const j = r && r.response && r.response.jeu;
+    return j && j.id ? j : null;
+  }
   async function findGame(g) {
     const sys = ssSystems[g.platform];
     const base = sys ? { systemeid: String(sys) } : {};
     const vs = (g.versions || []).filter((v) => v && v.name);
     const v = vs.find((x) => x.preferred) || vs[0];
     if (v) {
-      const r = await ss('jeuInfos.php', { ...base, romtype: DISC.has(g.platform) ? 'iso' : 'rom', romnom: v.name + (DISC.has(g.platform) ? '.iso' : '.zip') });
-      const j = r && r.response && r.response.jeu;
-      if (j && j.id) return j;
+      const j = await byRomName(g, v.name);
+      if (j) { j.byRom = v.title || g.title; return j; }
     }
     const want = norm(g.title);
     if (want.length < 2) return null;
@@ -254,7 +400,11 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return arr[0] ? arr[0].text : '';
   };
 
-  async function doGame(g, need) {
+  async function doGame(g, wants) {
+    // 2.26.5: primero se miden las portadas; si ninguna es pequeña y no falta nada más, no se pregunta a ScreenScraper.
+    const need = wants.filter((k) => k !== HD);
+    const small = wants.includes(HD) ? await smallCovers(g) : { list: [], left: false };
+    if (!need.length && !small.list.length) return { files: 0, left: small.left };
     const pd = platData(g.platform);
     const x = pd.games[g.id] || { got: {} };
     const j = await findGame(g);
@@ -291,7 +441,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     }
     x.asked = [...new Set([...askedOf(x), ...need])]; delete x.m; delete x.nf;
     pd.games[g.id] = x; dirty.add(g.platform);
-    return { files: n };
+    const better = small.list.length ? await improveCovers(g, j, small.list) : 0;
+    return { files: n + better, better, left: small.left };
   }
 
   // ---------- El bucle ----------
@@ -332,7 +483,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     for (const g of games) {
       await breathe();
       if (!ssSystems[g.platform]) continue;
-      const c = out[g.platform] || (out[g.platform] = { games: 0, pending: 0, done: 0, nf: 0, miss: {} });
+      const c = out[g.platform] || (out[g.platform] = { games: 0, pending: 0, done: 0, nf: 0, miss: {},
+        better: Object.values(platData(g.platform).covers || {}).filter((x) => x.f).length }); // 2.26.5: portadas cambiadas
       c.games++;
       const x = platData(g.platform).games[g.id];
       if (x && x.nf) { c.nf++; continue; }
@@ -376,7 +528,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     try {
       const r = await doGame(g, need);
       const c = counts && counts[p];
-      if (c) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; }
+      if (c && r.better) c.better += r.better;
+      if (c && !r.left) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; }
       okCount++; fails = 0; rounds = 0;
       if (!hold) lastError = '';
       if (Date.now() - lastFlush > 15e3) { lastFlush = Date.now(); save(); }
@@ -431,7 +584,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
   function start(opts = {}) {
     if (opts.platforms) st.platforms = opts.platforms.filter((p) => ssSystems[p]);
-    if (opts.mode) st.mode = ['todo', 'elegir'].includes(opts.mode) ? opts.mode : 'esencial';
+    if (opts.mode) st.mode = MODES.includes(opts.mode) ? opts.mode : 'esencial';
     if (Array.isArray(opts.kinds)) st.kinds = opts.kinds.filter((k) => EVERYTHING.includes(k));
     if (!st.platforms.length) return status();
     st.on = true; saveState();
@@ -445,7 +598,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   function pause() { st.on = false; stopAsked = true; saveState(); if (wake) wake(); push(); return status(); }
   function configure(opts = {}) {
     if (opts.platforms) st.platforms = opts.platforms.filter((p) => ssSystems[p]);
-    if (opts.mode) st.mode = ['todo', 'elegir'].includes(opts.mode) ? opts.mode : 'esencial';
+    if (opts.mode) st.mode = MODES.includes(opts.mode) ? opts.mode : 'esencial';
     if (Array.isArray(opts.kinds)) st.kinds = opts.kinds.filter((k) => EVERYTHING.includes(k));
     if (opts.limit) st.limit = Math.max(100, +opts.limit || 100000);
     saveState();
@@ -478,12 +631,14 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         if (!set.has(path.resolve(root(), rel))) continue;
         delete x.got[k]; x.asked = [...askedOf(x)].filter((a) => a !== k); delete x.m; dirty.add(p); n++;
       }
+      // 2.26.5: una portada mejorada que se borra: vuelve la del catálogo (y no se pide otra vez la misma).
+      for (const [k, x] of Object.entries(pd.covers || {})) if (x.f && set.has(path.resolve(root(), x.f))) { pd.covers[k] = { n: 1 }; dirty.add(p); n++; }
     }
     flush(); resetMemo(); counts = null;
     return n;
   }
   const dir = () => root();
-  return { forget, dir, save, merge, resetMemo, start, pause, configure, info, resume, status, _test: { needs, findGame, doGame, present } };
+  return { forget, dir, save, merge, betterCovers, resetMemo, start, pause, configure, info, resume, status, _test: { needs, findGame, doGame, present, pendingCovers, countryCodes, plainEdition, worthIt } };
 }
 
 module.exports = { createDescargador, ESSENTIAL, EVERYTHING };

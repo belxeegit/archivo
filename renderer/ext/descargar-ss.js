@@ -12,16 +12,18 @@
     value: () => (info && info.on ? (info.current ? 'descargando…' : 'en marcha') : 'sin Skraper, todas las consolas'),
     accept: () => B.openScreen('descargar-ss') });
 
-  const MODES = { esencial: ['Lo esencial', 'caja por delante y por detrás, lomo, logo, cartucho o disco y manual'],
+  const MODES = { esencial: ['Lo esencial', 'caja por delante y por detrás, lomo, logo, cartucho o disco, manual y mejores portadas'],
     todo: ['Todo', 'lo esencial y además caja 3D, caja desplegada, pegatina, pantalla de título, captura, fondo, marquesina, Steam Grid, mapa, mezcla y vídeo'],
-    elegir: ['A mi gusto', 'marca debajo, uno a uno, lo que quieres'] };
-  const MODE_ORDER = ['esencial', 'todo', 'elegir'];
+    elegir: ['A mi gusto', 'marca debajo, uno a uno, lo que quieres'],
+    // 2.26.5: portadas pequeñas del catálogo por otra mejor
+    portadas: ['Solo mejores portadas', 'cambia las pequeñas del catálogo por otra más grande del mismo país, si la hay'] };
+  const MODE_ORDER = ['esencial', 'todo', 'elegir', 'portadas'];
   // 2.22.2: los tipos que se pueden marcar en «A mi gusto» (mismo orden que EVERYTHING de descargador-ss.js).
-  const KINDS = [['box_front', 'Portada (si falta)'], ['box_back', 'Contraportada'], ['box_spine', 'Lomo'], ['logo', 'Logo (si falta)'],
+  const KINDS = [['box_front', 'Portada (si falta)'], ['cover_hd', 'Mejor portada (si la que hay es pequeña)'], ['box_back', 'Contraportada'], ['box_spine', 'Lomo'], ['logo', 'Logo (si falta)'],
     ['media', 'Cartucho o disco'], ['manual', 'Manual'], ['box_full', 'Caja desplegada'], ['box_3d', 'Caja 3D'],
     ['media_label', 'Pegatina del cartucho o disco'], ['title_screen', 'Pantalla de título'], ['screenshot', 'Captura'],
     ['fanart', 'Fondo'], ['video', 'Vídeo'], ['marquee', 'Marquesina'], ['steamgrid', 'Steam Grid'], ['map', 'Mapa'], ['mix', 'Mezcla']];
-  const SHORT = { box_front: 'portada', box_back: 'contraportada', box_spine: 'lomo', logo: 'logo', media: 'cartucho o disco', manual: 'manual',
+  const SHORT = { cover_hd: 'portadas por mirar', box_front: 'portada', box_back: 'contraportada', box_spine: 'lomo', logo: 'logo', media: 'cartucho o disco', manual: 'manual',
     box_full: 'caja desplegada', box_3d: 'caja 3D', media_label: 'pegatina', title_screen: 'pantalla de título', screenshot: 'captura',
     fanart: 'fondo', video: 'vídeo', marquee: 'marquesina', steamgrid: 'Steam Grid', map: 'mapa', mix: 'mezcla' };
   const hhmm = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
@@ -58,7 +60,7 @@
   }
   function consoleText(p) {
     const c = (info && info.counts && info.counts[p.id]) || null, on = info && info.platforms.includes(p.id);
-    const nums = c ? `${n(c.pending)} por bajar · ${n(c.done)} completos${c.nf ? ` · ${n(c.nf)} no están` : ''}` : '';
+    const nums = c ? `${n(c.pending)} por bajar · ${n(c.done)} completos${c.nf ? ` · ${n(c.nf)} no están` : ''}${c.better ? ` · ${n(c.better)} ${c.better === 1 ? 'portada mejorada' : 'portadas mejoradas'}` : ''}` : '';
     // 2.22.4: qué es lo que falta (lo que más, primero), para ver de dónde sale el «por bajar».
     const miss = c && c.pending && c.miss ? Object.entries(c.miss).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `${SHORT[k] || k} ${n(v)}`).join(' · ') : '';
@@ -66,7 +68,7 @@
   }
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Descargar de ScreenScraper</h1>
-      <p class="acc-help">relicario baja solo, sin Skraper, lo que le falta a cada juego: en segundo plano, con los hilos que tenga tu cuenta y sin pasarse del límite del día. Si cierras relicario, sigue donde lo dejó. Lo que ya tienes (lo de Skraper también) no se toca. Lo nuevo se ve al volver a abrir relicario.</p>
+      <p class="acc-help">relicario baja solo, sin Skraper, lo que le falta a cada juego: en segundo plano, con los hilos que tenga tu cuenta y sin pasarse del límite del día. Si cierras relicario, sigue donde lo dejó. Lo que ya tienes (lo de Skraper también) no se toca; solo las portadas pequeñas del catálogo se cambian por otra mejor. Lo nuevo se ve al volver a abrir relicario.</p>
       <div class="ssdl-estado"></div>
       <div class="acc-list">
         <button type="button" class="setting" data-nav data-ssdl="go"><span class="setting-label">Empezar a descargar</span><span class="setting-value">›</span></button>
