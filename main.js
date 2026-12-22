@@ -372,7 +372,9 @@ function loadOne(libDir) {
   const abs = (p) => (!p ? '' : path.isAbsolute(p) ? p : path.join(libDir, p));
   // Arte con URL de origen (coverUrl, logoUrl, art[].url): si el archivo no está en disco, se baja la primera vez
   // que se pide (ver remoteArt) y se guarda en su sitio. Sin ruta local, se usa la URL tal cual.
+  let hd = null; // 2.26.5: portadas pequeñas de este juego ya cambiadas por otra mejor (descargador-ss.js)
   const ru = (src, url) => {
+    if (hd && hd.has(src)) return hd.get(src);
     if (!src) return url && /^https:/i.test(url) ? url : '';
     if (url && /^https:/i.test(url) && !/^(https?|data|file|boxshelf):/i.test(src)) remoteArt.set(fastResolve(libDir, src), url);
     return fileUrl(libDir, src);
@@ -398,11 +400,12 @@ function loadOne(libDir) {
     }
   }
   for (const g of lib.games || []) {
+    hd = ssdlBetter(g);
     g.cover = ru(g.cover, g.coverUrl);
     g.logo = ru(g.logo, g.logoUrl);
     // Las URL de origen (coverUrl, logoUrl, art[].url) ya quedan apuntadas en remoteArt y la ventana no las usa:
     // no se le mandan (eran un tercio de los datos y lo que más tardaba en pasar al abrir).
-    const noUrl = (a) => { const { url, ...rest } = a; return rest; };
+    const noUrl = (a) => { const { url, ...rest } = a; if (hd && a.label && [...hd.values()].includes(a.src)) rest.label = a.label.replace('libretro', 'ScreenScraper'); return rest; };
     delete g.coverUrl; delete g.logoUrl;
     g.versions = (g.versions || []).map((v) => {
       const o = { ...v, cover: ru(v.cover, v.coverUrl), logo: ru(v.logo, v.logoUrl),
@@ -1063,8 +1066,28 @@ const ssdl = require('./descargador-ss').createDescargador({
   rawGames: () => rawLibraries().merged.games,
   hasLocal: (g) => { const s = ssdlSeen(), sid = String(g.id).replace(/[^\w.-]/g, '_'); return { box_back: s.cajas.has(sid + '-back.img'), box_spine: s.cajas.has(sid + '-spine.img'), manual: s.manuales.has(sid + '.pdf') }; },
   isGreen: (f) => require('./skraper')._test.isGreenTemplate(f),
+  imageSize: (b) => require('./skraper')._test.headerSize(b),
+  shrink: shrinkCover,
   send: (s) => sendWin('ssdl-status', s),
 });
+// 2.26.5: hay portadas de varios MB (PNG enormes) y son miles. Las que pesan y no tienen transparencia pasan a JPEG al
+// 90 %, con 1.600 px de lado mayor como mucho (medio mega más o menos). Si algo falla, se queda la original.
+function shrinkCover(file) {
+  try {
+    const size = fs.statSync(file).size; if (size < 300e3) return file;
+    const { nativeImage } = require('electron');
+    let img = nativeImage.createFromPath(file); if (img.isEmpty()) return file;
+    const { width: w, height: h } = img.getSize(), k = 1600 / Math.max(w, h);
+    const bmp = img.toBitmap(); // BGRA
+    for (const [x, y] of [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1], [w >> 1, 0], [w >> 1, h - 1], [0, h >> 1], [w - 1, h >> 1]]) if (bmp[(y * w + x) * 4 + 3] < 250) return file;
+    if (k < 1) img = img.resize({ width: Math.round(w * k), height: Math.round(h * k), quality: 'best' });
+    const jpg = img.toJPEG(90); if (!jpg.length || jpg.length >= size) return file;
+    const out = file.replace(/\.\w+$/, '.jpg');
+    fs.writeFileSync(out + '.tmp', jpg); fs.renameSync(out + '.tmp', out);
+    if (out !== file) fs.unlinkSync(file);
+    return out;
+  } catch (e) { logLine('Portada grande:', e.message); return file; }
+}
 // 2.22.3: contraportadas, lomos y manuales bajados desde la ficha: una lista de cada carpeta (vale 1 min) en vez de mirar
 // archivo por archivo, que con decenas de miles de juegos dejaba relicario congelado al abrir.
 let ssdlSeenMemo = null;
@@ -1073,6 +1096,7 @@ function ssdlSeen() {
   const ls = (d) => { try { return new Set(fs.readdirSync(d)); } catch (e) { return new Set(); } };
   return (ssdlSeenMemo = { t: Date.now(), cajas: ls(papel.boxDir()), manuales: ls(path.join(dataDir(), 'manuales')) });
 }
+function ssdlBetter(g) { try { return ssdl.betterCovers(g, fileUrl); } catch (e) { return null; /* aún no está creado */ } }
 function ssdlMerge(g) { try { ssdl.merge(g, fileUrl); } catch (e) { /* aún no está creado */ } }
 const ssdlPlatforms = () => { const S = require('./papel').SS_SYSTEMS; return rawLibraries().merged.platforms.filter((p) => S[p.id]).map((p) => ({ id: p.id, name: p.name, year: p.year })); };
 ipcMain.handle('ssdl-info', async () => { try { return { ok: true, ...(await ssdl.info()), all: ssdlPlatforms() }; } catch (e) { return { ok: false, error: e.message }; } });
