@@ -148,5 +148,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   // 1.1: escáner de carátulas con el móvil (escaner.js)
   escaner: (method, ...args) => invoke('escaner', method, ...args),
   onEscanerAbrir: (cb) => ipcRenderer.on('escaner-abrir', (_e, o) => cb(o)),
+  // 2.27.0: el móvil pregunta por tus sobres (movil.js y ext/movil.js)
+  onMovilPide: (cb) => ipcRenderer.on('movil-pide', (_e, o) => cb(o)),
+  movilResponde: (id, r) => ipcRenderer.send('movil-responde', id, r),
   onEscanerEstado: (cb) => ipcRenderer.on('escaner-estado', (_e, st) => cb(st)),
 });

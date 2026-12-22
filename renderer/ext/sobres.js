@@ -313,12 +313,13 @@
   // «a las 07:30» (y «mañana» si ya no es hoy) para el próximo sobre.
   function nextText() {
     const n = new Date(nextAt()), hm = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
-    return iso(n) === iso() ? `a las ${hm}` : `mañana a las ${hm}`;
+    // 2.27.0: si has abierto de más con el móvil, el siguiente puede caer pasado mañana.
+    return iso(n) === iso() ? `a las ${hm}` : iso(n) === iso(new Date(Date.now() + 864e5)) ? `mañana a las ${hm}` : `el ${DIAS[n.getDay()]} a las ${hm}`;
   }
   function openPack() {
     const today = iso();
     if (!packReady()) return S.today;
-    if (extra()) S.extra = extra() - 1; else S.refAt += PACK_MS;
+    if (extra()) S.extra = extra() - 1; else { S.refAt += PACK_MS; S.abiertos = (+S.abiertos || 0) + 1; } // abiertos (2.27.0): para el móvil
     const y = new Date(); y.setDate(y.getDate() - 1);
     // La racha sigue siendo de días: el segundo sobre del mismo día no la cambia.
     if (S.last !== today) S.streak = S.last === iso(y) ? (S.streak || 0) + 1 : 1;
@@ -1081,8 +1082,79 @@
     },
   });
 
+  // ---------- 2.27.0: sobres en el móvil (Juanjo) ----------
+  // El móvil abre sobres también sin conexión y al volver a casa manda lo que hizo (ver movil.js). Reglas:
+  //  · las cartas de los dos sitios se suman siempre; cada sobre lleva un id y solo cuenta una vez (S.movil.ids);
+  //  · un sobre abierto en el móvil gasta el mismo turno de 8 horas que aquí. Si entre los dos se han abierto más de los
+  //    que había, S.refAt queda en el futuro y el siguiente sobre tarda más;
+  //  · la racha se rehace con los días de los dos sitios (S.dias).
+  const diaMas = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return iso(x); };
+  function diasAbiertos() {
+    const s = new Set(S.dias || []);
+    if (S.last) for (let i = 0, d = S.last; i < Math.max(1, S.streak || 1) && i < 400; i++, d = diaMas(d, -1)) s.add(d);
+    return [...s].sort().slice(-400);
+  }
+  const claveMovil = (k) => typeof k === 'string' && k.length < 400 && /^[epankv]:./.test(k);
+  function sobreDelMovil(ev) {
+    const at = Math.min(Date.now(), +ev.at || Date.now());
+    const dia = /^\d{4}-\d{2}-\d{2}$/.test(ev.dia || '') && ev.dia <= iso() ? ev.dia : iso(new Date(at));
+    if (ev.regalo && extra()) S.extra = extra() - 1;
+    else {
+      // Si aquí no se ha abierto ninguno desde que el móvil se puso al día, vale su cuenta; si no, se gasta un turno más.
+      const suya = !ev.regalo && (+S.abiertos || 0) === +ev.n && +ev.ref > 0 && +ev.ref <= at + PACK_MS;
+      S.refAt = suya ? +ev.ref : Math.max(+S.refAt || 0, at - PACK_MAX * PACK_MS) + PACK_MS;
+      S.abiertos = (+S.abiertos || 0) + 1;
+    }
+    const dias = new Set(diasAbiertos()); dias.add(dia);
+    S.dias = [...dias].sort().slice(-400);
+    S.last = S.dias[S.dias.length - 1];
+    let n = 1; for (let d = diaMas(S.last, -1); dias.has(d); d = diaMas(d, -1)) n++;
+    S.streak = n;
+    S.packs = (S.packs || 0) + 1;
+    let nuevas = 0;
+    for (const k of (ev.cards || []).filter(claveMovil).slice(0, 8)) {
+      const had = S.cards[k]; if (!had) nuevas++;
+      S.cards[k] = { n: (had ? had.n : 0) + 1, d: had && had.d < dia ? had.d : dia };
+    }
+    return nuevas;
+  }
+  async function movilAplicar(hechos) {
+    await ready;
+    if (!readOk) throw new Error('No se pudieron leer tus sobres');
+    const vistos = new Set((S.movil && S.movil.ids) || []), ids = [];
+    let sobres = 0, nuevas = 0;
+    timeBank();
+    for (const ev of (hechos || []).filter(Boolean).sort((a, b) => (+a.at || 0) - (+b.at || 0))) {
+      if (ev.tipo !== 'sobre' || !ev.id) continue;
+      ids.push(String(ev.id));
+      if (vistos.has(String(ev.id))) continue;
+      nuevas += sobreDelMovil(ev); sobres++; vistos.add(String(ev.id));
+    }
+    if (sobres) {
+      S.movil = { ...(S.movil || {}), ids: [...vistos].slice(-1000) };
+      await B.store.set('sobres', S); // solo se le dice al móvil que está hecho cuando ya está guardado
+      const libre = B.screen === 'sobres-album' || (B.screen === 'sobres' && view() !== 'fan' && !cutState);
+      if (libre && !document.getElementById('sb-scene')) B.refresh();
+      B.toast(`Desde el móvil · ${sobres === 1 ? '1 sobre abierto' : sobres + ' sobres abiertos'}${nuevas ? `, ${nuevas} ${nuevas === 1 ? 'carta nueva' : 'cartas nuevas'}` : ''}`);
+    }
+    return ids;
+  }
+  async function movilEstado() {
+    await ready; await loadScenes();
+    if (!readOk) throw new Error('No se pudieron leer tus sobres');
+    timeBank();
+    const album = [], pon = (list, r, img) => { for (const s of list) { const st = starsOf(s.key);
+      album.push({ k: s.key, r, st, fx: foilOf(s.key, st), t: s.title, g: r === 'skin' ? (s.isAvatar ? s.game : s.who) || '' : s.game || '', av: r === 'skin' && s.isAvatar ? 1 : 0, url: img ? img(s) : s.url, vid: r === 'gif' && isVid(s) ? 1 : 0 }); } };
+    pon(arts, 'art'); pon(scenes, 'esc'); pon(chars, 'per'); pon(skins, 'skin'); pon(models3d, 'v3d', thumb3d); pon(anims, 'gif');
+    const cards = {};
+    for (const [k, v] of Object.entries(S.cards)) if (claveMovil(k)) cards[k] = v;
+    return { v: 1, ahora: Date.now(), refAt: S.refAt, extra: extra(), abiertos: +S.abiertos || 0, packs: S.packs || 0, streak: S.streak || 0, last: S.last || '', dias: diasAbiertos(), cards, album,
+      reglas: { ms: PACK_MS, max: PACK_MAX, sorteo: STAR_DRAW, animada: ANIM_P, skin: SKIN_P, repetidas: repeatsOn(), color: !!(window.Theme && Theme.json && Theme.json.cardRarity === 'color') } };
+  }
+
   // 1.7.0: para «Mi colección» (vitrina.js): cifras del álbum y las últimas cartas conseguidas.
   window.RelicarioSobres = {
+    movil: { estado: movilEstado, aplicar: movilAplicar }, // 2.27.0 (ext/movil.js)
     // 2.14.0: expositor de Mi perfil (profile.js pone el hueco y llama a expoBind)
     expoHtml: () => '<h2 class="pf-h">Mis cartas</h2><div class="sb-expo" data-nav data-act="expo"></div>',
     expoBind: (el) => { const box = el.querySelector('.sb-expo'); if (!box) return; box.onclick = () => B.openScreen('sobres-expo'); ready.then(() => loadScenes()).then(() => { if (!pools) buildPools(); if (box.isConnected) paintExpo(box); }); },

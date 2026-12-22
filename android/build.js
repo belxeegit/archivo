@@ -9,6 +9,11 @@ fs.cpSync(path.join(__dirname, 'escaner'), OUT, { recursive: true });
 // 1.5: para la copia ligera, el móvil reconoce cajas él solo (huella.js, la misma del PC) y enseña las curiosidades de serie
 fs.copyFileSync(path.join(R, 'huella.js'), path.join(OUT, 'huella.js'));
 fs.copyFileSync(path.join(R, 'renderer', 'ext', 'curiosidades-datos.js'), path.join(OUT, 'curiosidades-datos.js'));
+// 2.27.0: el sobre y las cartas se ven igual que en el PC (mismo CSS); de angelito.css, solo las imágenes de los logos
+for (const f of ['sobres.css', 'foils.css']) fs.copyFileSync(path.join(R, 'renderer', 'ext', f), path.join(OUT, f));
+const logos = /:root \{[\s\S]*?\n\}/.exec(fs.readFileSync(path.join(R, 'renderer', 'angelito.css'), 'utf8'));
+if (!logos) throw new Error('No encuentro los logos en renderer/angelito.css');
+fs.writeFileSync(path.join(OUT, 'logos.css'), logos[0] + '\n');
 fs.mkdirSync(path.join(OUT, 'fuentes'), { recursive: true });
 for (const f of ['Manrope-Regular.ttf', 'Manrope-Bold.ttf', 'Unbounded-Bold.ttf']) fs.copyFileSync(path.join(R, 'defaults', 'themes', 'cine', 'fuentes', f), path.join(OUT, 'fuentes', f));
 const pkg = JSON.parse(fs.readFileSync(path.join(R, 'package.json'), 'utf8'));

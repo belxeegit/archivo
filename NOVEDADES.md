@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 2.27.0
+
+- **Sobres y álbum en el móvil:** la app de Android se abre en «Hoy», con tus sobres listos, cuánto falta para el siguiente
+  y tus últimas cartas. El sobre se rasga con el dedo, las cartas se giran tocándolas y se inclinan al mover el móvil.
+- **Mi álbum en el móvil,** con todas tus cartas y la silueta de las que faltan. Funciona sin conexión.
+- **PC y móvil van juntos:** con relicario abierto en casa y el escáner encendido, lo que abres en un sitio aparece en el
+  otro. Las cartas de los dos se suman siempre; si sin conexión abres de más, el siguiente sobre tarda más en llegar.
+- El escáner de carátulas y la copia ligera siguen igual, en la pestaña «Escanear».
+- Hace falta instalar en el móvil la app nueva (2.27.0-a7), encima de la que ya tienes.
+
 ## 2.26.6
 
 - **Adivina la captura ya no chiva el juego:** las imágenes «mix» de Skraper/ScreenScraper (la captura con la caja, el

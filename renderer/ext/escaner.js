@@ -59,7 +59,7 @@
       <div class="es-qrcard"><div class="es-qr" id="es-qr"></div></div>
       <div class="es-side">
         <h1 class="es-title">Conectar móvil</h1>
-        <p class="es-lead">Abre <b>relicario escáner</b> en el móvil y apunta a este código.<br>O escribe el código a mano:</p>
+        <p class="es-lead">Abre <b>relicario</b> en el móvil y apunta a este código.<br>O escribe el código a mano:</p>
         <div class="es-code">${esc(code)}</div>
         <div class="es-pills">
           <span class="es-pill"><i class="es-dot ${st.index && st.index.ready ? 'ok' : 'wait'}"></i>${esc(indexText(st.index))}</span>

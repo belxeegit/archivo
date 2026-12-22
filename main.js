@@ -1904,10 +1904,17 @@ function getCopia() {
   });
   return copia;
 }
+// 2.27.0: sobres y álbum en el móvil (movil.js). La colección la lleva la ventana (ext/sobres.js): aquí solo se le pregunta.
+let movil = null;
+function getMovil() {
+  if (!movil) movil = require('./movil').createMovil({ log: logLine, enviar: (o) => { if (!win || win.isDestroyed()) return false; sendWin('movil-pide', o); return true; }, ocupado: () => datosCongelados });
+  return movil;
+}
+ipcMain.on('movil-responde', (_e, id, r) => getMovil().responde(id, r));
 function getEscaner() {
   if (escaner) return escaner;
   escaner = require('./escaner').createEscaner({
-    copia: getCopia(),
+    copia: getCopia(), movil: getMovil(),
     dataDir, log: logLine,
     packDirs: () => [path.join(__dirname, 'defaults', 'huellas'), path.join(dataDir(), 'huellas')],
     games: escanerGames, decode: escanerDecode, thumb: escanerThumb,
