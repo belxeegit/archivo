@@ -6,13 +6,24 @@
 .bn-top .hero-kicker { margin: 0; }
 
 /* La cuadrícula */
-.bn-board { min-height: 0; display: grid; grid-template-columns: 8.5em repeat(3, minmax(0, 1fr)); grid-template-rows: 4em repeat(3, minmax(0, 1fr)); gap: .75em; }
+.bn-board { --n: 3; min-height: 0; display: grid; grid-template-columns: 8.5em repeat(var(--n), minmax(0, 1fr)); grid-template-rows: 4em repeat(var(--n), minmax(0, 1fr)); gap: .75em; }
 .bn-ch { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; padding-bottom: .4em; min-width: 0; }
 .bn-ch span { font-size: .62em; font-weight: 700; letter-spacing: .28em; text-transform: uppercase; color: #7d869c; margin-bottom: .45em; }
-.bn-ch b { font-family: var(--bs-font-title); font-size: 1.15em; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bn-ch b { font-family: var(--bs-font-title); font-size: 1.15em; line-height: 1.1; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .bn-rh { display: flex; align-items: center; justify-content: center; padding-right: .5em; min-width: 0; }
 .bn-rh img { max-width: 100%; max-height: 3em; object-fit: contain; filter: brightness(0) invert(1); opacity: .92; }
 .bn-rh b { font-family: var(--bs-font-title); font-size: .95em; text-align: center; }
+/* 2.27.0: cabeceras de texto en las filas (sagas, estudios…) y logos de consola arriba */
+.bn-rh.txt { flex-direction: column; align-items: flex-end; justify-content: center; text-align: right; padding-right: .8em; }
+.bn-rh.txt span { font-size: .58em; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #7d869c; margin-bottom: .4em; }
+.bn-rh.txt b { font-size: .95em; line-height: 1.15; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-align: right; }
+.bn-ch.logo { justify-content: center; padding-bottom: 0; }
+.bn-ch.logo img { max-width: 80%; max-height: 2.6em; object-fit: contain; filter: brightness(0) invert(1); opacity: .92; }
+/* 4 × 4: algo más juntas y con el nombre más pequeño para que quepan bien a 1920 × 1080 */
+.bn-board.n4 { gap: .55em; grid-template-columns: 8em repeat(4, minmax(0, 1fr)); grid-template-rows: 3.6em repeat(4, minmax(0, 1fr)); }
+.bn-board.n4 .bn-name { font-size: .72em; height: 2.2em; }
+.bn-board.n4 .bn-cell img { bottom: 2em; height: calc(100% - 2.5em); }
+.bn-board.n4 .bn-ch b { font-size: 1em; }
 .bn-cell { position: relative; min-width: 0; min-height: 0; border-radius: 12px; overflow: hidden; padding: 0; border: 1px solid rgba(255, 255, 255, .08); background: rgba(14, 17, 28, .72); color: #fff; font: inherit; cursor: pointer; }
 .bn-cell .bn-blur { position: absolute; inset: -1em; background-size: cover; background-position: center; filter: blur(1em) brightness(.45); }
 .bn-cell img { position: absolute; left: .5em; right: .5em; top: .5em; bottom: 2.6em; width: calc(100% - 1em); height: calc(100% - 3.1em); object-fit: contain; filter: drop-shadow(0 .4em .8em rgba(0, 0, 0, .6)); animation: bn-in .35s var(--ease, ease) both; }
