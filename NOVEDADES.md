@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 2.26.3
+
+- **Ver en 3D, tarjeta de 3DS:** ahora es como la real: la pestaña arriba a la derecha a ras del borde, la esquina de abajo
+  a la izquierda redonda y la pegatina entera, con su esquina cortada (también en la de DS).
+
 ## 2.26.2
 
 - **Ver en 3D, cartucho de NES:** ahora es como el gris de verdad: la pegatina vertical arriba a la derecha, la columna de

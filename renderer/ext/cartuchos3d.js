@@ -19,6 +19,14 @@
   }
   const holeRR = (THREE, x0, y0, x1, y1, r) => rr(new THREE.Path(), x0, y0, x1, y1, r);
 
+  // Como rr, con la esquina de abajo a la izquierda cortada en diagonal (c mm): la pegatina de DS y 3DS.
+  function cutRR(path, x0, y0, x1, y1, r, c) {
+    path.moveTo(x0 + c, y0); path.lineTo(x1 - r, y0); path.quadraticCurveTo(x1, y0, x1, y0 + r);
+    path.lineTo(x1, y1 - r); path.quadraticCurveTo(x1, y1, x1 - r, y1); path.lineTo(x0 + r, y1); path.quadraticCurveTo(x0, y1, x0, y1 - r);
+    path.lineTo(x0, y0 + c); path.closePath();
+    return path;
+  }
+
   // ---------- Materiales ----------
   let NOISE = null;
   // Grano fino del plástico (bumpMap compartido por todos los modelos: no se libera).
@@ -127,11 +135,11 @@
     return cv;
   }
   // La pegatina: una lámina finísima con las esquinas redondeadas, un poco satinada.
-  function addLabel(THREE, grp, src, x0, y0, x1, y1, z, r = 1.2, side = 1) {
+  function addLabel(THREE, grp, src, x0, y0, x1, y1, z, r = 1.2, side = 1, cut = 0) {
     if (!src || !src.img) return;
     const lw = x1 - x0, lh = y1 - y0;
     const tex = new THREE.CanvasTexture(labelCanvas(src, lw, lh)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const sh = rr(new THREE.Shape(), x0, y0, x1, y1, r), geo = new THREE.ShapeGeometry(sh, 12);
+    const sh = cut ? cutRR(new THREE.Shape(), x0, y0, x1, y1, r, cut) : rr(new THREE.Shape(), x0, y0, x1, y1, r), geo = new THREE.ShapeGeometry(sh, 12);
     const p = geo.attributes.position, uv = geo.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / lw, (p.getY(i) - y0) / lh);
     const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35 }));
@@ -321,29 +329,42 @@
     },
   };
 
-  // Tarjeta de DS y 3DS: fina, más alta que ancha, con la esquina de abajo a la izquierda cortada, los contactos dorados
-  // detrás y, en la de 3DS, la pestaña arriba a la derecha (2.26.2: medidas reales, la pegatina ya no se corta).
+  // Tarjeta de DS y 3DS, con las medidas reales: fina, más alta que ancha, la pegatina con la esquina de abajo a la
+  // izquierda cortada y los contactos dorados detrás. La de 3DS lleva la pestaña arriba a la derecha, a ras del borde de
+  // arriba, y la esquina de abajo a la izquierda muy redonda, con un reborde alrededor (2.26.3, de la foto de Juanjo).
   const card = (tab) => ({
-    w: 33, h: 35, d: 3.8, col: tab ? '#d9dadc' : '#2d2e32', name: 'Tarjeta',
-    label: [-13.6, -13.1, 13.6, 15.4],
+    w: tab ? 34.8 : 33, h: 35, d: 3.8, col: tab ? '#d9dadc' : '#2d2e32', name: 'Tarjeta', fija: tab,
+    label: tab ? [-14.1, -14.6, 12.2, 14.5] : [-13.6, -13.1, 13.6, 15.4],
     build(THREE, grp, mat, col, lab) {
-      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 0.45;
-      const outline = (k) => { const s = new THREE.Shape(), x1 = hw - k, y0 = -hh + k, y1 = hh - k;
-        s.moveTo(-x1 + 2.6, y0); s.lineTo(x1 - 1, y0); s.quadraticCurveTo(x1, y0, x1, y0 + 1);
-        if (tab) { s.lineTo(x1, y1 - 7); s.lineTo(x1 + 0.9, y1 - 6.5); s.lineTo(x1 + 0.9, y1 - 4.5); s.lineTo(x1, y1 - 4); }
-        s.lineTo(x1, y1 - 1); s.quadraticCurveTo(x1, y1, x1 - 1, y1); s.lineTo(-x1 + 1, y1); s.quadraticCurveTo(-x1, y1, -x1, y1 - 1);
-        s.lineTo(-x1, y0 + 4); s.quadraticCurveTo(-x1, y0 + 2.6, -x1 + 0.8, y0 + 1.8); s.lineTo(-x1 + 1.4, y0 + 0.6); s.quadraticCurveTo(-x1 + 1.8, y0, -x1 + 2.6, y0); s.closePath(); return s; };
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, b = 0.45, L = this.label;
+      const bx1 = tab ? hw - 1.9 : hw, cx = (bx1 - hw) / 2, bw = bx1 + hw; // cuerpo sin la pestaña: borde derecho, centro y ancho
+      // Contorno metido «k» mm; «low» = lo que se mete de más la parte de abajo (el reborde de la de 3DS).
+      const outline = (k, low = 0) => { const s = new THREE.Shape(), x0 = -hw + k, x1 = bx1 - k, y0 = -hh + k + low, y1 = hh - k;
+        if (tab) {
+          const yl = -12.2, r = 3.2, xt = hw - k, yt = 11.3 + k;
+          s.moveTo(x0 + low + r, y0); s.lineTo(x1 - low - 0.7, y0); s.quadraticCurveTo(x1 - low, y0, x1 - low, y0 + 0.7);
+          if (low) { s.lineTo(x1 - low, yl); s.lineTo(x1, yl); }
+          s.lineTo(x1, yt - 0.8); s.quadraticCurveTo(x1, yt, x1 + 0.8, yt); s.lineTo(xt - 0.8, yt); s.quadraticCurveTo(xt, yt, xt, yt + 0.8);
+          s.lineTo(xt, y1 - 1); s.quadraticCurveTo(xt, y1, xt - 1, y1); s.lineTo(x0 + 0.9, y1); s.quadraticCurveTo(x0, y1, x0, y1 - 0.9);
+          if (low) { s.lineTo(x0, yl); s.lineTo(x0 + low, yl); }
+          s.lineTo(x0 + low, y0 + r); s.absarc(x0 + low + r, y0 + r, r, Math.PI, Math.PI * 1.5, false); s.closePath();
+          return s;
+        }
+        s.moveTo(x0 + 2.6, y0); s.lineTo(x1 - 1, y0); s.quadraticCurveTo(x1, y0, x1, y0 + 1);
+        s.lineTo(x1, y1 - 1); s.quadraticCurveTo(x1, y1, x1 - 1, y1); s.lineTo(x0 + 1, y1); s.quadraticCurveTo(x0, y1, x0, y1 - 1);
+        s.lineTo(x0, y0 + 4); s.quadraticCurveTo(x0, y0 + 2.6, x0 + 0.8, y0 + 1.8); s.lineTo(x0 + 1.4, y0 + 0.6); s.quadraticCurveTo(x0 + 1.8, y0, x0 + 2.6, y0); s.closePath(); return s; };
       grp.add(slab(THREE, outline(b), -d / 2, d / 2 - 0.35, b, mat, 3));
-      const L = this.label, fr = new THREE.Shape(); rr(fr, -hw + 1.2, -hh + 2.8, hw - 1.2, hh - 1, 0.8); fr.holes.push(holeRR(THREE, L[0] - 0.3, L[1] - 0.3, L[2] + 0.3, L[3] + 0.3, 0.6));
+      const hole = cutRR(new THREE.Path(), L[0] - 0.35, L[1] - 0.35, L[2] + 0.35, L[3] + 0.35, 0.9, 2.1);
+      const fr = tab ? outline(0.3, 0.35) : rr(new THREE.Shape(), -hw + 1.2, -hh + 2.8, hw - 1.2, hh - 1, 0.8); fr.holes.push(hole);
       grp.add(slab(THREE, fr, d / 2 - 0.6, d / 2, 0.15, mat, 2));
-      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 0.35 + 0.03, 0.6);
-      arrow(THREE, grp, mat, 0, -hh + 1.7, d / 2 - 0.35, 0.8);
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], d / 2 - 0.35 + 0.03, 0.7, 1, 2);
+      if (!tab) arrow(THREE, grp, mat, 0, -hh + 1.7, d / 2 - 0.35, 0.8);
       // Detrás: ventanas de los contactos, abajo.
-      const win = new THREE.Mesh(new THREE.BoxGeometry(w - 6, 4.2, 0.3), new THREE.MeshStandardMaterial({ color: shade(THREE, col, 0.4), roughness: 0.9 }));
-      win.position.set(0, -hh + 3.4, -d / 2 + 0.1); grp.add(win);
+      const win = new THREE.Mesh(new THREE.BoxGeometry(bw - 8, 4.2, 0.3), new THREE.MeshStandardMaterial({ color: shade(THREE, col, 0.4), roughness: 0.9 }));
+      win.position.set(cx, -hh + 3.8, -d / 2 + 0.1); grp.add(win);
       const gold = new THREE.MeshStandardMaterial({ color: 0xd4a94a, metalness: 1, roughness: 0.28 });
-      for (let i = 0; i < 17; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(1.05, 3.6, 0.2), gold); p.position.set(-hw + 3.6 + i * ((w - 7.2) / 16), -hh + 3.4, -d / 2 + 0.02); grp.add(p); }
-      const bk = new THREE.Shape(); rr(bk, -hw + 2, -hh + 7, hw - 2, hh - 3, 1); bk.holes.push(holeRR(THREE, -hw + 3, -hh + 8, hw - 3, hh - 4, 0.6));
+      for (let i = 0; i < 17; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.98, 3.6, 0.2), gold); p.position.set(cx - bw / 2 + 4.8 + i * ((bw - 9.6) / 16), -hh + 3.8, -d / 2 + 0.02); grp.add(p); }
+      const bk = new THREE.Shape(); rr(bk, -hw + 2, -hh + 7.4, bx1 - 2, hh - 3, 1); bk.holes.push(holeRR(THREE, -hw + 3, -hh + 8.4, bx1 - 3, hh - 4, 0.6));
       grp.add(slab(THREE, bk, -d / 2 - 0.15, -d / 2 + 0.2, 0.1, mat, 2));
     },
   });
@@ -398,6 +419,9 @@
     let col = m.col, lab = null;
     const found = photo ? findLabel(photo, zone) : null;
     if (found && found.body) col = found.body;
+    // 3DS: las franjas blancas de la pegatina se confunden con el plástico claro; si la foto tiene la proporción de la
+    // tarjeta, la pegatina está siempre en el mismo sitio.
+    if (found && m.fija && Math.abs(asp(photo) / (w / h) - 1) < 0.06) found.rect = zone;
     // Pegatina: la de Skraper; si no, recortada de la foto; si no, la portada.
     if (label) lab = { img: label };
     else if (found) lab = { img: photo, crop: found.rect };
