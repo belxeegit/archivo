@@ -5,7 +5,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 // y sale el logo pequeño girando (#pensando, en angelito.css, con un retraso para que no aparezca en lo instantáneo).
 // No cuenta el detector de juegos abiertos (mira cada minuto por su cuenta, sin que hagas nada) ni las llamadas que abren una ventana de Windows para elegir carpeta o archivo (ahí no está pensando).
 const SIN_LOGO = new Set(['detector', 'pick-folder', 'add-music-files', 'add-theme-font', 'import-portable', 'data-dir-choose', 'library-clean-green', 'ia-key-paste']);
-const SIN_LOGO_METODO = { retro: /^pick/ };
+const SIN_LOGO_METODO = { retro: /^pick/, respaldo: /^elegir/ };
 let pensando = 0, pensandoFin = null;
 function marcarPensando() {
   const el = document.documentElement; if (!el) return;
@@ -132,6 +132,10 @@ contextBridge.exposeInMainWorld('boxshelf', {
   dataDirInfo: () => invoke('data-dir-info'),
   dataDirChoose: () => invoke('data-dir-choose'),
   onDataDirProgress: (cb) => ipcRenderer.on('data-dir-progress', (_e, t) => cb(t)),
+  // 2.24.0: copia de seguridad (respaldo.js)
+  respaldo: (method, ...args) => invoke('respaldo', method, ...args),
+  onRespaldo: (cb) => ipcRenderer.on('respaldo-estado', (_e, s) => cb(s)),
+  onRespaldoAviso: (cb) => ipcRenderer.on('respaldo-aviso', (_e, t) => cb(t)),
   onThemeChanged: (cb) => ipcRenderer.on('theme-changed', (_e, t) => cb(t)),
   // 1.4: biblioteca de Steam (steam.js)
   steamSync: () => invoke('steam-sync'),
