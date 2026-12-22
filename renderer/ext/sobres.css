@@ -28,7 +28,7 @@
 .sb-seal { position: absolute; left: 0; right: 0; top: 9%; text-align: center; font-family: var(--bs-font-title); font-size: calc(2.4 * var(--vw)); }
 .sb-psub { position: absolute; left: 0; right: 0; top: 18%; text-align: center; letter-spacing: .32em; font-size: calc(.72 * var(--vw)); font-weight: 700; color: #aab2c8; }
 .sb-ang { position: absolute; left: 50%; top: 50%; width: calc(13 * var(--vw)); height: calc(13 * var(--vw)); margin: calc(-6.5 * var(--vw)) 0 0 calc(-6.5 * var(--vw)); border-radius: 50%;
-  background: #000 var(--rel-angelito) center / 100% no-repeat; box-shadow: 0 0 0 calc(.3 * var(--vw)) rgba(255, 255, 255, .12), 0 0 calc(4 * var(--vw)) rgba(124, 196, 255, .45); }
+  background: #000 var(--rel-logo-estrellas) center / 74% no-repeat; box-shadow: 0 0 0 calc(.3 * var(--vw)) rgba(255, 255, 255, .12), 0 0 calc(4 * var(--vw)) rgba(124, 196, 255, .45); }
 .sb-pfoot { position: absolute; left: 0; right: 0; bottom: 10%; text-align: center; font-weight: 700; letter-spacing: .25em; font-size: calc(.78 * var(--vw)); }
 .sb-pfoot span { display: block; font-family: var(--bs-font-title); letter-spacing: 0; font-size: calc(1.45 * var(--vw)); margin-top: calc(.4 * var(--vw)); color: #ffd36b; }
 .sb-tear { animation: sb-tear .65s ease-in both; }

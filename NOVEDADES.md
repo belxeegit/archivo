@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 2.26.1
+
+- **Logo nuevo:** las estrellas blancas que rebotan con la bola lima sustituyen al baúl de píxeles en el icono y en la
+  pantalla de carga, y también salen en los sobres de cartas.
+
 ## 2.26.0
 
 - **Descargar de ScreenScraper con todos tus hilos:** relicario bajaba siempre de uno en uno. Ahora baja tantos juegos a
