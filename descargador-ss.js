@@ -1,6 +1,6 @@
 // relicario 2.22.0 — Descargar de ScreenScraper sin Skraper (proceso principal).
-// Con las claves de desarrollador (Ajustes → Cuentas) relicario pide a ScreenScraper, juego a juego y de uno en uno
-// (un solo hilo), el arte y los datos que le FALTAN a cada juego de la biblioteca, también en PS4 y Switch, que
+// Con las claves de desarrollador (Ajustes → Cuentas) relicario pide a ScreenScraper, juego a juego (2.26.0: tantos a la
+// vez como hilos le dé ScreenScraper a tu usuario; sin usuario, de uno en uno), el arte y los datos que le FALTAN a cada juego de la biblioteca, también en PS4 y Switch, que
 // Skraper no tiene. Va en segundo plano, se puede pausar, sigue donde lo dejó al volver a abrir relicario y para
 // solo al llegar al límite de peticiones del día (sigue al día siguiente).
 //
@@ -26,6 +26,7 @@ const ESSENTIAL = ['box_front', 'box_back', 'box_spine', 'logo', 'media', 'manua
 const EVERYTHING = [...ESSENTIAL, 'box_full', 'box_3d', 'media_label', 'title_screen', 'screenshot', 'fanart', 'video',
   'marquee', 'steamgrid', 'map', 'mix'];
 const TODO = 'todo2'; // 2.22.1 (fichas viejas): ya se pidió todo EVERYTHING
+const TIMEOUT = 2 * 60e3, TIMEOUT_MEDIA = 10 * 60e3; // 2.26.0: una petición colgada no deja parado un hilo
 const DISC = new Set(['ps1', 'ps2', 'ps3', 'ps4', 'gc', 'wii', 'dc', 'x360']);
 
 const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -122,52 +123,102 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
 
   // ---------- Peticiones ----------
-  let badUser = '';
+  // 2.26.0: los hilos y el cupo van con tu usuario, así que un rechazo no es para siempre: se vuelve a probar al darle a
+  // Empezar y cada media hora (antes, hasta reabrir relicario).
+  let badUser = '', badAt = 0;
+  const rejected = (c) => badUser === userKey(c) && Date.now() - badAt < 30 * 60e3;
   const userKey = (c) => c.user + '\u0000' + (c.password || '');
   function params(noUser) {
     const c = creds();
     if (!c.devid || !c.devpassword) { const e = new Error('Faltan las claves de desarrollador de ScreenScraper (Ajustes → Cuentas)'); e.fatal = true; throw e; }
     const p = new URLSearchParams({ devid: c.devid.trim(), devpassword: c.devpassword.trim(), softname: SOFT, output: 'json' });
-    if (c.user && !noUser && badUser !== userKey(c)) { p.set('ssid', c.user.trim()); p.set('sspassword', (c.password || '').trim()); }
+    if (c.user && !noUser && !rejected(c)) { p.set('ssid', c.user.trim()); p.set('sspassword', (c.password || '').trim()); }
     return p;
   }
+  // 2.26.0: hilos = peticiones abiertas a la vez. Cada juego va en serie, así que hilos = juegos a la vez. Lo dice
+  // ScreenScraper en cada respuesta (maxthreads); hasta saberlo, uno. Si se queja de que son muchos (429) se baja uno y
+  // se recupera poco a poco.
+  const MAX_THREADS = 8;
+  let maxThreads = 1, less = 0, lessAt = 0, perMin = 0;
+  const threads = () => {
+    if (less && Date.now() - lessAt > 2 * 60e3) { less--; lessAt = Date.now(); }
+    return Math.max(1, maxThreads - less);
+  };
+  function setThreads(n) {
+    n = Math.max(1, Math.min(MAX_THREADS, +n || 1));
+    if (n === maxThreads) return;
+    log('ScreenScraper (descargas): juegos a la vez:', n);
+    maxThreads = n; less = 0;
+    if (pump) pump();
+  }
+  // Tope de peticiones por minuto (maxrequestspermin): si se llena, se espera un poco antes de pedir más.
+  const lastMin = [];
+  async function turn() {
+    for (;;) {
+      const now = Date.now();
+      while (lastMin.length && now - lastMin[0] >= 60e3) lastMin.shift();
+      if (!perMin || lastMin.length < perMin) { lastMin.push(now); return; }
+      await wait(60e3 - (now - lastMin[0]) + 20);
+    }
+  }
+  // Lo que ScreenScraper responde cuando no puede atender: hay que esperar y repetir, no dar la imagen por inexistente.
+  const busyStatus = (n) => n === 401 || n === 423 || n === 429 || n >= 500;
+  const offline = (e) => {
+    const slow = !!e && /^(Timeout|Abort)Error$/.test(e.name);
+    const err = new Error(slow ? 'ScreenScraper tarda demasiado' : 'Sin conexión con ScreenScraper'); err.offline = !slow; return err;
+  };
+  function failure(status, what) {
+    const err = new Error(status === 430 || status === 431 ? 'Límite de hoy alcanzado' : status === 429 ? 'Demasiadas descargas a la vez' : what || 'ScreenScraper está saturado');
+    if (status === 430 || status === 431) err.tomorrow = true;
+    else if (status === 429) err.busy = true;
+    return err;
+  }
   const count = () => { if (st.day !== today()) { st.day = today(); st.today = 0; } st.today++; st.total++; speed.req++; };
-  // Devuelve el JSON, null si ScreenScraper no conoce el juego, o lanza un error con .wait (ms) si hay que esperar.
+  // Devuelve el JSON, null si ScreenScraper no conoce el juego, o lanza un error (.fatal, .tomorrow, .busy, .offline o nada: repetir más tarde).
   async function ss(endpoint, extra, noUser) {
     const p = params(noUser);
     for (const [k, v] of Object.entries(extra)) p.set(k, v);
-    count();
+    await turn(); count();
     let r, text;
-    try { r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT } }); text = await r.text(); }
-    catch (e) { const err = new Error('Sin conexión con ScreenScraper'); err.wait = 5 * 60e3; throw err; }
-    if (r.status === 403 && p.has('ssid') && /utilisateur/i.test(text)) { badUser = userKey(creds()); return ss(endpoint, extra, true); }
-    if (r.status === 404 || (r.ok && /non trouv/i.test(text.slice(0, 200)))) return null;
+    try { r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT }, signal: AbortSignal.timeout(TIMEOUT) }); text = await r.text(); }
+    catch (e) { throw offline(e); }
+    if (r.status === 403 && p.has('ssid') && /utilisateur/i.test(text)) {
+      if (!rejected(creds())) log('ScreenScraper (descargas): no acepta tu usuario o contraseña; sigo sin él, de uno en uno');
+      badUser = userKey(creds()); badAt = Date.now(); setThreads(1);
+      return ss(endpoint, extra, true);
+    }
+    if (r.status === 404 || (r.status === 400 && endpoint === 'jeuInfos.php') || (r.ok && /non trouv/i.test(text.slice(0, 200)))) return null;
     if (!r.ok) {
       const why = text.replace(/\s+/g, ' ').trim().slice(0, 160);
       log('ScreenScraper (descargas)', endpoint, r.status, why);
-      const err = new Error(r.status === 430 || r.status === 431 ? 'Límite de hoy alcanzado' : r.status === 403 ? 'ScreenScraper no acepta las claves de desarrollador' : 'ScreenScraper está saturado');
-      if (r.status === 430 || r.status === 431) err.tomorrow = true;
-      else if (r.status === 403) err.fatal = true;
-      else err.wait = r.status === 429 ? 60e3 : 5 * 60e3;
-      throw err;
+      if (r.status === 403) { const err = new Error('ScreenScraper no acepta las claves de desarrollador'); err.fatal = true; throw err; }
+      throw failure(r.status);
     }
     let json = null;
-    try { json = JSON.parse(text); } catch (e) { return null; }
+    // 2.26.0: una respuesta a medias ya no cuenta como «no está» (se quedaba sin arte para siempre): se repite luego.
+    try { json = JSON.parse(text); } catch (e) { throw new Error('ScreenScraper ha respondido a medias'); }
     // Con tu usuario, ScreenScraper dice cuántas llevas hoy y cuántas puedes: se usa eso.
     const u = json && json.response && json.response.ssuser;
-    if (u) { if (+u.requeststoday) st.today = Math.max(st.today, +u.requeststoday); if (+u.maxrequestsperday) st.ssMax = +u.maxrequestsperday; }
+    if (u) { if (+u.requeststoday) st.today = Math.max(st.today, +u.requeststoday); if (+u.maxrequestsperday) st.ssMax = +u.maxrequestsperday; if (+u.maxrequestspermin) perMin = +u.maxrequestspermin; }
+    if (p.has('ssid')) { badUser = ''; if (u && +u.maxthreads) setThreads(u.maxthreads); } else setThreads(1);
     return json;
   }
   const limit = () => Math.min(st.limit, st.ssMax || Infinity);
-  async function download(url, file, ok) {
-    count();
-    let r;
-    try { r = await net.fetch(url, { headers: { 'User-Agent': SOFT } }); } catch (e) { const err = new Error('Sin conexión con ScreenScraper'); err.wait = 5 * 60e3; throw err; }
-    if (r.status === 430 || r.status === 431) { const err = new Error('Límite de hoy alcanzado'); err.tomorrow = true; throw err; }
+  async function download(url, file, ok, retry = true) {
+    await turn(); count();
+    let r, buf;
+    try { r = await net.fetch(url, { headers: { 'User-Agent': SOFT }, signal: AbortSignal.timeout(TIMEOUT_MEDIA) }); buf = Buffer.from(await r.arrayBuffer()); }
+    catch (e) { throw offline(e); }
+    // 2.26.0: con varias a la vez es más fácil que alguna imagen se encuentre ScreenScraper ocupado. Antes se daba por
+    // inexistente y no se volvía a pedir; ahora se espera y se repite.
+    if (r.status === 430 || r.status === 431 || r.status === 403 || busyStatus(r.status)) throw failure(r.status, r.status === 403 && 'ScreenScraper no deja bajar una imagen');
     if (!r.ok) return false;
-    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 3000 && !ok(buf) && /quota|satur|threads|ferm[ée]|erreur/i.test(buf.toString('utf8'))) throw failure(0);
     speed.bytes += buf.length;
-    if (buf.length < 1000 || !ok(buf)) return false; // «NOMEDIA», texto de error…
+    if (buf.length < 1000 || !ok(buf)) { // «NOMEDIA», texto de error…
+      if (!retry || /^\s*NOMEDIA/.test(buf.toString('latin1', 0, 20))) return false;
+      await wait(1000); return download(url, file, ok, false); // ha llegado mal: se prueba otra vez
+    }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file + '.tmp', buf); fs.renameSync(file + '.tmp', file);
     return true;
@@ -207,6 +258,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const pd = platData(g.platform);
     const x = pd.games[g.id] || { got: {} };
     const j = await findGame(g);
+    // Desde aquí lo que se vaya bajando queda apuntado: si se corta a medias, no se vuelve a bajar.
+    if (j && !pd.games[g.id]) pd.games[g.id] = x;
     if (!j) { pd.games[g.id] = { ...x, nf: 1 }; dirty.add(g.platform); return { nf: true }; }
     x.ss = String(j.id);
     // Datos: los que vienen en la misma respuesta (no gastan peticiones).
@@ -232,7 +285,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         const file = path.join(root(), rel);
         if (!(await download(m.url, file, kind === 'manual' ? PDF_OK : kind === 'video' ? MP4_OK : IMG_OK))) continue;
         if (kind !== 'manual' && kind !== 'video' && isGreen(file)) { try { fs.unlinkSync(file); } catch (e) { /* nada */ } continue; }
-        x.got[kind] = rel.split(path.sep).join('/'); n++;
+        x.got[kind] = rel.split(path.sep).join('/'); n++; dirty.add(g.platform);
         break;
       }
     }
@@ -241,26 +294,33 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return { files: n };
   }
 
-  // ---------- El bucle (de uno en uno) ----------
+  // ---------- El bucle ----------
   // 2.22.8: cuánto tarda de verdad (va a registro.txt cada 25 juegos), para saber si lo lento es ScreenScraper.
   const speed = { t: Date.now(), games: 0, req: 0, bytes: 0, wait: 0 };
   function speedLog() {
     const min = (Date.now() - speed.t) / 60e3; if (min <= 0) return;
-    log(`ScreenScraper (descargas): ${speed.games} juegos en ${min.toFixed(1)} min (${(speed.games / min).toFixed(1)}/min) · ${speed.req} peticiones (${((Date.now() - speed.t - speed.wait) / 1000 / Math.max(1, speed.req)).toFixed(1)} s cada una) · ${(speed.bytes / 1048576).toFixed(0)} MB bajados · ${Math.round(speed.wait / 1000)} s esperando`);
+    log(`ScreenScraper (descargas): ${speed.games} juegos en ${min.toFixed(1)} min (${(speed.games / min).toFixed(1)}/min) · ${speed.req} peticiones (${((Date.now() - speed.t - speed.wait) / 1000 / Math.max(1, speed.req)).toFixed(1)} s de media) · ${(speed.bytes / 1048576).toFixed(0)} MB bajados · ${Math.round(speed.wait / 1000)} s esperando · ${threads()} a la vez`);
     Object.assign(speed, { t: Date.now(), games: 0, req: 0, bytes: 0, wait: 0 });
   }
+  let pump = null, hold = null, fails = 0, rounds = 0, lastFlush = 0;
   let again = false, done = 0, running = false, stopAsked = false, sleepUntil = 0, wake = null, lastError = '', current = null, counts = null;
   function status() {
     if (st.day !== today()) { st.day = today(); st.today = 0; }
     return { on: !!st.on, running, mode: st.mode, kinds: st.kinds || ESSENTIAL, platforms: st.platforms, today: st.today, limit: limit(), total: st.total,
-      sleepUntil, error: lastError, current, counts, user: !badUser };
+      sleepUntil, error: lastError, current, counts, threads: threads(), noUser: !creds().user, user: !badUser };
   }
   const push = () => send(status());
+  // Una sola espera para todos los hilos: si fallan varios a la vez no se suman.
   function snooze(ms, why) {
-    sleepUntil = Date.now() + ms; lastError = why || '';
-    speed.wait += ms; log('ScreenScraper (descargas): espero', Math.round(ms / 1000), 's ·', why || '');
+    if (hold) return hold;
+    const t0 = Date.now(); let timer = null;
+    sleepUntil = t0 + ms; lastError = why || '';
+    log('ScreenScraper (descargas): espero', Math.round(ms / 1000), 's ·', why || '');
+    hold = new Promise((r) => { wake = r; timer = setTimeout(r, ms); }).then(() => {
+      clearTimeout(timer); wake = null; hold = null; sleepUntil = 0; speed.wait += Date.now() - t0;
+    });
     push();
-    return new Promise((r) => { wake = r; setTimeout(r, ms); }).then(() => { wake = null; sleepUntil = 0; });
+    return hold;
   }
   function msToTomorrow() { const d = new Date(); d.setHours(24, 5, 0, 0); return d - Date.now(); }
   // Recuento por consola (lo que queda y lo hecho), para la pantalla.
@@ -283,9 +343,69 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     }
     return out;
   }
+  // 2.26.0: varios juegos a la vez (threads()), cada uno en serie. Si algo falla, el juego vuelve a la cola: no se da
+  // por hecho ni por inexistente.
+  let okCount = 0;
+  const PAUSES = [30e3, 2 * 60e3, 5 * 60e3, 10 * 60e3, 20 * 60e3, 30 * 60e3]; // si sigue fallando, cada vez más
+  function runQueue(p, q) {
+    return new Promise((resolve) => {
+      let active = 0;
+      let over = false;
+      const finish = () => { over = true; pump = null; resolve(); };
+      const next = () => {
+        if (over) return;
+        if (stopAsked || !q.length) { if (!active) finish(); return; }
+        if (hold) { hold.then(next); return; }
+        if (st.day !== today()) { st.day = today(); st.today = 0; }
+        if (st.today >= limit() - 30) { save(); snooze(msToTomorrow(), 'Límite de hoy alcanzado: sigue mañana').then(next); return; }
+        // Tras una espera prueba uno solo; en cuanto va bien, vuelven todos.
+        while (active < (rounds ? 1 : threads()) && q.length) {
+          active++;
+          one(p, q.shift(), q).catch((e) => log('ScreenScraper (descargas):', e.stack || e.message))
+            .then(() => wait(60)).then(() => { active--; next(); });
+        }
+      };
+      pump = next;
+      next();
+    });
+  }
+  async function one(p, it, q) {
+    const { g, need } = it;
+    current = { platform: p, title: g.title };
+    push();
+    try {
+      const r = await doGame(g, need);
+      const c = counts && counts[p];
+      if (c) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; }
+      okCount++; fails = 0; rounds = 0;
+      if (!hold) lastError = '';
+      if (Date.now() - lastFlush > 15e3) { lastFlush = Date.now(); save(); }
+      if (++speed.games >= 25) speedLog();
+    } catch (e) {
+      save();
+      if (e.fatal) { lastError = e.message; st.on = false; stopAsked = true; if (wake) wake(); return; }
+      if (e.tomorrow) { q.unshift(it); st.today = Math.max(st.today, limit()); if (!hold) snooze(msToTomorrow(), 'Límite de hoy alcanzado: sigue mañana'); return; }
+      if (e.busy) {
+        q.unshift(it);
+        if (hold) return;
+        if (threads() > 1) less++;
+        lessAt = Date.now();
+        snooze(Math.min(60e3, 10e3 * ++rounds), e.message + ': espero un momento'); return;
+      }
+      // Si otros juegos van bien y este falla una y otra vez, el problema es él: se deja pendiente para otro día.
+      if (!e.offline) {
+        if (!it.tries++) it.ok = okCount;
+        if (it.tries >= 4 && okCount > it.ok) { log('ScreenScraper (descargas): dejo para otro día', g.id, '·', e.message); return; }
+        q.push(it);
+      } else q.unshift(it);
+      // Un fallo suelto no para a los demás; tres seguidos sin que nada vaya bien (o sin conexión), sí.
+      fails++;
+      if (!hold && (e.offline || fails >= 3)) { snooze(PAUSES[Math.min(++rounds, PAUSES.length) - 1], e.message + ': vuelvo a probar en un rato'); }
+    }
+  }
   async function loop() {
     if (running) return;
-    running = true; stopAsked = false; lastError = '';
+    running = true; stopAsked = false; lastError = ''; fails = 0; rounds = 0;
     try {
       await wait(0);
       const games = rawGames();
@@ -298,31 +418,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         const q = [];
         for (const g of list) { await breathe(); const n = needs(g); if (n.length) q.push([g, n]); }
         q.sort((a, b) => b[1].length - a[1].length || String(a[0].title).localeCompare(String(b[0].title)));
-        for (const [g, need] of q) {
-          if (stopAsked) break;
-          if (st.day !== today()) { st.day = today(); st.today = 0; }
-          if (st.today >= limit() - 30) { flush(); saveState(); await snooze(msToTomorrow(), 'Límite de hoy alcanzado: sigue mañana'); if (stopAsked) break; }
-          current = { platform: p, title: g.title };
-          push();
-          for (let tries = 0; ; tries++) {
-            try {
-              const r = await doGame(g, need);
-              const c = counts[p];
-              if (c) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; }
-              lastError = '';
-              break;
-            } catch (e) {
-              flush(); saveState();
-              if (e.fatal) { lastError = e.message; st.on = false; stopAsked = true; break; }
-              if (e.tomorrow) { st.today = Math.max(st.today, limit()); await snooze(msToTomorrow(), 'Límite de hoy alcanzado: sigue mañana'); }
-              else await snooze(Math.min(30 * 60e3, (e.wait || 60e3) * (tries + 1)), e.message + ': vuelvo a probar en un rato');
-              if (stopAsked) break;
-            }
-          }
-          if (++done % 5 === 0) { flush(); saveState(); }
-          if (++speed.games >= 25) speedLog();
-          await wait(60); // 2.22.8: antes 250 ms; ScreenScraper solo pide no pasarse de hilos (uno a la vez)
-        }
+        await runQueue(p, q.map(([g, need]) => ({ g, need, tries: 0, ok: 0 })));
       }
       if (!stopAsked && !again) { st.on = false; current = null; }
     } catch (e) { lastError = e.message; log('ScreenScraper (descargas):', e.stack || e.message); }
@@ -341,9 +437,9 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     st.on = true; saveState();
     // 2.22.7: antes, Pausar y Empezar enseguida dejaba «En marcha» sin bajar nada (el bucle viejo acababa por la pausa
     // y no arrancaba otro). Ahora la pausa se anula y, si el bucle ya iba, se repasa la lista al acabar.
-    stopAsked = false;
+    stopAsked = false; badUser = '';
     if (!running) loop();
-    else { again = true; if (wake) wake(); }
+    else { again = true; if (wake) wake(); if (pump) pump(); }
     return status();
   }
   function pause() { st.on = false; stopAsked = true; saveState(); if (wake) wake(); push(); return status(); }

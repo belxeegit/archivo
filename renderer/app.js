@@ -2322,8 +2322,8 @@
   function testSS() {
     if (!api.ssTest) return Promise.resolve();
     return api.ssTest().then((r) => {
-      if (r && r.ok && r.badUser) { ssReady = true; toast('ScreenScraper: claves de desarrollador correctas ✓. Tu usuario o tu contraseña normal no los acepta: funciona igual sin ellos, con menos peticiones al día. Revisa la contraseña en screenscraper.fr.'); }
-      else if (r && r.ok) { ssReady = true; toast(`ScreenScraper: claves correctas ✓${r.user ? ' · ' + r.user : ''}${r.max ? ` · ${r.today.toLocaleString('es')} de ${r.max.toLocaleString('es')} peticiones hoy` : ''}`); }
+      if (r && r.ok && r.badUser) { ssReady = true; toast('ScreenScraper: claves de desarrollador correctas ✓. Tu usuario o tu contraseña normal no los acepta: funciona sin ellos, pero baja de uno en uno, sin tus hilos. Pon el usuario (no el correo) y la contraseña con los que entras en screenscraper.fr.'); }
+      else if (r && r.ok) { ssReady = true; toast(`ScreenScraper: claves correctas ✓${r.user ? ' · ' + r.user : ''}${r.threads ? ` · ${r.threads} ${r.threads === 1 ? 'hilo' : 'hilos'}` : ''}${r.max ? ` · ${r.today.toLocaleString('es')} de ${r.max.toLocaleString('es')} peticiones hoy` : ''}`); }
       else if (r && r.nokeys) toast('ScreenScraper: faltan el ID y la contraseña de desarrollador');
       else toast((r && r.error) || 'ScreenScraper: no se ha podido conectar');
     }).catch(() => {});
