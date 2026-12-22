@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 2.25.0
+
+- **Icono nuevo:** el baúl de píxeles con la «r.» blanca encima, cuadrado.
+- **Pantalla de carga:** sale el mismo baúl, que se rellena de abajo arriba sin girar, y debajo «cargando relicario…» en
+  minúscula.
+
 ## 2.24.0
 
 - **Copia de seguridad automática:** en Ajustes → Cuentas y datos → «Copia de seguridad» eliges dónde se guarda
