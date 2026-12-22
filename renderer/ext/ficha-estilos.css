@@ -167,6 +167,19 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .ficha-pestanas #tabs button[data-tab="trailer"]::before { content: '▶'; }
 .ficha-pestanas #tabs button.on { opacity: 1; background: var(--bs-color-accent, #8af); color: var(--bs-color-on-accent, #111); }
 
+/* 2.26.3 (Juanjo): panel más ancho con portada vertical (la clase la pone buildPestanas; la portada no encoge). */
+.ficha-pestanas [data-screen="detail"] .detail.fe-narrow, .ficha-pestanas [data-screen="detail"] .detail.wide-cover.fe-narrow { grid-template-columns: calc(calc(41.5 * var(--vw)) - var(--fe-pl, calc(6 * var(--vw)))) minmax(0, 1fr); }
+/* Manual: la página con su proporción (--page-r, la pone app.js), sin franjas, y el número de página debajo en una línea. */
+/* El contenido va siempre en la última fila, la que ocupa todo el alto que queda (el manual lo necesita para medirse). */
+.ficha-pestanas [data-screen="detail"] .detail-panel { grid-template-rows: auto auto auto minmax(0, 1fr); }
+.ficha-pestanas [data-screen="detail"] .detail-panel:has(> .detail-version[hidden]) { grid-template-rows: auto auto minmax(0, 1fr); }
+.ficha-pestanas .manual { container-type: size; width: 100%; flex-direction: column; gap: .7em; }
+.ficha-pestanas .manual-page { aspect-ratio: auto; height: auto; background: none; }
+.ficha-pestanas .manual-page :is(img, canvas) { width: min(100cqw, (100cqh - 2.7em) * var(--page-r, .75)); height: auto; max-width: none; max-height: none; aspect-ratio: var(--page-r, .75); }
+.ficha-pestanas .manual-info { display: flex; align-items: baseline; gap: .9em; max-width: 100%; white-space: nowrap; line-height: 1.5; }
+.ficha-pestanas .manual-info b { font-size: 1.05em; }
+.ficha-pestanas .manual-info span { font-size: .85em; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------- 5 · Carrusel de cartas ---------- */
 .ficha-carrusel [data-screen="detail"] .detail, .ficha-carrusel [data-screen="detail"] .detail.wide-cover { display: flex; flex-direction: column; align-items: center; position: relative; }
 .ficha-carrusel [data-screen="detail"] #detail-cover { display: none; }

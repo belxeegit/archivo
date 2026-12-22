@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.26.3
+
+- **Ficha con pestañas más ancha:** con portadas verticales, el menú y el contenido empiezan más a la izquierda y ganan
+  casi la mitad de ancho. La portada se ve igual de grande. Con las cuadradas y apaisadas el panel se queda en su sitio.
+- **Manual en la ficha:** la página sale con su forma, sin franjas blancas, y el número de página va debajo sin cortarse.
+- **Descripción justificada** en la pestaña Info.
+
 ## 2.26.1
 
 - **Logo nuevo:** las estrellas blancas que rebotan con la bola lima sustituyen al baúl de píxeles en el icono y en la
