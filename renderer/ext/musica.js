@@ -415,7 +415,7 @@
       }
       const up = q.items.slice(q.pos).map((it) => byFile.get(it.sid)).filter(Boolean);
       lists.q = up;
-      return `<h1 class="mu-h1">Cola</h1><div class="mu-btns" style="margin-bottom:1vw"><button type="button" class="mu-btn" data-nav data-k="mine">Volver a mi música de fondo</button></div><p class="mu-meta">${up.length} ${up.length === 1 ? 'canción' : 'canciones'}${q.shuffle ? ' · aleatorio' : ''} · ${q.repeat === 'one' ? 'repite esta' : q.repeat === 'all' ? 'repite todo' : 'sin repetir'}</p>${songRows(up, 'q')}`;
+      return `<h1 class="mu-h1">Cola</h1><div class="mu-btns" style="margin-bottom:calc(1 * var(--vw))"><button type="button" class="mu-btn" data-nav data-k="mine">Volver a mi música de fondo</button></div><p class="mu-meta">${up.length} ${up.length === 1 ? 'canción' : 'canciones'}${q.shuffle ? ' · aleatorio' : ''} · ${q.repeat === 'one' ? 'repite esta' : q.repeat === 'all' ? 'repite todo' : 'sin repetir'}</p>${songRows(up, 'q')}`;
     }
     if (v.type === 'fix') return fixHtml(v);
     if (v.type === 'album') {
@@ -452,7 +452,7 @@
     return `<header class="mu-head"><div><div class="hero-kicker">Cambiar juego</div><h1 class="mu-h1">¿De qué juego ${list.length === 1 ? 'es esta canción' : 'son estas canciones'}?</h1>
       <p class="mu-meta">Elige el juego y se quedará así siempre. ${list.length > 1 ? 'Desmarca las canciones que no sean de él.' : ''}</p>
       ${list.length > 1 ? `<div class="mu-btns mu-fx-songs">${list.map((s, i) => `<button type="button" class="mu-btn mu-fx-song ${v.pick.includes(s.id) ? 'on' : ''}" data-nav data-k="fx-song" data-i="${i}">${v.pick.includes(s.id) ? '✓ ' : ''}${esc(s.title)}</button>`).join('')}</div>` : ''}
-      <div class="mu-btns" style="margin-top:.8vw"><button type="button" class="mu-btn" data-nav data-k="fx-search">⌕ Buscar otro nombre</button>
+      <div class="mu-btns" style="margin-top:calc(.8 * var(--vw))"><button type="button" class="mu-btn" data-nav data-k="fx-search">⌕ Buscar otro nombre</button>
       <button type="button" class="mu-btn" data-nav data-k="fx-none">No está en el archivo (carátula de la canción)</button>
       ${anyOwn ? '<button type="button" class="mu-btn" data-nav data-k="fx-auto">Que se coloque sola otra vez</button>' : ''}</div></div></header>
       <h2 class="mu-h2">Juegos que se parecen a «${esc(q)}» <small>${gs.length ? gs.length : 'ninguno: busca otro nombre'}</small></h2>

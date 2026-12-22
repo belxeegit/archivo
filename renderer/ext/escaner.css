@@ -1,14 +1,14 @@
 /* relicario 1.1 — Escáner de carátulas con el móvil. Usa las variables del tema (--bs-color-*, --bs-font-*). */
-.screen.es-screen { padding: 7vw 6vw 5vw; overflow: hidden; }
-.es-page { flex: 1; min-height: 0; display: flex; align-items: center; gap: 4.5vw; }
-.es-qrcard { flex: none; background: #fff; padding: 1.6vw; border-radius: 1.4vw; box-shadow: 0 1.5vw 4vw rgba(0, 0, 0, .55); }
-.es-qr { width: 22vw; height: 22vw; }
+.screen.es-screen { padding: calc(7 * var(--vw)) calc(6 * var(--vw)) max(calc(5 * var(--vw)), calc(62px + var(--hints-lift))); overflow: hidden; }
+.es-page { flex: 1; min-height: 0; display: flex; align-items: center; gap: calc(4.5 * var(--vw)); }
+.es-qrcard { flex: none; background: #fff; padding: calc(1.6 * var(--vw)); border-radius: calc(1.4 * var(--vw)); box-shadow: 0 calc(1.5 * var(--vw)) calc(4 * var(--vw)) rgba(0, 0, 0, .55); }
+.es-qr { width: calc(22 * var(--vw)); height: calc(22 * var(--vw)); }
 .es-qr svg { width: 100%; height: 100%; display: block; }
-.es-side { min-width: 0; display: flex; flex-direction: column; gap: 1.1vw; }
-.es-title { font: 700 clamp(28px, 3.2vw, 80px)/1.05 var(--bs-font-title, inherit); margin: 0; }
+.es-side { min-width: 0; display: flex; flex-direction: column; gap: calc(1.1 * var(--vw)); }
+.es-title { font: 700 clamp(28px, calc(3.2 * var(--vw)), 80px)/1.05 var(--bs-font-title, inherit); margin: 0; }
 .es-lead { margin: 0; font-size: 1.15em; line-height: 1.45; color: var(--bs-color-text-dim, #aab2c8); }
 .es-lead b, .es-note b { color: var(--bs-color-text, #fff); }
-.es-code { font: 700 clamp(30px, 3.6vw, 90px)/1 var(--bs-font-title, inherit); letter-spacing: .12em; color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
+.es-code { font: 700 clamp(30px, calc(3.6 * var(--vw)), 90px)/1 var(--bs-font-title, inherit); letter-spacing: .12em; color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
 .es-pills { display: flex; flex-wrap: wrap; gap: .6em; }
 .es-pill { display: inline-flex; align-items: center; gap: .55em; padding: .45em .95em; border-radius: 99px; background: rgba(255, 255, 255, .08); font-weight: 700; font-size: .9em; }
 .es-pill.es-dim { color: var(--bs-color-text-dim, #aab2c8); font-weight: 400; }
@@ -28,8 +28,8 @@
 .es-btn.focused { background: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); border-color: transparent; color: var(--bs-color-on-accent, #0a0c14); }
 .es-note { margin: 0; font-size: .85em; color: var(--bs-color-text-dim, #aab2c8); line-height: 1.45; max-width: 46em; }
 /* Apagado */
-.es-off { flex-direction: column; justify-content: center; text-align: center; gap: 1.4vw; }
+.es-off { flex-direction: column; justify-content: center; text-align: center; gap: calc(1.4 * var(--vw)); }
 .es-off .es-lead, .es-off .es-note { max-width: 44em; }
 .es-off .es-main { font-size: 1.15em; padding: .9em 2em; }
-.es-phone-ico { width: 5.5vw; height: 9vw; border-radius: 1.1vw; border: .35vw solid currentColor; position: relative; opacity: .85; }
-.es-phone-ico i { position: absolute; inset: 22% 14%; border: .25vw solid var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); border-radius: .4vw; }
+.es-phone-ico { width: calc(5.5 * var(--vw)); height: calc(9 * var(--vw)); border-radius: calc(1.1 * var(--vw)); border: calc(.35 * var(--vw)) solid currentColor; position: relative; opacity: .85; }
+.es-phone-ico i { position: absolute; inset: 22% 14%; border: calc(.25 * var(--vw)) solid var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); border-radius: calc(.4 * var(--vw)); }

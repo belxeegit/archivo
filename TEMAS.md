@@ -211,3 +211,9 @@ Cada diapositiva tiene un fondo líquido (`.wr-slide::before` y `::after`) hecho
 y grano de película por encima (`.screen.wrapped::after`, quítalo con `display: none`).
 En `theme.css` puedes tocar `.wr-slide[data-slide="…"]`, `.diary-row`, `.osk-key` y el resto de clases de `renderer/ext/diary.css`.
 Los avisos breves salen en `#toast` (`.show`).
+
+## Tamaños en ventana (2.25.2)
+
+Puedes seguir escribiendo los tamaños en `vw`, tanto en `theme.json` como en `theme.css`: la app los convierte sola a su
+unidad, `calc(N * var(--vw))`, para que todo se encoja a la vez cuando la ventana es más ancha que 16:9. A pantalla
+completa vale lo mismo que un `vw` normal. Los valores de 80vw o más se dejan tal cual, para lo que llena la pantalla.

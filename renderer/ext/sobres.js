@@ -625,7 +625,7 @@
     for (let n = 0; n < 14; n++) {
       const a = (n / 14) * Math.PI * 2 + Math.random() * 0.3, d = 9 + Math.random() * 6;
       const i = document.createElement('i'); i.style.setProperty('--rzc', RZ_COL[st]);
-      i.style.setProperty('--dx', (Math.cos(a) * d).toFixed(2) + 'vw'); i.style.setProperty('--dy', (Math.sin(a) * d * 1.2).toFixed(2) + 'vw');
+      i.style.setProperty('--dx', `calc(${(Math.cos(a) * d).toFixed(2)} * var(--vw))`); i.style.setProperty('--dy', `calc(${(Math.sin(a) * d * 1.2).toFixed(2)} * var(--vw))`);
       i.style.animationDelay = (Math.random() * 0.12).toFixed(2) + 's'; sp.appendChild(i);
     }
     slot.appendChild(sp); setTimeout(() => sp.remove(), 1500);
@@ -637,7 +637,7 @@
     if (!quick && st0 >= 2 && card0 && card0.animate && !reduceMotion() && !slot0.dataset.shook) {
       slot0.dataset.shook = '1';
       const amp = 0.25 + st0 * 0.18, dur = 200 + st0 * 70;
-      card0.animate([0, 1, -1, 1, -1, 0.6, -0.6, 0].map((k) => ({ transform: `translateX(${(k * amp).toFixed(2)}vw) rotate(${(k * amp * 1.6).toFixed(2)}deg)` })), { duration: dur, easing: 'ease-in-out' })
+      card0.animate([0, 1, -1, 1, -1, 0.6, -0.6, 0].map((k) => ({ transform: `translateX(calc(${(k * amp).toFixed(2)} * var(--vw))) rotate(${(k * amp * 1.6).toFixed(2)}deg)` })), { duration: dur, easing: 'ease-in-out' })
         .finished.then(() => { delete slot0.dataset.shook; doFlip(i, quick); }).catch(() => doFlip(i, quick));
       return;
     }
@@ -662,11 +662,11 @@
     };
     if (reduceMotion() || !card || !card.animate) { reveal(); return; }
     // 1.12.1: la primera media vuelta se queda de canto (fill) hasta que empieza la segunda, sin un fotograma de vuelta a 0°.
-    const half = card.animate([{ transform: 'perspective(60vw) rotateY(0deg)' }, { transform: 'perspective(60vw) rotateY(90deg)' }], { duration: quick ? 130 : 170, easing: 'ease-in', fill: 'forwards' });
+    const half = card.animate([{ transform: 'perspective(calc(60 * var(--vw))) rotateY(0deg)' }, { transform: 'perspective(calc(60 * var(--vw))) rotateY(90deg)' }], { duration: quick ? 130 : 170, easing: 'ease-in', fill: 'forwards' });
     half.finished
       .then(() => {
         reveal();
-        card.animate([{ transform: 'perspective(60vw) rotateY(-90deg)', filter: 'brightness(1.25)' }, { transform: 'perspective(60vw) rotateY(0deg)', filter: 'brightness(1)' }], { duration: quick ? 180 : 240, easing: 'ease-out' });
+        card.animate([{ transform: 'perspective(calc(60 * var(--vw))) rotateY(-90deg)', filter: 'brightness(1.25)' }, { transform: 'perspective(calc(60 * var(--vw))) rotateY(0deg)', filter: 'brightness(1)' }], { duration: quick ? 180 : 240, easing: 'ease-out' });
         half.cancel();
         if (!quick) rareFx(slot, card, st);
         if (!quick && (isGold(c) || st >= 3) && B.screen === 'sobres') setTimeout(() => { if (B.screen === 'sobres' && packEl && packEl.contains(slot)) showHero(slot, c); }, 260);

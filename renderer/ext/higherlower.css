@@ -1,7 +1,7 @@
 /* 2.19.0: «Higher or Lower» (ext/higherlower.js). Cara a cara: la pantalla partida en dos, el arte grande.
    Medidas en --u (1/100 del ancho de una ventana 16:9), para que quepa igual en cualquier pantalla. */
 .hl-screen { overflow: hidden; }
-.hl { position: absolute; inset: 0; --u: min(1vw, 1.778vh); --acc: var(--bs-color-accent, #7cc4ff); font-family: var(--bs-font-body, sans-serif); }
+.hl { position: absolute; inset: 0; --u: min(calc(1 * var(--vw)), 1.778vh); --acc: var(--bs-color-accent, #7cc4ff); font-family: var(--bs-font-body, sans-serif); }
 .hl-loading { margin: auto; max-width: 34em; text-align: center; color: var(--bs-color-text-dim, #aab2c8); font-size: 1.2em; }
 
 .hl-half { position: absolute; top: 0; bottom: 0; width: 50%; overflow: hidden; }
@@ -50,15 +50,15 @@
 .hl-pack { width: calc(var(--u) * 2.9); height: calc(var(--u) * 4); border-radius: 4px; background: linear-gradient(135deg, #f2f4f8, #a9b0bf 45%, #eef1f6 60%, #8d95a6); box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
 
 /* Panel de Descubrir (ext/paneles.js): dos carátulas cara a cara. Caja de 17,4 × 9,6 vw. */
-.pa-hl { position: absolute; top: .5vw; left: .4vw; width: 7.6vw; display: flex; flex-direction: column; align-items: center; gap: .45vw; }
-.pa-hl.r { left: auto; right: .4vw; }
-.pa-hl img, .pa-hl .pn-empty { width: 7.6vw; height: 5.6vw; object-fit: cover; border-radius: .3vw; box-shadow: 0 .4vw 1vw rgba(0, 0, 0, .55); display: block; }
-.pa-hl b { font-family: var(--bs-font-title, inherit); font-size: 1.5vw; line-height: 1; }
-.pa-hl span { display: flex; gap: .4vw; }
-.pa-hl span i { font-style: normal; font-size: .8vw; padding: .2vw .7vw; border-radius: .3vw; background: rgba(255, 255, 255, .12); }
+.pa-hl { position: absolute; top: calc(.5 * var(--vw)); left: calc(.4 * var(--vw)); width: calc(7.6 * var(--vw)); display: flex; flex-direction: column; align-items: center; gap: calc(.45 * var(--vw)); }
+.pa-hl.r { left: auto; right: calc(.4 * var(--vw)); }
+.pa-hl img, .pa-hl .pn-empty { width: calc(7.6 * var(--vw)); height: calc(5.6 * var(--vw)); object-fit: cover; border-radius: calc(.3 * var(--vw)); box-shadow: 0 calc(.4 * var(--vw)) calc(1 * var(--vw)) rgba(0, 0, 0, .55); display: block; }
+.pa-hl b { font-family: var(--bs-font-title, inherit); font-size: calc(1.5 * var(--vw)); line-height: 1; }
+.pa-hl span { display: flex; gap: calc(.4 * var(--vw)); }
+.pa-hl span i { font-style: normal; font-size: calc(.8 * var(--vw)); padding: calc(.2 * var(--vw)) calc(.7 * var(--vw)); border-radius: calc(.3 * var(--vw)); background: rgba(255, 255, 255, .12); }
 .pa-hl span i:first-child { background: #fff; color: #0a0c14; }
-.pa-hl-vs { position: absolute; left: 50%; top: 3.3vw; transform: translate(-50%, -50%); width: 2.3vw; height: 2.3vw; border-radius: 50%; background: #05060a; border: .1vw solid rgba(255, 255, 255, .3); display: flex; align-items: center; justify-content: center; font-family: var(--bs-font-title, inherit); font-size: .65vw; color: #fff; }
+.pa-hl-vs { position: absolute; left: 50%; top: calc(3.3 * var(--vw)); transform: translate(-50%, -50%); width: calc(2.3 * var(--vw)); height: calc(2.3 * var(--vw)); border-radius: 50%; background: #05060a; border: calc(.1 * var(--vw)) solid rgba(255, 255, 255, .3); display: flex; align-items: center; justify-content: center; font-family: var(--bs-font-title, inherit); font-size: calc(.65 * var(--vw)); color: #fff; }
 .pc-hl { position: absolute; inset: 0; display: flex; }
 .pc-hl div { flex: 1; background-size: cover; background-position: center; }
-.pc-hl div + div { border-left: .12vw solid rgba(255, 255, 255, .35); }
-.pc-hl-vs { top: 50%; width: 3vw; height: 3vw; font-size: .85vw; }
+.pc-hl div + div { border-left: calc(.12 * var(--vw)) solid rgba(255, 255, 255, .35); }
+.pc-hl-vs { top: 50%; width: calc(3 * var(--vw)); height: calc(3 * var(--vw)); font-size: calc(.85 * var(--vw)); }

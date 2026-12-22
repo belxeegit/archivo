@@ -6,11 +6,14 @@
   let j = {};
   const prefs = { sounds: true, volume: 0.5 }; // ajustes del usuario (Ajustes → Sonidos de la interfaz)
 
+  // 2.25.2: los tamaños en vw de los temas usan la unidad de la app (--vw, ver base.css), también en los temas propios.
+  const unit = (t) => String(t).replace(/(\/\*[^]*?\*\/|url\([^)]*\))|(?<![\w.#-])(-?)(\d*\.?\d+)vw\b/g, (m, skip, sign, n) => (skip || +n >= 80 ? m : `calc(${sign}${n} * var(--vw))`));
+
   function flatten(obj, prefix, out) {
     for (const [k, v] of Object.entries(obj || {})) {
       const name = prefix + '-' + k.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
       if (v && typeof v === 'object' && !Array.isArray(v)) flatten(v, name, out);
-      else if (typeof v === 'string' || typeof v === 'number') out.push(`${name}: ${v};`);
+      else if (typeof v === 'string' || typeof v === 'number') out.push(`${name}: ${unit(v)};`);
     }
     return out;
   }
@@ -29,7 +32,7 @@
     document.getElementById('theme-vars').textContent = `${fontFaces}\n:root { ${vars.join(' ')} }`;
     // Las rutas url(...) dentro de theme.css se resuelven contra la carpeta del tema.
     document.getElementById('theme-css').textContent =
-      (theme.css || '').replace(/url\((['"]?)(?!data:|https?:|boxshelf:)([^'")]+)\1\)/g, (_m, _q, p) => url(p));
+      unit(theme.css || '').replace(/url\((['"]?)(?!data:|https?:|boxshelf:)([^'")]+)\1\)/g, (_m, _q, p) => url(p));
 
     const b = document.body;
     b.className = b.className.replace(/\b(layout|transition)-\S+/g, '').trim();

@@ -51,7 +51,7 @@
 .bn-rare b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bn-rare span { color: #8e97ad; font-size: .8em; grid-column: 1; } .bn-rare em { font-style: normal; font-weight: 700; color: #f3d27a; grid-row: 1 / 3; grid-column: 2; align-self: center; }
 
 /* Panel de Descubrir (paneles.js): la cuadrícula en pequeño */
-.pa-bn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(3, 3.4vw); grid-template-rows: repeat(3, 2.75vw); gap: .3vw; }
-.pa-bn i { border-radius: .25vw; background: rgba(5, 6, 10, .55) center / cover no-repeat; box-shadow: 0 .3vw .7vw rgba(0, 0, 0, .45); }
-.pa-bn i.e { background: rgba(255, 255, 255, .07); border: .1vw solid rgba(255, 255, 255, .14); box-shadow: none; }
+.pa-bn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(3, calc(3.4 * var(--vw))); grid-template-rows: repeat(3, calc(2.75 * var(--vw))); gap: calc(.3 * var(--vw)); }
+.pa-bn i { border-radius: calc(.25 * var(--vw)); background: rgba(5, 6, 10, .55) center / cover no-repeat; box-shadow: 0 calc(.3 * var(--vw)) calc(.7 * var(--vw)) rgba(0, 0, 0, .45); }
+.pa-bn i.e { background: rgba(255, 255, 255, .07); border: calc(.1 * var(--vw)) solid rgba(255, 255, 255, .14); box-shadow: none; }
 .pc-bn i.e { background: rgba(5, 6, 10, .5); }

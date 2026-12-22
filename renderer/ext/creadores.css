@@ -23,36 +23,36 @@
 .cr-src { font-size: .72em; color: var(--bs-color-text-dim, #aab); opacity: .7; margin-top: .4em; }
 
 /* Pantalla del creador */
-.screen.cr-screen { padding: 6.5vw 6vw 4.5vw; overflow: hidden; }
+.screen.cr-screen { padding: calc(6.5 * var(--vw)) calc(6 * var(--vw)) max(calc(4.5 * var(--vw)), calc(62px + var(--hints-lift))); overflow: hidden; }
 .cr-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.cr-head { display: flex; align-items: center; gap: 2vw; }
-.cr-photo.cr-big { width: 9vw; height: 9vw; box-shadow: 0 1vw 2.5vw rgba(0, 0, 0, .5), 0 0 0 .25vw rgba(255, 255, 255, .15); }
-.cr-photo.cr-big i { font-size: 3vw; }
+.cr-head { display: flex; align-items: center; gap: calc(2 * var(--vw)); }
+.cr-photo.cr-big { width: calc(9 * var(--vw)); height: calc(9 * var(--vw)); box-shadow: 0 calc(1 * var(--vw)) calc(2.5 * var(--vw)) rgba(0, 0, 0, .5), 0 0 0 calc(.25 * var(--vw)) rgba(255, 255, 255, .15); }
+.cr-photo.cr-big i { font-size: calc(3 * var(--vw)); }
 .cr-who { flex: 1; min-width: 0; }
 .cr-kick { font-size: .8em; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
-.cr-name { font-family: var(--bs-font-title, inherit); font-size: 3.4vw; line-height: 1.08; margin: .15em 0 .2em; text-shadow: 0 .1em 1em rgba(0, 0, 0, .5); }
-.cr-desc { color: var(--bs-color-text-dim, #c3c9d8); max-width: 50vw; line-height: 1.45; }
-.cr-stats { display: flex; gap: .8vw; }
-.cr-stats div { min-width: 6.5vw; padding: .9vw 1.1vw; text-align: center; border-radius: 14px; background: var(--bs-color-surface, rgba(14, 17, 28, .62)); backdrop-filter: blur(14px); }
-.cr-stats b { display: block; font: 700 1.9vw/1.1 var(--bs-font-title, inherit); color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
+.cr-name { font-family: var(--bs-font-title, inherit); font-size: calc(3.4 * var(--vw)); line-height: 1.08; margin: .15em 0 .2em; text-shadow: 0 .1em 1em rgba(0, 0, 0, .5); }
+.cr-desc { color: var(--bs-color-text-dim, #c3c9d8); max-width: calc(50 * var(--vw)); line-height: 1.45; }
+.cr-stats { display: flex; gap: calc(.8 * var(--vw)); }
+.cr-stats div { min-width: calc(6.5 * var(--vw)); padding: calc(.9 * var(--vw)) calc(1.1 * var(--vw)); text-align: center; border-radius: 14px; background: var(--bs-color-surface, rgba(14, 17, 28, .62)); backdrop-filter: blur(14px); }
+.cr-stats b { display: block; font: 700 calc(1.9 * var(--vw))/1.1 var(--bs-font-title, inherit); color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
 .cr-stats span { font-size: .66em; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--bs-color-text-dim, #aab); }
-.cr-roles { display: flex; gap: .5vw; margin: 2.2vw 0 0; }
+.cr-roles { display: flex; gap: calc(.5 * var(--vw)); margin: calc(2.2 * var(--vw)) 0 0; }
 .cr-roles span { padding: .45em 1.1em; border-radius: 99px; font-weight: 700; font-size: .88em; border: 1.5px solid rgba(255, 255, 255, .25); }
 .cr-roles span.on { background: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); border-color: transparent; color: var(--bs-color-on-accent, #0a0c14); }
-.cr-rail { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 1.6vw; overflow-x: auto; overflow-y: hidden; padding: 1.5vw 2vw 1.8vw; scrollbar-width: none; }
+.cr-rail { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: calc(1.6 * var(--vw)); overflow-x: auto; overflow-y: hidden; padding: calc(1.5 * var(--vw)) calc(2 * var(--vw)) calc(1.8 * var(--vw)); scrollbar-width: none; }
 .cr-rail::-webkit-scrollbar { display: none; }
 .cr-game { flex: none; display: flex; flex-direction: column; align-items: center; gap: .2em; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
   opacity: .7; transition: opacity .25s, transform .3s var(--ease, ease); }
 .cr-game.focused { opacity: 1; box-shadow: none; transform: scale(1.06); }
-.cr-cover { display: flex; align-items: flex-end; height: 13vw; }
-.cr-cover img { max-height: 100%; max-width: 19vw; border-radius: 6px; box-shadow: 0 1vw 2vw rgba(0, 0, 0, .6); display: block; }
-.cr-cover i { width: 9.5vw; height: 13vw; display: grid; place-items: center; padding: 1em; border-radius: 6px; background: rgba(255, 255, 255, .08); font-style: normal; font-size: .85em; text-align: center; }
-.cr-game.focused .cr-cover img, .cr-game.focused .cr-cover i { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 4px) var(--bs-dyn, var(--bs-color-focus, #fff)), 0 1vw 2.5vw rgba(0, 0, 0, .7); }
+.cr-cover { display: flex; align-items: flex-end; height: calc(13 * var(--vw)); }
+.cr-cover img { max-height: 100%; max-width: calc(19 * var(--vw)); border-radius: 6px; box-shadow: 0 calc(1 * var(--vw)) calc(2 * var(--vw)) rgba(0, 0, 0, .6); display: block; }
+.cr-cover i { width: calc(9.5 * var(--vw)); height: calc(13 * var(--vw)); display: grid; place-items: center; padding: 1em; border-radius: 6px; background: rgba(255, 255, 255, .08); font-style: normal; font-size: .85em; text-align: center; }
+.cr-game.focused .cr-cover img, .cr-game.focused .cr-cover i { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 4px) var(--bs-dyn, var(--bs-color-focus, #fff)), 0 calc(1 * var(--vw)) calc(2.5 * var(--vw)) rgba(0, 0, 0, .7); }
 .cr-game small { margin-top: .9em; font-size: .66em; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; color: var(--bs-dyn, var(--bs-color-accent, #7cc4ff)); }
 .cr-game em { font-style: normal; font-size: .78em; font-weight: 700; color: var(--bs-color-text-dim, #aab); }
-.cr-foot { display: flex; align-items: center; gap: 1.5vw; min-height: 5vw; }
-.cr-logo img { max-height: 4.5vw; max-width: 9vw; display: block; }
-.cr-title { font: 700 1.5vw/1.2 var(--bs-font-title, inherit); }
+.cr-foot { display: flex; align-items: center; gap: calc(1.5 * var(--vw)); min-height: calc(5 * var(--vw)); }
+.cr-logo img { max-height: calc(4.5 * var(--vw)); max-width: calc(9 * var(--vw)); display: block; }
+.cr-title { font: 700 calc(1.5 * var(--vw))/1.2 var(--bs-font-title, inherit); }
 .cr-sub { color: var(--bs-color-text-dim, #c3c9d8); font-size: .9em; margin-top: .2em; }
 
 /* Logos en la pantalla de Estudios */
