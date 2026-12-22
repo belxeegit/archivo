@@ -917,15 +917,9 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 200' preserveAspectRatio='none'%3E%3Cpath d='M0 5Q10 0 20 5T40 5V200H0Z'/%3E%3C/svg%3E"); -webkit-mask-repeat: repeat-x; -webkit-mask-size: 40% 200%;
   -webkit-mask-position-y: calc((var(--boot-p) * 1.08 - 1) * 100%); animation: boot-wave 1.6s linear infinite; }
 #boot.still .boot-angel { animation: boot-in .9s ease both; }
-/* 2.9.0 (Juanjo): el logo (RELICARIO en círculo, con su disco negro) da vueltas despacio mientras carga, sin flotar. El giro va en ::before
-   para que la ola de relleno (la máscara del <i>) siga subiendo recta. Con «menos movimiento» no gira. */
+/* 2.25.0 (Juanjo): el logo es «r.» en un cuadrado crema; ya no da vueltas ni flota, solo se rellena con la ola de abajo arriba. */
 #boot .boot-angel { animation: boot-in .9s ease both; }
-#boot .boot-angel i::before { content: ""; position: absolute; inset: 0; background-position: center; background-size: contain; background-repeat: no-repeat; animation: boot-spin 10s linear infinite; }
-#boot .boot-ghost::before { background-image: var(--rel-angelito); } /* el logo entero (disco negro), tenue */
-#boot .boot-fill::before { background-image: var(--rel-angelito); }
-@keyframes boot-spin { to { transform: rotate(360deg); } }
-:root.reduce-motion #boot .boot-angel i::before { animation: none; }
-@media (prefers-reduced-motion: reduce) { #boot .boot-angel i::before { animation: none; } }
+#boot .boot-angel i { background-image: var(--rel-angelito); } /* debajo, el logo entero tenue; encima, el que se rellena */
 #boot.still .boot-fill { -webkit-mask: none; animation: none; }
 @keyframes boot-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-7px) rotate(-1.5deg); } }
 @keyframes boot-wave { from { -webkit-mask-position-x: 0%; } to { -webkit-mask-position-x: 66.667%; } }

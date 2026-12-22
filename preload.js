@@ -2,7 +2,7 @@
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 // 2.11.0: mientras la ventana espera al proceso principal (fichas, búsquedas, IGDB, Noticias…) se marca <html data-pensando>
-// y sale el logo pequeño girando (#pensando, en angelito.css, con un retraso para que no aparezca en lo instantáneo).
+// y sale el logo pequeño (#pensando, en angelito.css, con un retraso para que no aparezca en lo instantáneo).
 // No cuenta el detector de juegos abiertos (mira cada minuto por su cuenta, sin que hagas nada) ni las llamadas que abren una ventana de Windows para elegir carpeta o archivo (ahí no está pensando).
 const SIN_LOGO = new Set(['detector', 'pick-folder', 'add-music-files', 'add-theme-font', 'import-portable', 'data-dir-choose', 'library-clean-green', 'ia-key-paste']);
 const SIN_LOGO_METODO = { retro: /^pick/ };

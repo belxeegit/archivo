@@ -27,8 +27,8 @@
 @keyframes sb-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .sb-seal { position: absolute; left: 0; right: 0; top: 9%; text-align: center; font-family: var(--bs-font-title); font-size: 2.4vw; }
 .sb-psub { position: absolute; left: 0; right: 0; top: 18%; text-align: center; letter-spacing: .32em; font-size: .72vw; font-weight: 700; color: #aab2c8; }
-.sb-ang { position: absolute; left: 50%; top: 50%; width: 13vw; height: 13vw; margin: -6.5vw 0 0 -6.5vw; border-radius: 50%;
-  background: #000 var(--rel-angelito) center / 100% no-repeat; box-shadow: 0 0 0 .3vw rgba(255, 255, 255, .12), 0 0 4vw rgba(124, 196, 255, .45); }
+.sb-ang { position: absolute; left: 50%; top: 50%; width: 13vw; height: 13vw; margin: -6.5vw 0 0 -6.5vw; border-radius: 21%;
+  background: var(--rel-angelito) center / 100% no-repeat; box-shadow: 0 0 0 .3vw rgba(255, 255, 255, .12), 0 0 4vw rgba(124, 196, 255, .45); }
 .sb-pfoot { position: absolute; left: 0; right: 0; bottom: 10%; text-align: center; font-weight: 700; letter-spacing: .25em; font-size: .78vw; }
 .sb-pfoot span { display: block; font-family: var(--bs-font-title); letter-spacing: 0; font-size: 1.45vw; margin-top: .4vw; color: #ffd36b; }
 .sb-tear { animation: sb-tear .65s ease-in both; }

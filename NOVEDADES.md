@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.25.0
+
+- **Logo nuevo:** la «r.» negra con el punto rojo sobre crema. Sale en el icono de Windows, la pantalla de carga, los
+  sobres, el salvapantallas y Relax. Al cargar se rellena de abajo arriba, sin girar. Mientras relicario piensa, el
+  logo pequeño de la esquina se queda quieto y el punto rojo da saltitos.
+- El dorso de las cartas sigue como estaba.
+
 ## 2.23.0
 
 - **Borrar imágenes verdes, consola por consola:** en Ajustes → Biblioteca → «Borrar imágenes verdes» → «En mi
