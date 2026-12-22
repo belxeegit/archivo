@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 2.26.7
+
+- **Sitio para escribir en los quiz:** en los últimos intentos, con las pistas y los fallos puestos, la lista de juegos se
+  quedaba aplastada debajo del campo. Ahora los fallos van en dos columnas, el título se encoge (en pantallas bajas se quita
+  desde el tercer fallo) y siempre se ven enteras las cinco sugerencias. En la carátula, la captura y la canción.
+- El teclado del mando ya no se sale por abajo en esos tres quiz en pantallas de portátil.
+
 ## 2.26.6
 
 - **Adivina la captura ya no chiva el juego:** las imágenes «mix» de Skraper/ScreenScraper (la captura con la caja, el
