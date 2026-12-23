@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compila relicario para Android (.apk) sin Android Studio ni Gradle, con las herramientas de Ubuntu/Debian:
-#   sudo apt-get install aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 openjdk-17-jdk-headless
+#   sudo apt-get install aapt apksigner zipalign dalvik-exchange openjdk-17-jdk-headless curl unzip
+# La plataforma de Android 14 (android.jar) no está en Ubuntu: la baja de Google la primera vez (3.2.0, la pide Musica.java).
 # Uso: android/build-apk.sh [almacén-de-claves.jks]
 #   La clave de firma debe ser SIEMPRE la misma para que el móvil acepte las actualizaciones encima.
 #   Si no se da, usa android/relicario.jks (o la crea la primera vez). No la subas al repositorio.
@@ -8,8 +9,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-SDK="${ANDROID_SDK:-/usr/lib/android-sdk}"
-JAR="$SDK/platforms/android-23/android.jar"
+JAR="${ANDROID_JAR:-$HOME/.cache/relicario/android-34.jar}"
 KS="${1:-$HERE/relicario.jks}"
 PASS="${RELICARIO_KEY_PASS:-relicario}"
 OUT="$HERE/build"
@@ -19,6 +19,12 @@ BUILD="$(node -p "require('$HERE/version.json').build")"
 VERSION="$BASE_VERSION-a$BUILD"
 # Código de versión: 0.22.0 entrega 2 → 220002; 1.3.12 entrega 5 → 1031205 (siempre crece)
 CODE="$(node -p "const [a,b,c]=('$BASE_VERSION').split('.').map(Number); (a*10000+b*100+c)*100+$BUILD")"
+
+if [ ! -f "$JAR" ]; then
+  T="$(mktemp -d)"; mkdir -p "$(dirname "$JAR")"
+  curl -fsSL -o "$T/p.zip" https://dl.google.com/android/repository/platform-34-ext7_r03.zip
+  unzip -q -j "$T/p.zip" android-34/android.jar -d "$T" && mv "$T/android.jar" "$JAR"; rm -rf "$T"
+fi
 
 rm -rf "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT"/*.apk
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"

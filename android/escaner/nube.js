@@ -98,6 +98,8 @@
       N.al = Date.now(); guarda();
       const j = await pide('GET', '/git/ref/heads/juegos', null, { vale: [404] }); // 3.1.0: los retos
       if (j && j.object.sha !== window.RelRetos.rama) window.RelRetos.pon(j.object.sha, await pide('GET', '/contents/indice.json?ref=' + j.object.sha, null, { crudo: true }));
+      const m = await pide('GET', '/git/ref/heads/musica', null, { vale: [404] }); // 3.2.0: tu música
+      if (m && m.object.sha !== window.RelMusica.rama) window.RelMusica.pon(m.object.sha, await pide('GET', '/contents/indice.json?ref=' + m.object.sha, null, { crudo: true }));
       return '';
     })().catch((e) => (e.status === 401 ? 'fuera' : e.status === 409 ? 'vacia' : /* 409: repositorio sin estrenar */ e.status ? 'error' : 'sinred')).finally(() => { poniendo = null; });
     return poniendo;

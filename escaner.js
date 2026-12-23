@@ -52,6 +52,7 @@ function lanAddresses() {
  *   onOpen({ id, version, title })   el móvil pide abrir una ficha
  *   onChange(status)     algo cambió (móvil conectado, índice listo…)
  *   movil                { sincronizar(hechos), carta(id) }: sobres y álbum en el móvil (movil.js)
+ *   musica               { prepara(), archivo(id), portada(n) }: tu música en el móvil (musica-movil.js)
  *   signature()          texto que cambia cuando cambia la biblioteca (para rehacer el índice)
  *   log(...)
  */
@@ -243,6 +244,19 @@ function createEscaner(opts) {
       if (!img) return send(res, 404, { ok: false, error: 'No se pudo preparar esa carta.' });
       res.writeHead(200, { 'Content-Type': 'image/webp', 'Content-Length': img.length, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
       return res.end(img);
+    }
+    // 3.2.0: tu música en el móvil (musica-movil.js): el índice, las carátulas y cada canción
+    if (opts.musica && url.pathname === '/movil/musica' && req.method === 'GET') {
+      const m = await opts.musica.prepara();
+      return send(res, 200, { ok: true, indice: m ? m.indice : null });
+    }
+    const mm = /^\/movil\/musica\/(?:([0-9a-f]{40})|(mp-[0-9a-f]{12}))$/.exec(url.pathname);
+    if (opts.musica && mm && req.method === 'GET') {
+      const a = mm[1] ? await opts.musica.archivo(mm[1]) : null, f = a ? a.file : mm[2] ? opts.musica.portada(mm[2]) : '';
+      let st; try { st = fs.statSync(f); } catch (e) { return send(res, 404, { ok: false, error: 'Esa canción ya no está en el PC.' }); }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+      const s = fs.createReadStream(f); s.on('error', () => res.destroy()); res.on('close', () => s.destroy()); s.pipe(res);
+      return;
     }
     // Copia ligera para el móvil (1.5, copia.js)
     if (opts.copia && url.pathname === '/copia' && req.method === 'GET') return send(res, 200, { ok: true, platforms: opts.copia.list(), ...opts.copia.status() });
