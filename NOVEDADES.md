@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 3.4.2
+
+- **Silenciar y pasar canción, juntos:** los dos botones de arriba son ahora una sola pieza, pegada a la canción, en vez de dos
+  círculos separados. Hacen lo mismo que antes, y en el mando siguen siendo L3 y la Y.
+
 ## 3.4.1
 
 - **Ajustes, sin nada tapado:** en Copia de seguridad, los botones de abajo ya no pisan «Abrir la carpeta de las copias». Si la
