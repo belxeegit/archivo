@@ -152,7 +152,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   onMovilPide: (cb) => ipcRenderer.on('movil-pide', (_e, o) => cb(o)),
   movilResponde: (id, r) => ipcRenderer.send('movil-responde', id, r),
   // 2.29.0: la nube del móvil (nube.js)
-  nube: (que) => invoke('nube', que),
+  nube: (que, ...a) => invoke('nube', que, ...a),
   onNubeEstado: (cb) => ipcRenderer.on('nube-estado', (_e, st) => cb(st)),
   onEscanerEstado: (cb) => ipcRenderer.on('escaner-estado', (_e, st) => cb(st)),
 });

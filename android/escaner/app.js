@@ -26,7 +26,7 @@
   function pillHtml() {
     if (pc && pc.token && pcNear !== false) return `<span class="dot${pcNear === null ? ' wait' : ''}"></span>${pcNear === null ? 'Buscando' : 'Conectado a'} ${esc(pc.name)}`;
     if (C && C.has()) return `<span class="dot off"></span>Sin PC · copia del ${esc(fecha(Math.max(...C.plats().map((p) => p.at || 0))))}`;
-    return `<span class="dot off"></span>${pc ? 'No encuentro ' + esc(pc.name) : 'Sin PC'}`;
+    return `<span class="dot off"></span>${pc ? 'No encuentro ' + esc(pc.name) : window.RelNube.disponible ? 'Sin entrar' : 'Sin PC'}`;
   }
   function paintPill() { document.querySelectorAll('.pill.conn').forEach((el) => (el.innerHTML = pillHtml())); }
   async function checkPc(timeout = 3000) {
@@ -148,7 +148,7 @@
       <p class="center dim" style="font-size:13px;margin-bottom:14px">En relicario: Ajustes › Móvil › Escáner de carátulas</p>
       ${msg ? `<p class="err" style="margin-bottom:12px">${esc(msg)}</p>` : ''}
       <button class="btn2" id="manual">o escribe el código a mano</button>
-      ${C && C.has() || S.hay() ? '<button class="link" id="skip">Volver</button>' : ''}`;
+      <button class="link" id="skip">Volver</button>`;
     $('#manual').onclick = () => showManual();
     if ($('#skip')) $('#skip').onclick = () => { afterPair = ''; H.verHoy(); };
     if (!(await camOn())) {
@@ -566,7 +566,7 @@
     if (screen === 'ficha' && fichaStack.length > 1) { fichaStack.pop(); const [id, tab] = fichaStack.pop(); showFicha(id, tab); return true; }
     if (screen === 'result' || screen === 'done' || screen === 'ficha' || screen === 'copia' || screen === 'buscar') { closeViewer(); showCamera(); return true; }
     if (screen === 'manual') { showPair(); return true; }
-    if (screen === 'pair' && ((C && C.has()) || S.hay())) { afterPair = ''; H.verHoy(); return true; }
+    if (screen === 'pair') { afterPair = ''; H.verHoy(); return true; }
     if (H.atras()) return true;
     if (screen === 'camera') { H.verHoy(); return true; }
     return false;
@@ -577,7 +577,11 @@
   });
 
   // 2.27.0: la app se abre en «Hoy» (sobres y álbum, hoy.js); el escáner es una pestaña más.
-  H.inicia({ $, esc, app, call, aviso: toast, vibra: buzz, espera: sleep, pastilla: pillHtml, compruebaPc: checkPc, camara: showCamera,
+  S.porJava = (method, url, headers, texto) => new Promise((res) => {
+    if (!A || !A.pc) return res({ status: 0, text: '' });
+    const id = 'g' + (++seq); pending.set(id, res); A.pc(id, method, url, JSON.stringify(headers), btoa(unescape(encodeURIComponent(texto))), 20000);
+  });
+  H.inicia({ $, esc, app, call, aviso: toast, vibra: buzz, espera: sleep, pastilla: pillHtml, compruebaPc: checkPc, camara: () => ((pc && pc.token) || (C && C.has()) ? showCamera() : showPair()),
     pantalla: () => screen, pon: (s) => { screen = s; camOff(); closeViewer(); }, pc: () => pc, cerca: () => pcNear, buscaPc: () => { pcNear = null; }, empareja: () => showPair() });
-  if ((pc && pc.token) || (C && C.has()) || S.hay()) H.verHoy(); else showPair();
+  H.verHoy();
 })();

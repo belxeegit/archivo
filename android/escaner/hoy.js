@@ -55,12 +55,11 @@
   }
 
   // ---------- Hoy ----------
-  let nube = null; // cómo fue la última vez con la nube (2.29.0): null = aún no se sabe, '' = bien
+  let nube = null, entrando = null; // cómo fue la última vez con la nube (2.29.0): null = aún no se sabe, '' = bien
   let problema = ''; // '' | 'viejo' | texto: lo último que pasó al hablar con el PC
   function textoPc() {
     if (S.bajada) return `Bajando tus cartas: ${miles(S.bajada.hechas)} de ${miles(S.bajada.total)}`;
     if (NB.activa()) {
-      if (nube === 'clave') return 'La clave de la nube ya no vale. Pon una nueva en el PC, en Ajustes › Móvil › Nube.';
       if (nube !== 'sinred' && nube !== 'error') return ''; // va sola: no hay nada que contar
       return S.pendientes ? 'Sin conexión. Lo que abras se guarda aquí y se sube solo cuando vuelva internet.' : '';
     }
@@ -73,6 +72,11 @@
   function heroe() {
     if (!S.hay()) {
       const conPc = U.pc() && U.pc().token;
+      if (NB.activa()) {
+        const t = nube === 'vacia' ? 'Tu nube está vacía. Entra con GitHub en relicario del PC y déjalo abierto un rato.' : nube === 'sinred' || nube === 'error' ? 'Sin conexión. Prueba cuando tengas internet.' : 'Trayendo tus sobres…';
+        return `<div class="hoy-hero"><div class="mini apagado">${sobreHtml(1)}</div><div><h1>Tus sobres,<br>aquí</h1><p>${t}</p>${nube ? '<button class="btn sm" id="otra">Probar otra vez</button>' : ''}</div></div>`;
+      }
+      if (NB.disponible && !conPc) return `<div class="hoy-hero"><div class="mini apagado">${sobreHtml(1)}</div><div><h1>Tus sobres,<br>aquí</h1><p>Entra con el mismo GitHub que en el PC y tus cartas se vienen contigo.</p><button class="btn sm" id="entra">Entrar</button></div></div>`;
       const t = !conPc ? 'Empareja el móvil con el PC una vez y tus sobres y tu álbum se vienen contigo.'
         : U.cerca() === false || problema === 'sinpc' ? 'No encuentro el PC. Abre relicario en casa, con el escáner encendido en Ajustes › Móvil.'
           : problema ? textoPc() : 'Trayendo tus sobres del PC…';
@@ -98,15 +102,39 @@
     }
     const y = $('#hoy') ? $('#hoy').scrollTop : 0;
     app.innerHTML = `<div class="hoy" id="hoy"><div class="hoy-top"><span class="hoy-logo">relicario</span><span class="pill${NB.activa() ? '' : ' conn'}">${NB.activa() ? pastillaNube() : U.pastilla()}</span></div>
-      ${heroe()}${av ? `<p class="hoy-aviso">${esc(av)}</p>` : ''}${p && !NB.activa() && !(U.pc() && U.pc().token) ? '<p class="hoy-aviso">Este móvil ya no está emparejado con el PC. <button class="link" id="empareja">Emparejar</button></p>' : ''}${abajo}</div>`;
+      ${heroe()}${av ? `<p class="hoy-aviso">${esc(av)}</p>` : ''}${!NB.activa() && NB.disponible && (p || (U.pc() && U.pc().token)) ? `<p class="hoy-aviso">${NB.conocida ? 'Hay que volver a entrar con GitHub para que todo siga al día.' : 'Entra con GitHub y no necesitarás el PC encendido.'} <button class="link" id="entra">Entrar</button></p>` : ''}${abajo}</div>`;
     $('#hoy').scrollTop = y;
     if ($('#abrir')) $('#abrir').onclick = $('#sobre').onclick = () => { U.vibra(15); verSobre(); };
+    if ($('#entra')) $('#entra').onclick = () => verEntrar();
     if ($('#empareja')) $('#empareja').onclick = () => U.empareja();
-    if ($('#otra')) $('#otra').onclick = () => { problema = ''; U.buscaPc(); pintaHoy(); alDia(); };
+    if ($('#otra')) $('#otra').onclick = () => { problema = ''; nube = null; U.buscaPc(); pintaHoy(); alDia(); };
     app.querySelectorAll('.peq').forEach((b) => (b.onclick = () => grande(S.carta(b.dataset.k))));
   }
-  const pastillaNube = () => (nube === null ? '<span class="dot wait"></span>Poniéndose al día' : nube === '' || nube === 'vacia' ? '<span class="dot"></span>Al día' : `<span class="dot off"></span>${nube === 'clave' ? 'Falta la clave' : 'Sin conexión'}`);
+  const pastillaNube = () => (nube === null ? '<span class="dot wait"></span>Poniéndose al día' : nube === '' || nube === 'vacia' ? '<span class="dot"></span>Al día' : `<span class="dot off"></span>${'Sin conexión'}`);
   function verHoy() { U.pon('hoy'); pintaBarra(); pintaHoy(); alDia(); }
+
+  // ---------- Entrar con GitHub ----------
+  async function verEntrar(error) {
+    U.pon('entrar'); pintaBarra(); entrando = {}; const yo = entrando;
+    const pinta = (h) => { if (entrando === yo && U.pantalla() === 'entrar') app.innerHTML = `<div class="entrar"><button class="cerrar" id="cerrar" aria-label="Volver">‹</button>${h}</div>`; if ($('#cerrar')) $('#cerrar').onclick = () => { NB.cancela(); entrando = null; verHoy(); }; };
+    const otra = (t, b, f) => { pinta(`<h1>Entrar</h1><p class="lead">${esc(t)}</p><button class="btn" id="ya">${b}</button>`); if ($('#ya')) $('#ya').onclick = f; };
+    if (error) return otra(error, 'Probar otra vez', () => verEntrar());
+    pinta('<h1>Entrar</h1><p class="lead">Pidiendo un código a GitHub…</p>');
+    let r;
+    try {
+      r = await NB.entra((c) => {
+        pinta(`<h1>Entrar</h1><p class="lead">Este es tu código. Cópialo, pégalo en GitHub y confirma.</p><div class="codigo">${esc(c.codigo)}</div><button class="btn" id="abre">Copiar y abrir GitHub</button><p class="dim">Cuando lo confirmes, vuelve aquí.</p>`);
+        $('#abre').onclick = () => { NB.copia(c.codigo); U.vibra(15); NB.abre(c.url); };
+      });
+    } catch (e) { r = e.message; }
+    if (entrando !== yo || r === 'cancelado') return;
+    const acaba = (x) => {
+      if (!x) { entrando = null; nube = null; U.aviso('Ya estás dentro'); return verHoy(); }
+      if (x === 'repo') return otra('No veo tu repositorio relicario-nube. Termina primero de entrar en relicario en el PC.', 'Probar otra vez', async () => acaba(await NB.conecta()));
+      return verEntrar(x);
+    };
+    acaba(r);
+  }
 
   // Ponerse al día con el PC (si está cerca) y bajar las imágenes que falten.
   let ocupado = false;
@@ -115,7 +143,7 @@
     ocupado = true;
     try {
       // 2.29.0: primero la nube (funciona en cualquier sitio, con el PC apagado). El wifi de casa, además, si el PC está.
-      if (NB.activa()) { nube = await NB.sincroniza(); pintaHoy(); if (!nube) S.bajaNube(); }
+      if (NB.activa()) { nube = await NB.sincroniza(); if (nube === 'fuera') nube = null; pintaHoy(); if (!nube) S.bajaNube(); }
       if (!U.pc() || !U.pc().token) return;
       const ok = await U.compruebaPc();
       if (ok !== true) { problema = 'sinpc'; pintaHoy(); return; }
@@ -311,6 +339,7 @@
   function atras() {
     if (cierra()) return true;
     const s = U.pantalla();
+    if (s === 'entrar') { NB.cancela(); entrando = null; verHoy(); return true; }
     if (s === 'sobre' || s === 'cartas' || s === 'album') { verHoy(); return true; }
     return false;
   }

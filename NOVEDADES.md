@@ -1,13 +1,16 @@
 # Novedades de relicario
 
-## 2.29.0
+## 2.30.0
 
-- **El móvil ya no necesita el PC encendido:** en Ajustes › Móvil hay una «Nube del móvil» que guarda tus sobres y tus
-  cartas en un repositorio privado de tu GitHub. El móvil lo coge de ahí en cualquier sitio, y lo que abras en él llega
-  solo al PC cuando lo enciendas.
-- Se conecta una vez, en tres pasos guiados. La clave solo abre ese repositorio y se guarda cifrada en el PC.
-- Sin internet, el móvil sigue funcionando y se pone al día cuando vuelve la conexión.
-- Hace falta la app del móvil 2.29.0-a8.
+- **Entra en relicario con tu GitHub:** en Ajustes › Cuentas y datos. En un PC nuevo escribes un código, pones tu contraseña
+  y vuelven tus claves, tu diario, tus cartas, tus logros, tus minijuegos, tus ajustes y tus temas.
+- **Tus claves viajan cifradas** con una contraseña que eliges tú y que no sale del PC. Todo se guarda en un repositorio
+  privado de tu cuenta.
+- **Dos PCs sin pisarse:** lo que hagas en uno aparece en el otro, y si cambias cosas en los dos, se juntan.
+- **El móvil ya no necesita el PC encendido:** entra con el mismo GitHub y tendrás tus sobres y tu álbum en cualquier sitio.
+  Sin internet sigue funcionando y se pone al día cuando vuelve.
+- La biblioteca, la música, los avatares y las cartas animadas se quedan en cada PC, porque pesan mucho.
+- Hace falta la app del móvil 2.30.0-a9.
 
 ## 2.27.0
 

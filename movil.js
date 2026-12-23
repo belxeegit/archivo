@@ -4,8 +4,8 @@
 // preguntan a ella por IPC («movil-pide» → «movil-responde»):
 //   sincronizar  el móvil manda los sobres que ha abierto; la ventana los suma y devuelve cómo está todo ahora
 //   carta        la imagen de una carta, reducida para el móvil (la hace renderer/ext/movil.js)
-// Cada carta tiene un id fijo (de su clave) y una revisión (de la fecha y el tamaño de su archivo): el móvil solo se baja
-// lo que no tiene o ha cambiado. Al móvil no se le mandan rutas del disco.
+// Cada carta tiene un id fijo (de su clave) y una revisión (del tamaño de su archivo: la fecha cambia al copiarlo a
+// otro PC): el móvil solo se baja lo que no tiene o ha cambiado. Al móvil no se le mandan rutas del disco.
 'use strict';
 const fs = require('fs');
 const crypto = require('crypto');
@@ -30,7 +30,7 @@ function createMovil({ enviar, ocupado = () => false, log = () => {} }) {
   async function rev(url) {
     if (!url) return '';
     if (/^boxshelf:\/\/local\//.test(url)) {
-      try { const st = await fs.promises.stat(decodeURIComponent(new URL(url).pathname.slice(1))); return Math.round(st.mtimeMs).toString(36) + st.size.toString(36); } catch (e) { return ''; }
+      try { const st = await fs.promises.stat(decodeURIComponent(new URL(url).pathname.slice(1))); return 't' + st.size.toString(36); } catch (e) { return ''; }
     }
     return sha(url).slice(0, 12);
   }

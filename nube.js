@@ -1,13 +1,16 @@
-// relicario 2.29.0 — la nube del móvil. Parte del PC (proceso principal).
+// relicario 2.29.0 — la nube de relicario. Parte del PC (proceso principal).
 //
-// Para que el móvil no necesite el PC encendido, los dos se dejan las cosas en un repositorio PRIVADO de GitHub de Juanjo
-// («relicario-nube», aparte del de la app, que es público), con una clave que solo abre ese repositorio:
+// Para que el móvil no necesite el PC encendido, y para tener lo tuyo en todos tus PCs, cada aparato se deja las cosas en un
+// repositorio PRIVADO de GitHub de Juanjo («relicario-nube», aparte del de la app, que es público). Se entra con un código
+// (entrar.js) y ese permiso solo abre ese repositorio:
+//   rama yo            lo tuyo entre PCs: diario, logros, ajustes, claves cifradas… (cuenta.js)
 //   rama pc            estado.json (sobres, cartas que tienes, qué se ha sumado ya), album.json (todas las cartas y en qué
 //                      paquete está la imagen de cada una) y los paquetes: imágenes WebP una detrás de otra
 //   rama movil-<id>    hechos.json: lo que ha hecho cada móvil y el PC aún no ha sumado (android/escaner/nube.js)
-// Cada aparato escribe solo en su rama y siempre con un commit suelto (sin padres) que sustituye al anterior: así no
-// chocan ni se va llenando el repositorio de versiones viejas.
-// Los ajustes están en Relicario-datos/nube.json; la clave, cifrada para este Windows. No entra en la copia de seguridad.
+// En pc y movil-<id> se escribe siempre con un commit suelto (sin padres) que sustituye al anterior: así no
+// se va llenando el repositorio de versiones viejas. Si tienes varios PCs, la rama pc la escribe el último que esté abierto,
+// partiendo de lo que ya hubiera (ver reparte()).
+// Los ajustes están en Relicario-datos/nube.json; el permiso, cifrado para este Windows. No entra en la copia de seguridad.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -15,50 +18,96 @@ const crypto = require('crypto');
 const API = 'https://api.github.com';
 const REPO = 'relicario-nube';
 const POR_PAQUETE = 60; // cartas por paquete (~6 MB): GitHub pone tope a cuántos archivos se suben por hora
-const CADA = 5 * 60e3, PRONTO = 8e3;
+const CADA = 5 * 60e3, PRONTO = 15e3;
 const sha = (t) => crypto.createHash('sha1').update(t).digest('hex');
 
-function createNube({ dataDir, fetch, movil, cifra, descifra, ocupado = () => false, onChange = () => {}, log = () => {} }) {
+function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSerie, ventana, clientId, ocupado = () => false, onChange = () => {}, log = () => {} }) {
   const file = () => path.join(dataDir(), 'nube.json');
-  let N = null; // { repo, clave, paquetes: [{ n, sha, size, c: { id: [rev, desde, largo] } }], firma, vistos: { rama: { sha, ids } }, at }
-  let trabajo = null, otra = false, reloj = 0, problema = '', subida = null;
+  // { repo, permiso, paquetes: [{ n, sha, size, c: { id: [rev, desde, largo] } }], firma, vistos: { rama: { sha, ids } }, pc: commit de la
+  //   rama pc, album: lo que hay en ella, mias: { id: rev aquí la última vez }, yo: (cuenta.js), llave, at }
+  let N = null;
+  let trabajo = null, otra = false, reloj = 0, problema = '', subida = null, pendiente = false, falta = '', sucio = false, cuando = 0;
   const lee = () => { if (!N) { try { N = JSON.parse(fs.readFileSync(file(), 'utf8')); } catch (e) { N = {}; } } return N; };
   function guarda() { fs.writeFileSync(file() + '.tmp', JSON.stringify(N)); fs.renameSync(file() + '.tmp', file()); }
-  const clave = () => { const n = lee(); return n.clave ? descifra(n.clave) : ''; };
-  const activa = () => !!(lee().repo && clave());
-  const estado = () => ({ activa: activa(), repo: lee().repo || '', at: lee().at || 0, problema, subida, ocupada: !!trabajo });
+  const sobre = (v) => { try { return v ? JSON.parse(descifra(v)) : null; } catch (e) { return null; } };
+  const entrar = require('./entrar').createEntrar({ fetch, clientId, onChange: () => onChange(),
+    lee: () => sobre(lee().permiso), guarda: (t) => { lee().permiso = cifra(JSON.stringify(t)); guarda(); } });
+  const cuenta = require('./cuenta').createCuenta({ dataDir, temasDeSerie, log, lee, guarda, pide: (m, r, c, o) => pide(m, R() + r, c, o),
+    claves: { lee: cuentas.lee, pon: cuentas.pon, llave: () => sobre(lee().llave), ponLlave: (l) => { lee().llave = cifra(JSON.stringify(l)); guarda(); } } });
+  const activa = () => !!(lee().repo && lee().permiso);
+  const estado = () => ({ disponible: entrar.disponible(), dentro: !!lee().permiso, activa: activa(), quien: lee().quien || '', repo: lee().repo || '', at: lee().at || 0,
+    codigo: entrar.espera(), problema, subida, ocupada: !!trabajo, pendiente, falta, contrasena: activa() && lee().yo && lee().yo.visto ? cuenta.falta() : '' });
 
-  async function pide(method, ruta, cuerpo, { k = clave(), crudo = false, vale = [] } = {}) {
+  async function pide(method, ruta, cuerpo, { crudo = false, bytes = false, vale = [] } = {}) {
+    const k = await entrar.token();
+    if (!k) { fuera(); throw new Error('Hay que volver a entrar con GitHub'); }
     const r = await fetch(API + ruta, { method, cache: 'no-store', signal: AbortSignal.timeout(180e3),
       headers: { Authorization: 'Bearer ' + k, Accept: crudo ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'Relicario', ...(cuerpo ? { 'Content-Type': 'application/json' } : {}) },
       body: cuerpo ? JSON.stringify(cuerpo) : undefined });
     if (vale.includes(r.status)) return null;
-    if (r.status === 401) throw new Error('GitHub no acepta la clave: puede que haya caducado o la hayas borrado');
+    if (r.status === 401) { fuera(); throw new Error('Hay que volver a entrar con GitHub'); }
     if (r.status === 429 || (r.status === 403 && (r.headers.get('retry-after') || r.headers.get('x-ratelimit-remaining') === '0'))) throw new Error('GitHub pide ir más despacio: sigo dentro de un rato');
-    if (r.status === 403) throw new Error('La clave no tiene permiso para escribir en ' + REPO);
+    if (r.status === 403) throw new Error('relicario no tiene permiso para escribir en ' + REPO);
     if (!r.ok) { const e = new Error('GitHub ha contestado ' + r.status); e.status = r.status; throw e; }
-    return r.status === 204 ? null : r.json();
+    return bytes ? Buffer.from(await r.arrayBuffer()) : r.status === 204 ? true : r.json();
   }
   const R = () => '/repos/' + lee().repo;
 
-  // ---------- Conectar ----------
-  async function conecta(k) {
-    k = String(k || '').trim();
-    if (!/^(github_pat_|ghp_)\w{20,}$/.test(k)) throw new Error('Eso no parece una clave de GitHub. Cópiala entera: empieza por github_pat_');
-    const yo = await pide('GET', '/user', null, { k });
-    const repo = await pide('GET', `/repos/${yo.login}/${REPO}`, null, { k, vale: [404] });
-    if (!repo) throw new Error(`La clave no ve ${REPO}. Crea el repositorio con ese nombre y márcalo en la clave`);
-    if (!repo.private) throw new Error(`${REPO} es público: cualquiera vería tus cartas. Ponlo en privado y prueba otra vez`);
-    // Un repositorio recién creado está vacío y no admite ramas hasta que tiene un primer archivo. De paso se ve si se puede escribir.
-    if (!(await pide('GET', `/repos/${repo.full_name}/contents/LEEME.md`, null, { k, vale: [404] }))) {
-      await pide('PUT', `/repos/${repo.full_name}/contents/LEEME.md`, { message: 'relicario', content: Buffer.from('# relicario-nube\n\nLa usa relicario para que el PC y el móvil se pasen tus cosas. No hace falta tocar nada aquí.\n').toString('base64') }, { k });
-    }
-    const antes = lee();
-    N = antes.repo === repo.full_name ? { ...antes, clave: cifra(k) } : { repo: repo.full_name, clave: cifra(k), paquetes: [], vistos: {} };
-    guarda(); problema = ''; onChange(); pronto(0);
+  // ---------- Entrar y salir ----------
+  const empieza = () => { problema = ''; return entrar.empieza(() => conecta(), (t) => { problema = t; onChange(); }); };
+  // Con el permiso ya dado: comprueba el repositorio. Si aún falta crearlo o instalar la app en él, se dice y se puede repetir.
+  async function conecta() {
+    try {
+      const yo = await pide('GET', '/user'), repo = await pide('GET', `/repos/${yo.login}/${REPO}`, null, { vale: [404] });
+      N.quien = yo.login; falta = '';
+      if (!repo) { falta = 'repo'; guarda(); return estado(); }
+      if (!repo.private) { falta = 'publico'; guarda(); return estado(); } // cualquiera vería tus cosas
+      // Un repositorio recién creado está vacío y no admite ramas hasta que tiene un primer archivo.
+      if (!(await pide('GET', `/repos/${repo.full_name}/contents/LEEME.md`, null, { vale: [404] }))) {
+        await pide('PUT', `/repos/${repo.full_name}/contents/LEEME.md`, { message: 'relicario', content: Buffer.from('# relicario-nube\n\nLa usa relicario para guardar tus cosas y llevarlas a tus PCs y a tu móvil. No hace falta tocar nada aquí.\n').toString('base64') });
+      }
+      if (N.repo !== repo.full_name) { const { permiso, quien } = N; N = { permiso, quien, repo: repo.full_name, paquetes: [], vistos: {} }; cuenta.olvida(); }
+      problema = ''; guarda(); pronto(0);
+    } catch (e) { problema = e.message; log('Nube:', e.message); } finally { onChange(); }
     return estado();
   }
-  function desconecta() { N = {}; guarda(); problema = ''; onChange(); return estado(); }
+  // Se ha perdido el permiso: hay que entrar otra vez, pero no se olvida por dónde iba.
+  function fuera() { if (lee().permiso) { delete N.permiso; guarda(); onChange(); } }
+  function sal() { entrar.cancela(); N = {}; guarda(); cuenta.olvida(); problema = falta = ''; pendiente = false; onChange(); return estado(); }
+
+  // ---------- Lo tuyo entre PCs (cuenta.js) ----------
+  // Al abrir, antes de que salga la ventana: si otro PC ha cambiado algo, se pone ya. Con prisa: sin red no se espera.
+  async function alAbrir(ms = 3000) {
+    if (!activa() || !lee().yo || !lee().yo.visto) return;
+    let tarde = false;
+    await Promise.race([cuenta.mira().then((n) => { if (n && !tarde) cuenta.pon(n); }).catch((e) => log('Nube al abrir:', e.message)), new Promise((r) => { setTimeout(() => { tarde = true; r(); }, ms); })]);
+  }
+  // Devuelve false si hay cosas de otro PC sin poner (la ventana está en uso): entonces no se sube nada todavía.
+  async function ponCuenta(ya) {
+    const n = await cuenta.mira();
+    if (!lee().yo) lee().yo = { sha: '', blobs: {}, n: 0 };
+    const nuevo = !N.yo.sha;
+    if (n && nuevo && n.files['claves.json'] && !N.llave && !N.sinClaves) { // un PC nuevo: primero, tu contraseña
+      cuenta.apunta(n); N.yo.visto = true; guarda(); return false;
+    }
+    if (n) {
+      if (Object.keys(n.files).length && !ya && !nuevo && !ventana.libre()) { pendiente = true; onChange(); return false; }
+      N.yo.visto = true; pendiente = false;
+      // Si algo ha cambiado, la ventana se recarga: lo demás, cuando vuelva a estar lista.
+      if (await ventana.cambia(() => cuenta.pon(n).length > 0)) { pronto(20e3); return false; }
+    }
+    N.yo.visto = true; guarda();
+    sucio = false;
+    try { if ((await cuenta.sube()) !== 'otro') return true; } catch (e) { sucio = true; throw e; }
+    sucio = true; pronto(5e3); return false;
+  }
+  async function contrasena(p, o) { const n = await cuenta.contrasena(p, o); sucio = true; onChange(); pronto(0); return n; }
+  function sinContrasena() { lee().sinClaves = true; guarda(); onChange(); pronto(0); return estado(); }
+  // Al cerrar la app: lo último que hayas cambiado, para que esté en tu otro PC. Devuelve null si no hay nada que esperar.
+  function alCerrar(ms = 8000) {
+    if (!activa() || !sucio || ocupado() || !lee().yo || !lee().yo.sha) return null;
+    return Promise.race([cuenta.mira().then((n) => (n ? null : cuenta.sube())).catch((e) => log('Nube al cerrar:', e.message)), new Promise((r) => { setTimeout(r, ms); })]);
+  }
 
   // ---------- Lo que han hecho los móviles ----------
   async function recoge() {
@@ -87,6 +136,7 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, ocupado = () => fa
     const c = await pide('POST', R() + '/git/commits', { message: 'relicario', tree: t.sha, parents: [] });
     const ok = await pide('PATCH', R() + '/git/refs/heads/pc', { sha: c.sha, force: true }, { vale: [404, 422] });
     if (!ok) await pide('POST', R() + '/git/refs', { ref: 'refs/heads/pc', sha: c.sha });
+    N.pc = c.sha;
   }
   const albumDe = (album) => ({ album, paquetes: N.paquetes.map((p) => ({ n: p.n, sha: p.sha, size: p.size, c: p.c })) });
   // Lo que cambia solo con pasar el tiempo no cuenta como novedad.
@@ -94,25 +144,71 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, ocupado = () => fa
     const lleno = Date.now() - e.refAt >= e.reglas.max * e.reglas.ms;
     return sha(JSON.stringify([{ ...e, ahora: 0, refAt: lleno ? 0 : e.refAt }, album, ids, N.paquetes.map((p) => p.sha)]));
   }
-  async function pasada() {
+  // Si otro PC ha escrito la rama pc, se parte de lo que dejó.
+  async function reparte() {
+    const ref = await pide('GET', R() + '/git/ref/heads/pc', null, { vale: [404] });
+    if (!ref) { N.paquetes = []; N.album = []; N.mias = {}; N.pc = ''; N.firma = ''; return; }
+    if (ref.object.sha === N.pc) return;
+    const j = await pide('GET', `${R()}/contents/album.json?ref=${ref.object.sha}`, null, { crudo: true });
+    N.paquetes = j.paquetes || []; N.album = j.album || []; N.pc = ref.object.sha; N.firma = '';
+  }
+  const enNube = () => { const m = new Map(); for (const p of N.paquetes) for (const [id, x] of Object.entries(p.c)) m.set(id, { rev: x[0], p, x }); return m; };
+  const CARPETA = { art: 'arte', esc: 'escenas', per: 'personajes' };
+  const RAREZA = ['', '1-bronce', '2-plata', '3-oro', '4-amatista', '5-rubi'];
+  // Cartas que metiste en otro PC: se bajan aquí a su carpeta (a tamaño de móvil; el original se queda en el otro).
+  async function traeCartas(cartas) {
+    const nube = enNube(), porPaquete = new Map(); let n = 0;
+    for (const c of cartas) { const x = nube.get(c.id); if (x) { if (!porPaquete.has(x.p)) porPaquete.set(x.p, []); porPaquete.get(x.p).push([c, x.x]); } }
+    for (const [p, l] of porPaquete) {
+      const b = await pide('GET', R() + '/git/blobs/' + p.sha, null, { crudo: true, bytes: true });
+      if (b.length !== p.size) continue;
+      for (const [c, [, desde, largo]] of l) {
+        const nombre = c.k.slice(2), dir = path.join(dataDir(), 'cartas', CARPETA[c.r], RAREZA[c.st] || '');
+        if (!nombre || nombre !== path.basename(nombre) || /[\\/:*?"<>|]/.test(nombre) || !/\.(jpe?g|png|webp|gif|avif)$/i.test(nombre)) continue;
+        const f = path.join(dir, nombre); if (fs.existsSync(f)) continue;
+        fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(f + '.tmp', b.subarray(desde, desde + largo)); fs.renameSync(f + '.tmp', f); n++;
+      }
+    }
+    return n;
+  }
+  // Devuelve true si ha quedado todo al día.
+  async function pasada(ya) {
+    if (!(await ponCuenta(ya))) return;
+    await reparte();
     const { hechos, vistos } = await recoge();
-    const r = await movil.sincronizar(hechos), album = r.estado.album;
-    N.vistos = vistos; guarda();
+    let r = await movil.sincronizar(hechos);
+    N.vistos = vistos; N.mias = N.mias || {}; guarda();
+    const tengo = () => new Set(r.estado.album.filter((c) => c.rev).map((c) => c.id));
+    let aqui = tengo();
+    const bajar = (N.album || []).filter((c) => CARPETA[c.r] && !aqui.has(c.id) && !N.mias[c.id]);
+    if (bajar.length && await traeCartas(bajar)) { r = await movil.sincronizar([]); for (const c of r.estado.album) if (c.rev && !aqui.has(c.id)) N.mias[c.id] = c.rev; aqui = tengo(); guarda(); }
+    // Un disco sin conectar o una carpeta vaciada por error no borra las cartas de la nube.
+    const quitadas = (N.album || []).filter((c) => c.rev && N.mias[c.id] && !aqui.has(c.id)).length;
+    if (quitadas > 20 && quitadas * 2 > N.album.length) throw new Error(`Faltan ${quitadas} cartas en este PC: no toco las de la nube`);
+    const nube = enNube(), album = [];
+    for (const c of r.estado.album) {
+      const x = nube.get(c.id), igualQueAntes = N.mias[c.id] === c.rev;
+      if (!x && igualQueAntes && (N.album || []).length) continue; // la quitaste en otro PC
+      const suya = x && (igualQueAntes || !N.mias[c.id]) ? x.rev : c.rev; // la misma carta en dos PCs: vale la que ya está subida
+      album.push({ ...c, local: c.rev, rev: c.rev ? suya : '' });
+    }
+    for (const c of N.album || []) if (!aqui.has(c.id) && !N.mias[c.id] && !album.some((a) => a.id === c.id)) album.push({ ...c, local: '' }); // solo están en otro PC (animadas, avatares…)
     delete r.estado.album;
     const ids = [...new Set(Object.values(vistos).flatMap((v) => v.ids))].sort();
+    const limpio = album.map(({ local, ...c }) => c);
     const envia = async () => {
-      const f = firmaDe(r.estado, album, ids);
+      const f = firmaDe(r.estado, limpio, ids);
       if (f === N.firma) return;
-      await publica({ ...r.estado, vistos: ids }, albumDe(album));
-      N.firma = f; guarda();
+      await publica({ ...r.estado, vistos: ids }, albumDe(limpio));
+      N.firma = f; N.album = limpio; for (const c of album) if (c.local && estan.has(c.id)) N.mias[c.id] = c.local; guarda();
     };
     // Paquetes con más de la mitad de imágenes que ya no valen (borradas o cambiadas): fuera, y las buenas se suben de nuevo.
-    const rev = new Map(album.filter((c) => c.rev).map((c) => [c.id, c.rev]));
-    const buenas = (p) => Object.entries(p.c).filter(([id, x]) => rev.get(id) === x[0]).length;
-    N.paquetes = (N.paquetes || []).filter((p) => buenas(p) * 2 > Object.keys(p.c).length);
-    const estan = new Set(); for (const p of N.paquetes) for (const [id, x] of Object.entries(p.c)) if (rev.get(id) === x[0]) estan.add(id);
+    const rev = new Map(album.filter((c) => c.rev).map((c) => [c.id, c])), estan = new Set();
+    const buenas = (p) => Object.entries(p.c).filter(([id, x]) => rev.has(id) && rev.get(id).rev === x[0]);
+    N.paquetes = N.paquetes.filter((p) => { const b = buenas(p); return b.length * 2 > Object.keys(p.c).length || b.some(([id]) => !rev.get(id).local); });
+    for (const p of N.paquetes) for (const [id] of buenas(p)) estan.add(id);
     // Primero las que tienes, que son las que más se miran.
-    const faltan = album.filter((c) => c.rev && !estan.has(c.id)).sort((a, b) => (r.estado.cards[b.k] ? 1 : 0) - (r.estado.cards[a.k] ? 1 : 0));
+    const faltan = album.filter((c) => c.local && !estan.has(c.id)).sort((a, b) => (r.estado.cards[b.k] ? 1 : 0) - (r.estado.cards[a.k] ? 1 : 0));
     await envia(); // los sobres no esperan a las imágenes
     subida = faltan.length ? { hechas: 0, total: faltan.length } : null;
     while (faltan.length) {
@@ -127,22 +223,29 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, ocupado = () => fa
       if (!trozos.length) continue;
       const buf = Buffer.concat(trozos);
       N.paquetes.push({ n: 'n-' + sha(buf).slice(0, 12), sha: await blob(buf), size: n, c });
+      for (const id of Object.keys(c)) estan.add(id);
       guarda(); await envia();
+      if (otra) return; // hay algo nuevo que subir: eso primero, y luego se sigue con las imágenes
     }
+    return true;
   }
-  function sube() {
+  function sube(ya) {
     if (!activa() || ocupado()) return Promise.resolve();
     if (trabajo) { otra = true; return trabajo; }
-    trabajo = pasada().then(() => { problema = ''; N.at = Date.now(); guarda(); }, (e) => {
+    trabajo = pasada(ya === true).then((alDia) => { problema = ''; if (alDia) { N.at = Date.now(); guarda(); } }, (e) => {
       problema = /fetch|network|ERR_|timeout|aborted/i.test(e.message) ? 'Sin conexión con GitHub: lo intento más tarde' : e.message; log('Nube:', e.message);
-    }).finally(() => { trabajo = null; subida = null; onChange(); if (otra) { otra = false; pronto(); } });
+    }).finally(() => { trabajo = null; subida = null; onChange(); if (otra) { otra = false; pronto(2e3); } });
     onChange();
     return trabajo;
   }
-  // Tras un cambio (un sobre, una carta): un poco después, por si vienen más seguidos.
-  function pronto(ms = PRONTO) { if (!activa()) return; clearTimeout(reloj); reloj = setTimeout(sube, ms); }
+  // Tras un cambio (un sobre, el diario, un ajuste): un poco después, por si vienen más seguidos.
+  function pronto(ms = PRONTO) {
+    if (!activa()) return;
+    const t = Date.now() + ms; if (cuando > Date.now() && cuando < t) return; // ya iba a ser antes
+    clearTimeout(reloj); cuando = t; reloj = setTimeout(() => { cuando = 0; sube(); }, ms);
+  }
+  const cambio = (ms) => { sucio = true; pronto(ms); };
   function arranca() { setTimeout(sube, 20e3); setInterval(sube, CADA); }
-  const paraMovil = () => (activa() ? { repo: N.repo, clave: clave() } : null);
-  return { estado, conecta, desconecta, sube, pronto, arranca, paraMovil };
+  return { estado, empieza, cancela: () => { entrar.cancela(); return estado(); }, conecta, sal, sube, pronto, arranca, alAbrir, alCerrar, cambio, contrasena, sinContrasena };
 }
 module.exports = { createNube, REPO };

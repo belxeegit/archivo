@@ -91,3 +91,10 @@ body.conbarra #app { padding-bottom: calc(var(--safe-b) + var(--barra) + 12px); 
 .filtros .chip.on { background: var(--gold); }
 .rejilla { flex: 1; min-height: 0; overflow-y: auto; align-content: start; margin: 0 -20px -12px; padding: 2px 20px 16px; scrollbar-width: none; }
 .rejilla::-webkit-scrollbar { display: none; }
+
+/* Entrar con GitHub */
+.entrar { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; position: relative; }
+.entrar h1 { font-size: 28px; }
+.entrar .lead { font-size: 16px; line-height: 1.5; color: #d5dae6; }
+.codigo { font: 31px U; letter-spacing: .04em; color: var(--gold); text-align: center; padding: 22px 0; background: #171923; border-radius: 18px; user-select: text; }
+.entrar .dim { text-align: center; font-size: 14px; }

@@ -117,7 +117,6 @@
       const r = await call('POST', '/movil/sincronizar', { json: { hechos: mandados }, timeout: 70000 });
       if (r.status === 404) return 'viejo';
       if (r.status !== 200 || !r.data || !r.data.estado) return r.status ? (r.data && r.data.error) || 'error' : 'sinpc';
-      if ('nube' in r.data) window.RelNube.pon(r.data.nube);
       aplica(r.data.estado, r.data.hechos || []);
       return '';
     })().catch((e) => e.message || 'error').finally(() => { poniendo = null; });
@@ -179,7 +178,7 @@
     let seguidos = 0; avisa();
     const uno = async () => {
       while (cola.length && seguidos < 2) {
-        const p = cola.shift(), d = window.RelNube.paquete(p), n = p.n + '.pack', son = cartasDe(p);
+        const p = cola.shift(), d = await window.RelNube.paquete(p), n = p.n + '.pack', son = cartasDe(p);
         const ok = await C.downloadFile(d.url, d.headers, n);
         const f = ok && JSON.parse(J.files()).find((x) => x[0] === n);
         if (f && f[1] === p.size) { have.add(n); seguidos = 0; bajada.hechas += son; } else { if (f) J.remove(p.n); seguidos++; }
@@ -191,6 +190,7 @@
   }
 
   window.RelSobres = {
+    porJava: null, // la pone app.js: petición por Java a una dirección completa
     hay, quedan, siguiente, racha, abre, gira, tapada, recoge, carta, img, sincroniza, aplica, baja, bajaNube,
     get hechos() { return D.hechos.slice(); },
     get estado() { return D.pc; }, get hoy() { return D.hoy; }, get pendientes() { return D.hechos.length; }, get bajada() { return bajada; },

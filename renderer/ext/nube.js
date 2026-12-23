@@ -1,12 +1,12 @@
-// relicario 2.29.0 — la nube del móvil (parte de la ventana). Ajustes › Móvil › Nube del móvil: guía para crear la clave y
-// ver si está al día. Lo demás, en nube.js (proceso principal).
+// relicario 2.30.0 — tu cuenta (parte de la ventana). Ajustes › Cuentas y datos › «Entrar en relicario»: entrar con GitHub con
+// un código, tu contraseña para las claves y ver si todo está al día. Lo demás, en nube.js, entrar.js y cuenta.js.
 (function () {
   const B = window.Boxshelf, api = window.boxshelf;
-  if (!B || !api || !api.nube) return; // en la web no hay móvil
+  if (!B || !api || !api.nube) return; // en la web no hay
   const esc = B.esc, fmt = (n) => Number(n || 0).toLocaleString('es');
   const REPO_URL = 'https://github.com/new?name=relicario-nube&visibility=private&description=Mis+cosas+de+relicario';
-  const CLAVE_URL = 'https://github.com/settings/personal-access-tokens/new?name=relicario&description=La+nube+de+relicario&expires_in=none&contents=write';
-  let st = null, error = '';
+  const APPS_URL = 'https://github.com/settings/installations';
+  let st = null, error = '', cambiando = false, seguro = false;
   function hace(t) {
     const m = Math.round((Date.now() - t) / 60000);
     return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
@@ -14,53 +14,91 @@
   function texto() {
     if (st.subida) return `Subiendo tus cartas: ${fmt(st.subida.hechas)} de ${fmt(st.subida.total)}`;
     if (st.problema) return st.problema;
+    if (st.pendiente) return 'Hay cosas nuevas de tu otro PC';
     if (st.ocupada) return 'Poniéndose al día…';
     return st.at ? `Al día · ${hace(st.at)}` : 'Conectada';
   }
+  const punto = () => (st.problema || st.subida || st.ocupada || st.pendiente ? 'wait' : 'ok');
+  // Qué toca enseñar ahora mismo.
+  function paso() {
+    if (st.codigo) return 'codigo';
+    if (!st.dentro) return 'entrar';
+    if (st.falta) return 'repo';
+    if (!st.activa) return 'espera';
+    if (cambiando || st.contrasena === 'escribir') return 'contrasena';
+    if (st.contrasena === 'crear') return 'crear';
+    return st.at || st.contrasena === '' ? 'dentro' : 'espera';
+  }
+  const boton = (act, t, main) => `<button type="button" class="es-btn${main ? ' es-main' : ''}" data-nav data-act="${act}">${t}</button>`;
+  const campo = (ph) => `<div class="nb-pass"><input class="acc-input" id="nb-pass" type="password" autocomplete="off" spellcheck="false" placeholder="${ph}">`;
+  const VISTAS = {
+    entrar: () => `<h1 class="es-title">Entrar en relicario</h1>
+      <p class="es-lead">Entra con tu GitHub y tendrás lo tuyo en todos tus PCs y en el móvil: claves, diario, cartas, logros, minijuegos, ajustes y temas.</p>
+      <p class="es-note">Se guarda en un repositorio privado de tu cuenta: solo lo ves tú. Tus claves van además cifradas con una contraseña tuya.</p>
+      <div class="es-actions">${boton('entrar', 'Entrar con GitHub', 1)}</div>`,
+    codigo: () => `<h1 class="es-title">Entrar en relicario</h1>
+      <p class="es-lead">En el móvil o en cualquier navegador, abre <b>${esc(st.codigo.url.replace('https://', ''))}</b> y escribe este código:</p>
+      <div class="es-code nb-codigo">${esc(st.codigo.codigo)}</div>
+      <div class="es-pills"><span class="es-pill"><i class="es-dot wait"></i>Esperando a que lo confirmes…</span></div>
+      <div class="es-actions">${boton('abrir', 'Copiar el código y abrir GitHub', 1)}${boton('cancelar', 'Cancelar')}</div>`,
+    repo: () => `<h1 class="es-title">${st.falta === 'publico' ? 'El repositorio es público' : 'Falta el repositorio'}</h1>
+      <p class="es-lead">${st.falta === 'publico' ? 'Cualquiera vería tus cosas. Ponlo en privado en GitHub, en Settings, y vuelve a probar.' : 'relicario no ve <b>relicario-nube</b> en tu cuenta. Créalo en privado y dale permiso a relicario en «Repository access».'}</p>
+      <div class="es-actions">${st.falta === 'publico' ? '' : boton('crear-repo', 'Crear el repositorio', 1) + boton('permiso', 'Dar permiso')}${boton('conectar', 'Probar otra vez')}${boton('salir', 'Salir')}</div>`,
+    espera: () => `<h1 class="es-title">Hola, ${esc(st.quien || 'otra vez')}</h1><div class="es-pills"><span class="es-pill"><i class="es-dot wait"></i><span id="nb-txt">${esc(st.problema || 'Mirando qué hay en tu nube…')}</span></span></div>
+      <div class="es-actions">${boton('sube', 'Probar otra vez')}${boton('salir', 'Salir')}</div>`,
+    contrasena: () => `<h1 class="es-title">${cambiando ? 'Contraseña nueva' : 'Hola otra vez'}</h1>
+      <p class="es-lead">${cambiando ? 'Será la de todos tus PCs. En los demás te la pedirá una vez.' : 'Escribe tu contraseña de relicario y este PC se trae tus cosas.'}</p>
+      ${campo('Tu contraseña de relicario')}${boton('contrasena', cambiando ? 'Guardar' : 'Traer mis cosas', 1)}</div>
+      <div class="es-actions">${cambiando ? boton('dejar', 'Cancelar') : boton('sin', 'Seguir sin mis claves') + boton('olvidada', seguro ? '¿Seguro? Tendrás que volver a escribir las claves' : 'No me acuerdo')}</div>`,
+    crear: () => `<h1 class="es-title">Elige una contraseña</h1>
+      <p class="es-lead">Con ella se cifran tus claves (ScreenScraper, IGDB, Steam…) antes de subirlas. Te la pedirá una vez en cada PC nuevo.</p>
+      ${campo('Al menos 8 letras o números')}${boton('contrasena', 'Guardar', 1)}</div>
+      <p class="es-note">Si la olvidas no se puede recuperar, pero solo tendrías que volver a escribir las claves. Lo demás no depende de ella.</p>`,
+    dentro: () => `<h1 class="es-title">Tu cuenta</h1>
+      <div class="es-pills"><span class="es-pill"><i class="es-dot ${punto()}"></i><span id="nb-txt">${esc(texto())}</span></span><span class="es-pill es-dim">${esc(st.quien)} · repositorio privado</span></div>
+      <p class="es-lead">En un PC nuevo o en el móvil, abre relicario y entra con GitHub: todo esto te espera allí.</p>
+      <p class="es-note">Viajan tus claves, el diario, las cartas, los logros, los minijuegos, los ajustes y los temas. La biblioteca, la música, los avatares y las cartas animadas se quedan en cada PC, porque pesan mucho. Las demás cartas llegan en tamaño de móvil.</p>
+      <div class="es-actions">${boton('sube', st.pendiente ? 'Traerlo ahora' : 'Ponerse al día ahora', 1)}${boton('cambiar', 'Cambiar la contraseña')}${boton('salir', 'Salir en este PC')}</div>`,
+  };
+  const HACE = {
+    entrar: () => api.nube('entrar'), cancelar: () => api.nube('cancelar'), conectar: () => api.nube('conectar'), sube: () => api.nube('sube'), sin: () => api.nube('sin-contrasena'),
+    abrir: async () => { const r = await api.nube('copiar'); if (r.codigo) api.openExternal(r.codigo.url); B.toast('Código copiado: pégalo en GitHub'); return r; },
+    'crear-repo': () => { api.openExternal(REPO_URL); }, permiso: () => { api.openExternal(APPS_URL); },
+    cambiar: () => { cambiando = true; }, dejar: () => { cambiando = false; },
+    olvidada: () => { if (!seguro) { seguro = true; return; } seguro = false; cambiando = true; },
+    contrasena: async () => {
+      const i = document.getElementById('nb-pass'), r = await api.nube('contrasena', i.value, cambiando);
+      if (!r.error) { cambiando = false; B.toast(r.claves ? `Contraseña correcta: ${r.claves} datos de tus cuentas` : 'Contraseña guardada'); }
+      return r;
+    },
+    salir: async () => { const r = await api.nube('salir'); B.toast('Has salido. Tus cosas siguen en este PC y en tu nube'); return r; },
+  };
+  async function haz(act) {
+    if (act !== 'olvidada') seguro = false;
+    const r = await HACE[act](); error = (r && r.error) || ''; if (r) st = r;
+    B.play(error ? 'back' : 'accept'); if (B.screen === 'cuenta') B.refresh();
+  }
   function render(el) {
     el.classList.add('es-screen');
-    if (!st || !st.activa) {
-      el.innerHTML = `<div class="es-page nb-page"><div class="es-side">
-        <h1 class="es-title">Nube del móvil</h1>
-        <p class="es-lead">Para usar tus sobres y tu álbum en el móvil <b>con el PC apagado</b>. Se guardan en un repositorio privado de tu cuenta de GitHub: solo lo ves tú.</p>
-        <ol class="nb-pasos">
-          <li><div><b>Crea el repositorio</b><p>Se abre GitHub con todo puesto. Comprueba que pone «Private» y pulsa «Create repository».</p></div><button type="button" class="es-btn" data-nav data-act="repo">Abrir GitHub</button></li>
-          <li><div><b>Crea la clave</b><p>En «Repository access» marca «Only select repositories» y elige <b>relicario-nube</b>. Baja, pulsa «Generate token» y copia la clave.</p></div><button type="button" class="es-btn" data-nav data-act="clave">Abrir GitHub</button></li>
-          <li><div><b>Vuelve aquí con la clave copiada</b><p>relicario la coge del portapapeles y la guarda cifrada en este PC.</p></div><button type="button" class="es-btn" data-nav data-act="pegar">Pegar la clave</button></li>
-        </ol>
-        ${error ? `<p class="nb-error">${esc(error)}</p>` : ''}
-      </div></div>`;
-      el.querySelector('[data-act="repo"]').onclick = () => api.openExternal(REPO_URL);
-      el.querySelector('[data-act="clave"]').onclick = () => api.openExternal(CLAVE_URL);
-      el.querySelector('[data-act="pegar"]').onclick = async () => {
-        const r = await api.nube('pegar'); error = r.error || ''; st = r;
-        B.play(error ? 'back' : 'accept'); if (!error) B.toast('Nube conectada'); B.refresh();
-      };
-      return;
-    }
-    el.innerHTML = `<div class="es-page nb-page"><div class="es-side">
-      <h1 class="es-title">Nube del móvil</h1>
-      <div class="es-pills"><span class="es-pill"><i class="es-dot ${st.problema || st.subida || st.ocupada ? 'wait' : 'ok'}"></i><span id="nb-txt">${esc(texto())}</span></span><span class="es-pill es-dim">${esc(st.repo)} · privado</span></div>
-      <p class="es-lead">Abre relicario en el móvil <b>una vez en casa</b>, con el escáner encendido, y la nube le llega sola. Desde entonces no necesita el PC.</p>
-      <p class="es-note">Mientras relicario está abierto, sube tus cartas nuevas y suma los sobres que abras en el móvil. La primera subida puede tardar: déjalo abierto hasta que ponga «Al día».</p>
-      <div class="es-actions"><button type="button" class="es-btn" data-nav data-act="sube">Ponerse al día ahora</button><button type="button" class="es-btn" data-nav data-act="pegar">Cambiar la clave</button><button type="button" class="es-btn" data-nav data-act="quitar">Desconectar</button></div>
-      ${error ? `<p class="nb-error">${esc(error)}</p>` : ''}
-    </div></div>`;
-    el.querySelector('[data-act="sube"]').onclick = async () => { B.play('accept'); st = await api.nube('sube'); };
-    el.querySelector('[data-act="pegar"]').onclick = async () => { const r = await api.nube('pegar'); error = r.error || ''; st = r; B.toast(error ? 'Copia antes la clave nueva en GitHub' : 'Clave cambiada'); B.refresh(); };
-    el.querySelector('[data-act="quitar"]').onclick = async () => { st = await api.nube('quitar'); error = ''; B.play('back'); B.toast('Nube desconectada. Lo que ya está en GitHub sigue allí'); B.refresh(); };
+    if (!st) { el.innerHTML = ''; return; }
+    const p = paso(); el.dataset.paso = p;
+    el.innerHTML = `<div class="es-page nb-page"><div class="es-side">${VISTAS[p]()}${error || (p === 'entrar' && st.problema) ? `<p class="nb-error">${esc(error || st.problema)}</p>` : ''}</div></div>`;
+    el.querySelectorAll('[data-act]').forEach((b) => { b.onclick = () => haz(b.dataset.act); });
+    const i = el.querySelector('#nb-pass');
+    if (i) { i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); haz('contrasena'); } }; setTimeout(() => i.isConnected && i.focus(), 60); }
   }
-  B.registerScreen('nube-movil', { render, hints: [['A', 'Elegir'], ['B', 'Volver']], crumb: ['Ajustes', 'Móvil'] });
+  B.registerScreen('cuenta', { render, hints: [['A', 'Elegir'], ['B', 'Volver']], crumb: ['Ajustes', 'Tu cuenta'] });
   B.registerSetting({
-    label: 'Nube del móvil', section: 'movil',
-    value: () => (st && st.activa ? (st.problema ? 'Con un problema' : 'Conectada') : 'Sin conectar'),
-    accept: async () => { st = await api.nube('estado'); error = ''; B.openScreen('nube-movil'); },
+    label: 'Entrar en relicario', section: 'cuentas',
+    value: () => (!st || !st.disponible ? 'No disponible' : !st.dentro ? 'Sin entrar' : st.problema ? 'Con un problema' : st.quien || 'Dentro'),
+    accept: async () => { st = await api.nube('estado'); error = ''; cambiando = false; if (st.disponible) B.openScreen('cuenta'); },
   });
   api.onNubeEstado((s) => {
     const antes = st; st = s;
-    if (B.screen !== 'nube-movil') return;
-    if (!antes || antes.activa !== s.activa) return B.refresh();
-    const t = document.getElementById('nb-txt'); if (t) { t.textContent = texto(); t.previousElementSibling.className = 'es-dot ' + (s.problema || s.subida || s.ocupada ? 'wait' : 'ok'); }
+    if (B.screen !== 'cuenta') return;
+    const el = document.querySelector('.screen[data-screen="cuenta"]');
+    if (!antes || !el || el.dataset.paso !== paso() || antes.pendiente !== s.pendiente) return B.refresh();
+    const t = document.getElementById('nb-txt'); if (t) { t.textContent = el.dataset.paso === 'espera' ? s.problema || 'Mirando qué hay en tu nube…' : texto(); t.previousElementSibling.className = 'es-dot ' + (el.dataset.paso === 'espera' ? 'wait' : punto()); }
   });
   api.nube('estado').then((s) => { st = s; }).catch(() => {});
 })();

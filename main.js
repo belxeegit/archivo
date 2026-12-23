@@ -617,9 +617,10 @@ function trimBorders(img) {
   } catch (e) { return img; }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   checkDataDirAtStart();
   ensureDataDir();
+  const deOtroPC = getNube().alAbrir().catch(() => {}); // 2.29.0: lo que hayas hecho en otro PC, antes de abrir la ventana (3 s como mucho)
   // boxshelf://local/<ruta> sirve archivos locales (portadas, música, fuentes del tema).
   protocol.handle('boxshelf', async (req) => {
     const u = new URL(req.url);
@@ -655,6 +656,7 @@ app.whenReady().then(() => {
     return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
   });
 
+  await deOtroPC;
   const cfg = loadConfig();
   const icon = [path.join(process.resourcesPath || '', 'icon.png'), path.join(__dirname, 'build', 'icon.png')].find((f) => { try { return fs.existsSync(f); } catch (e) { return false; } });
   win = new BrowserWindow({
@@ -1157,7 +1159,7 @@ ipcMain.handle('accounts-get', () => {
   out.encrypted = safeStorage.isEncryptionAvailable();
   return out;
 });
-ipcMain.handle('accounts-set', (_e, key, value) => {
+function setAccount(key, value) {
   const f = ACCOUNT_FIELDS[key]; if (!f) return false;
   const a = readJSON(accountsFile(), {});
   value = String(value || '').trim();
@@ -1167,7 +1169,8 @@ ipcMain.handle('accounts-set', (_e, key, value) => {
   const tmp = accountsFile() + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(a, null, 2)); fs.renameSync(tmp, accountsFile());
   return true;
-});
+}
+ipcMain.handle('accounts-set', (_e, key, value) => { const r = setAccount(key, value); getNube().cambio(5e3); return r; });
 // ---------- Asistente de IA (API de Claude) ----------
 // La clave de Juanjo está cifrada en cuentas.json y nunca llega a la ventana: la ventana manda la conversación
 // y las herramientas, y aquí se hace la llamada. Opus 5.5 lleva «fallbacks» (si se niega por un filtro, otro modelo
@@ -1396,6 +1399,7 @@ ipcMain.handle('load-theme', (_e, name) => { watchTheme(name); return loadTheme(
 ipcMain.handle('save-config', (_e, cfg) => {
   if (datosCongelados) return true; // restaurando una copia
   fs.writeFileSync(path.join(dataDir(), 'config.json'), JSON.stringify(cfg, null, 2));
+  getNube().cambio(60e3);
   return true;
 });
 ipcMain.handle('scan-music', (_e, folder) => scanMusic(folder || path.join(dataDir(), 'music')));
@@ -1561,7 +1565,7 @@ ipcMain.handle('store-set', (_e, name, data) => {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
   fs.renameSync(tmp, f);
-  if (name === 'sobres') getNube().pronto(); // 2.29.0: que el móvil lo vea aunque luego apagues el PC
+  if (name !== 'deteccion') getNube().cambio(name === 'sobres' ? undefined : 60e3); // 2.29.0: al móvil y a tus otros PCs
   return true;
 });
 // 1.6: cartas especiales de los sobres, con tus imágenes en Relicario-datos/cartas/<carpeta> («Título - Juego.jpg»).
@@ -1911,28 +1915,61 @@ function getMovil() {
   if (!movil) movil = require('./movil').createMovil({ log: logLine, enviar: (o) => { if (!win || win.isDestroyed()) return false; sendWin('movil-pide', o); return true; }, ocupado: () => datosCongelados });
   return movil;
 }
-// 2.29.0: la nube del móvil (nube.js): para que funcione con el PC apagado.
+// 2.29.0: la nube (nube.js): lo tuyo en tu móvil y en tus otros PCs, en un repositorio privado de GitHub.
 let nube = null;
 function getNube() {
-  if (!nube) nube = require('./nube').createNube({ dataDir, movil: getMovil(), log: logLine, fetch: (...a) => net.fetch(...a), ocupado: () => datosCongelados, onChange: () => sendWin('nube-estado', nube.estado()),
-    cifra: (v) => (safeStorage.isEncryptionAvailable() ? { enc: safeStorage.encryptString(v).toString('base64') } : { plain: v }), descifra: readSecret });
+  if (nube) return nube;
+  const cifra = (v) => (safeStorage.isEncryptionAvailable() ? { enc: safeStorage.encryptString(v).toString('base64') } : { plain: v });
+  nube = require('./nube').createNube({ dataDir, movil: getMovil(), log: logLine, fetch: (...a) => net.fetch(...a), cifra, descifra: readSecret,
+    ocupado: () => datosCongelados || dataDirFallback || dataMoving, onChange: () => sendWin('nube-estado', nube.estado()),
+    temasDeSerie: () => { try { return fs.readdirSync(path.join(__dirname, 'defaults', 'themes')); } catch (e) { return []; } },
+    cuentas: {
+      lee: () => { const a = readJSON(accountsFile(), {}), o = {}; for (const [k, f] of Object.entries(ACCOUNT_FIELDS)) { const v = f.secret ? readSecret(a[k]) : a[k]; if (v) o[k] = String(v); } return o; },
+      pon: setAccount,
+    },
+    ventana: {
+      // ¿Se puede recargar sin molestar? Nadie toca nada desde hace 2 min y no suena nada.
+      libre: () => !!win && !win.isDestroyed() && require('electron').powerMonitor.getSystemIdleTime() > 120 && !win.webContents.isCurrentlyAudible(),
+      // Cambia los datos sin que la ventana escriba encima y la recarga. fn devuelve true si ha cambiado algo.
+      cambia: async (fn) => {
+        await new Promise((r) => { setTimeout(r, 700); }); // lo último que estuviera guardando
+        datosCongelados = true;
+        try {
+          if (!fn()) return false;
+          if (win && !win.isDestroyed()) { const hecho = new Promise((r) => { win.webContents.once('did-start-navigation', r); setTimeout(r, 5000); }); win.webContents.reload(); await hecho; }
+          return true;
+        } finally { datosCongelados = false; }
+      },
+    } });
   return nube;
 }
-// La clave se lee del portapapeles aquí: la ventana no llega a verla.
-ipcMain.handle('nube', async (_e, que) => {
+ipcMain.handle('nube', async (_e, que, ...a) => {
+  const n = getNube();
   try {
-    if (que === 'pegar') return await getNube().conecta(require('electron').clipboard.readText());
-    if (que === 'quitar') return getNube().desconecta();
-    if (que === 'sube') getNube().sube();
-    return getNube().estado();
-  } catch (e) { return { ...getNube().estado(), error: e.message }; }
+    if (que === 'entrar') await n.empieza();
+    if (que === 'cancelar') n.cancela();
+    if (que === 'conectar') return await n.conecta();
+    if (que === 'salir') return n.sal();
+    if (que === 'sube') n.sube(true);
+    if (que === 'contrasena') { const claves = await n.contrasena(a[0], { otra: a[1] === true }); return { ...n.estado(), claves }; }
+    if (que === 'sin-contrasena') return n.sinContrasena();
+    if (que === 'copiar') { const c = n.estado().codigo; if (c) require('electron').clipboard.writeText(c.codigo); }
+    return n.estado();
+  } catch (e) { return { ...n.estado(), error: e.message }; }
 });
 app.whenReady().then(() => getNube().arranca());
+let nubeCerrando = false;
+app.on('before-quit', (e) => {
+  if (nubeCerrando) return;
+  const p = getNube().alCerrar(); if (!p) return;
+  nubeCerrando = true; e.preventDefault(); if (win && !win.isDestroyed()) win.hide();
+  p.finally(() => app.quit());
+});
 ipcMain.on('movil-responde', (_e, id, r) => getMovil().responde(id, r));
 function getEscaner() {
   if (escaner) return escaner;
   escaner = require('./escaner').createEscaner({
-    copia: getCopia(), movil: { ...getMovil(), sincronizar: async (h) => ({ ...(await getMovil().sincronizar(h)), nube: getNube().paraMovil() }) },
+    copia: getCopia(), movil: getMovil(),
     dataDir, log: logLine,
     packDirs: () => [path.join(__dirname, 'defaults', 'huellas'), path.join(dataDir(), 'huellas')],
     games: escanerGames, decode: escanerDecode, thumb: escanerThumb,

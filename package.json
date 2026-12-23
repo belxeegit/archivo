@@ -1,6 +1,6 @@
 {
   "name": "boxshelf",
-  "version": "2.29.0",
+  "version": "2.30.0",
   "description": "relicario",
   "main": "main.js",
   "scripts": {
@@ -41,6 +41,9 @@
       "copia.js",
       "movil.js",
       "nube.js",
+      "entrar.js",
+      "cuenta.js",
+      "mezcla.js",
       "respaldo.js",
       "steam.js",
       "retro.js",
