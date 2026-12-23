@@ -339,7 +339,7 @@
       const clues = CLUES.map(([k, fn], i) => (i < n
         ? `<div class="qz-clue"><span>${k}</span><b>${esc(fn(g))}</b></div>`
         : `<div class="qz-clue lock"><span>${k}</span><i>tras el ${i + 1}.º fallo</i></div>`)).join('');
-      side = `<div class="qz-kick">Intento ${s + 1} de ${TRIES}</div><h1 class="qz-h1">¿De qué juego<br>es esta captura?</h1>
+      side = `<div class="qz-kick">Intento ${s + 1} de ${TRIES}</div><h1 class="qz-h1">¿De qué juego <br>es esta captura?</h1>
         <div class="qz-sec">Pistas</div><div class="qz-clues">${clues}</div>
         ${fails ? `<div class="qz-sec">Fallos</div><div class="qz-fails">${fails}</div>` : ''}
         <div class="qz-answer" data-nav data-act="type"><input class="qz-input" type="text" autocomplete="off" spellcheck="false" placeholder="Escribe el nombre del juego…" value="${esc(typed)}"></div>

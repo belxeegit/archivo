@@ -51,6 +51,7 @@ function lanAddresses() {
  *   thumb(gameId, verId) → Promise<Buffer jpeg | null>  (miniatura de su portada)
  *   onOpen({ id, version, title })   el móvil pide abrir una ficha
  *   onChange(status)     algo cambió (móvil conectado, índice listo…)
+ *   movil                { sincronizar(hechos), carta(id) }: sobres y álbum en el móvil (movil.js)
  *   signature()          texto que cambia cuando cambia la biblioteca (para rehacer el índice)
  *   log(...)
  */
@@ -229,6 +230,19 @@ function createEscaner(opts) {
       opts.onOpen({ id: g.id, version: String(j.version || ''), title: g.title, phone: phone.name });
       savePhones();
       return send(res, 200, { ok: true });
+    }
+    // 2.27.0: sobres y álbum en el móvil (movil.js)
+    if (opts.movil && url.pathname === '/movil/sincronizar' && req.method === 'POST') {
+      const j = JSON.parse((await body(req, 4 * 1024 * 1024)).toString('utf8') || '{}');
+      savePhones();
+      return send(res, 200, { ok: true, ...(await opts.movil.sincronizar(Array.isArray(j.hechos) ? j.hechos : [])) });
+    }
+    const mc = /^\/movil\/carta\/([0-9a-f]{16})$/.exec(url.pathname);
+    if (opts.movil && mc && req.method === 'GET') {
+      const img = await opts.movil.carta(mc[1]);
+      if (!img) return send(res, 404, { ok: false, error: 'No se pudo preparar esa carta.' });
+      res.writeHead(200, { 'Content-Type': 'image/webp', 'Content-Length': img.length, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' });
+      return res.end(img);
     }
     // Copia ligera para el móvil (1.5, copia.js)
     if (opts.copia && url.pathname === '/copia' && req.method === 'GET') return send(res, 200, { ok: true, platforms: opts.copia.list(), ...opts.copia.status() });

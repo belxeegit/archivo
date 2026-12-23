@@ -45,6 +45,14 @@ mucho cada 4 horas con relicario abierto y otra al cerrarlo, siempre que algo ha
 una carpeta por fecha con tus datos y `archivos/` con las imágenes de cartas, avatares y vitrina. Para recuperarla en
 otro PC: «Restaurar una copia» → «Buscar copias en otra carpeta». Las claves de Cuentas hay que ponerlas de nuevo.
 
+## Tu cuenta: lo mismo en todos tus PCs y en el móvil
+
+Ajustes → Cuentas y datos → Entrar en relicario. Se entra con GitHub escribiendo un código, y todo se guarda en un
+repositorio privado tuyo, `relicario-nube`. Viajan el diario, las cartas, los logros, los minijuegos, los ajustes, los temas
+y las claves de Cuentas. Las claves van cifradas con una contraseña que eliges tú: relicario la pide una vez en cada PC y, si
+la olvidas, solo hay que volver a escribirlas. No viajan la biblioteca, la música, los avatares ni las cartas animadas.
+Al entrar en un PC que ya tenía datos, lo que se cambie se aparta antes en `Relicario-datos/antes-de-la-cuenta/`.
+
 ## Catálogos de consolas (desde GitHub)
 
 Ajustes → Catálogos de consolas enseña las consolas publicadas en GitHub. Con A se baja una (o todas), y con A dos veces se quita.

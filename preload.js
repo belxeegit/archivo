@@ -86,6 +86,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   igdbScores: (g) => invoke('igdb-scores', g),
   // 2.19.0: lo mismo, en segundo plano (Higher or Lower va pidiendo notas y horas mientras juegas): sin logo girando.
   igdbScoresQuiet: (g) => ipcRenderer.invoke('igdb-scores', g),
+  // 2.27.0: juegos con nota de 90 o más (Bingo), en segundo plano.
+  igdbTop90: () => ipcRenderer.invoke('igdb-top90'),
   igdbExtras: (g) => invoke('igdb-extras', g),
   igdbTest: () => invoke('igdb-test'),
   ripsWatch: (g) => invoke('rips-watch', g),
@@ -148,5 +150,11 @@ contextBridge.exposeInMainWorld('boxshelf', {
   // 1.1: escáner de carátulas con el móvil (escaner.js)
   escaner: (method, ...args) => invoke('escaner', method, ...args),
   onEscanerAbrir: (cb) => ipcRenderer.on('escaner-abrir', (_e, o) => cb(o)),
+  // 2.27.0: el móvil pregunta por tus sobres (movil.js y ext/movil.js)
+  onMovilPide: (cb) => ipcRenderer.on('movil-pide', (_e, o) => cb(o)),
+  movilResponde: (id, r) => ipcRenderer.send('movil-responde', id, r),
+  // 2.29.0: la nube del móvil (nube.js)
+  nube: (que, ...a) => invoke('nube', que, ...a),
+  onNubeEstado: (cb) => ipcRenderer.on('nube-estado', (_e, st) => cb(st)),
   onEscanerEstado: (cb) => ipcRenderer.on('escaner-estado', (_e, st) => cb(st)),
 });

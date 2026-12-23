@@ -1,4 +1,4 @@
-# relicario escáner (Android)
+# relicario en el móvil (Android)
 
 Desde la 1.1, la app del móvil **solo es el escáner de carátulas**: le haces una foto a la caja de un juego y la ficha
 se abre en relicario en el PC. El reconocimiento lo hace el PC (`escaner.js` y `huella.js`); el móvil solo hace la foto.
@@ -8,7 +8,13 @@ Desde la 1.5 tiene además una **copia ligera** del archivo: eliges consolas, el
 el móvil se las baja. Con ella ves la ficha (Info, Arte, Creadores, Curiosidades, Saga) y reconoce cajas él solo, sin
 PC y sin internet. Manuales, música y vídeos se quedan en el PC.
 
+Desde la 2.27.0 se abre en **Hoy**, con los **sobres** y el **álbum** de cartas (también sin conexión); el escáner es una
+pestaña más.
+
 ## Cómo está hecha
+- `escaner/sobres.js` (2.27.0): sobres y álbum sin pantallas. Guarda la última copia del estado del PC y una lista de
+  sobres abiertos aquí (`hechos`), cada uno con su id, hasta que el PC dice que los ha sumado. `escaner/hoy.js` y
+  `hoy.css`: las pantallas. El sobre y las cartas usan `renderer/ext/sobres.css` y `foils.css`, que copia `build.js`.
 - `escaner/`: la interfaz (HTML, CSS y JS, estilo Cine). Pantallas: emparejar (QR del PC con `jsQR.js`, Apache-2.0,
   o código a mano buscando relicario en el wifi), cámara, «¿Es este?» y hecho con historial.
 - `app/src/.../MainActivity.java`: un WebView que sirve `assets/www` desde `https://appassets.androidplatform.net/`
@@ -25,6 +31,12 @@ PC y sin internet. Manuales, música y vídeos se quedan en el PC.
 - `POST /emparejar { codigo, nombre }` → `{ token, pc }` (el código de 4 cifras que sale en el PC; sirve una vez).
 - Con la cabecera `X-Relicario-Token`: `GET /hola`, `POST /escanear` (la foto en JPEG) → `{ results: [{ id, version,
   title, platform, year, region, score, thumb }] }`, y `POST /abrir { id, version }`.
+- Sobres (2.27.0, `movil.js` en la raíz): `POST /movil/sincronizar { hechos }` → `{ hechos: [ids sumados], estado }` y
+  `GET /movil/carta/<id>` → la imagen de una carta en WebP.
+- Nube (3.0.0, `nube.js` en la raíz y `escaner/nube.js`): sin el PC. Un repositorio privado de GitHub, `relicario-nube`,
+  con una rama del PC (`pc`: `estado.json`, `album.json` y paquetes de imágenes) y una de cada móvil (`movil-<id>`:
+  `hechos.json`). El móvil entra por su cuenta con un código de GitHub
+  (github.com/login/device); el Client ID es el de `entrar.js` y lo copia `build.js`.
 - Copia ligera (1.5): `GET /copia` → consolas que tiene el PC (`count`, `estimate`, `built { rev, size, files }`,
   `queued`) y el trabajo en curso; `POST /copia/preparar { platforms }` las prepara en Relicario-datos/movil/;
   `GET /copia/<consola>.json.gz|.pack|.huellas` las baja.

@@ -2,7 +2,10 @@ package com.relicario.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -153,6 +156,20 @@ public class MainActivity extends Activity {
             try { Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE); if (v != null) v.vibrate(Math.min(200, Math.max(5, ms))); } catch (Exception ignored) { }
         }
 
+        /** Copia un texto (el código para entrar en GitHub). */
+        @JavascriptInterface public void copiar(final String t) {
+            ui.post(new Runnable() { public void run() {
+                try { ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("relicario", t)); } catch (Exception ignored) { }
+            } });
+        }
+        /** Abre una página de GitHub en el navegador. */
+        @JavascriptInterface public void abrir(final String url) {
+            if (url == null || !url.startsWith("https://github.com/")) return;
+            ui.post(new Runnable() { public void run() {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) { }
+            } });
+        }
+
         /** Petición HTTP al PC (solo direcciones de la red de casa). Responde con window.__pcDone(id, estado, texto). */
         @JavascriptInterface public void pc(final String id, final String method, final String url, final String headersJson, final String bodyB64, final int timeoutMs) {
             net.execute(new Runnable() { public void run() {
@@ -160,7 +177,9 @@ public class MainActivity extends Activity {
                 HttpURLConnection c = null;
                 try {
                     URL u = new URL(url);
-                    if (!"http".equals(u.getProtocol()) || !isLocal(u.getHost())) throw new IOException("solo red de casa");
+                    // 2.29.0: o entrar en GitHub (github.com/login no contesta a páginas web)
+                    boolean entrar = "https".equals(u.getProtocol()) && "github.com".equals(u.getHost()) && u.getPath().startsWith("/login/");
+                    if (!entrar && (!"http".equals(u.getProtocol()) || !isLocal(u.getHost()))) throw new IOException("solo red de casa");
                     c = (HttpURLConnection) u.openConnection();
                     c.setConnectTimeout(Math.min(6000, timeoutMs));
                     c.setReadTimeout(timeoutMs);
@@ -238,7 +257,9 @@ public class MainActivity extends Activity {
                 try {
                     if (!safeName(name)) throw new IOException("nombre");
                     URL u = new URL(url);
-                    if (!"http".equals(u.getProtocol()) || !isLocal(u.getHost())) throw new IOException("solo red de casa");
+                    // 2.29.0: o de la nube (tu repositorio privado de GitHub)
+                    boolean nube = "https".equals(u.getProtocol()) && "api.github.com".equals(u.getHost());
+                    if (!nube && (!"http".equals(u.getProtocol()) || !isLocal(u.getHost()))) throw new IOException("solo red de casa o la nube");
                     c = (HttpURLConnection) u.openConnection();
                     c.setConnectTimeout(6000); c.setReadTimeout(60000);
                     JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson);

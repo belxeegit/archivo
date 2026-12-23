@@ -1,0 +1,7 @@
+/* relicario 3.0.0 — tu cuenta. El resto de estilos son los del escáner (escaner.css). */
+.nb-page { justify-content: center; }
+.nb-page .es-side { width: min(100%, 62em); }
+.nb-codigo { margin: .3em 0; letter-spacing: .06em; }
+.nb-pass { display: flex; align-items: center; gap: .8em; }
+.nb-pass .acc-input { flex: 0 1 22em; }
+.nb-error { margin: 0; color: #fca5a5; line-height: 1.45; }

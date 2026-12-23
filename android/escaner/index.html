@@ -4,11 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' http: https:; worker-src 'self' blob:">
-  <title>relicario escáner</title>
+  <title>relicario</title>
   <link rel="stylesheet" href="app.css">
+  <!-- 2.27.0: el sobre y las cartas son los del PC (build.js copia estos tres archivos) -->
+  <link rel="stylesheet" href="logos.css">
+  <link rel="stylesheet" href="sobres.css">
+  <link rel="stylesheet" href="foils.css">
+  <link rel="stylesheet" href="hoy.css">
 </head>
 <body>
-  <!-- relicario escáner (1.1): fotos a carátulas que reconoce el PC; desde la 1.5, también una copia ligera del archivo en el móvil. -->
+  <!-- relicario en el móvil: fotos a carátulas que reconoce el PC (1.1), copia ligera del archivo (1.5) y sobres y álbum (2.27.0). -->
   <video id="cam" playsinline muted autoplay></video>
   <canvas id="still" hidden></canvas>
   <main id="app"></main>
@@ -16,6 +21,9 @@
   <script src="jsQR.js"></script>
   <script src="curiosidades-datos.js"></script>
   <script src="copia.js"></script>
+  <script src="sobres.js"></script>
+  <script src="nube.js"></script>
+  <script src="hoy.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

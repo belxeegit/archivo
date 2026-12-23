@@ -12,7 +12,10 @@
 (function () {
   const B = window.Boxshelf; if (!B) return;
   const esc = (s) => B.esc(s);
-  const MAX_FAILS = 3;
+  // Fallos: 3 en el cartón de 3 × 3 y 4 en el de 4 × 4.
+  const NN = () => (G && G.s && G.s.n) || 3;
+  const maxFails = () => (NN() === 4 ? 4 : 3);
+  const cellsN = () => NN() * NN();
 
   // ---------- Datos guardados ----------
   // daily: el cartón de hoy { date, rows, cols, cells: [k|null ×9], gid: [id ×9], pts: [n ×9], fails, done, won, reward }
@@ -54,6 +57,140 @@
     return s;
   }
 
+  // ---------- Color de la portada (2.27.0) ----------
+  // Cuenta la portada que enseña la app para ese juego (la de su ficha; si cambias la carátula, se vuelve a mirar).
+  // Se reduce a 40 × 56, se quitan los bordes y la franja de la consola (la negra de PS2, la blanca de DS, la tira de
+  // GBA…) y cada píxel se cuenta como uno de 8 colores, o gris si no tiene color claro. Solo vale si un color ocupa al
+  // menos la mitad de lo que queda y el segundo no pasa de una quinta parte. Si no, es dudosa: no cuenta para ninguno.
+  // En el cartón solo salen los 6 colores que cualquiera nombra igual (naranja y morado cuentan, pero no salen).
+  const COLORS = [
+    ['roja', 'Roja', 'roja'], ['azul', 'Azul', 'azul'], ['verde', 'Verde', 'verde'],
+    ['amarilla', 'Amarilla', 'amarilla'], ['negra', 'Negra', 'negra'], ['blanca', 'Blanca', 'blanca'],
+  ];
+  const CLEAR = 0.5, SECOND = 0.2;
+  // Zona que se mira de cada portada [x0, x1, y0, y1] (sin la franja de la consola).
+  const CROP = { def: [0.12, 0.9, 0.15, 0.92], nds: [0.1, 0.84, 0.22, 0.92], '3ds': [0.1, 0.84, 0.22, 0.92], gba: [0.17, 0.92, 0.12, 0.92],
+    gb: [0.17, 0.92, 0.12, 0.92], gbc: [0.17, 0.92, 0.12, 0.92], ps2: [0.1, 0.92, 0.16, 0.94], gc: [0.1, 0.92, 0.16, 0.94],
+    wii: [0.1, 0.92, 0.17, 0.94], x360: [0.1, 0.92, 0.17, 0.94], ps3: [0.1, 0.92, 0.17, 0.94], ps1: [0.14, 0.92, 0.12, 0.92] };
+  function pixelColor(r, g, b) {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), v = max / 255, s = max ? (max - min) / max : 0;
+    if (v < 0.22 || (v < 0.32 && s < 0.5)) return 'negra';
+    if (s < 0.16 && v > 0.8) return 'blanca';
+    if (s < 0.28) return 'gris';
+    const d = max - min;
+    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h = (h * 60 + 360) % 360;
+    if (h < 18 || h >= 340) return 'roja';
+    if (h < 42) return v < 0.6 ? 'gris' : 'naranja'; // marrón: sin color claro
+    if (h < 68) return 'amarilla';
+    if (h < 165) return 'verde';
+    if (h < 255) return 'azul';
+    return 'morada';
+  }
+  function coverShares(img, pid) {
+    const W = 40, H = 56, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, n = {}, [x0, x1, y0, y1] = CROP[pid] || CROP.def; let tot = 0;
+    for (let y = Math.round(H * y0); y < Math.round(H * y1); y++) for (let i = Math.round(W * x0); i < Math.round(W * x1); i++) {
+      const o = (y * W + i) * 4; if (d[o + 3] < 128) continue;
+      const k = pixelColor(d[o], d[o + 1], d[o + 2]); n[k] = (n[k] || 0) + 1; tot++;
+    }
+    const list = Object.entries(n).map(([k, m]) => [k, Math.round((m / (tot || 1)) * 100) / 100]).sort((a, b) => b[1] - a[1]);
+    const [a, b] = list;
+    return { color: a && a[0] !== 'gris' && a[1] >= CLEAR && (!b || b[1] <= SECOND) ? a[0] : '', list };
+  }
+  const loadImg = (src) => new Promise((ok) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  // Las portadas de los catálogos de GitHub ya vienen miradas (bingo-colores-datos.js). Las demás que estén en tu disco
+  // (las de Skraper, por ejemplo) se van mirando en segundo plano y se guardan en usuario/bingo-colores.json; nada se
+  // descarga para esto. Si respondes con un juego cuya portada no se ha mirado, se mira en ese momento.
+  const COVERS = (() => {
+    let data = {}, loaded = false, dirty = 0, running = false, counts = null;
+    const st = { ver: 0 };
+    const sig = (src) => String(src || '').length + ':' + String(src || '').slice(-32);
+    Promise.resolve(B.store.get('bingo-colores')).then((d) => { if (d && d.c) data = d.c; }).catch(() => {}).then(() => { loaded = true; st.ver++; });
+    const persist = () => { try { Promise.resolve(B.store.set('bingo-colores', { v: 1, c: data })).catch(() => {}); } catch (e) { /* sin disco */ } };
+    const SHIP = window.RelicarioBingoColores || {}, LETTER = { r: 'roja', a: 'azul', v: 'verde', y: 'amarilla', n: 'negra', b: 'blanca' };
+    // ¿Es la portada del catálogo de GitHub? (…/catalogos/Archivo-biblioteca-x/media/x/box_front/<archivo>)
+    const catFile = (src) => { let p = ''; try { p = decodeURIComponent(String(src || '')); } catch (e) { p = String(src || ''); } const m = p.match(/[\\/]catalogos[\\/]Archivo-biblioteca-[^\\/]+[\\/]media[\\/][^\\/]+[\\/]box_front[\\/]([^\\/]+)\.\w+$/); return m ? m[1] : null; };
+    const entry = (g) => {
+      const e = data[g.id]; if (e && e[1] === sig(g.cover)) return e;
+      const f = catFile(g.cover); if (f == null) return null;
+      const x = SHIP[g.id]; return [x && x.slice(1) === f ? LETTER[x[0]] : '', sig(g.cover)];
+    };
+    const local = (src) => /^boxshelf:\/\/local\//.test(String(src || '')) && catFile(src) == null;
+    const changed = () => { st.ver++; counts = null; };
+    async function analyze(g) {
+      if (!g.cover) return '';
+      const e = entry(g); if (e) return e[0];
+      const im = await loadImg(g.cover);
+      let c = '';
+      try { if (im) c = coverShares(im, g.platform).color; } catch (err) { /* portada que no se deja leer */ }
+      data[g.id] = [c, sig(g.cover)];
+      if (++dirty % 40 === 0) { changed(); persist(); }
+      return c;
+    }
+    async function run() {
+      if (running || !loaded || !B.library.games.length) return;
+      running = true;
+      try {
+        build();
+        const by = new Map();
+        for (const t of titles) for (const g of t.games) if (g.cover && local(g.cover) && !entry(g)) { if (!by.has(g.platform)) by.set(g.platform, []); by.get(g.platform).push([t.fame, g]); }
+        const lanes = [...by.values()].map((l) => l.sort((a, b) => b[0] - a[0]).map((x) => x[1]));
+        const queue = [];
+        for (let i = 0; lanes.some((l) => i < l.length); i++) for (const l of lanes) if (l[i]) queue.push(l[i]);
+        for (const g of queue) {
+          await analyze(g);
+          await new Promise((ok) => setTimeout(ok, document.hidden ? 400 : 150));
+        }
+      } finally { running = false; changed(); persist(); }
+    }
+    return {
+      st, run, analyze,
+      color: (g) => { const e = g.cover && entry(g); return e ? e[0] : ''; },
+      pending: (gs) => gs.some((g) => g.cover && !entry(g)),
+      // Antes de dar por mala una respuesta en una casilla de color, se miran las portadas que falten.
+      ensure: async (gs) => { const todo = gs.filter((g) => g.cover && !entry(g)).slice(0, 8); if (!todo.length) return; await Promise.all(todo.map(analyze)); changed(); },
+      count: (c) => { if (!counts) { counts = {}; for (const g of B.library.games) { const e = g.cover && entry(g); if (e && e[0]) counts[e[0]] = (counts[e[0]] || 0) + 1; } } return counts[c] || 0; },
+    };
+  })();
+
+  // ---------- Nota de 90 o más (2.27.0) ----------
+  // Lista de IGDB con sus claves (igdb-top90.json, 30 días). Se empareja por consola y nombre (o nombres alternativos);
+  // sin claves no hay lista y la categoría no sale.
+  const IGDB_PLAT = { 18: 'nes', 19: 'snes', 4: 'n64', 33: 'gb', 22: 'gbc', 24: 'gba', 7: 'ps1', 8: 'ps2', 9: 'ps3', 48: 'ps4', 23: 'dc', 21: 'gc', 5: 'wii', 20: 'nds', 37: '3ds', 12: 'x360', 130: 'switch' };
+  const SCORES = (() => {
+    const ids = new Set(), st = { ver: 0 };
+    let list = null, size = -1;
+    const mkey = (t) => key(t).replace(/\b(the|a|an)\b/g, ' ').replace(/ +/g, ' ').trim(); // «Legend of Zelda, The - Ocarina» = «The Legend of Zelda: Ocarina»
+    function match() {
+      size = B.library.games.length; ids.clear();
+      if (!list) return;
+      const idx = new Map();
+      const add = (k, g) => { if (!k) return; const a = idx.get(k); if (a) a.push(g); else idx.set(k, [g]); };
+      for (const g of B.library.games) { add(g.platform + '|' + mkey(g.title), g); if (g.igdb && g.igdb.id) add('id|' + g.igdb.id, g); }
+      for (const x of list) {
+        for (const g of idx.get('id|' + x.id) || []) ids.add(g.id);
+        const names = [x.n, ...(x.a || [])];
+        for (const p of x.p || []) {
+          const pid = IGDB_PLAT[p]; if (!pid) continue;
+          for (const n of names) for (const g of idx.get(pid + '|' + mkey(n)) || []) ids.add(g.id);
+        }
+      }
+      st.ver++;
+    }
+    async function load() {
+      const api = window.boxshelf || {};
+      if (!api.igdbTop90) return;
+      const r = await api.igdbTop90().catch(() => null);
+      if (r && r.ok && Array.isArray(r.list)) { list = r.list; match(); }
+    }
+    let loading = null;
+    // El cartón espera a la lista como mucho 5 s (la primera vez se pide a IGDB; luego sale del archivo al momento).
+    const ready = () => (loading = loading || Promise.race([load().catch(() => {}), new Promise((ok) => setTimeout(ok, 5000))]));
+    return { st, load, ready, has: (id) => { if (size !== B.library.games.length) match(); return ids.has(id); }, get size() { if (size !== B.library.games.length) match(); return ids.size; } };
+  })();
+
   // ---------- Categorías ----------
   // Géneros: lo que venga de la biblioteca (inglés) o de Skraper (español), agrupado.
   const GENRES = [
@@ -89,7 +226,25 @@
   const firstLetter = (t) => (cleanTitle(t).match(/[\p{L}\p{N}]/u) || [''])[0].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const sagaKey = (g) => { const s = B.sagaOf ? B.sagaOf(g) : null; return s ? s.key : ''; };
   const sagaByKey = (k) => { try { return B.sagas().byKey.get(k) || null; } catch (e) { return null; } };
-  // Una categoría guardada es { k, v }: plat, genre, studio, saga, decade, letter.
+  // 2.27.0 (Juanjo: «más variedad» y «más grande»). Categorías nuevas que se pueden comprobar en TODAS las consolas,
+  // también en las que el catálogo trae sin año ni género (PS1, PS2, Wii, DS, Xbox 360…):
+  //   · group: grupos de consolas («Una portátil», «De Sony», «Nintendo de sobremesa», «En cartucho», «En disco»).
+  //   · multi: salió en 3 o más consolas de tu archivo.
+  //   · word: una palabra en el título («Super», «Dragon», «Star»…).
+  //   · score: nota de la crítica de 90 o más (IGDB, con sus claves).
+  //   · color: portada en la que manda claramente un color (las dudosas no cuentan).
+  // Y los ejes van cambiando: consolas a la izquierda, consolas arriba, grupos de consolas, o cartones sin consolas.
+  const GROUPS = [
+    ['port', 'Una portátil', 'de una portátil', ['gb', 'gbc', 'gba', 'nds', '3ds', 'psp', 'vita', 'gg', 'switch']],
+    ['sony', 'De Sony', 'de una consola de Sony', ['ps1', 'ps2', 'ps3', 'ps4', 'ps5', 'psp', 'vita']],
+    ['ninhome', 'Nintendo de sobremesa', 'de una Nintendo de sobremesa', ['nes', 'snes', 'n64', 'gc', 'wii', 'wiiu']],
+    ['cart', 'En cartucho', 'que saliera en cartucho', null],
+    ['disc', 'En disco', 'que saliera en disco', null],
+  ];
+  const inGroup = (G, pid) => { const p = plat(pid); return G[3] ? G[3].includes(pid) : !!p && p.media === G[0]; };
+  const WORDS = ['super', 'dragon', 'star', 'world', 'legend', 'adventure', 'battle', 'dark', 'monster', 'king', 'island', 'ninja', 'quest', 'wars', 'party', 'street', 'space', 'magic', 'tales'];
+  const wordRe = (w) => new RegExp(`(^| )${w}s?( |$)`);
+  // Una categoría guardada es { k, v }: plat, genre, studio, saga, decade, letter, group, multi, word, score, color.
   function test(c, g) {
     switch (c.k) {
       case 'plat': return g.platform === c.v;
@@ -98,6 +253,11 @@
       case 'saga': return sagaKey(g) === c.v;
       case 'decade': return !!g.year && Math.floor(g.year / 10) * 10 === c.v;
       case 'letter': return firstLetter(g.title) === c.v;
+      case 'group': { const G = GROUPS.find((x) => x[0] === c.v); return !!G && inGroup(G, g.platform); }
+      case 'multi': { const t = tByKey && tByKey.get(key(g.title)); return !!t && t.pids.size >= 3; }
+      case 'word': return wordRe(c.v).test(key(g.title));
+      case 'score': return SCORES.has(g.id);
+      case 'color': return COVERS.color(g) === c.v;
       default: return false;
     }
   }
@@ -109,10 +269,24 @@
       case 'saga': { const s = sagaByKey(c.v); const n = (s && s.name) || 'esta saga'; return { kick: 'Saga', v: n, q: `de la saga ${n}` }; }
       case 'decade': return { kick: 'Década', v: `Años ${String(c.v).slice(2)}`, q: `de los ${String(c.v).slice(2)}` };
       case 'letter': return { kick: 'Empieza por', v: c.v, q: `que empiece por ${c.v}` };
+      case 'group': { const G = GROUPS.find((x) => x[0] === c.v) || []; return { kick: 'Consolas', v: G[1] || c.v, q: G[2] || '' }; }
+      case 'multi': return { kick: 'Multiconsola', v: 'En 3 o más consolas', q: 'que saliera en 3 o más consolas' };
+      case 'word': { const w = c.v[0].toUpperCase() + c.v.slice(1); return { kick: 'En el título', v: `«${w}»`, q: `con «${w}» en el título` }; }
+      case 'score': return { kick: 'Crítica', v: 'Nota de 90 o más', q: 'con nota de 90 o más' };
+      case 'color': { const C = COLORS.find((x) => x[0] === c.v) || []; return { kick: 'Portada', v: C[1] || c.v, q: `con la portada ${C[2] || c.v}` }; }
       default: return { kick: '', v: '', q: '' };
     }
   }
-  const question = (r, c) => { const a = label(c), b = label(r); return c.k === 'letter' ? `Un juego ${b.q}<br>${a.q}` : `Un juego ${a.q}<br>${b.q}`; };
+  // «Un juego de rol de Super Nintendo», «Un juego de Game Boy que solo saliera en Japón»: lo que empieza por «que» o
+  // «con» va detrás; lo de consola, después de lo demás.
+  const isCons = (c) => c.k === 'plat' || c.k === 'group';
+  const tail = (q) => /^(que|con) /.test(q);
+  function question(r, c) {
+    let a = label(c).q, b = label(r).q;
+    if (isCons(c) && !isCons(r)) [a, b] = [b, a];
+    if (tail(a) && !tail(b)) [a, b] = [b, a];
+    return `Un juego ${a}<br>${tail(a) && tail(b) ? 'y ' : ''}${b}`;
+  }
 
   // ---------- El archivo, por títulos ----------
   // Un título junta el mismo juego en todas sus consolas: al responder se elige el título y vale si alguna de sus
@@ -127,71 +301,124 @@
       if (JUNK.test(g.title || '')) continue;
       const k = key(g.title); if (!k) continue;
       let t = tByKey.get(k);
-      if (!t) tByKey.set(k, (t = { k, title: cleanTitle(g.title), games: [], plats: new Set(), fame: 0 }));
-      t.games.push(g); t.plats.add(platShort(g.platform)); t.fame = Math.max(t.fame, fame(g));
+      if (!t) tByKey.set(k, (t = { k, title: cleanTitle(g.title), games: [], plats: new Set(), pids: new Set(), fame: 0 }));
+      t.games.push(g); t.plats.add(platShort(g.platform)); t.pids.add(g.platform); t.fame = Math.max(t.fame, fame(g));
     }
     titles = [...tByKey.values()];
     for (const t of titles) t.n = B.norm(t.title);
   }
   const fits = (t, r, c) => t.games.some((g) => test(r, g) && test(c, g));
-  const answers = (r, c) => titles.filter((t) => fits(t, r, c)).sort((a, b) => b.fame - a.fame);
+  // Los juegos de cada categoría se miran una vez y se guardan (para que hacer un cartón sea rápido con 40.000 juegos).
+  let catCache = new Map(), catSize = -1;
+  function catGames(c) {
+    if (catSize !== B.library.games.length) { catCache = new Map(); catSize = B.library.games.length; }
+    // Lo de color y nota cambia mientras se van mirando portadas o llega la lista de IGDB: va con su número de versión.
+    const k = c.k + ':' + c.v + (c.k === 'color' ? ':' + COVERS.st.ver : c.k === 'score' ? ':' + SCORES.st.ver : '');
+    let set = catCache.get(k);
+    if (!set) { set = new Set(B.library.games.filter((g) => !JUNK.test(g.title || '') && test(c, g))); catCache.set(k, set); }
+    return set;
+  }
+  function answers(r, c) {
+    const A = catGames(r), C = catGames(c), [sm, bg] = A.size <= C.size ? [A, C] : [C, A];
+    const out = new Map();
+    for (const g of sm) if (bg.has(g)) { const t = tByKey.get(key(g.title)); if (t) out.set(t.k, t); }
+    return [...out.values()].sort((a, b) => b.fame - a.fame);
+  }
   // La versión que se enseña en la casilla: la que encaja y tiene carátula.
   const gameFor = (t, r, c) => { const gs = t.games.filter((g) => test(r, g) && test(c, g)); return gs.find((g) => g.cover) || gs[0] || t.games[0]; };
 
   // ---------- Hacer un cartón ----------
   function wpick(r, list, w) { let tot = 0; for (const x of list) tot += w(x); let v = r() * tot; for (const x of list) { v -= w(x); if (v <= 0) return x; } return list[list.length - 1]; }
-  function makeBoard(seed) {
+  // Siempre 4 × 4 (Juanjo, 22-dic).
+  const sizePref = () => 4;
+  const NONCONS = ['genre', 'studio', 'saga', 'decade', 'letter', 'multi', 'word', 'score', 'color'];
+  // Más género, estudio y saga; lo demás, de vez en cuando para que cada cartón sea distinto.
+  const KW = { genre: 3, studio: 3, saga: 2.5, decade: 1, letter: 0.8, multi: 0.25, word: 1.2, score: 0.6, color: 1.5 };
+  const LIM = { genre: 2, studio: 2 };
+  const MIN = { saga: 2 };
+  // Lo que puede ir en un eje en los cartones sin consolas (categorías anchas, sin sagas).
+  const BASEK = { color: 3, genre: 2, letter: 1.5, decade: 1.5, score: 0.8, word: 1, multi: 0.4 };
+  const BASELIM = { color: 2 };
+  const minFor = (a, b) => Math.min(MIN[a.k] || 4, MIN[b.k] || 4);
+  function makeBoard(seed, N = sizePref()) {
     build();
     const r = rng(seed);
     const games = B.library.games;
-    // Consolas con juegos de sobra (y que tengan datos para las categorías).
     const count = new Map();
-    for (const g of games) if (!JUNK.test(g.title || '')) count.set(g.platform, (count.get(g.platform) || 0) + (g.year || g.genre ? 1 : 0.2));
+    for (const g of games) if (!JUNK.test(g.title || '')) count.set(g.platform, (count.get(g.platform) || 0) + 1);
     const plats = [...count.entries()].filter(([id, n]) => n >= 60 && plat(id) && !/steam|pc/i.test(id)).map(([id, n]) => ({ id, n }));
-    if (plats.length < 3) return null;
-    const MIN = { genre: 4, studio: 4, decade: 4, letter: 4, saga: 2 };
-    for (let tries = 0; tries < 400; tries++) {
-      // Tres consolas distintas (más probabilidad a las que tienen más juegos).
-      const rows = [], left = [...plats];
-      while (rows.length < 3 && left.length) { const p = wpick(r, left, (x) => Math.sqrt(x.n)); rows.push({ k: 'plat', v: p.id }); left.splice(left.indexOf(p), 1); }
-      const rowGames = games.filter((g) => rows.some((x) => x.v === g.platform));
-      // Las candidatas para las columnas, de cinco tipos.
-      const kinds = ['genre', 'studio', 'saga', 'decade', 'letter'];
-      // Más género, estudio y saga; la década y la letra, de vez en cuando.
-      const KW = { genre: 3, studio: 3, saga: 2.5, decade: 1, letter: 1 };
-      const sagas = new Map();
-      for (const g of rowGames) { const k = sagaKey(g); if (k) { const s = sagas.get(k) || sagas.set(k, { plats: new Set(), f: 0 }).get(k); s.plats.add(g.platform); s.f = Math.max(s.f, fame(g)); } }
-      const sagaList = [...sagas.entries()].filter(([, s]) => s.plats.size === 3).map(([v, s]) => ({ v, w: s.f * s.f }));
-      const decs = new Map(); for (const g of rowGames) if (g.year) { const d = Math.floor(g.year / 10) * 10; decs.set(d, (decs.get(d) || 0) + 1); }
-      const cand = {
-        genre: GENRES.map((x) => ({ v: x[0], w: 1 })),
-        studio: STUDIOS.map((x, i) => ({ v: x[0], w: i < 12 ? 3 : 1 })),
-        saga: sagaList,
-        decade: [...decs.entries()].filter(([, n]) => n >= 20).map(([v]) => ({ v, w: 1 })),
-        letter: LETTERS.map((v) => ({ v, w: 'AEIOUQ'.includes(v) ? 0.6 : 1 })),
+    if (plats.length < N) return null;
+    const groups = GROUPS.filter((G) => plats.filter((p) => inGroup(G, p.id)).length >= (G[3] ? 2 : 3));
+    const t0 = Date.now();
+    for (let tries = 0; tries < 700 && Date.now() - t0 < 2500; tries++) {
+      // Qué va en cada lado: consolas a la izquierda, consolas arriba, grupos de consolas, o ninguna consola.
+      const type = wpick(r, ['cons', 'cross', 'group', 'free'], (x) => ({ cons: 4, cross: 3, group: groups.length >= N ? 2 : 0, free: 7 }[x]));
+      const pickCat = (k, list) => {
+        if (k === 'genre') return { k, v: list.genre[Math.floor(r() * list.genre.length)].v };
+        const c = wpick(r, list[k], (x) => x.w); return { k, v: c.v };
       };
-      // Tres columnas de tipos distintos (a veces dos géneros o dos estudios).
-      const cols = [], used = new Map();
-      for (let i = 0; i < 12 && cols.length < 3; i++) {
-        const k = wpick(r, kinds, (x) => KW[x]);
-        const lim = k === 'genre' || k === 'studio' ? 2 : 1;
-        if ((used.get(k) || 0) >= lim || !cand[k].length) continue;
-        const c = wpick(r, cand[k], (x) => x.w);
-        if (cols.some((x) => x.k === k && x.v === c.v)) continue;
-        cols.push({ k, v: c.v }); used.set(k, (used.get(k) || 0) + 1);
+      let cons = [];
+      const base = (consGames) => {
+        const sagas = new Map();
+        for (const g of consGames) { const k = sagaKey(g); if (k) { const x = sagas.get(k) || sagas.set(k, { c: new Set(), f: 0 }).get(k); cons.forEach((c, i) => { if (test(c, g)) x.c.add(i); }); x.f = Math.max(x.f, fame(g)); } }
+        const decs = new Map(); for (const g of consGames) if (g.year) { const d = Math.floor(g.year / 10) * 10; decs.set(d, (decs.get(d) || 0) + 1); }
+        return {
+          genre: GENRES.map((x) => ({ v: x[0], w: 1 })),
+          studio: STUDIOS.map((x, i) => ({ v: x[0], w: i < 12 ? 3 : 1 })),
+          saga: [...sagas.entries()].filter(([, x]) => x.c.size === N).map(([v, x]) => ({ v, w: x.f * x.f })),
+          decade: [...decs.entries()].filter(([, n]) => n >= 20).map(([v]) => ({ v, w: 1 })),
+          letter: LETTERS.map((v) => ({ v, w: 'AEIOUQ'.includes(v) ? 0.6 : 1 })),
+          multi: [{ v: 3, w: 1 }],
+          word: WORDS.map((v) => ({ v, w: 1 })),
+          score: SCORES.size >= 100 ? [{ v: 90, w: 1 }] : [],
+          color: COLORS.filter((x) => COVERS.count(x[0]) >= 60).map((x) => ({ v: x[0], w: 1 })),
+        };
+      };
+      if (type === 'group') {
+        const left = [...groups];
+        while (cons.length < N && left.length) { const G = left[Math.floor(r() * left.length)]; cons.push({ k: 'group', v: G[0] }); left.splice(left.indexOf(G), 1); }
+      } else if (type === 'free') {
+        // Un eje de categorías anchas, de tipos distintos, cada una con juegos de sobra.
+        const all = base(games);
+        const n = {};
+        for (let i = 0; i < 30 && cons.length < N; i++) {
+          const k = wpick(r, Object.keys(BASEK), (x) => (all[x].length && (n[x] || 0) < (BASELIM[x] || 1) ? BASEK[x] : 0));
+          if (!all[k].length || (n[k] || 0) >= (BASELIM[k] || 1)) continue;
+          const c = pickCat(k, all);
+          if (cons.some((x) => x.k === c.k && x.v === c.v) || catGames(c).size < 40) continue;
+          cons.push(c); n[k] = (n[k] || 0) + 1;
+        }
+      } else {
+        const left = [...plats];
+        while (cons.length < N && left.length) { const p = wpick(r, left, (x) => Math.sqrt(x.n)); cons.push({ k: 'plat', v: p.id }); left.splice(left.indexOf(p), 1); }
       }
-      if (cols.length < 3) continue;
+      if (cons.length < N) continue;
+      // Candidatas para el otro lado.
+      const cand = base(games.filter((g) => cons.some((c) => test(c, g))));
+      const other = [], used = new Map();
+      for (const c of cons) if (!isCons(c)) used.set(c.k, 99); // en los cartones sin consolas, sin repetir tipo entre ejes
+      // Se elige una a una, y solo entra si cruzada con TODO el otro eje da juegos de sobra.
+      for (let i = 0; i < (type === 'free' ? 90 : 40) && other.length < N; i++) {
+        const k = wpick(r, NONCONS, (x) => (cand[x].length && (used.get(x) || 0) < (LIM[x] || 1) ? KW[x] : 0));
+        if ((used.get(k) || 0) >= (LIM[k] || 1) || !cand[k].length) continue;
+        const o = pickCat(k, cand);
+        if (other.some((x) => x.k === k && x.v === o.v)) continue;
+        if (!cons.every((x) => answers(x, o).length >= minFor(x, o))) continue;
+        other.push(o); used.set(k, (used.get(k) || 0) + 1);
+      }
+      if (other.length < N) continue;
+      const swap = type === 'cross' || (type === 'free' && r() < 0.5);
+      const [rows, cols] = swap ? [other, cons] : [cons, other];
       // Cada casilla tiene que tener juegos de sobra, y el cartón tiene que poder completarse con juegos distintos.
       const lists = [];
       let ok = true;
-      for (const row of rows) for (const col of cols) { const a = answers(row, col); if (a.length < MIN[col.k]) { ok = false; break; } lists.push(a); }
+      for (const row of rows) { for (const col of cols) { const a = answers(row, col); if (a.length < minFor(row, col)) { ok = false; break; } lists.push(a); } if (!ok) break; }
       if (!ok || !solvable(lists)) continue;
-      // Ordena las columnas para que no queden siempre igual.
-      return { rows: rows.map((x) => ({ ...x })), cols };
+      return { n: N, rows, cols };
     }
     return null;
   }
-  // ¿Se pueden llenar las 9 casillas con títulos distintos? (emparejamiento sencillo)
+  // ¿Se pueden llenar todas las casillas con títulos distintos? (emparejamiento sencillo)
   function solvable(lists) {
     const owner = new Map();
     const tryCell = (i, seen) => {
@@ -206,10 +433,12 @@
 
   // ---------- Partida ----------
   let G = null, root = null, sel = 0, typed = '', sugs = [], kbOpen = false, giveUp = 0;
-  const blank = (bd) => ({ ...bd, cells: Array(9).fill(null), gid: Array(9).fill(''), pts: Array(9).fill(0), fails: 0, done: false, won: false });
+  const blank = (bd) => { const n = (bd.n || 3) * (bd.n || 3); return { n: bd.n || 3, ...bd, cells: Array(n).fill(null), gid: Array(n).fill(''), pts: Array(n).fill(0), fails: 0, done: false, won: false }; };
   function dailyGame() {
     const today = iso();
-    if (!Q.daily || Q.daily.date !== today || !Q.daily.rows) {
+    // Si cambias el tamaño en Ajustes antes de empezar el de hoy, el cartón de hoy se rehace con el tamaño nuevo.
+    const fresh = Q.daily && Q.daily.date === today && !Q.daily.done && !(Q.daily.cells || []).some(Boolean) && (Q.daily.n || 3) !== sizePref();
+    if (!Q.daily || Q.daily.date !== today || !Q.daily.rows || fresh) {
       const bd = makeBoard('relicario-bingo-' + today);
       if (!bd) return null;
       Q.daily = { date: today, ...blank(bd) };
@@ -221,27 +450,33 @@
     const bd = makeBoard(Date.now() + ':' + Math.random());
     return bd ? { daily: false, s: blank(bd) } : null;
   }
-  const rc = (i) => [G.s.rows[Math.floor(i / 3)], G.s.cols[i % 3]];
+  const rc = (i) => [G.s.rows[Math.floor(i / NN())], G.s.cols[i % NN()]];
   const filled = () => G.s.cells.filter(Boolean).length;
   const points = () => G.s.pts.reduce((a, b) => a + b, 0);
-  const firstEmpty = (from = 0) => { for (let j = 0; j < 9; j++) { const i = (from + j) % 9; if (!G.s.cells[i]) return i; } return -1; };
+  const firstEmpty = (from = 0) => { const n = cellsN(); for (let j = 0; j < n; j++) { const i = (from + j) % n; if (!G.s.cells[i]) return i; } return -1; };
   function answer(t) {
     if (!G || G.s.done || sel < 0 || !t) return;
     const s = G.s;
     if (s.cells.includes(t.k)) { B.toast('Ese juego ya está en otra casilla'); B.play('back'); return; }
     const [r, c] = rc(sel);
     build();
+    // Casilla de color: si alguna portada de ese juego no se ha mirado aún, se mira ahora y luego se corrige.
+    if ((r.k === 'color' || c.k === 'color') && COVERS.pending(t.games)) {
+      const cell = sel, g0 = G;
+      COVERS.ensure(t.games).then(() => { if (G === g0 && sel === cell && !G.s.done) answer(t); });
+      return;
+    }
     if (fits(t, r, c)) {
       const list = answers(r, c), i = Math.max(0, list.findIndex((x) => x.k === t.k)), p = list.length > 1 ? i / (list.length - 1) : 0;
       s.cells[sel] = t.k; s.gid[sel] = (gameFor(t, r, c) || {}).id || ''; s.pts[sel] = 10 + 5 * Math.round(4 * p);
       B.play('accept');
-      if (filled() === 9) finish(true);
+      if (filled() === cellsN()) finish(true);
       else sel = firstEmpty(sel + 1);
     } else {
       s.fails++;
       B.play('back');
       B.toast(`${t.title} no encaja en esa casilla`);
-      if (s.fails >= MAX_FAILS) finish(false);
+      if (s.fails >= maxFails()) finish(false);
     }
     if (G.daily) save();
     typed = ''; sugs = []; kbOpen = false; giveUp = 0;
@@ -290,26 +525,28 @@
     build();
     const s = G.s, done = s.done;
     el.classList.add('bn-screen');
-    const heads = s.cols.map((c) => { const l = label(c); return `<div class="bn-ch"><span>${esc(l.kick)}</span><b>${esc(l.v)}</b></div>`; }).join('');
+    // Cabeceras: la consola con su logo; lo demás, con su rótulo pequeño encima.
+    const headIn = (c) => { const p = c.k === 'plat' ? plat(c.v) : null, l = label(c);
+      return p && p.logo ? `<img src="${esc(p.logo)}" alt="${esc(l.v)}">` : `<span>${esc(l.kick)}</span><b>${esc(l.v)}</b>`; };
+    const heads = s.cols.map((c) => `<div class="bn-ch${c.k === 'plat' ? ' logo' : ''}">${headIn(c)}</div>`).join('');
     let grid = '<div class="bn-corner"></div>' + heads;
     s.rows.forEach((r, ri) => {
-      const p = plat(r.v);
-      grid += `<div class="bn-rh">${p && p.logo ? `<img src="${esc(p.logo)}" alt="${esc(platName(r.v))}">` : `<b>${esc(platName(r.v))}</b>`}</div>`;
-      for (let ci = 0; ci < 3; ci++) grid += cellHtml(ri * 3 + ci);
+      grid += `<div class="bn-rh${r.k === 'plat' ? ' logo' : ' txt'}">${headIn(r)}</div>`;
+      for (let ci = 0; ci < NN(); ci++) grid += cellHtml(ri * NN() + ci);
     });
-    const dots = Array.from({ length: MAX_FAILS }, (_, i) => `<i class="${i < s.fails ? 'x' : ''}"></i>`).join('');
-    const stats = `<div class="bn-stats"><div class="bn-stat"><span>Casillas</span><b>${filled()}<small> / 9</small></b></div>
+    const dots = Array.from({ length: maxFails() }, (_, i) => `<i class="${i < s.fails ? 'x' : ''}"></i>`).join('');
+    const stats = `<div class="bn-stats"><div class="bn-stat"><span>Casillas</span><b>${filled()}<small> / ${cellsN()}</small></b></div>
       <div class="bn-stat"><span>Puntos</span><b>${points()}</b></div>
-      <div class="bn-stat"><span>Fallos</span><b>${s.fails}<small> / ${MAX_FAILS}</small></b><div class="bn-dots">${dots}</div></div></div>`;
+      <div class="bn-stat"><span>Fallos</span><b>${s.fails}<small> / ${maxFails()}</small></b><div class="bn-dots">${dots}</div></div></div>`;
     const head = `<div class="bn-top"><div class="hero-kicker">${G.daily ? `Bingo diario nº ${G.num} · ${longDate()}` : 'Cartón libre'}</div>
       <div class="qz-streak"><i></i>${streakNow() ? `Racha de ${streakNow()} ${streakNow() === 1 ? 'día' : 'días'}` : 'Sin racha todavía'}</div></div>`;
     let side;
     if (!done) {
       const [r, c] = sel >= 0 ? rc(sel) : [null, null];
-      const lr = r && label(r), lc = c && label(c), p = r && plat(r.v);
-      side = `<div class="qz-kick">Casilla ${filled() + 1} de 9</div>
+      const tagOf = (x) => { const l = label(x), p = x.k === 'plat' ? plat(x.v) : null; return `${p && p.logo ? `<img src="${esc(p.logo)}" alt="">` : ''}${esc(x.k === 'letter' ? 'Empieza por ' + l.v : l.v)}`; };
+      side = `<div class="qz-kick">Casilla ${filled() + 1} de ${cellsN()}</div>
         <h1 class="qz-h1">${r ? question(r, c) : 'Elige una casilla'}</h1>
-        ${r ? `<div class="bn-tag">${p && p.logo ? `<img src="${esc(p.logo)}" alt="">` : ''}${esc(lr.v)} <s>×</s> ${esc(lc.kick === 'Empieza por' ? 'Empieza por ' + lc.v : lc.v)}</div>` : ''}
+        ${r ? `<div class="bn-tag">${tagOf(r)} <s>×</s> ${tagOf(c)}</div>` : ''}
         <div class="qz-answer" data-nav data-act="type"><input class="qz-input" type="text" autocomplete="off" spellcheck="false" placeholder="Escribe el nombre del juego…" value="${esc(typed)}"></div>
         <div class="qz-sugs"></div>
         <div class="qz-osk nav-trap"${kbOpen ? '' : ' hidden'}></div>
@@ -319,15 +556,15 @@
       const st = (l, v, sub) => `<div class="qz-stat"><div class="qz-sec">${l}</div><b>${v}</b><span>${sub}</span></div>`;
       const rareI = s.pts.reduce((b, p, i) => (p > (s.pts[b] || 0) ? i : b), -1);
       const rareT = rareI >= 0 && s.cells[rareI] ? tByKey.get(s.cells[rareI]) : null;
-      side = `<div class="qz-kick ${s.won ? 'win' : 'lose'}">${s.won ? (s.fails ? `Cartón completo con ${s.fails} ${s.fails === 1 ? 'fallo' : 'fallos'}` : 'Cartón completo sin fallos') : `Fin del cartón · ${filled()} de 9`}</div>
+      side = `<div class="qz-kick ${s.won ? 'win' : 'lose'}">${s.won ? (s.fails ? `Cartón completo con ${s.fails} ${s.fails === 1 ? 'fallo' : 'fallos'}` : 'Cartón completo sin fallos') : `Fin del cartón · ${filled()} de ${cellsN()}`}</div>
         <h1 class="bn-big${s.won ? '' : ' lose'}">${s.won ? '¡BINGO!' : 'Casi…'}</h1>
-        <div class="qz-stats">${st('Puntos', points(), `de ${filled()} ${filled() === 1 ? 'casilla' : 'casillas'}`)}${G.daily ? st('Racha', streakNow(), streakNow() === 1 ? 'día' : 'días seguidos') + st('Mejor', Q.best || 0, Q.best === 1 ? 'día' : 'días') : st('Fallos', s.fails, `de ${MAX_FAILS}`) + st('Casillas', filled(), 'de 9')}</div>
+        <div class="qz-stats">${st('Puntos', points(), `de ${filled()} ${filled() === 1 ? 'casilla' : 'casillas'}`)}${G.daily ? st('Racha', streakNow(), streakNow() === 1 ? 'día' : 'días seguidos') + st('Mejor', Q.best || 0, Q.best === 1 ? 'día' : 'días') : st('Fallos', s.fails, `de ${maxFails()}`) + st('Casillas', filled(), `de ${cellsN()}`)}</div>
         ${G.daily && s.won && s.reward ? '<div class="qz-sec">Premio</div><div class="qz-prize"><div class="qz-pack"></div><div><b>1 sobre de cartas</b><span>Ya lo tienes en Mi colección → Sobres</span></div></div>' : ''}
         ${rareT ? `<div class="qz-sec">Tu jugada más rara</div><div class="bn-rare"><b>${esc(rareT.title)}</b><span>${esc(label(rc(rareI)[0]).v)} × ${esc(label(rc(rareI)[1]).v)}</span><em>+${s.pts[rareI]}</em></div>` : ''}
         ${G.daily ? '<p class="qz-next">Mañana, un cartón nuevo. Mientras, juega los que quieras en cartón libre.</p>' : ''}
         <div class="qz-btns"><button type="button" class="btn" data-nav data-act="free">${G.daily ? 'Cartón libre' : 'Otro cartón'}</button></div>`;
     }
-    el.innerHTML = `<div class="bn">${head}<div class="bn-board">${grid}</div><div class="bn-side${kbOpen && !done ? ' qz-typing' : ''}">${side}</div></div>`;
+    el.innerHTML = `<div class="bn">${head}<div class="bn-board n${NN()}" style="--n:${NN()}">${grid}</div><div class="bn-side${kbOpen && !done ? ' qz-typing' : ''}">${side}</div></div>`;
     B.setBackground('bingo', '', '#1b2030');
     el.querySelectorAll('[data-cell]').forEach((b) => {
       const i = +b.dataset.cell;
@@ -426,8 +663,9 @@
     render: (el) => {
       root = el; typed = ''; sugs = []; kbOpen = false; giveUp = 0;
       el.innerHTML = '<div class="qz-loading">Preparando el cartón…</div>';
-      ready.then(() => {
+      Promise.all([ready, SCORES.ready()]).then(() => {
         if (root !== el) return;
+        setTimeout(() => COVERS.run(), 3000);
         const d = dailyGame();
         G = d || freeGame();
         if (!G) { el.innerHTML = '<div class="qz-loading">Hacen falta más juegos con año y género en tu archivo para el bingo.</div>'; return; }
@@ -469,21 +707,25 @@
     },
   });
 
+
+  // Las portadas se empiezan a mirar al rato de abrir relicario (despacio, sin estorbar).
+  setTimeout(() => { SCORES.ready().then(() => COVERS.run()); }, 45000);
+
   B.registerExplore({ id: 'bingo', icon: '#', name: 'Bingo', color: '#1e4a5a', open: () => B.openScreen('bingo'),
     meta: () => {
       const d = Q.daily && Q.daily.date === iso() ? Q.daily : null;
       const s = streakNow();
       if (d && d.done) return d.won ? `¡Bingo! hoy${s > 1 ? ` · racha de ${s} días` : ''}` : 'Cartón de hoy sin completar · mañana, otro';
-      if (d && d.cells && d.cells.some(Boolean)) return `Cartón nº ${dayNum()} a medias · ${d.cells.filter(Boolean).length} de 9`;
+      if (d && d.cells && d.cells.some(Boolean)) return `Cartón nº ${dayNum()} a medias · ${d.cells.filter(Boolean).length} de ${d.cells.length}`;
       return `Cartón nº ${dayNum()} sin jugar${s ? ` · racha de ${s} ${s === 1 ? 'día' : 'días'}` : ''}`;
     },
-    text: () => 'Nueve casillas que cruzan una consola con un género, una saga, un estudio, una década o una letra. Encuentra un juego para cada una; si completas el cartón, sobre de regalo.' });
+    text: () => 'Un cartón de 4 × 4 que cruza consolas, géneros, sagas, estudios, décadas, notas, colores de portada, palabras del título… Encuentra un juego para cada una; si completas el cartón, sobre de regalo.' });
   // Para el panel de Descubrir (paneles.js): las cabeceras y las carátulas del cartón de hoy.
   window.RelicarioBingo = {
     preview: () => {
       const d = Q.daily && Q.daily.date === iso() ? Q.daily : null;
       if (!d) return null;
-      return { cols: d.cols.map((c) => label(c).v), covers: d.gid.map((id) => { const g = gById(id); return g ? g.cover : ''; }) };
+      return { cols: d.cols.map((c) => label(c).v), covers: d.gid.map((id) => { const g = gById(id); return g ? g.cover : ''; }).filter((_, i) => { const n = d.n || 3; return i % n < 3 && Math.floor(i / n) < 3; }) };
     },
   };
 })();

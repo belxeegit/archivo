@@ -18,6 +18,7 @@
   let history = store.get('historial', []); // [{ id, version, title, platform, thumb, at }]
   let screen = '', last = null, picked = 0;
   const C = window.RelCopia; // copia ligera en el móvil (1.5, copia.js)
+  const S = window.RelSobres, H = window.RelHoy; // sobres y álbum (2.27.0)
   let pcNear = null;         // ¿responde el PC ahora? (null = aún no se sabe)
   const fecha = (t) => new Date(t).toLocaleDateString('es', { day: 'numeric', month: 'short' });
   const mb = (n) => (n >= 1073741824 ? (n / 1073741824).toFixed(1).replace('.', ',') + ' GB' : Math.max(1, Math.round(n / 1048576)) + ' MB');
@@ -25,7 +26,7 @@
   function pillHtml() {
     if (pc && pc.token && pcNear !== false) return `<span class="dot${pcNear === null ? ' wait' : ''}"></span>${pcNear === null ? 'Buscando' : 'Conectado a'} ${esc(pc.name)}`;
     if (C && C.has()) return `<span class="dot off"></span>Sin PC · copia del ${esc(fecha(Math.max(...C.plats().map((p) => p.at || 0))))}`;
-    return `<span class="dot off"></span>${pc ? 'No encuentro ' + esc(pc.name) : 'Sin PC'}`;
+    return `<span class="dot off"></span>${pc ? 'No encuentro ' + esc(pc.name) : window.RelNube.disponible ? 'Sin entrar' : 'Sin PC'}`;
   }
   function paintPill() { document.querySelectorAll('.pill.conn').forEach((el) => (el.innerHTML = pillHtml())); }
   async function checkPc(timeout = 3000) {
@@ -131,7 +132,7 @@
     if (r.status === 200 && r.data && r.data.token) {
       pc.token = r.data.token; pc.name = r.data.pc || name; store.set('pc', pc); buzz(40);
       toast('Emparejado con ' + pc.name); pcNear = true;
-      if (afterPair === 'copia') { afterPair = ''; showCopia(); } else showCamera();
+      if (afterPair === 'copia') { afterPair = ''; showCopia(); } else H.verHoy();
       return true;
     }
     pc = store.get('pc', null);
@@ -139,17 +140,17 @@
   }
 
   async function showPair(msg) {
-    screen = 'pair'; camOff();
+    screen = 'pair'; camOff(); H.pintaBarra();
     app.innerHTML = `
-      <div class="brand">relicario<i>ESCÁNER</i></div>
+      <div class="brand">relicario</div>
       <div class="frame"><div class="guide qr" id="guide"><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i></div></div>
       <p class="center" style="font-size:17px;font-weight:700;margin:20px 0 6px">Apunta al código del PC</p>
       <p class="center dim" style="font-size:13px;margin-bottom:14px">En relicario: Ajustes › Móvil › Escáner de carátulas</p>
       ${msg ? `<p class="err" style="margin-bottom:12px">${esc(msg)}</p>` : ''}
       <button class="btn2" id="manual">o escribe el código a mano</button>
-      ${C && C.has() ? '<button class="link" id="skip">Volver</button>' : ''}`;
+      <button class="link" id="skip">Volver</button>`;
     $('#manual').onclick = () => showManual();
-    if ($('#skip')) $('#skip').onclick = () => { afterPair = ''; showCamera(); };
+    if ($('#skip')) $('#skip').onclick = () => { afterPair = ''; H.verHoy(); };
     if (!(await camOn())) {
       $('#guide').innerHTML += '<div class="nocam">Sin permiso para la cámara.<br>Escribe el código a mano o da permiso en los ajustes del móvil.</div>';
       return;
@@ -178,9 +179,9 @@
 
   // A mano: se busca relicario en el wifi y se escribe el código de 4 cifras.
   async function showManual(msg) {
-    screen = 'manual'; camOff();
+    screen = 'manual'; camOff(); H.pintaBarra();
     app.innerHTML = `
-      <div class="brand">relicario<i>ESCÁNER</i></div>
+      <div class="brand">relicario</div>
       <div class="form">
         <p class="label">1 · Tu PC</p>
         <div class="pcs" id="pcs"><p class="dim center" style="padding:14px">Buscando relicario en el wifi…</p></div>
@@ -222,7 +223,7 @@
 
   // ---------- Pantalla: cámara ----------
   async function showCamera(msg) {
-    screen = 'camera';
+    screen = 'camera'; H.pintaBarra();
     const copy = C && C.has();
     if (copy) C.load(); // los datos de la copia, en segundo plano
     app.innerHTML = `
@@ -277,7 +278,7 @@
 
   // ---------- Pantalla: «¿Es este?» ----------
   function showResult() {
-    screen = 'result'; camOff();
+    screen = 'result'; camOff(); H.pintaBarra();
     const g = last[picked], alts = last.filter((_, i) => i !== picked);
     const cls = g.score >= 75 ? '' : g.score >= 50 ? 'mid' : 'low';
     app.innerHTML = `<div class="result">
@@ -315,7 +316,7 @@
 
   // ---------- Pantalla: hecho + historial ----------
   function showDone(g) {
-    screen = 'done'; camOff();
+    screen = 'done'; camOff(); H.pintaBarra();
     app.innerHTML = `<div class="done">
       <div class="top"><span class="pill conn">${pillHtml()}</span></div>
       ${g ? `<div class="check">✓</div>
@@ -360,7 +361,7 @@
   async function showFicha(id, tab = 'info') {
     await C.load();
     const g = C.game(id); if (!g) return toast('Ese juego no está en la copia del móvil');
-    screen = 'ficha'; camOff(); closeViewer();
+    screen = 'ficha'; camOff(); H.pintaBarra(); closeViewer();
     if (!fichaStack.length || fichaStack[fichaStack.length - 1][0] !== g.id) fichaStack.push([g.id, tab]); else fichaStack[fichaStack.length - 1][1] = tab;
     const near = pc && pc.token && pcNear !== false;
     const tabs = [['info', 'Info'], ['arte', 'Arte'], ['creadores', 'Creadores'], ['curiosidades', 'Curiosidades'], ['saga', 'Saga']];
@@ -436,7 +437,7 @@
 
   // ---------- Pantalla: buscar en la copia ----------
   async function showBuscar(q = '') {
-    screen = 'buscar'; camOff();
+    screen = 'buscar'; camOff(); H.pintaBarra();
     app.innerHTML = `<div class="buscar">
       <div class="top"><span class="pill conn">${pillHtml()}</span></div>
       <input id="q" type="search" placeholder="Buscar en el móvil" value="${esc(q)}" autocomplete="off">
@@ -460,7 +461,7 @@
   let pcList = null;    // lo que el PC puede preparar (GET /copia)
   let chosen = null;    // consolas marcadas en la pantalla
   async function showCopia() {
-    screen = 'copia'; camOff();
+    screen = 'copia'; camOff(); H.pintaBarra();
     if (!chosen) chosen = new Set(C.plats().map((p) => p.id));
     paintCopia();
     if (pc && pc.token) {
@@ -559,19 +560,28 @@
     }
   }
 
-  // Botón «atrás» del móvil: vuelve a la cámara; desde la cámara, sale.
+  // Botón «atrás» del móvil: vuelve a la cámara; desde la cámara, a Hoy (2.27.0), y desde Hoy sale.
   window.__back = () => {
     if (closeViewer()) return true;
     if (screen === 'ficha' && fichaStack.length > 1) { fichaStack.pop(); const [id, tab] = fichaStack.pop(); showFicha(id, tab); return true; }
     if (screen === 'result' || screen === 'done' || screen === 'ficha' || screen === 'copia' || screen === 'buscar') { closeViewer(); showCamera(); return true; }
     if (screen === 'manual') { showPair(); return true; }
-    if (screen === 'pair' && C && C.has()) { afterPair = ''; showCamera(); return true; }
+    if (screen === 'pair') { afterPair = ''; H.verHoy(); return true; }
+    if (H.atras()) return true;
+    if (screen === 'camera') { H.verHoy(); return true; }
     return false;
   };
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) camOff();
-    else if (screen === 'camera') showCamera(); else if (screen === 'pair') showPair();
+    else if (screen === 'camera') showCamera(); else if (screen === 'pair') showPair(); else if (screen === 'hoy') H.verHoy(); else H.alDia();
   });
 
-  if ((pc && pc.token) || (C && C.has())) showCamera(); else showPair();
+  // 2.27.0: la app se abre en «Hoy» (sobres y álbum, hoy.js); el escáner es una pestaña más.
+  S.porJava = (method, url, headers, texto) => new Promise((res) => {
+    if (!A || !A.pc) return res({ status: 0, text: '' });
+    const id = 'g' + (++seq); pending.set(id, res); A.pc(id, method, url, JSON.stringify(headers), btoa(unescape(encodeURIComponent(texto))), 20000);
+  });
+  H.inicia({ $, esc, app, call, aviso: toast, vibra: buzz, espera: sleep, pastilla: pillHtml, compruebaPc: checkPc, camara: () => ((pc && pc.token) || (C && C.has()) ? showCamera() : showPair()),
+    pantalla: () => screen, pon: (s) => { screen = s; camOff(); closeViewer(); }, pc: () => pc, cerca: () => pcNear, buscaPc: () => { pcNear = null; }, empareja: () => showPair() });
+  H.verHoy();
 })();

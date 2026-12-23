@@ -80,7 +80,7 @@ h1 { font-family: U; font-size: 22px; line-height: 1.2; font-weight: 400; }
 #toast { position: fixed; left: 50%; bottom: calc(var(--safe-b) + 28px); transform: translateX(-50%); background: rgba(14, 17, 28, .94); border: 2px solid var(--gold); border-radius: 30px; padding: 12px 20px; font-weight: 700; font-size: 15px; max-width: 90%; text-align: center; z-index: 9; }
 
 /* ---------- 1.5: copia ligera en el móvil ---------- */
-.top.bar { justify-content: space-between; align-items: center; gap: 8px; }
+.top.bar { justify-content: space-between; align-items: center; gap: 8px; flex: none; height: auto; margin: 0; background: none; overflow: visible; } /* 2.27.0: «.bar» (progreso, más abajo) la aplastaba */
 .ibtn { font-size: 13px; padding: 8px 12px; }
 .links { display: flex; justify-content: center; gap: 8px; position: relative; z-index: 2; }
 .links .link { margin-top: 8px; }

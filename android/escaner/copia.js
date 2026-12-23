@@ -158,7 +158,7 @@ onmessage = (e) => {
   const freeSpace = () => { try { return J ? Number(J.freeSpace()) : 0; } catch (e) { return 0; } };
 
   window.RelCopia = {
-    available: !!J, plats, has, totals, load, game, search, saga, recognize, fetchPlatform, remove, freeSpace,
+    available: !!J, plats, has, totals, load, game, search, saga, recognize, fetchPlatform, downloadFile, remove, freeSpace,
     get meta() { return meta; }, setMeta(k, v) { meta[k] = v; saveMeta(); },
   };
 })();
