@@ -69,6 +69,7 @@
 
   // Suma un sobre a una copia del estado (al abrirlo y, si el PC aún no lo tiene, encima de lo que mande el PC).
   function suma(p, ev) {
+    if (ev.tipo !== 'sobre') return window.RelRetos.suma(p, ev); // 3.1.0
     if (ev.regalo && p.extra > 0) p.extra--;
     else { p.refAt = Math.max(p.refAt, ev.at - p.reglas.max * p.reglas.ms) + p.reglas.ms; p.abiertos++; }
     const dias = new Set(p.dias || []); dias.add(ev.dia); p.dias = [...dias].sort().slice(-400);
@@ -93,6 +94,9 @@
   // ¿Es nueva y sigue boca abajo? Hasta girarla no se enseña en Hoy ni en el álbum.
   const tapada = (k) => !!D.hoy && D.hoy.cards.some((c, i) => c === k && D.hoy.abajo[i] && !D.hoy.rep[i]);
   function recoge() { D.hoy = null; guarda(); avisa(); }
+
+  // 3.1.0: un reto terminado (retos.js). Se apunta igual que un sobre: hasta que el PC lo cuenta, se suma aquí.
+  function apunta(ev) { suma(D.pc, ev); D.hechos.push(ev); guarda(); avisa(); }
 
   // ---------- Con el PC ----------
   // Pone el estado que manda el PC (por el wifi o por la nube) y le suma lo de aquí que el PC aún no ha contado.
@@ -191,9 +195,9 @@
 
   window.RelSobres = {
     porJava: null, // la pone app.js: petición por Java a una dirección completa
-    hay, quedan, siguiente, racha, abre, gira, tapada, recoge, carta, img, sincroniza, aplica, baja, bajaNube,
+    hay, quedan, siguiente, racha, abre, gira, tapada, recoge, apunta, iso, carta, img, sincroniza, aplica, baja, bajaNube,
     get hechos() { return D.hechos.slice(); },
-    get estado() { return D.pc; }, get hoy() { return D.hoy; }, get pendientes() { return D.hechos.length; }, get bajada() { return bajada; },
+    get estado() { return D.pc; }, get hoy() { return D.hoy; }, get pendientes() { return D.hechos.filter((e) => e.tipo === 'sobre').length; }, get bajada() { return bajada; },
     alCambiar: (f) => oyentes.add(f),
   };
 })();

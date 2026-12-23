@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 3.1.0
+
+- **Los retos del día, en el móvil:** «Adivina la carátula» y «Higher or Lower», desde «Hoy» y sin tener el PC encendido. El PC
+  sube los retos de un año entero a tu nube y los va alargando cada mes.
+- **Es el mismo reto en los dos sitios:** si lo haces en el móvil, en el PC sale hecho, y al revés. La racha es una sola y cada
+  día hay un sobre por acertar la carátula y otro por diez seguidas en Higher or Lower.
+- Arreglo: al usar dos PCs, las estadísticas de los minijuegos podían mezclarse mal.
+- Hace falta la app del móvil 3.1.0-a12.
+
 ## 3.0.1
 
 - **La app del móvil tiene inicio:** se abre con el logo y el nombre sobre tus cartas, como en el PC. Tocas y entras en «Hoy».

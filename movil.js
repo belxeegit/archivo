@@ -4,6 +4,7 @@
 // preguntan a ella por IPC («movil-pide» → «movil-responde»):
 //   sincronizar  el móvil manda los sobres que ha abierto; la ventana los suma y devuelve cómo está todo ahora
 //   carta        la imagen de una carta, reducida para el móvil (la hace renderer/ext/movil.js)
+//   retos        los retos de los próximos 365 días (3.1.0, renderer/ext/quiz.js y higherlower.js)
 // Cada carta tiene un id fijo (de su clave) y una revisión (del tamaño de su archivo: la fecha cambia al copiarlo a
 // otro PC): el móvil solo se baja lo que no tiene o ha cambiado. Al móvil no se le mandan rutas del disco.
 'use strict';
@@ -55,6 +56,17 @@ function createMovil({ enviar, ocupado = () => false, log = () => {} }) {
     const buf = await pide('carta', c, 30000).catch((e) => { log('Móvil: carta sin preparar:', e.message); return null; });
     return buf && buf.byteLength ? Buffer.from(buf) : null;
   }
-  return { responde, sincronizar, carta };
+  // 3.1.0: los retos de un año, para jugarlos en el móvil sin el PC (los sube nube.js). Cada carátula lleva un id que es
+  // igual en todos tus PCs; las direcciones se quedan aquí, en caratulas: id → { url, ancho }.
+  async function retos() {
+    if (ocupado()) return null;
+    const r = await pide('retos', null, 180000); if (!r) return null;
+    const caratulas = new Map(), pon = (o, clave, ancho) => { o.i = sha(clave).slice(0, 16); caratulas.set(o.i, { url: o.url, ancho }); delete o.url; };
+    for (const q of r.dias) pon(q, 'q|' + q.p + '|' + q.k, 560);
+    for (const h of r.hl) { pon(h, 'h|' + h.id, 380); }
+    return { datos: r, caratulas };
+  }
+  const caratula = async (c) => { const b = await pide('carta', c, 30000).catch(() => null); return b && b.byteLength ? Buffer.from(b) : null; };
+  return { responde, sincronizar, carta, retos, caratula };
 }
 module.exports = { createMovil };
