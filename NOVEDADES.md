@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 3.0.1
+
+- **La app del móvil tiene inicio:** se abre con el logo y el nombre sobre tus cartas, como en el PC. Tocas y entras en «Hoy».
+  Solo salen cartas que ya tienes. Hace falta la app del móvil 3.0.1-a11.
+
 ## 3.0.0
 
 **relicario 3.0: contigo en todas partes.** Lo mismo en todos tus PCs y en el móvil, sin tener el PC encendido.

@@ -576,12 +576,12 @@
     else if (screen === 'camera') showCamera(); else if (screen === 'pair') showPair(); else if (screen === 'hoy') H.verHoy(); else H.alDia();
   });
 
-  // 2.27.0: la app se abre en «Hoy» (sobres y álbum, hoy.js); el escáner es una pestaña más.
+  // 2.27.0: del inicio se pasa a «Hoy» (sobres y álbum, hoy.js); el escáner es una pestaña más.
   S.porJava = (method, url, headers, texto) => new Promise((res) => {
     if (!A || !A.pc) return res({ status: 0, text: '' });
     const id = 'g' + (++seq); pending.set(id, res); A.pc(id, method, url, JSON.stringify(headers), btoa(unescape(encodeURIComponent(texto))), 20000);
   });
   H.inicia({ $, esc, app, call, aviso: toast, vibra: buzz, espera: sleep, pastilla: pillHtml, compruebaPc: checkPc, camara: () => ((pc && pc.token) || (C && C.has()) ? showCamera() : showPair()),
     pantalla: () => screen, pon: (s) => { screen = s; camOff(); closeViewer(); }, pc: () => pc, cerca: () => pcNear, buscaPc: () => { pcNear = null; }, empareja: () => showPair() });
-  H.verHoy();
+  H.verInicio();
 })();
