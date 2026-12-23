@@ -27,6 +27,8 @@ function mezcla(base, mio, suyo, archivo = '', ruta = '') {
   const suma = archivo === 'sobres' && base !== undefined;
   if (igual(suyo, base) || (igual(mio, suyo) && !suma)) return mio;
   if (base !== undefined && igual(mio, base)) return suyo;
+  // El cartón de hoy del Bingo va entero: el que esté terminado o, si no, el más nuevo o el de aquí.
+  if (archivo === 'bingo' && ruta === 'daily' && mio && suyo) return !!mio.done !== !!suyo.done && mio.date === suyo.date ? (mio.done ? mio : suyo) : suyo.date > mio.date ? suyo : mio;
   if (esObj(mio) && esObj(suyo)) {
     const b = esObj(base) ? base : {}, out = {};
     for (const k of new Set([...Object.keys(suyo), ...Object.keys(mio)])) {

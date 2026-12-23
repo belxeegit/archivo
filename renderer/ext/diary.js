@@ -518,15 +518,15 @@
     if (body && body.dataset.tab === 'diario' && tabGame && String(tabGame.id) === id && B.screen === 'detail') repaintTab(B.focused && B.focused.dataset.row);
     else if (B.screen === 'historia') B.refresh();
   }
-  // Todos los juegos, para buscarlos en el móvil: [id, título, consola (posición), año, dirección (posición), archivo].
+  // Todos los juegos, para buscarlos en el móvil: [id, título, consola (posición), año, carátulas].
   function movilFichas() {
-    const ps = [], pi = new Map(), us = [], ui = new Map(), pos = (l, m, x) => { if (!m.has(x)) { m.set(x, l.length); l.push(x); } return m.get(x); };
+    const ps = [], pi = new Map(), pos = (l, m, x) => { if (!m.has(x)) { m.set(x, l.length); l.push(x); } return m.get(x); };
     const j = B.library.games.filter((g) => g.id && g.title).map((g) => {
-      const o = [String(g.id), g.title, pos(ps, pi, g.platform || ''), +g.year || 0], u = coverOf(g.id, null, g);
-      if (/^https:/.test(u)) { const i = u.lastIndexOf('/') + 1; o.push(pos(us, ui, u.slice(0, i)), u.slice(i)); }
-      return o;
+      // Sus carátulas: movil.js pone la primera que tenga dirección de internet (las del disco no le sirven al móvil).
+      const cs = [coverOf(g.id, null, g), ...(g.art || []).filter((a) => a.type === 'box_front').slice(0, 3).map((a) => a.src)];
+      return [String(g.id), g.title, pos(ps, pi, g.platform || ''), +g.year || 0, [...new Set(cs.filter(Boolean))]];
     });
-    return { v: 1, ps: ps.map((p) => [p, platInfo(p).name]), us, j };
+    return { v: 1, ps: ps.map((p) => [p, platInfo(p).name]), j };
   }
   const movilPortada = (id) => coverOf(id, entry(id), juegoDe(id));
 

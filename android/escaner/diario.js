@@ -66,14 +66,22 @@
     if (!mapa) { mapa = new Map(); for (const p of (D.idx && D.idx.paquetes) || []) for (const [k, x] of Object.entries(p.c)) mapa.set(k, [p.n, x[0], x[1]]); }
     const t = mapa.get(String(id)); return t && enMovil().has(t[0] + '.pack') ? `/copia/img/${t[0]}/${t[1]}/${t[2]}` : '';
   }
+  // En las carátulas de libretro hay enlaces: llega un texto corto con el nombre de la imagen buena.
+  async function baja1(u, saltos = 3) {
+    const r = await fetch(u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) return null;
+    const b = await r.blob(); if (b.size > 400) return b;
+    const t = (await b.text()).trim(); return saltos && /\.(png|jpe?g|webp)$/i.test(t) && !/[\n<>]/.test(t) ? baja1(new URL(t.split('/').map(encodeURIComponent).join('/'), u).href, saltos - 1) : null;
+  }
   const deRed = new Map(); // dirección → promesa de blob:
   function red(u) {
     if (!deRed.has(u)) {
       if (deRed.size > 40) { const [k, v] = deRed.entries().next().value; deRed.delete(k); v.then((b) => { if (b) URL.revokeObjectURL(b); }); }
-      deRed.set(u, fetch(u, { signal: AbortSignal.timeout(20000) }).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : '')).catch(() => { deRed.delete(u); return ''; }));
+      deRed.set(u, baja1(u).then((b) => (b ? URL.createObjectURL(b) : '')).catch(() => { deRed.delete(u); return ''; }));
     }
     return deRed.get(u);
   }
+  // La carátula de un juego cualquiera (también para el Bingo): '' si no hay o no hay internet.
+  async function imagen(id) { const s = guardada(id); if (s) return s; const l = await lee(), g = l && l.m.get(String(id)); return g && g.u ? red(g.u) : ''; }
   const caja = (g) => `<span class="di-im" data-im="${esc(g.id)}"><b>${esc(g.t)}</b></span>`;
   // Rellena las cajas: primero lo que está en el móvil; de internet, solo las primeras, que son imágenes grandes.
   function rellena(el, juegos, deInternet = 6) {
@@ -203,5 +211,5 @@
     return false;
   }
   function inicia(u) { U = u; ({ $, esc, app } = u); }
-  window.RelDiario = { inicia, ver, apuntar, suma, pon, baja, atras, repinta, get listo() { return !!diario(); }, get rama() { return D.rama; } };
+  window.RelDiario = { inicia, imagen, ver, apuntar, suma, pon, baja, atras, repinta, get listo() { return !!diario(); }, get rama() { return D.rama; } };
 })();

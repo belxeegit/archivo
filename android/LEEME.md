@@ -46,6 +46,8 @@ internet y con la pantalla apagada.
   (github.com/login/device); el Client ID es el de `entrar.js` y lo copia `build.js`.
 - Diario (3.3.0, `escaner/diario.js`): el diario viene en `estado.json`; la rama `fichas` trae la lista de todos los juegos y las
   carátulas de los apuntados. Lo que se apunta es un hecho `diario`.
+- Bingo (3.4.0, `escaner/bingo.js`): la rama `bingo` trae los cartones de un año, los títulos y qué juegos entran en cada categoría
+  (renderer/ext/bingo.js, `paraMovil`). Las reglas están en los dos sitios: si cambian en el PC, cambiarlas aquí. Hecho `bingo`.
 - Retos (3.1.0, `escaner/retos.js`): la rama `juegos` de la nube trae los de 365 días (`indice.json`, los datos y las carátulas en
   paquetes). Lo terminado va en `hechos.json` como los sobres (`quiz` y `hl`) y el PC lo suma una vez.
 - Música (3.2.0, `musica-movil.js` en la raíz): `GET /movil/musica` → el índice (canciones, juegos, carátulas, favoritas) y

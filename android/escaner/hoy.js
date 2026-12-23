@@ -168,7 +168,7 @@
     ocupado = true;
     try {
       // 2.29.0: primero la nube (funciona en cualquier sitio, con el PC apagado). El wifi de casa, además, si el PC está.
-      if (NB.activa()) { nube = await NB.sincroniza(); if (nube === 'fuera') nube = null; pintaHoy(); if (!nube) { S.bajaNube(); RT.baja(); DI.baja(); MU.baja(); } }
+      if (NB.activa()) { nube = await NB.sincroniza(); if (nube === 'fuera') nube = null; pintaHoy(); if (!nube) { S.bajaNube(); RT.baja(); DI.baja(); window.RelBingo.baja(); MU.baja(); } }
       if (!U.pc() || !U.pc().token) return;
       const ok = await U.compruebaPc();
       if (ok !== true) { problema = 'sinpc'; pintaHoy(); return; }
@@ -351,6 +351,7 @@
   // ---------- Arranque ----------
   function inicia(u) {
     U = u; ({ $, esc, app } = u); RT.inicia({ ...u, verHoy, verSobre, sobreHtml, pintaHoy, pintaBarra, alDia });
+    window.RelBingo.inicia({ ...u, verHoy, verSobre, sobreHtml, pintaHoy, pintaBarra, alDia });
     MU.inicia({ ...u, pintaBarra, alDia, verEntrar }); DI.inicia({ ...u, pintaBarra, alDia });
     barra = document.createElement('nav'); barra.id = 'barra'; barra.hidden = true;
     barra.innerHTML = PEST.map(([k, t]) => `<button data-p="${k}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${t}</button>`).join('');
@@ -366,6 +367,7 @@
     if (cierra() || MU.atras() || DI.atras()) return true;
     const s = U.pantalla();
     if (s === 'entrar') { NB.cancela(); entrando = null; verHoy(); return true; }
+    if (s === 'bingo') return window.RelBingo.atras();
     if (s === 'quiz' || s === 'hl') { RT.sal(); verHoy(); return true; }
     if (s === 'sobre' || s === 'cartas' || s === 'album' || s === 'musica' || s === 'diario') { verHoy(); return true; }
     return false;

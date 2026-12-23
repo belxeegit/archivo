@@ -1126,7 +1126,7 @@
     timeBank();
     for (const ev of (hechos || []).filter(Boolean).sort((a, b) => (+a.at || 0) - (+b.at || 0))) {
       // 3.1.0: un reto hecho en el móvil; si lo acertó y aquí no estaba hecho ya, trae un sobre
-      const juego = { quiz: window.RelicarioQuiz, hl: window.RelicarioHigher }[ev.tipo];
+      const juego = { quiz: window.RelicarioQuiz, hl: window.RelicarioHigher, bingo: window.RelicarioBingo }[ev.tipo];
       if (juego && ev.id) {
         ids.push(String(ev.id));
         if (!vistos.has(String(ev.id))) { if (await juego.aplicar(ev)) S.extra = extra() + 1; vistos.add(String(ev.id)); retos++; }
@@ -1163,7 +1163,7 @@
     pon(arts, 'art'); pon(scenes, 'esc'); pon(chars, 'per'); pon(skins, 'skin'); pon(models3d, 'v3d', thumb3d); pon(anims, 'gif');
     const cards = {};
     for (const [k, v] of Object.entries(S.cards)) if (claveMovil(k)) cards[k] = v;
-    const retos = { quiz: window.RelicarioQuiz ? await window.RelicarioQuiz.estado() : null, hl: window.RelicarioHigher ? await window.RelicarioHigher.estado() : null };
+    const retos = { quiz: window.RelicarioQuiz ? await window.RelicarioQuiz.estado() : null, hl: window.RelicarioHigher ? await window.RelicarioHigher.estado() : null, bingo: window.RelicarioBingo ? await window.RelicarioBingo.estado() : null };
     const diario = window.Diary ? await window.Diary.movil.estado() : null; // 3.3.0
     return { v: 1, retos, diario, ahora: Date.now(), refAt: S.refAt, extra: extra(), abiertos: +S.abiertos || 0, packs: S.packs || 0, streak: S.streak || 0, last: S.last || '', dias: diasAbiertos(), cards, album,
       reglas: { ms: PACK_MS, max: PACK_MAX, sorteo: STAR_DRAW, animada: ANIM_P, skin: SKIN_P, repetidas: repeatsOn(), color: !!(window.Theme && Theme.json && Theme.json.cardRarity === 'color') } };

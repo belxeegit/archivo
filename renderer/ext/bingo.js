@@ -21,7 +21,7 @@
   // daily: el cartón de hoy { date, rows, cols, cells: [k|null ×9], gid: [id ×9], pts: [n ×9], fails, done, won, reward }
   let Q = { daily: null, streak: 0, best: 0, last: '', played: 0, wins: 0, free: { played: 0, wins: 0 } };
   let readOk = false;
-  const ready = Promise.resolve(B.store.get('bingo')).then((d) => { if (d && typeof d === 'object') Q = { ...Q, ...d, free: { ...Q.free, ...(d.free || {}) } }; readOk = true; })
+  const ready = Promise.resolve(B.store.get('bingo')).then((d) => { if (d && typeof d === 'object') Q = { ...Q, ...d, free: { ...Q.free, ...(d.free || {}) } }; readOk = true; repasa(); })
     .catch((e) => { console.warn('bingo: no se pudo leer usuario/bingo.json', e); readOk = true; });
   const save = () => { if (!readOk) return; try { Promise.resolve(B.store.set('bingo', Q)).catch(() => {}); } catch (e) { /* sin disco */ } };
 
@@ -33,6 +33,17 @@
   const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const longDate = (d = new Date()) => `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  // 3.4.0: cómo fue cada día { fecha: 1|0 }. Los de aquí y los del móvil llegan en cualquier orden: la racha sale de ahí.
+  const mas = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  function repasa() {
+    if (!Q.dias) { Q.dias = {}; for (let i = 0; Q.last && i < Math.min(400, Q.streak || 0); i++) Q.dias[mas(Q.last, -i)] = 1; if (Q.daily && Q.daily.done) Q.dias[Q.daily.date] = Q.daily.won ? 1 : 0; }
+    const ds = Object.keys(Q.dias).sort(), fin = ds[ds.length - 1]; if (!fin) return;
+    let n = 0; for (let d = fin; Q.dias[d]; d = mas(d, -1)) n++;
+    for (let i = ds.length - 1; i >= 0; i--) if (Q.dias[ds[i]]) { if (ds[i] > (Q.last || '')) Q.last = ds[i]; break; }
+    if (n || fin >= (Q.last || '')) Q.streak = n;
+    Q.best = Math.max(Q.best || 0, Q.streak || 0);
+  }
+  const apunta = (dia, won) => { Q.dias = Q.dias || {}; Q.dias[dia] = won ? 1 : 0; for (const d of Object.keys(Q.dias).sort().slice(0, -400)) delete Q.dias[d]; repasa(); };
   function rng(seed) { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   // ---------- Juegos ----------
@@ -434,12 +445,15 @@
   // ---------- Partida ----------
   let G = null, root = null, sel = 0, typed = '', sugs = [], kbOpen = false, giveUp = 0;
   const blank = (bd) => { const n = (bd.n || 3) * (bd.n || 3); return { n: bd.n || 3, ...bd, cells: Array(n).fill(null), gid: Array(n).fill(''), pts: Array(n).fill(0), fails: 0, done: false, won: false }; };
+  // 3.4.0: cartones ya hechos, para que el PC y el móvil jueguen el mismo. Van como texto: así, al juntar dos PCs, no se mezclan.
+  const deCal = (d) => { try { const [r, c] = JSON.parse((Q.cal || {})[d]), f = (l) => l.map(([k, v]) => ({ k, v })); return r.length === sizePref() ? { n: r.length, rows: f(r), cols: f(c) } : null; } catch (e) { return null; } };
+  const aCal = (b) => JSON.stringify([b.rows, b.cols].map((l) => l.map((c) => [c.k, c.v])));
   function dailyGame() {
     const today = iso();
     // Si cambias el tamaño en Ajustes antes de empezar el de hoy, el cartón de hoy se rehace con el tamaño nuevo.
     const fresh = Q.daily && Q.daily.date === today && !Q.daily.done && !(Q.daily.cells || []).some(Boolean) && (Q.daily.n || 3) !== sizePref();
     if (!Q.daily || Q.daily.date !== today || !Q.daily.rows || fresh) {
-      const bd = makeBoard('relicario-bingo-' + today);
+      const bd = deCal(today) || makeBoard('relicario-bingo-' + today);
       if (!bd) return null;
       Q.daily = { date: today, ...blank(bd) };
       save();
@@ -487,14 +501,14 @@
     const s = G.s;
     s.done = true; s.won = won;
     if (!G.daily) { Q.free.played++; if (won) Q.free.wins++; save(); return; }
+    if (s.date in (Q.dias || {})) { save(); return; } // ya se había terminado en el móvil
     Q.played = (Q.played || 0) + 1;
+    apunta(s.date, won);
     if (won) {
       Q.wins = (Q.wins || 0) + 1;
-      Q.streak = Q.last === yesterday() ? (Q.streak || 0) + 1 : 1;
-      Q.best = Math.max(Q.best || 0, Q.streak); Q.last = s.date;
       s.reward = !!window.RelicarioSobres;
       if (window.RelicarioSobres && RelicarioSobres.grant) RelicarioSobres.grant(1).catch(() => {});
-    } else Q.streak = 0;
+    }
     save();
   }
   const streakNow = () => (Q.last === iso() || Q.last === yesterday() ? Q.streak || 0 : 0);
@@ -721,7 +735,81 @@
     },
     text: () => 'Un cartón de 4 × 4 que cruza consolas, géneros, sagas, estudios, décadas, notas, colores de portada, palabras del título… Encuentra un juego para cada una; si completas el cartón, sobre de regalo.' });
   // Para el panel de Descubrir (paneles.js): las cabeceras y las carátulas del cartón de hoy.
+  // ---------- Con el móvil (3.4.0) ----------
+  // Los cartones de un año se van haciendo de uno en uno y solo cuando no estás tocando nada: cada uno tarda un momento.
+  let toque = Date.now(), haciendo = false;
+  for (const ev of ['keydown', 'pointerdown', 'wheel']) window.addEventListener(ev, () => { toque = Date.now(); }, { capture: true, passive: true });
+  B.on('action', () => { toque = Date.now(); });
+  const quieto = () => document.hidden || Date.now() - toque > 15000;
+  async function calendario(dias) {
+    if (haciendo) return; haciendo = true;
+    try {
+      const hoy = iso(); Q.cal = Object.fromEntries(Object.entries(Q.cal || {}).filter(([d]) => d >= hoy));
+      if (Q.daily && Q.daily.date === hoy && Q.daily.rows && !Q.cal[hoy]) Q.cal[hoy] = aCal(Q.daily);
+      let n = 0;
+      for (let i = 0; i < dias; i++) {
+        const d = mas(hoy, i); if (deCal(d)) continue;
+        while (!quieto()) await new Promise((ok) => setTimeout(ok, 3000));
+        const b = makeBoard('relicario-bingo-' + d); if (!b) return; // pocos juegos en la biblioteca
+        Q.cal[d] = aCal(b); if (++n % 40 === 0) save();
+        await new Promise((ok) => setTimeout(ok, 350));
+      }
+      if (n) save();
+    } finally { haciendo = false; }
+  }
+  // El logo de una consola en pequeño, para las cabeceras del móvil.
+  async function logoDe(id) {
+    const p = plat(id), im = p && p.logo ? await loadImg(p.logo) : null; if (!im) return '';
+    try {
+      const w0 = im.naturalWidth || 300, h0 = im.naturalHeight || 100, k = Math.min(200 / w0, 90 / h0), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      return c.toDataURL('image/webp', 0.85);
+    } catch (e) { return ''; }
+  }
+  // Todo lo que hace falta para jugar sin el PC: los cartones, los títulos con sus juegos y qué juegos entran en cada categoría.
+  async function paraMovil(dias) {
+    await Promise.all([ready, SCORES.ready()]); if (!readOk) return null;
+    const hoy = iso(), hay = () => Object.keys(Q.cal || {}).filter((d) => d >= hoy && deCal(d)).sort();
+    if (hay().length < dias - 31) { calendario(dias).catch((e) => console.warn('bingo:', e)); return null; } // aún no están: en otra vuelta
+    calendario(dias).catch(() => {}); build();
+    const tt = [...titles].sort((a, b) => b.fame - a.fame), pos = new Map(), cats = [], ci = new Map(); let n = 0;
+    const titulos = tt.map((t) => [t.title, [...t.plats].slice(0, 3).join(' · '), t.games.map((g) => { pos.set(g.id, n++); return String(g.id); })]);
+    const orden = (l) => { const o = l.map((g) => pos.get(g.id)).filter((x) => x !== undefined).sort((a, b) => a - b); return o.map((x, i) => (i ? x - o[i - 1] : x)); };
+    const cat = (c) => {
+      const k = c.k + ':' + c.v; if (ci.has(k)) return ci.get(k);
+      const l = label(c), o = { k: c.k, c: isCons(c) ? 1 : 0, kick: l.kick, v: l.v, q: l.q, g: orden([...catGames(c)]) };
+      if (c.k === 'plat') o.p = c.v;
+      if (c.k === 'color') o.x = orden(B.library.games.filter((g) => g.cover && COVERS.pending([g]))); // portadas sin mirar: en el móvil se dan por buenas
+      ci.set(k, cats.length); cats.push(o); return ci.get(k);
+    };
+    const cs = [];
+    for (const d of hay().slice(0, dias)) { // con descansos: mirar todas las categorías de golpe dejaría la ventana parada
+      const b = deCal(d), antes = cats.length; cs.push({ d, n: dayNum(d), r: b.rows.map(cat), c: b.cols.map(cat) });
+      if (cats.length > antes) await new Promise((ok) => setTimeout(ok, 30));
+    }
+    const logos = {}; for (const c of cats) if (c.p && !(c.p in logos)) logos[c.p] = await logoDe(c.p);
+    await B.store.set('bingo', Q); // antes de subirlos, guardados: que el PC no los vuelva a hacer distintos
+    return { v: 1, dias: cs, cats, titulos, logos };
+  }
+  async function movilEstado() {
+    await ready; const D = Q.daily;
+    return { dias: Q.dias || {}, best: Q.best || 0, hoy: D && D.done ? { date: D.date, cells: D.cells, gid: D.gid, pts: D.pts, fails: D.fails, won: D.won } : null };
+  }
+  // Un cartón terminado en el móvil. Devuelve true si trae sobre: cada día cuenta el primero que se termina.
+  async function movilAplicar(ev) {
+    await ready; if (!readOk) throw new Error('No se pudo leer el bingo');
+    const dia = String(ev.dia); if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > mas(iso(), 1) || dia in (Q.dias || {})) return false;
+    const won = !!ev.won, N = sizePref() * sizePref(), l = (x, f) => Array.from({ length: N }, (_, i) => f((Array.isArray(x) ? x : [])[i])), bd = dia === iso() && deCal(dia);
+    if (bd) {
+      Q.daily = { date: dia, ...blank(bd), cells: l(ev.cells, (x) => (x ? String(x).slice(0, 200) : null)), gid: l(ev.gid, (x) => String(x || '').slice(0, 100)), pts: l(ev.pts, (x) => Math.max(0, Math.min(30, +x || 0))), fails: Math.max(0, Math.min(4, +ev.fails || 0)), done: true, won, reward: won };
+      if (G && G.daily && root && B.screen === 'bingo') { G = { daily: true, num: dayNum(dia), s: Q.daily }; sel = -1; kbOpen = false; paint(); focusMain(); } else if (G && G.daily) G = null;
+    }
+    Q.played = (Q.played || 0) + 1; if (won) Q.wins = (Q.wins || 0) + 1;
+    apunta(dia, won); await B.store.set('bingo', Q);
+    return won;
+  }
   window.RelicarioBingo = {
+    paraMovil, estado: movilEstado, aplicar: movilAplicar,
     preview: () => {
       const d = Q.daily && Q.daily.date === iso() ? Q.daily : null;
       if (!d) return null;

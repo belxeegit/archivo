@@ -667,6 +667,7 @@ app.whenReady().then(async () => {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, autoplayPolicy: 'no-user-gesture-required',
       backgroundThrottling: false }, // 2.12.1: que la música siga pasando de canción en segundo plano
   });
+  win.webContents.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) getMovil().ventana(false); }); // se abre o se recarga
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   watchTheme(cfg.theme);
   // Buscar actualizaciones unos segundos después de abrir (sin molestar si no hay red).
@@ -1919,7 +1920,7 @@ function getCopia() {
 // 2.27.0: sobres y álbum en el móvil (movil.js). La colección la lleva la ventana (ext/sobres.js): aquí solo se le pregunta.
 let movil = null;
 function getMovil() {
-  if (!movil) movil = require('./movil').createMovil({ log: logLine, enviar: (o) => { if (!win || win.isDestroyed()) return false; sendWin('movil-pide', o); return true; }, ocupado: () => datosCongelados });
+  if (!movil) movil = require('./movil').createMovil({ log: logLine, origen: (u) => { try { return remoteArt.get(path.resolve(decodeURIComponent(new URL(u).pathname.slice(1)))) || ''; } catch (e) { return ''; } }, enviar: (o) => { if (!win || win.isDestroyed()) return false; sendWin('movil-pide', o); return true; }, ocupado: () => datosCongelados });
   return movil;
 }
 // 3.2.0: tu música en el móvil (musica-movil.js), por el wifi o por la nube.
@@ -1986,6 +1987,7 @@ app.on('before-quit', (e) => {
   nubeCerrando = true; e.preventDefault(); if (win && !win.isDestroyed()) win.hide();
   p.finally(() => app.quit());
 });
+ipcMain.on('movil-listo', () => getMovil().ventana(true));
 ipcMain.on('movil-responde', (_e, id, r) => getMovil().responde(id, r));
 function getEscaner() {
   if (escaner) return escaner;

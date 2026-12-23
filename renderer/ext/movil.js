@@ -38,6 +38,7 @@
     try {
       if (que === 'carta') return api.movilResponde(id, await carta(datos));
       if (que === 'musica') return api.movilResponde(id, window.MusicaPantalla ? await window.MusicaPantalla.movil() : null); // 3.2.0
+      if (que === 'bingo') return api.movilResponde(id, window.RelicarioBingo ? await window.RelicarioBingo.paraMovil(365) : null); // 3.4.0
       if (que === 'fichas') return api.movilResponde(id, window.Diary && window.Boxshelf.library ? window.Diary.movil.fichas() : null); // 3.3.0
       if (que === 'portada') { const u = window.Diary ? window.Diary.movil.portada(datos) : ''; return api.movilResponde(id, u ? await caratula(u, 420) : null); }
       if (que === 'retos') {

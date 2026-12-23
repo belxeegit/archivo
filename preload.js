@@ -151,7 +151,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   escaner: (method, ...args) => invoke('escaner', method, ...args),
   onEscanerAbrir: (cb) => ipcRenderer.on('escaner-abrir', (_e, o) => cb(o)),
   // 2.27.0: el móvil pregunta por tus sobres (movil.js y ext/movil.js)
-  onMovilPide: (cb) => ipcRenderer.on('movil-pide', (_e, o) => cb(o)),
+  onMovilPide: (cb) => { ipcRenderer.on('movil-pide', (_e, o) => cb(o)); ipcRenderer.send('movil-listo'); }, // 3.2.1: ya escucha
   movilResponde: (id, r) => ipcRenderer.send('movil-responde', id, r),
   // 2.29.0: la nube del móvil (nube.js)
   nube: (que, ...a) => invoke('nube', que, ...a),
