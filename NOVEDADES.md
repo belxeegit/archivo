@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 3.2.1
+
+- **Arreglado el aviso «relicario tarda en contestar»** en Tu cuenta. Salía con bibliotecas grandes al preparar los retos del
+  móvil, o si la ventana se estaba abriendo o recargando, y la música no llegaba a subir. Ahora se espera lo que haga falta y
+  la música sube primero.
+- Preparar los retos de un año es mucho más rápido y ya no deja relicario parado.
+- Mientras sube tu música se ve por cuál va contando las que ya están, también al seguir otro día. Aguanta conexiones lentas.
+
 ## 3.2.0
 
 - **Tu música, en el móvil:** la app tiene una pestaña «Música» como la del PC, con Inicio, Canciones, Por consola,

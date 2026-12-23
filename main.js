@@ -667,6 +667,7 @@ app.whenReady().then(async () => {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, autoplayPolicy: 'no-user-gesture-required',
       backgroundThrottling: false }, // 2.12.1: que la música siga pasando de canción en segundo plano
   });
+  win.webContents.on('did-start-navigation', (d) => { if (d.isMainFrame && !d.isSameDocument) getMovil().ventana(false); }); // se abre o se recarga
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   watchTheme(cfg.theme);
   // Buscar actualizaciones unos segundos después de abrir (sin molestar si no hay red).
@@ -1986,6 +1987,7 @@ app.on('before-quit', (e) => {
   nubeCerrando = true; e.preventDefault(); if (win && !win.isDestroyed()) win.hide();
   p.finally(() => app.quit());
 });
+ipcMain.on('movil-listo', () => getMovil().ventana(true));
 ipcMain.on('movil-responde', (_e, id, r) => getMovil().responde(id, r));
 function getEscaner() {
   if (escaner) return escaner;

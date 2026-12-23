@@ -98,7 +98,7 @@
     const cand = lib.games.filter((g) => g.cover && !/nocover|placeholder/i.test(g.cover) && !JUNK.test(g.title || '') && key(g.title));
     // Del mismo título, solo la versión más famosa (para que no salga Ocarina tres veces).
     const best = new Map();
-    for (const g of cand) { const k = key(g.title), f = fame(g); const b = best.get(k); if (!b || f > b.f) best.set(k, { g, f }); }
+    for (const g of cand) { const k = key(g.title), f = fame(g); const b = best.get(k); if (!b || f > b.f) best.set(k, { g, f, k }); }
     pool = [...best.values()].sort((a, b) => b.f - a.f);
     // Peso: fama al cuadrado. Los 1.500 más famosos llevan casi todo; el resto sale de vez en cuando.
     pool.forEach((p, i) => { p.w = p.f * p.f * (i < 1500 ? 1 : 0.15); });
@@ -106,7 +106,7 @@
   const byId = (id) => B.library.games.find((g) => g.id === id);
   function pick(r, avoid) {
     build();
-    const list = pool.filter((p) => !avoid.has(key(p.g.title)));
+    const list = pool.filter((p) => !avoid.has(p.k));
     const src = list.length ? list : pool;
     let tot = 0; for (const p of src) tot += p.w;
     let x = r() * tot;
@@ -387,7 +387,7 @@
 
   // ---------- En el móvil (3.1.0, ext/movil.js) ----------
   // El reto de cada día se decide con un año de adelanto (Q.cal) y se sube a la nube: así el móvil juega el mismo sin el PC.
-  const enCal = (c) => byId(c.id) || (build(), pool.map((p) => p.g).find((g) => key(g.title) === c.k && g.platform === c.p)) || null;
+  const enCal = (c) => byId(c.id) || (build(), (pool.find((p) => p.k === c.k && p.g.platform === c.p) || {}).g) || null;
   function calendario(dias) {
     build(); if (pool.length < 200) return null; // con la biblioteca de ejemplo no hay para un año
     const hoy = iso(), cal = {}; for (const [d, c] of Object.entries(Q.cal || {})) if (d >= hoy) cal[d] = c;

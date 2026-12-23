@@ -50,7 +50,7 @@ function createMusicaMovil({ dataDir, movil, log = () => {} }) {
   // { indice, archivos: Map id → { file, size } }, o null si no hay canciones.
   function prepara() {
     haciendo = haciendo || (async () => {
-      const m = await movil.pide('musica', null, 60000);
+      const m = await movil.pide('musica', null, 5 * 60e3);
       if (!m || !m.canciones.length) return (ultimo = null);
       const ids = {}, archivos = new Map(), porRuta = new Map(), canciones = [];
       for (const s of m.canciones) {
