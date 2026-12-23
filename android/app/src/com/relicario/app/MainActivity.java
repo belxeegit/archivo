@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -92,6 +94,8 @@ public class MainActivity extends Activity {
         s.setUserAgentString(s.getUserAgentString() + " RelicarioEscaner/" + versionName());
         web.addJavascriptInterface(new Bridge(), "RelicarioAndroid");
         web.addJavascriptInterface(new CopyBridge(), "RelicarioCopia");
+        web.addJavascriptInterface(new MusicBridge(), "RelicarioMusica");
+        Musica.oyente = oyente;
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -127,6 +131,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (Musica.oyente == oyente) Musica.oyente = null; // la música sigue (Musica.java)
         net.shutdownNow();
         if (web != null) { web.destroy(); web = null; }
         super.onDestroy();
@@ -313,6 +318,79 @@ public class MainActivity extends Activity {
             return a.toString();
         }
         @JavascriptInterface public long freeSpace() { return copyDir().getUsableSpace(); }
+    }
+
+    // ---------- Tu música (3.2.0): la toca el servicio Musica ----------
+    final Musica.Oyente oyente = new Musica.Oyente() { public void cambia(String e) { js("window.__musica&&__musica(" + e + ")"); } };
+
+    class MusicBridge {
+        /** Pone una cola (ver Musica) y empieza por la de esa posición. */
+        @JavascriptInterface public void pon(final String cola, final int pos) {
+            ui.post(new Runnable() { public void run() { try { Musica.pon(MainActivity.this, cola, pos); } catch (Exception ignored) { } } });
+        }
+        /** La misma cola en otro orden, sin cortar la que suena. */
+        @JavascriptInterface public void ordena(final String cola, final int pos) {
+            ui.post(new Runnable() { public void run() { try { Musica.ordena(cola, pos); } catch (Exception ignored) { } } });
+        }
+        /** toca, pausa, siguiente, anterior, salta (n), busca (ms) */
+        @JavascriptInterface public void haz(final String que, final int n) {
+            ui.post(new Runnable() { public void run() {
+                Musica m = Musica.yo; if (m == null) return;
+                switch (que) {
+                    case "toca": m.toca(); break;
+                    case "pausa": m.pausa(); break;
+                    case "siguiente": m.siguiente(); break;
+                    case "anterior": m.anterior(); break;
+                    case "salta": m.salta(n); break;
+                    case "busca": m.busca(n); break;
+                }
+            } });
+        }
+        /** no | todo | una */
+        @JavascriptInterface public void repite(final String r) { ui.post(new Runnable() { public void run() { Musica.repite = r; } }); }
+        /** Pide el estado: llega por __musica, como cada cambio. */
+        @JavascriptInterface public void estado() { ui.post(new Runnable() { public void run() { oyente.cambia(Musica.estado()); } }); }
+        /** Junta los trozos de una canción grande en un archivo y los borra. */
+        @JavascriptInterface public boolean une(String nombre, String trozosJson) {
+            if (!safeName(nombre)) return false;
+            File fin = new File(copyDir(), nombre), tmp = new File(copyDir(), nombre + ".part");
+            boolean ok = false;
+            try {
+                JSONArray a = new JSONArray(trozosJson);
+                OutputStream out = new FileOutputStream(tmp);
+                try {
+                    byte[] buf = new byte[65536]; int r;
+                    for (int i = 0; i < a.length(); i++) {
+                        if (!safeName(a.getString(i))) throw new IOException("nombre");
+                        InputStream in = new FileInputStream(new File(copyDir(), a.getString(i)));
+                        try { while ((r = in.read(buf)) > 0) out.write(buf, 0, r); } finally { in.close(); }
+                    }
+                } finally { out.close(); }
+                fin.delete(); ok = tmp.renameTo(fin);
+                for (int i = 0; i < a.length(); i++) new File(copyDir(), a.getString(i)).delete();
+            } catch (Exception e) { ok = false; }
+            if (!ok) tmp.delete();
+            return ok;
+        }
+        /** Lo que dura una canción, en milisegundos (0 si no se puede leer). */
+        @JavascriptInterface public int dura(String nombre) {
+            if (!safeName(nombre)) return 0;
+            MediaMetadataRetriever m = new MediaMetadataRetriever();
+            try { m.setDataSource(new File(copyDir(), nombre).getPath()); return Integer.parseInt(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)); }
+            catch (Exception e) { return 0; }
+            finally { try { m.release(); } catch (Exception ignored) { } }
+        }
+        /** ¿Con qué internet está el móvil? wifi (o cualquiera sin límite), datos o nada. */
+        @JavascriptInterface public String red() {
+            ConnectivityManager c = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            return c.getActiveNetwork() == null ? "nada" : c.isActiveNetworkMetered() ? "datos" : "wifi";
+        }
+        /** ¿Se queda la pantalla encendida? Escuchando música, no. */
+        @JavascriptInterface public void pantalla(final boolean encendida) {
+            ui.post(new Runnable() { public void run() {
+                if (encendida) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } });
+        }
     }
 
     static boolean isLocal(String host) {

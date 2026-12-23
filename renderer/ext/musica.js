@@ -15,7 +15,7 @@
   let songs = [], albums = [], byFile = new Map(), byUrl = new Map(), loaded = null, folder = '';
   let user = { fav: [], recent: [], plays: {}, fix: {} }; // 1.5.3: fix = {canción: id del juego, o '' = ninguno del archivo}
   // Lo guardado se junta con lo que haya cambiado mientras se leía (no se pisa).
-  Promise.resolve(B.store.get('musica')).then((d) => {
+  const leido = Promise.resolve(B.store.get('musica')).then((d) => {
     if (!d || typeof d !== 'object') return;
     const plays = { ...(d.plays || {}) };
     for (const [k, v] of Object.entries(user.plays)) plays[k] = (plays[k] || 0) + v;
@@ -294,6 +294,22 @@
       if (!s || !s.albumKey) return;
       B.play('accept'); B.openScreen('musica');
       setTimeout(() => { if (B.screen === 'musica' && root && albumOf(s.albumKey)) go({ type: 'album', key: s.albumKey }); }, 60);
+    },
+    // 3.2.0: lo que se lleva el móvil (musica-movil.js): cada canción con su juego ya colocado, y los juegos con su carátula.
+    movil: async () => {
+      await load(!/^musica/.test(B.screen || '')); ensure(); await leido; // con Música abierta no se vuelve a leer la carpeta
+      return {
+        canciones: albums.flatMap((a) => a.songs.filter((s) => s.file).map((s) => ({ file: s.file, title: s.title, k: a.key, composers: s.composers }))),
+        juegos: albums.map((a) => ({ k: a.key, t: a.title, p: a.platform, pn: a.platform ? platName(a.platform) : '', ps: a.platform ? short(a.platform) : '',
+          co: (a.platform && (platOf(a.platform) || {}).color) || '', y: a.year || 0, d: (a.game && a.game.developer) || '', caja: a.game && a.game.cover && (a.cover || a.art) === a.game.cover ? 1 : 0, url: a.cover || a.art || '' })),
+        fav: user.fav, nombre: profName,
+      };
+    },
+    ponFav: async (id, on) => {
+      await leido; if (!id || user.fav.includes(id) === on) return;
+      user.fav = on ? [...user.fav, id] : user.fav.filter((x) => x !== id);
+      clearTimeout(saveT); saveT = 0; await B.store.set('musica', user);
+      if (B.screen === 'musica') { paintBody(true); if (!document.contains(B.focused)) focusFirst(); } else if (B.screen === 'musica-ahora') paintAhora();
     },
     // 1.5.1: para las pruebas (dónde cae una canción por su nombre y su álbum).
     _place: (title, album) => { const { game } = splitName(title); const f = findGame(game || album || '', album); return f ? { title: f.g.title, platform: f.g.platform, pair: !!f.pair, sure: !!f.sure } : null; } };

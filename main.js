@@ -1922,12 +1922,24 @@ function getMovil() {
   if (!movil) movil = require('./movil').createMovil({ log: logLine, enviar: (o) => { if (!win || win.isDestroyed()) return false; sendWin('movil-pide', o); return true; }, ocupado: () => datosCongelados });
   return movil;
 }
+// 3.2.0: tu música en el móvil (musica-movil.js), por el wifi o por la nube.
+let musicaMovil = null;
+function getMusicaMovil() {
+  if (!musicaMovil) { musicaMovil = require('./musica-movil').createMusicaMovil({ dataDir, movil: getMovil(), log: logLine }); getMovil().conMusica(musicaMovil); }
+  return musicaMovil;
+}
+// Cuánta música hay, sin prepararla: para decirlo antes de subirla.
+function musicaInfo() {
+  const c = readJSON(path.join(dataDir(), 'config.json'), {}), l = scanMusic((c.music && c.music.folder) || path.join(dataDir(), 'music'));
+  let bytes = 0; for (const x of l) { try { bytes += fs.statSync(decodeURIComponent(x.url.replace(/^boxshelf:\/\/local\//, ''))).size; } catch (e) { /* ya no está */ } }
+  return { canciones: l.length, bytes };
+}
 // 2.29.0: la nube (nube.js): lo tuyo en tu móvil y en tus otros PCs, en un repositorio privado de GitHub.
 let nube = null;
 function getNube() {
   if (nube) return nube;
   const cifra = (v) => (safeStorage.isEncryptionAvailable() ? { enc: safeStorage.encryptString(v).toString('base64') } : { plain: v });
-  nube = require('./nube').createNube({ dataDir, movil: getMovil(), log: logLine, fetch: (...a) => net.fetch(...a), cifra, descifra: readSecret,
+  nube = require('./nube').createNube({ dataDir, movil: getMovil(), musica: getMusicaMovil(), log: logLine, fetch: (...a) => net.fetch(...a), cifra, descifra: readSecret,
     ocupado: () => datosCongelados || dataDirFallback || dataMoving, onChange: () => sendWin('nube-estado', nube.estado()),
     temasDeSerie: () => { try { return fs.readdirSync(path.join(__dirname, 'defaults', 'themes')); } catch (e) { return []; } },
     cuentas: {
@@ -1960,6 +1972,8 @@ ipcMain.handle('nube', async (_e, que, ...a) => {
     if (que === 'sube') n.sube(true);
     if (que === 'contrasena') { const claves = await n.contrasena(a[0], { otra: a[1] === true }); return { ...n.estado(), claves }; }
     if (que === 'sin-contrasena') return n.sinContrasena();
+    if (que === 'musica') return n.ponMusica(a[0] === true);
+    if (que === 'musica-info') return { ...n.estado(), hay: musicaInfo() };
     if (que === 'copiar') { const c = n.estado().codigo; if (c) require('electron').clipboard.writeText(c.codigo); }
     return n.estado();
   } catch (e) { return { ...n.estado(), error: e.message }; }
@@ -1976,7 +1990,7 @@ ipcMain.on('movil-responde', (_e, id, r) => getMovil().responde(id, r));
 function getEscaner() {
   if (escaner) return escaner;
   escaner = require('./escaner').createEscaner({
-    copia: getCopia(), movil: getMovil(),
+    copia: getCopia(), movil: getMovil(), musica: getMusicaMovil(),
     dataDir, log: logLine,
     packDirs: () => [path.join(__dirname, 'defaults', 'huellas'), path.join(dataDir(), 'huellas')],
     games: escanerGames, decode: escanerDecode, thumb: escanerThumb,

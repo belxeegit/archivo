@@ -1,5 +1,17 @@
 # Novedades de relicario
 
+## 3.2.0
+
+- **Tu música, en el móvil:** la app tiene una pestaña «Música» como la del PC, con Inicio, Canciones, Por consola,
+  Compositores, Favoritas y Cola. Están tus canciones, cada una con su juego y su carátula, y también las que colocaste a mano.
+- **Suena sin el PC y con la pantalla apagada.** Las canciones se copian al móvil y se manejan desde la notificación, la
+  pantalla de bloqueo y los auriculares. Si entra una llamada, se para y luego sigue.
+- **Dos maneras de llevarlas:** por el wifi de casa, con relicario abierto y el móvil emparejado, o por tu nube. Para la nube,
+  en el PC: Ajustes › Cuentas y datos › Entrar en relicario › «Subir mi música para el móvil». Si no lo pulsas, no sube nada.
+- **Las nuevas llegan solas**, y solo con wifi. Con datos del móvil pregunta antes.
+- Las favoritas que marcas en el móvil salen en el PC, y al revés.
+- Hace falta la app del móvil 3.2.0-a13.
+
 ## 3.1.0
 
 - **Los retos del día, en el móvil:** «Adivina la carátula» y «Higher or Lower», desde «Hoy» y sin tener el PC encendido. El PC

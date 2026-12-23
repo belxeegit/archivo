@@ -37,6 +37,7 @@
   api.onMovilPide(async ({ id, que, datos }) => {
     try {
       if (que === 'carta') return api.movilResponde(id, await carta(datos));
+      if (que === 'musica') return api.movilResponde(id, window.MusicaPantalla ? await window.MusicaPantalla.movil() : null); // 3.2.0
       if (que === 'retos') {
         const Z = window.RelicarioQuiz, q = Z ? await Z.retos(365, 12000) : null;
         return api.movilResponde(id, q && { ...q, hl: window.RelicarioHigher ? await window.RelicarioHigher.datos() : [] });

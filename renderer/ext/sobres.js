@@ -1132,6 +1132,8 @@
         if (!vistos.has(String(ev.id))) { if (await juego.aplicar(ev)) S.extra = extra() + 1; vistos.add(String(ev.id)); retos++; }
         continue;
       }
+      // 3.2.0: un corazón puesto o quitado en la Música del móvil (repetirlo no cambia nada: no hace falta recordar el id)
+      if (ev.tipo === 'fav' && ev.id) { ids.push(String(ev.id)); if (window.MusicaPantalla) await window.MusicaPantalla.ponFav(ev.file, !!ev.on); continue; }
       if (ev.tipo !== 'sobre' || !ev.id) continue;
       ids.push(String(ev.id));
       if (vistos.has(String(ev.id))) continue;

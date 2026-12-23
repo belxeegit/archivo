@@ -7,6 +7,7 @@
 //   rama pc            estado.json (sobres, cartas que tienes, qué se ha sumado ya), album.json (todas las cartas y en qué
 //                      paquete está la imagen de cada una) y los paquetes: imágenes WebP una detrás de otra
 //   rama juegos        los retos de un año para el móvil (subeRetos())
+//   rama musica        tus canciones para el móvil, solo si lo pides en Tu cuenta (3.2.0, subeMusica())
 //   rama movil-<id>    hechos.json: lo que ha hecho cada móvil y el PC aún no ha sumado (android/escaner/nube.js)
 // En pc y movil-<id> se escribe siempre con un commit suelto (sin padres) que sustituye al anterior: así no
 // se va llenando el repositorio de versiones viejas. Si tienes varios PCs, la rama pc la escribe el último que esté abierto,
@@ -22,7 +23,7 @@ const POR_PAQUETE = 60; // cartas por paquete (~6 MB): GitHub pone tope a cuánt
 const CADA = 5 * 60e3, PRONTO = 15e3;
 const sha = (t) => crypto.createHash('sha1').update(t).digest('hex');
 
-function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSerie, ventana, clientId, ocupado = () => false, onChange = () => {}, log = () => {} }) {
+function createNube({ dataDir, fetch, movil, musica, cifra, descifra, cuentas, temasDeSerie, ventana, clientId, ocupado = () => false, onChange = () => {}, log = () => {} }) {
   const file = () => path.join(dataDir(), 'nube.json');
   // { repo, permiso, paquetes: [{ n, sha, size, c: { id: [rev, desde, largo] } }], firma, vistos: { rama: { sha, ids } }, pc: commit de la
   //   rama pc, album: lo que hay en ella, mias: { id: rev aquí la última vez }, yo: (cuenta.js), llave, at }
@@ -35,9 +36,12 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSe
     lee: () => sobre(lee().permiso), guarda: (t) => { lee().permiso = cifra(JSON.stringify(t)); guarda(); } });
   const cuenta = require('./cuenta').createCuenta({ dataDir, temasDeSerie, log, lee, guarda, pide: (m, r, c, o) => pide(m, R() + r, c, o),
     claves: { lee: cuentas.lee, pon: cuentas.pon, llave: () => sobre(lee().llave), ponLlave: (l) => { lee().llave = cifra(JSON.stringify(l)); guarda(); } } });
+  // 3.2.0: { on, rama, hay: { canción: [blobs] }, port: { n, sha }, n, bytes, aviso }
+  const M = () => lee().musica || (N.musica = {});
   const activa = () => !!(lee().repo && lee().permiso);
   const estado = () => ({ disponible: entrar.disponible(), dentro: !!lee().permiso, activa: activa(), quien: lee().quien || '', repo: lee().repo || '', at: lee().at || 0,
-    codigo: entrar.espera(), problema, subida, ocupada: !!trabajo, pendiente, falta, contrasena: activa() && lee().yo && lee().yo.visto ? cuenta.falta() : '' });
+    codigo: entrar.espera(), problema, subida, ocupada: !!trabajo, pendiente, falta, contrasena: activa() && lee().yo && lee().yo.visto ? cuenta.falta() : '',
+    musica: { on: !!M().on, n: M().n || 0, bytes: M().bytes || 0, aviso: M().aviso || '' } });
 
   async function pide(method, ruta, cuerpo, { crudo = false, bytes = false, vale = [] } = {}) {
     const k = await entrar.token();
@@ -211,6 +215,66 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSe
     return true;
   }
 
+  // ---------- Tu música para el móvil (3.2.0) ----------
+  // Rama musica: indice.json (musica-movil.js, y en cada canción b: sus blobs), las carátulas y las canciones tal cual. Las de
+  // más de 24 MB van en trozos, que GitHub no admite archivos grandes de una vez. Solo la sube el PC en el que lo hayas pedido.
+  const TROZO = 24 * 1024 * 1024, TOPE = 4 * 1024 ** 3;
+  function ponMusica(on) {
+    N.musica = on ? { ...M(), on: true, aviso: '', rama: '' } : { ...M(), on: false, aviso: '' };
+    guarda(); onChange(); if (on) pronto(0); return estado();
+  }
+  async function subeMusica() {
+    if (!M().on) return true;
+    const ref = await pide('GET', R() + '/git/ref/heads/musica', null, { vale: [404] });
+    if (!ref) { M().hay = {}; M().port = null; }
+    else if (ref.object.sha !== M().rama) {
+      if (M().rama) { N.musica = { on: false, aviso: 'Ahora la sube otro PC' }; guarda(); return true; }
+      const j = await pide('GET', `${R()}/contents/indice.json?ref=${ref.object.sha}`, null, { crudo: true }); // lo que ya hubiera no se sube otra vez
+      M().hay = Object.fromEntries(j.canciones.map((c) => [c.i, c.b])); M().port = j.portadas ? { n: j.portadas.n, sha: j.portadas.b } : null;
+    }
+    const m = await musica.prepara(), cs = m ? m.indice.canciones : [], habia = Object.keys(M().hay).length;
+    // Un disco sin conectar o una carpeta cambiada por error no vacía la nube.
+    const quitadas = habia - cs.filter((c) => M().hay[c.i]).length;
+    if (!cs.length || (M().rama && quitadas > 10 && quitadas * 2 > habia)) { M().aviso = cs.length ? `Faltan ${quitadas} canciones en este PC: no toco las de la nube` : 'No encuentro canciones en tu carpeta de música'; guarda(); return true; }
+    const bytes = cs.reduce((n, c) => n + c.s, 0);
+    M().n = cs.length; M().bytes = bytes; M().aviso = bytes > TOPE ? 'Tu música ocupa más de 4 GB y no cabe en la nube: al móvil puede ir por el wifi de casa' : ''; guarda();
+    if (M().aviso) return true;
+    const p = m.indice.portadas;
+    if (p && (!M().port || M().port.n !== p.n)) { M().port = { n: p.n, sha: await blob(await fs.promises.readFile(musica.portada(p.n))) }; guarda(); }
+    const fav = new Set(m.indice.fav), faltan = cs.filter((c) => !M().hay[c.i]).sort((a, b) => fav.has(b.i) - fav.has(a.i)), total = faltan.length;
+    const envia = async () => {
+      const hay = M().hay, canciones = cs.filter((c) => hay[c.i]).map((c) => ({ ...c, b: hay[c.i] })), entero = canciones.length === cs.length;
+      const ind = { ...m.indice, canciones, entero, portadas: p && { ...p, b: M().port.sha } }, firma = sha(JSON.stringify({ ...ind, at: 0 }));
+      if (M().rama && firma === M().firma) return;
+      const arbol = [{ path: 'indice.json', mode: '100644', type: 'blob', sha: await blob(Buffer.from(JSON.stringify(ind))) }];
+      if (p) arbol.push({ path: p.n + '.pack', mode: '100644', type: 'blob', sha: M().port.sha });
+      for (const c of canciones) c.b.forEach((s, i) => arbol.push({ path: `m-${c.i}.${i}`, mode: '100644', type: 'blob', sha: s }));
+      let t;
+      try { t = await pide('POST', R() + '/git/trees', { tree: arbol }); } catch (e) {
+        if (e.status === 422 || e.status === 404) { M().hay = {}; M().port = null; guarda(); throw new Error('Faltaban canciones en la nube: las subo otra vez'); }
+        throw e;
+      }
+      const c = await pide('POST', R() + '/git/commits', { message: 'relicario', tree: t.sha, parents: [] });
+      if (!(await pide('PATCH', R() + '/git/refs/heads/musica', { sha: c.sha, force: true }, { vale: [404, 422] }))) await pide('POST', R() + '/git/refs', { ref: 'refs/heads/musica', sha: c.sha });
+      M().rama = c.sha; M().firma = firma; guarda();
+    };
+    subida = total ? { hechas: 0, total, musica: true } : null; onChange();
+    let desde = Date.now();
+    while (faltan.length) {
+      if (!activa() || !M().on || ocupado()) return false;
+      const c = faltan.shift(), a = m.archivos.get(c.i), b = await fs.promises.readFile(a.file).catch(() => null);
+      if (!b || b.length !== c.s) { subida.hechas++; continue; } // ha cambiado mientras tanto: a la próxima
+      const l = []; for (let i = 0; i < b.length; i += TROZO) l.push(await blob(b.subarray(i, i + TROZO)));
+      M().hay[c.i] = l; guarda(); subida.hechas++; onChange();
+      if (faltan.length && Date.now() - desde > 60e3) { await envia(); desde = Date.now(); } // el móvil va teniendo las que ya están
+      if (otra && faltan.length) { await envia(); return false; }
+    }
+    if (!M().on) return true;
+    for (const id of Object.keys(M().hay)) if (!m.archivos.has(id)) delete M().hay[id]; // las que has quitado
+    await envia();
+    return true;
+  }
+
   // Devuelve true si ha quedado todo al día.
   async function pasada(ya) {
     if (!(await ponCuenta(ya))) return;
@@ -267,7 +331,7 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSe
       guarda(); await envia();
       if (otra) return; // hay algo nuevo que subir: eso primero, y luego se sigue con las imágenes
     }
-    return subeRetos();
+    return (await subeRetos()) && subeMusica();
   }
   function sube(ya) {
     if (!activa() || ocupado()) return Promise.resolve();
@@ -286,6 +350,6 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSe
   }
   const cambio = (ms) => { sucio = true; pronto(ms); };
   function arranca() { setTimeout(sube, 20e3); setInterval(sube, CADA); }
-  return { estado, empieza, cancela: () => { entrar.cancela(); return estado(); }, conecta, sal, sube, pronto, arranca, alAbrir, alCerrar, cambio, contrasena, sinContrasena };
+  return { estado, empieza, cancela: () => { entrar.cancela(); return estado(); }, conecta, sal, sube, pronto, arranca, alAbrir, alCerrar, cambio, contrasena, sinContrasena, ponMusica };
 }
 module.exports = { createNube, REPO };

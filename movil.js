@@ -5,6 +5,7 @@
 //   sincronizar  el móvil manda los sobres que ha abierto; la ventana los suma y devuelve cómo está todo ahora
 //   carta        la imagen de una carta, reducida para el móvil (la hace renderer/ext/movil.js)
 //   retos        los retos de los próximos 365 días (3.1.0, renderer/ext/quiz.js y higherlower.js)
+//   musica       tus canciones con su juego (3.2.0, renderer/ext/musica.js; lo demás, en musica-movil.js)
 // Cada carta tiene un id fijo (de su clave) y una revisión (del tamaño de su archivo: la fecha cambia al copiarlo a
 // otro PC): el móvil solo se baja lo que no tiene o ha cambiado. Al móvil no se le mandan rutas del disco.
 'use strict';
@@ -15,6 +16,7 @@ const sha = (t) => crypto.createHash('sha1').update(String(t)).digest('hex');
 function createMovil({ enviar, ocupado = () => false, log = () => {} }) {
   const esperas = new Map(); let seq = 0;
   let cartas = new Map(); // id → { url, r, vid }
+  let musica = null; // 3.2.0: musica-movil.js, para saber qué canción es la de cada corazón
   function pide(que, datos, ms) {
     return new Promise((ok, mal) => {
       const id = ++seq;
@@ -37,7 +39,7 @@ function createMovil({ enviar, ocupado = () => false, log = () => {} }) {
   }
   async function sincronizar(hechos) {
     if (ocupado()) throw new Error('relicario está restaurando una copia de seguridad');
-    const r = await pide('sincronizar', hechos, 60000);
+    const r = await pide('sincronizar', musica ? musica.conArchivo(hechos) : hechos, 60000);
     const nuevas = new Map(), album = r.estado.album;
     for (let i = 0; i < album.length; i += 40) {
       await Promise.all(album.slice(i, i + 40).map(async (c) => {
@@ -47,7 +49,7 @@ function createMovil({ enviar, ocupado = () => false, log = () => {} }) {
       }));
     }
     cartas = nuevas;
-    if (hechos.length) log(`Móvil: ${r.hechos.length} de ${hechos.length} sobres sumados`);
+    if (hechos.length) log(`Móvil: ${r.hechos.length} de ${hechos.length} cosas del móvil sumadas`);
     return r;
   }
   async function carta(id) {
@@ -67,6 +69,6 @@ function createMovil({ enviar, ocupado = () => false, log = () => {} }) {
     return { datos: r, caratulas };
   }
   const caratula = async (c) => { const b = await pide('carta', c, 30000).catch(() => null); return b && b.byteLength ? Buffer.from(b) : null; };
-  return { responde, sincronizar, carta, retos, caratula };
+  return { responde, sincronizar, carta, retos, caratula, pide, rev, conMusica: (m) => { musica = m; } };
 }
 module.exports = { createMovil };
