@@ -2,6 +2,10 @@
 
 ## 3.4.2
 
+- **Dos acabados nuevos, a elegir:** Ajustes → Pantalla y tema → «Acabado». **Fino** guarda los títulos de siempre, con marcos
+  finos, botones de mando redondos, iconos nuevos en la ficha y Ajustes en una sola lista. **Limpio** es más de menú de consola:
+  letra sencilla en los títulos, casi sin marcos y lo elegido en blanco. **El de siempre** deja la interfaz como estaba.
+  De serie viene Fino. Los temas y sus colores siguen valiendo con cualquiera de los tres.
 - **Silenciar y pasar canción, juntos:** los dos botones de arriba son ahora una sola pieza, pegada a la canción, en vez de dos
   círculos separados. Hacen lo mismo que antes, y en el mando siguen siendo L3 y la Y.
 
