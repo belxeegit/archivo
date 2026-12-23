@@ -1,25 +1,34 @@
 # Novedades de relicario
 
-## 2.30.0
+## 3.0.0
+
+**relicario 3.0: contigo en todas partes.** Lo mismo en todos tus PCs y en el móvil, sin tener el PC encendido.
 
 - **Entra en relicario con tu GitHub:** en Ajustes › Cuentas y datos. En un PC nuevo escribes un código, pones tu contraseña
   y vuelven tus claves, tu diario, tus cartas, tus logros, tus minijuegos, tus ajustes y tus temas.
 - **Tus claves viajan cifradas** con una contraseña que eliges tú y que no sale del PC. Todo se guarda en un repositorio
   privado de tu cuenta.
-- **Dos PCs sin pisarse:** lo que hagas en uno aparece en el otro, y si cambias cosas en los dos, se juntan.
-- **El móvil ya no necesita el PC encendido:** entra con el mismo GitHub y tendrás tus sobres y tu álbum en cualquier sitio.
-  Sin internet sigue funcionando y se pone al día cuando vuelve.
-- La biblioteca, la música, los avatares y las cartas animadas se quedan en cada PC, porque pesan mucho.
-- Hace falta la app del móvil 2.30.0-a9.
-
-## 2.27.0
-
+- **Dos PCs sin pisarse:** lo que hagas en uno aparece en el otro, y si cambias cosas en los dos, se juntan. La biblioteca, la
+  música, los avatares y las cartas animadas se quedan en cada PC, porque pesan mucho.
 - **Sobres y álbum en el móvil:** la app de Android se abre en «Hoy», con tus sobres listos, cuánto falta para el siguiente
   y tus últimas cartas. El sobre se rasga con el dedo, las cartas se giran tocándolas y se inclinan al mover el móvil.
-- **Mi álbum en el móvil,** con todas tus cartas y la silueta de las que faltan. Funciona sin conexión.
-- **PC y móvil van juntos:** con relicario abierto en casa y el escáner encendido, lo que abres en un sitio aparece en el
-  otro. Las cartas de los dos se suman siempre; si sin conexión abres de más, el siguiente sobre tarda más en llegar.
-- El escáner de carátulas y la copia ligera siguen igual, en la pestaña «Escanear».
+- **El móvil ya no necesita el PC encendido:** entra con el mismo GitHub y lo tendrás todo en cualquier sitio. Sin internet
+  sigue funcionando y se pone al día cuando vuelve. Hace falta la app del móvil 3.0.0-a10.
+- El escáner de carátulas y la copia ligera siguen igual, en la pestaña «Escanear» del móvil.
+- **Bingo más grande y más variado:** el cartón pasa a ser siempre de **4 × 4** (16 casillas, 4 fallos). Los ejes van
+  cambiando: consolas a la izquierda, consolas arriba, grupos de consolas («De Sony», «Una portátil», «En disco»…) o
+  cartones **sin ninguna consola**.
+- Categorías nuevas que valen en todas las consolas: **palabra en el título** («Dragon», «Battle»…), **en 3 o más
+  consolas**, **nota de 90 o más** (la crítica de IGDB, con tus claves) y **color de la portada** (roja, azul, verde,
+  amarilla, negra o blanca).
+- El color solo cuenta si se ve claro: un color ocupa la mitad o más de la portada (sin la franja de la consola) y el
+  segundo no pasa del 20 %. Las dudosas no valen para ninguno. Las del catálogo ya vienen miradas; las tuyas (Skraper) las
+  mira la app sola, sin descargar nada.
+- Los cartones viejos de 3 × 3 que tengas guardados se siguen viendo bien.
+- **Sitio para escribir en los quiz:** en los últimos intentos, con las pistas y los fallos puestos, la lista de juegos se
+  quedaba aplastada debajo del campo. Ahora los fallos van en dos columnas, el título se encoge (en pantallas bajas se quita
+  desde el tercer fallo) y siempre se ven enteras las cinco sugerencias. En la carátula, la captura y la canción.
+- El teclado del mando ya no se sale por abajo en esos tres quiz en pantallas de portátil.
 
 ## 2.26.6
 

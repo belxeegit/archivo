@@ -1,4 +1,4 @@
-// relicario en el móvil (2.30.0) — la nube: tus sobres y tu álbum sin el PC encendido (la parte del PC, en nube.js de la raíz).
+// relicario en el móvil (3.0.0) — la nube: tus sobres y tu álbum sin el PC encendido (la parte del PC, en nube.js de la raíz).
 // Un repositorio privado de GitHub hace de buzón: la rama «pc» la escribe el PC y este móvil escribe solo en la suya
 // (movil-<id>), siempre con un commit suelto que sustituye al anterior. Se entra con un código, como en el PC (entrar.js).
 // github.com/login no contesta a páginas web, así que esas peticiones las hace Java (RelicarioAndroid.pc).

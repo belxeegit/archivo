@@ -1,4 +1,4 @@
-// relicario 2.30.0 — entrar con GitHub con un código (sin contraseñas ni claves que copiar). Parte del PC.
+// relicario 3.0.0 — entrar con GitHub con un código (sin contraseñas ni claves que copiar). Parte del PC.
 // relicario está registrado en GitHub como app de Juanjo y solo puede tocar el repositorio donde se instale (relicario-nube).
 // CLIENT_ID es público: dice qué app pide permiso, no abre nada. El permiso dura unas horas y se renueva solo.
 'use strict';

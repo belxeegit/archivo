@@ -1,4 +1,4 @@
-// relicario 2.30.0 — juntar lo tuyo de dos PCs sin pisar nada. Solo funciones, sin disco ni red (las usa cuenta.js).
+// relicario 3.0.0 — juntar lo tuyo de dos PCs sin pisar nada. Solo funciones, sin disco ni red (las usa cuenta.js).
 //
 // Es una mezcla «a tres»: cómo estaba en la última puesta al día (base), cómo está aquí (mio) y cómo está en la nube (suyo).
 // Lo que solo ha cambiado en un sitio, se coge de ahí. Si un dato ha cambiado en los dos: los contadores de los sobres se

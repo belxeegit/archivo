@@ -1,4 +1,4 @@
-// relicario 2.30.0 — tu cuenta (parte de la ventana). Ajustes › Cuentas y datos › «Entrar en relicario»: entrar con GitHub con
+// relicario 3.0.0 — tu cuenta (parte de la ventana). Ajustes › Cuentas y datos › «Entrar en relicario»: entrar con GitHub con
 // un código, tu contraseña para las claves y ver si todo está al día. Lo demás, en nube.js, entrar.js y cuenta.js.
 (function () {
   const B = window.Boxshelf, api = window.boxshelf;
