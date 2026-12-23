@@ -23,6 +23,8 @@
       const i = STYLES.findIndex((s) => s[0] === cur());
       B.config.ui.acabado = STYLES[(i + d + STYLES.length) % STYLES.length][0];
       apply();
+      const f = document.querySelector('#settings .setting.focused'); // las filas cambian de alto: que no se quede tapada
+      if (f) f.scrollIntoView({ block: 'nearest' });
     },
   });
   apply();
