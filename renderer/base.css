@@ -451,16 +451,18 @@ body[data-screen="wrapped"] #bg-caption, body.splash-on #bg-caption { display: n
 
 /* ---------- 0.12: carátulas enteras, barra superior sin solapes ---------- */
 #status { flex: none; }
-/* 1.13: botón para silenciar la música, redondo como el del perfil, a la derecha de la canción */
-.music-mute { all: unset; box-sizing: border-box; flex: none; width: 2.3em; height: 2.3em; padding: .42em; margin: 0 .7em 0 .45em; border-radius: 50%; /* 1.16.1: con aire a los dos lados */ cursor: pointer;
-  display: inline-flex; color: var(--bs-color-text, #eee); border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); transition: border-color .2s, background .2s, color .2s; }
+/* 3.4.2: silenciar (1.13) y pasar canción (1.16.4) son una sola pieza: dos mitades pegadas con una raya fina en medio */
+#music-ctl { flex: none; display: inline-flex; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); }
+#music-ctl:not(:has(> .music-mute:not([hidden]))) { display: none; }
+.music-mute { all: unset; box-sizing: border-box; flex: none; width: 2.5em; height: 2.2em; padding: .42em .57em; cursor: pointer;
+  display: inline-flex; color: var(--bs-color-text, #eee); transition: background .2s, color .2s; }
 .music-mute[hidden] { display: none; }
 .music-mute svg { width: 100%; height: 100%; display: block; }
 .music-mute .mm-x, .music-mute.on .mm-w { display: none; }
 .music-mute.on .mm-x { display: inline; }
-/* 1.16.4: pasar canción, igual que el de silenciar y pegado a él */
-#music-mute:not([hidden]) + .music-next { margin-left: -.35em; }
-.music-mute:hover, .music-mute:focus-visible { border-color: var(--bs-color-accent, #8af); background: rgba(255, 255, 255, .1); }
+.music-mute + .music-next { border-left: 1px solid rgba(255, 255, 255, .14); }
+.music-mute:hover { background: rgba(255, 255, 255, .14); }
+.music-mute:focus-visible { background: rgba(255, 255, 255, .14); color: var(--bs-color-accent, #8af); }
 #music-indicator.muted .mi-title, #music-indicator.muted .eq { opacity: .45; }
 #music-indicator.muted .eq i { animation: none !important; }
 #music-indicator .mi-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

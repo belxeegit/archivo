@@ -1,4 +1,4 @@
-// relicario en el móvil (2.27.0) — pantallas «Hoy» (la A que eligió Juanjo), el sobre y «Mi álbum», y la barra de abajo.
+// relicario en el móvil (2.27.0; a pantalla completa desde la 3.4.2) — «Hoy», el sobre, el álbum y las secciones de arriba.
 // app.js la arranca con RelHoy.inicia({...}) y le presta lo suyo: guardar, hablar con el PC, avisos y cambiar de pantalla.
 (function () {
   'use strict';
@@ -39,23 +39,42 @@
     return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
   }
 
-  // ---------- Barra de abajo ----------
+  // ---------- Secciones, arriba ----------
   const IC = {
-    hoy: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5h-5v5H4z"/>', album: '<rect x="4" y="6" width="11" height="14.5" rx="2"/><path d="M8.5 3.5H18a2 2 0 0 1 2 2V17"/>',
-    musica: '<path d="M9.5 17.5v-12L19 3.5v12"/><circle cx="7" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
-    diario: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>',
+    rejilla: '<path d="M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"/>', carta: '<rect x="6.5" y="3.5" width="11" height="17" rx="2"/><path d="M3 7v10M21 7v10"/>',
     camera: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
   };
-  const PEST = [['hoy', 'Hoy'], ['album', 'Álbum'], ['musica', 'Música'], ['camera', 'Escanear'], ['diario', 'Diario']];
+  const PEST = [['hoy', 'Hoy'], ['album', 'Álbum'], ['musica', 'Música'], ['diario', 'Diario'], ['camera', 'Escanear']];
   let barra = null;
-  // Se ve en Hoy, Álbum y la cámara; en el resto (ficha, sobre abierto…) se quita sola: la vigila el cambio de pantalla.
+  // Se ve en las secciones y la cámara; en el resto (ficha, sobre abierto…) se quita sola: la vigila el cambio de pantalla.
   function pintaBarra() {
-    if (U.pantalla() !== 'musica') MU.cierra();
     MU.pantalla();
     const s = U.pantalla(), on = PEST.some(([k]) => k === s);
     document.body.classList.toggle('conbarra', on);
     barra.hidden = !on;
     barra.querySelectorAll('button').forEach((b) => { const si = b.dataset.p === s; b.classList.toggle('on', si); if (si) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  }
+
+  const irA = (k) => ({ hoy: verHoy, album: verAlbum, musica: MU.ver, diario: DI.ver, camera: U.camara })[k]();
+  // De una sección a otra con el dedo. Lo que ya se desliza de lado (carátulas, filtros) se queda el gesto.
+  const LADO = ['hoy', 'album', 'musica', 'diario'];
+  function dedos() {
+    let ini = null;
+    const deLado = (n) => { for (; n && n !== app; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return n; return null; };
+    app.addEventListener('touchstart', (e) => {
+      ini = null; if (e.touches.length > 1 || !LADO.includes(U.pantalla()) || e.target.closest('input')) return;
+      const n = deLado(e.target);
+      ini = { x: e.touches[0].clientX, y: e.touches[0].clientY, izq: !n || n.scrollLeft <= 2, der: !n || n.scrollLeft + n.clientWidth >= n.scrollWidth - 2 };
+    }, { passive: true });
+    app.addEventListener('touchcancel', () => { ini = null; }, { passive: true });
+    app.addEventListener('touchend', (e) => {
+      if (!ini) return;
+      const dx = e.changedTouches[0].clientX - ini.x, dy = e.changedTouches[0].clientY - ini.y, o = ini; ini = null;
+      if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.8 || !(dx > 0 ? o.izq : o.der)) return;
+      const k = LADO[LADO.indexOf(U.pantalla()) + (dx > 0 ? -1 : 1)]; if (!k) return;
+      U.vibra(8); irA(k);
+      if (!calma()) app.animate([{ transform: `translateX(${dx > 0 ? -40 : 40}px)`, opacity: 0.2 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    });
   }
 
   // ---------- Inicio (3.0.1) ----------
@@ -113,26 +132,44 @@
       <p>${lleno ? `Tienes ${p.reglas.max}, el máximo. Abre uno para que lleguen más.` : `El siguiente, en ${falta(S.siguiente())}`}</p>
       ${n || mas ? `<button class="btn sm" id="abrir">${mas ? 'Verlas' : 'Abrir'}</button>` : ''}</div></div>`;
   }
+  // El fondo de Hoy: una carta tuya, otra cada día. Se saltan las recortadas y las de fondo blanco, que tapan los títulos.
+  const lisa = (im) => {
+    try {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 24;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 16, 24);
+      const d = x.getImageData(0, 0, 16, 24).data; let luz = 0, n = 0;
+      for (let i = 0; i < 16 * 24; i++) { if (d[i * 4 + 3] < 250) return true; const cx = i % 16; if (i < 48 || cx < 2 || cx > 13) { luz += d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; n++; } }
+      return luz / n > 215;
+    } catch (e) { return false; }
+  };
+  let fondo = null, buscando = false; // { dia, k }
+  async function buscaFondo() {
+    const p = S.estado, dia = new Date().toDateString();
+    if (buscando || !p || (fondo && fondo.dia === dia && S.carta(fondo.k))) return;
+    buscando = true;
+    try {
+      let n = [...dia].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+      const l = p.album.filter((c) => p.cards[c.k] && c.r !== 'skin' && c.r !== 'v3d' && !S.tapada(c.k) && S.img(c));
+      for (let i = 0; i < 12 && l.length; i++) {
+        n = (n * 1103515245 + 12345) >>> 0; const c = l.splice(n % l.length, 1)[0], im = new Image(); im.src = S.img(c);
+        if (await im.decode().then(() => !lisa(im), () => false)) { fondo = { dia, k: c.k }; return pintaHoy(); }
+      }
+    } finally { buscando = false; }
+  }
   function pintaHoy() {
     if (U.pantalla() !== 'hoy') return;
-    const p = S.estado, av = S.hay() ? textoPc() : '';
-    let abajo = '';
-    if (p) {
-      const mias = Object.keys(p.cards).filter((k) => !S.tapada(k)).map((k) => S.carta(k)).filter(Boolean);
-      const ult = mias.map((c, i) => [c, i]).sort((a, b) => p.cards[b[0].k].d.localeCompare(p.cards[a[0].k].d) || b[1] - a[1]).slice(0, 6).map((x) => x[0]);
-      abajo = `<div class="hoy-datos"><div><b>${miles(mias.length)}</b><small>de ${miles(p.album.length)} cartas</small></div><div><b>${S.racha()}</b><small>${S.racha() === 1 ? 'día seguido' : 'días seguidos'}</small></div><div><b>${miles(p.packs)}</b><small>sobres abiertos</small></div></div>
-        ${RT.hoyHtml()}
-        ${ult.length ? `<h2>Últimas cartas</h2><div class="hoy-ult">${ult.map((c) => `<button class="peq" data-k="${esc(c.k)}" aria-label="${esc(c.t)}">${cartaHtml(c, { ligera: true })}</button>`).join('')}</div>` : ''}`;
-    }
-    const y = $('#hoy') ? $('#hoy').scrollTop : 0;
-    app.innerHTML = `<div class="hoy" id="hoy"><div class="hoy-top"><span class="hoy-logo">relicario</span><span class="pill${NB.activa() ? '' : ' conn'}">${NB.activa() ? pastillaNube() : U.pastilla()}</span></div>
-      ${heroe()}${av ? `<p class="hoy-aviso">${esc(av)}</p>` : ''}${!NB.activa() && NB.disponible && (p || (U.pc() && U.pc().token)) ? `<p class="hoy-aviso">${NB.conocida ? 'Hay que volver a entrar con GitHub para que todo siga al día.' : 'Entra con GitHub y no necesitarás el PC encendido.'} <button class="link" id="entra">Entrar</button></p>` : ''}${abajo}</div>`;
-    $('#hoy').scrollTop = y;
+    const p = S.estado, av = S.hay() ? textoPc() : '', c = fondo && S.carta(fondo.k), u = c && S.img(c);
+    const bien = NB.activa() ? nube === '' || nube === 'vacia' : false; // al día no hace falta decirlo
+    app.innerHTML = `${u ? `<img class="hoy-fondo" src="${u}" alt="">` : ''}<div class="hoy${u ? ' con' : ''}" id="hoy">${bien ? '' : `<span class="pill${NB.activa() ? '' : ' conn'}">${NB.activa() ? pastillaNube() : U.pastilla()}</span>`}
+      <button class="hoy-arte" id="arte" aria-label="${c ? `Ver ${esc(c.t)}` : ''}"${u ? '' : ' disabled'}></button>
+      ${av ? `<p class="hoy-aviso">${esc(av)}</p>` : ''}${!NB.activa() && NB.disponible && (p || (U.pc() && U.pc().token)) ? `<p class="hoy-aviso">${NB.conocida ? 'Hay que volver a entrar con GitHub para que todo siga al día.' : 'Entra con GitHub y no necesitarás el PC encendido.'} <button class="link" id="entra">Entrar</button></p>` : ''}
+      ${heroe()}${p ? RT.hoyHtml() : ''}</div>`;
+    buscaFondo();
+    if (u) $('#arte').onclick = () => grande(c);
     if ($('#abrir')) $('#abrir').onclick = $('#sobre').onclick = () => { U.vibra(15); verSobre(); };
     if ($('#entra')) $('#entra').onclick = () => verEntrar();
     if ($('#empareja')) $('#empareja').onclick = () => U.empareja();
     if ($('#otra')) $('#otra').onclick = () => { problema = ''; nube = null; U.buscaPc(); pintaHoy(); alDia(); };
-    app.querySelectorAll('.peq').forEach((b) => (b.onclick = () => grande(S.carta(b.dataset.k))));
     RT.hoyPinta(app);
   }
   const pastillaNube = () => (nube === null ? '<span class="dot wait"></span>Poniéndose al día' : nube === '' || nube === 'vacia' ? '<span class="dot"></span>Al día' : `<span class="dot off"></span>${'Sin conexión'}`);
@@ -290,7 +327,7 @@
     card.style.setProperty('--gl', Math.min(1, 0.25 + Math.hypot(x, y) * 0.7).toFixed(2));
   }
   function bucle() { // la carta que tienes delante
-    const card = document.querySelector('#carta .sb-card') || (U.pantalla() === 'cartas' && document.querySelectorAll('.una')[ahora] && document.querySelectorAll('.una')[ahora].querySelector('.sb-card'));
+    const card = document.querySelector('#carta .sb-card') || (U.pantalla() === 'cartas' && document.querySelectorAll('.una')[ahora] && document.querySelectorAll('.una')[ahora].querySelector('.sb-card')) || document.querySelector('.al-una.on .sb-card');
     document.querySelectorAll('.sb-tilt').forEach((x) => { if (x !== card) x.classList.remove('sb-tilt'); });
     if (card && !card.parentElement.classList.contains('sb-down') && !calma()) { card.classList.add('sb-tilt'); inclina(card, dedo ? dedo.x : gx, dedo ? dedo.y : gy); }
     requestAnimationFrame(bucle);
@@ -316,17 +353,58 @@
 
   // ---------- Mi álbum ----------
   const FILTROS = [['', 'Todas'], ['art', 'Arte'], ['esc', 'Escenas'], ['per', 'Personajes'], ['skin', 'Avatares'], ['v3d', 'Objetos 3D'], ['gif', 'Animadas']];
-  let filtro = '', lista = [], puestas = 0, albumY = 0;
+  let filtro = '', lista = [], puestas = 0, albumY = 0, modo = localStorage.getItem('rel.album') || 'carta', alK = ''; // alK: la carta que tenías delante
+  const cambia = (m) => { modo = m; try { localStorage.setItem('rel.album', m); } catch (e) { /* nada */ } U.vibra(8); verAlbum(); };
+  const FECHA = (d) => { const f = new Date(d + 'T12:00'); return isNaN(f) ? '' : f.toLocaleDateString('es', { day: 'numeric', month: 'long', ...(f.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }); };
+  // Carta a carta (3.4.2): las tuyas, de la última a la primera. Con más de mil, solo se dibujan las que tienes cerca.
+  function verUnaAUna(mias, total) {
+    const p = S.estado;
+    app.innerHTML = `<div class="al"><img class="al-fondo" id="al-f" alt="" hidden><div class="al-car" id="car">${mias.map(() => '<div class="al-una"></div>').join('')}</div>
+      <div class="al-inf"><h1 id="al-t"></h1><p id="al-g"></p><small id="al-d"></small></div>
+      <div class="al-tira" id="tira"><div style="width:${mias.length * 50}px"></div></div>
+      <div class="al-pie"><span><b>${miles(mias.length)}</b> de ${miles(total)} cartas</span><button id="al-rej"><svg viewBox="0 0 24 24">${IC.rejilla}</svg>Ver todas</button></div></div>`;
+    const car = $('#car'), una = [...car.children], tira = $('#tira'), hilo = tira.firstElementChild, minis = new Map();
+    let en = -1, paso = 0, reloj = 0;
+    const llena = (i) => { for (let j = Math.max(0, en - 4); j <= Math.min(mias.length - 1, en + 4); j++) if (Math.abs(j - i) > 2) una[j].replaceChildren(); for (let j = Math.max(0, i - 2); j <= Math.min(mias.length - 1, i + 2); j++) if (!una[j].firstChild) una[j].innerHTML = `<button class="una" data-i="${j}" aria-label="${esc(mias[j].t)}">${cartaHtml(mias[j])}</button>`; };
+    const pon = (i, tirar = true) => {
+      if (i === en) return;
+      llena(i); if (una[en]) una[en].classList.remove('on'); una[i].classList.add('on');
+      if (Math.abs(en - i) > 4 && en >= 0) for (let j = Math.max(0, en - 2); j <= Math.min(mias.length - 1, en + 2); j++) if (Math.abs(j - i) > 2) una[j].replaceChildren();
+      en = i; const c = mias[i], d = FECHA(p.cards[c.k].d); alK = c.k;
+      $('#al-t').textContent = c.t; $('#al-g').textContent = c.g || ''; $('#al-d').textContent = d ? `Te salió el ${d}` : '';
+      minis.forEach((m, j) => m.classList.toggle('on', j === i));
+      if (tirar) tira.scrollTo({ left: i * 50 + 25 - tira.clientWidth / 2, behavior: calma() ? 'instant' : 'smooth' });
+      clearTimeout(reloj); reloj = setTimeout(() => { const f = $('#al-f'), u = S.img(c); if (f) { f.hidden = !u; if (u) f.src = u; } }, 160);
+      car.classList.toggle('ini', i === 0); car.classList.toggle('fin', i === mias.length - 1);
+    };
+    const ve = (i) => car.scrollTo({ left: i * paso, behavior: 'instant' });
+    const hilera = () => {
+      const a = Math.max(0, Math.floor(tira.scrollLeft / 50) - 6), b = Math.min(mias.length - 1, a + Math.ceil(tira.clientWidth / 50) + 12);
+      minis.forEach((m, j) => { if (j < a || j > b) { m.remove(); minis.delete(j); } });
+      for (let j = a; j <= b; j++) if (!minis.has(j)) { const m = document.createElement('button'), u = S.img(mias[j]); m.style.left = j * 50 + 'px'; m.className = j === en ? 'on' : ''; m.setAttribute('aria-label', mias[j].t); m.innerHTML = u ? `<img src="${u}" alt="" decoding="async">` : ''; m.onclick = () => { U.vibra(8); ve(j); }; minis.set(j, m); hilo.append(m); }
+    };
+    paso = una.length > 1 ? una[1].offsetLeft - una[0].offsetLeft : 1;
+    car.onscroll = () => pon(Math.max(0, Math.min(mias.length - 1, Math.round(car.scrollLeft / paso))));
+    car.onclick = (e) => { const b = e.target.closest('.una'); if (!b) return; const i = +b.dataset.i; if (i === en) grande(mias[i]); else car.scrollTo({ left: i * paso, behavior: calma() ? 'instant' : 'smooth' }); };
+    tira.onscroll = hilera;
+    const i = Math.max(0, mias.findIndex((c) => c.k === alK));
+    ve(i); pon(i, false); tira.scrollLeft = i * 50 + 25 - tira.clientWidth / 2; hilera();
+    $('#al-rej').onclick = () => cambia('rejilla');
+  }
   function verAlbum() {
     U.pon('album'); pintaBarra();
     const p = S.estado;
-    if (!p) { app.innerHTML = '<div class="album"><div class="album-t"><h1>Mi álbum</h1></div><p class="note">Tu álbum llega al emparejar el móvil y abrir la app en casa, con relicario encendido en el PC.</p></div>'; return; }
+    if (!p) { app.innerHTML = '<div class="album"><p class="note">Tu álbum llega al emparejar el móvil y abrir la app en casa, con relicario encendido en el PC.</p></div>'; return; }
     const tengo = (k) => !!p.cards[k] && !S.tapada(k);
+    if (modo === 'carta') {
+      const mias = p.album.map((c, i) => [c, i]).filter(([c]) => tengo(c.k)).sort((a, b) => String(p.cards[b[0].k].d).localeCompare(String(p.cards[a[0].k].d)) || b[1] - a[1]).map((x) => x[0]);
+      if (mias.length) return verUnaAUna(mias, p.album.length);
+    }
     const fs = FILTROS.filter(([r]) => !r || p.album.some((c) => c.r === r));
     if (!fs.some(([r]) => r === filtro)) filtro = '';
-    app.innerHTML = `<div class="album"><div class="album-t"><h1>Mi álbum</h1><span id="cuenta"></span></div>
+    app.innerHTML = `<div class="album"><div class="album-t"><span id="cuenta"></span><small>${S.racha()} ${S.racha() === 1 ? 'día seguido' : 'días seguidos'} · ${miles(p.packs)} sobres abiertos</small><button id="al-una"><svg viewBox="0 0 24 24">${IC.carta}</svg>Una a una</button></div>
       <div class="filtros">${fs.map(([r, t]) => `<button class="chip${r === filtro ? ' on' : ''}" data-r="${r}">${t}</button>`).join('')}</div><div class="rejilla" id="rej"></div></div>`;
-    const rej = $('#rej');
+    const rej = $('#rej'); $('#al-una').onclick = () => cambia('carta');
     const pinta = () => {
       lista = p.album.filter((c) => !filtro || c.r === filtro);
       const mias = lista.filter((c) => tengo(c.k)), no = lista.filter((c) => !tengo(c.k));
@@ -341,7 +419,7 @@
       rej.append(t.content); puestas = Math.min(lista.length, puestas + 60);
     };
     rej.onscroll = () => { albumY = rej.scrollTop; if (puestas < lista.length && rej.scrollTop + rej.clientHeight * 2.5 > rej.scrollHeight) mas(); };
-    rej.onclick = (e) => { const b = e.target.closest('.celda'); if (!b) return; if (tengo(b.dataset.k)) grande(S.carta(b.dataset.k)); else U.aviso('Esta aún no te ha salido'); };
+    rej.onclick = (e) => { const b = e.target.closest('.celda'); if (!b) return; if (tengo(b.dataset.k)) { alK = b.dataset.k; grande(S.carta(b.dataset.k)); } else U.aviso('Esta aún no te ha salido'); };
     app.querySelectorAll('.filtros button').forEach((b) => (b.onclick = () => { filtro = b.dataset.r; albumY = 0; app.querySelectorAll('.filtros button').forEach((x) => x.classList.toggle('on', x === b)); pinta(); rej.scrollTop = 0; }));
     const y = albumY; pinta();
     while (puestas < lista.length && rej.scrollHeight < y + rej.clientHeight * 2) mas();
@@ -354,9 +432,9 @@
     window.RelBingo.inicia({ ...u, verHoy, verSobre, sobreHtml, pintaHoy, pintaBarra, alDia });
     MU.inicia({ ...u, pintaBarra, alDia, verEntrar }); DI.inicia({ ...u, pintaBarra, alDia });
     barra = document.createElement('nav'); barra.id = 'barra'; barra.hidden = true;
-    barra.innerHTML = PEST.map(([k, t]) => `<button data-p="${k}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${t}</button>`).join('');
-    barra.onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.p === U.pantalla()) return; U.vibra(8); ({ hoy: verHoy, album: verAlbum, musica: MU.ver, diario: DI.ver, camera: U.camara })[b.dataset.p](); };
-    document.body.appendChild(barra);
+    barra.innerHTML = PEST.map(([k, t]) => `<button data-p="${k}"${IC[k] ? ` aria-label="${t}"><svg viewBox="0 0 24 24">${IC[k]}</svg>` : `>${t}`}</button>`).join('');
+    barra.onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.p === U.pantalla()) return; U.vibra(8); irA(b.dataset.p); };
+    document.body.appendChild(barra); dedos();
     let t = 0;
     S.alCambiar(() => { clearTimeout(t); t = setTimeout(() => { pintaHoy(); DI.repinta(); }, 120); });
     setInterval(() => { if (!document.hidden) pintaHoy(); }, 60000);

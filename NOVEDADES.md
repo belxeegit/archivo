@@ -1,5 +1,20 @@
 # Novedades de relicario
 
+## 3.4.2
+
+- **Dos acabados nuevos, a elegir:** Ajustes → Pantalla y tema → «Acabado». **Fino** guarda los títulos de siempre, con marcos
+  finos, botones de mando redondos, iconos nuevos en la ficha y Ajustes en una sola lista. **Limpio** es más de menú de consola:
+  letra sencilla en los títulos, casi sin marcos y lo elegido en blanco. **El de siempre** deja la interfaz como estaba.
+  De serie viene Fino. Los temas y sus colores siguen valiendo con cualquiera de los tres.
+- **Silenciar y pasar canción, juntos:** los dos botones de arriba son ahora una sola pieza, pegada a la canción, en vez de dos
+  círculos separados. Hacen lo mismo que antes, y en el mando siguen siendo L3 y la Y.
+- **La app del móvil, a pantalla completa (a16):** las secciones van arriba y se pasa de una a otra deslizando el dedo. En
+  «Hoy», una carta tuya llena la pantalla, otra cada día, y los juegos son tres iconos. El Álbum se ve carta a carta, de la
+  última que te salió a la primera; «Ver todas» lleva a la cuadrícula. Música abre en lo que suena, y el cajón de abajo saca
+  la lista de todas tus canciones. Consolas, compositores, favoritas y cola están en «Consolas y más».
+- **En el móvil, las radios de Música ya no se pisan:** las consolas de nombre largo, como PlayStation 4, se salían de su tarjeta
+  y tapaban la de al lado. Ahora la tarjeta se ensancha. Va en la app a16.
+
 ## 3.4.1
 
 - **Ajustes, sin nada tapado:** en Copia de seguridad, los botones de abajo ya no pisan «Abrir la carpeta de las copias». Si la

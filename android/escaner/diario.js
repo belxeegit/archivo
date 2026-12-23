@@ -120,10 +120,10 @@
   function pinta() {
     const d = diario();
     if (!d) {
-      app.innerHTML = `<div class="di"><h1>Diario</h1><p class="note">${S.hay() ? 'Actualiza relicario en el PC a la 3.3 y ábrelo una vez para que tu diario llegue aquí.' : 'Tu diario llega cuando el móvil se pone al día con relicario. Entra desde «Hoy».'}</p></div>`;
+      app.innerHTML = `<div class="di"><p class="note">${S.hay() ? 'Actualiza relicario en el PC a la 3.3 y ábrelo una vez para que tu diario llegue aquí.' : 'Tu diario llega cuando el móvil se pone al día con relicario. Entra desde «Hoy».'}</p></div>`;
       return;
     }
-    app.innerHTML = `<div class="di"><h1>Diario</h1><div class="di-busca">${LUPA}<input id="di-q" type="search" placeholder="Buscar un juego" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${esc(q)}"><button id="di-cam" aria-label="Escanear una caja">${CAMARA}</button></div><div class="di-c" id="di-c"></div></div>`;
+    app.innerHTML = `<div class="di"><div class="di-busca">${LUPA}<input id="di-q" type="search" placeholder="Buscar un juego" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" value="${esc(q)}"><button id="di-cam" aria-label="Escanear una caja">${CAMARA}</button></div><div class="di-c" id="di-c"></div></div>`;
     const inp = $('#di-q'), c = $('#di-c'); let t = 0;
     inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { q = inp.value; y = 0; contenido(); }, 160); };
     inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };

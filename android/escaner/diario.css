@@ -1,6 +1,5 @@
 /* relicario en el móvil (3.3.0): el diario rápido. */
 .di { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.di h1 { font-size: 25px; margin: 2px 0 16px; }
 .di-busca { display: flex; align-items: center; gap: 12px; background: #1c1e29; border-radius: 30px; padding: 0 8px 0 18px; flex: none; }
 .di-busca:focus-within { box-shadow: 0 0 0 2px var(--gold); }
 .di-busca svg { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--dim); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

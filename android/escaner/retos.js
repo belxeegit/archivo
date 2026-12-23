@@ -77,27 +77,26 @@
   const hlJuegos = () => (datos ? datos.hl.filter((e) => img(e.i)) : []);
 
   // ---------- En «Hoy» ----------
+  // 3.4.2: en «Hoy», cada juego es su icono y su nombre; ✓ o ✕ si ya está jugado hoy.
+  const ICONO = {
+    quiz: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M9.3 9.6a2.8 2.8 0 1 1 4.1 2.5c-1 .5-1.4 1-1.4 1.9M12 16.8v.1"/>',
+    bingo: '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M9.33 4v16M14.67 4v16M4 9.33h16M4 14.67h16"/>',
+    hl: '<path d="M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4"/>',
+  };
+  const boton = (r, nombre, hecho) => `<button class="reto" data-r="${r}"><span class="reto-ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONO[r]}</svg>${hecho === null ? '' : `<i class="${hecho ? 'ok' : 'no'}" aria-label="${hecho ? 'Hecho' : 'Fallado'}">${hecho ? '✓' : '✕'}</i>`}</span><b>${nombre}</b></button>`;
   function hoyHtml() {
     if (!pcR()) return '';
-    const bingo = window.RelBingo.tarjeta(); if (!datos) return bingo ? `<h2>Retos de hoy</h2><div class="retos">${bingo}</div>` : '';
-    const q = delDia(), h = iso(), d = dias(), hl = hlJuegos(), out = [];
-    if (q && (img(q.i) || h in d)) {
-      const r = racha(), medias = D.hoy && D.hoy.dia === h && D.hoy.guesses.length;
-      const txt = h in d ? (d[h] ? (r > 1 ? `Racha de ${r} días` : 'Acertada') : 'Mañana, otra') : medias ? `Intento ${medias + 1} de ${INTENTOS}` : r ? `Racha de ${r} ${r === 1 ? 'día' : 'días'}` : 'Seis intentos';
-      out.push(`<button class="reto" data-r="quiz"><span class="reto-im" id="reto-q"></span><span class="reto-t"><b>Adivina la carátula</b><small>${txt}</small></span>${h in d ? (d[h] ? '<i class="ok" aria-label="Hecho">✓</i>' : '<i class="no" aria-label="Fallado">✕</i>') : `<em>${medias ? 'Seguir' : 'Jugar'}</em>`}</button>`);
+    const out = [], h = iso(), bingo = window.RelBingo.deHoy();
+    if (datos) {
+      const q = delDia(), d = dias();
+      if (q && (img(q.i) || h in d)) out.push(boton('quiz', 'Carátula', h in d ? !!d[h] : null));
     }
-    if (bingo) out.push(bingo);
-    if (hl.length >= 20) {
-      const e = pcR().hl || { best: 0, prize: '' }, dado = e.prize === h, n = [...h].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), par = [hl[n % hl.length], hl[(n + 7) % hl.length]];
-      out.push(`<button class="reto" data-r="hl"><span class="reto-im dos">${par.map((x) => `<img src="${img(x.i)}" alt="">`).join('')}</span><span class="reto-t"><b>Higher or Lower</b><small>${dado ? 'Sobre de hoy ganado' : e.best ? `Tu mejor racha: ${e.best}` : 'Diez seguidas, un sobre'}</small></span>${dado ? '<i class="ok" aria-label="Hecho">✓</i>' : '<em>Jugar</em>'}</button>`);
-    }
-    return out.length ? `<h2>Retos de hoy</h2><div class="retos">${out.join('')}</div>` : '';
+    if (bingo) out.push(boton('bingo', 'Bingo', bingo.hecho));
+    if (datos && hlJuegos().length >= 20) out.push(boton('hl', 'Higher or Lower', (pcR().hl || {}).prize === h ? true : null));
+    return out.length ? `<div class="retos">${out.join('')}</div>` : '';
   }
   function hoyPinta(el) {
     el.querySelectorAll('.reto').forEach((b) => (b.onclick = () => { U.vibra(8); ({ quiz: verQuiz, hl: verHl, bingo: window.RelBingo.ver })[b.dataset.r](); }));
-    window.RelBingo.pintaTarjeta(el);
-    const c = el.querySelector('#reto-q'), q = delDia();
-    if (c && q) arte(c, q, iso() in dias() ? -1 : 0, 'pix'); // en pequeño siempre pixelada: no chiva cuál toca
   }
 
   // ---------- La carátula con su efecto (paintArt de quiz.js) ----------

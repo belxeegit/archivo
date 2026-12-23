@@ -20,5 +20,3 @@
 .bingo.fin { text-align: center; } .bingo.fin .juego-top { text-align: left; } .bingo.fin .bi-h { font-size: 26px; margin: 20px 0 4px; }
 .bi-p { color: var(--dim); font-size: 15px; min-height: 22px; } .bingo.fin .premio { flex: none; margin-top: 12px; padding: 10px 20px; } .bingo.fin .premio .mini { --vw: 2.1px; }
 .bingo.fin > .btn { flex: none; margin-top: auto; }
-.bi-mini { display: grid !important; grid-template-columns: 1fr 1fr; gap: 3px; padding: 5px; }
-.reto .bi-mini i { background: #262a3b; border-radius: 5px; overflow: hidden; min-height: 0; } .bi-mini i img { width: 100%; height: 100%; object-fit: cover; display: block; }
