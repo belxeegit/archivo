@@ -67,6 +67,24 @@
 .qz-sug.focused, .qz-sug:hover { background: rgba(124, 196, 255, .2); box-shadow: inset 4px 0 0 var(--bs-color-accent, #7cc4ff); color: #fff; }
 .qz-sug-none { padding: .7em 1.1em; color: #8e97ad; font-size: .85em; }
 
+/* 2.26.7 (Juanjo: la lista «se queda muy escuchimizada» en los últimos intentos). Mientras se juega, el campo y la lista de
+   sugerencias no encogen nunca; en cuanto hay fallos, el título pasa a una línea y los fallos van en dos columnas. Con
+   cinco fallos de nombre largo caben las cinco sugerencias enteras. Vale para carátula, captura y canción. */
+.qz-side > .qz-answer, .qz-side > .qz-sugs { flex: none; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) > .qz-h1 { font-size: 1.55em; margin: .3em 0 .6em; white-space: nowrap; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) > .qz-h1 br { display: none; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) > .qz-sec { margin-bottom: .55em; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) > .qz-clues { margin-bottom: .9em; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) .qz-clue { min-height: 2em; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) > .qz-fails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4em .5em; margin-bottom: .9em; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) .qz-fail { padding: .35em .75em; font-size: .76em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails) .qz-fail em { display: none; } /* el amarillo y el ≈ ya lo dicen */
+/* Pantallas bajas (un portátil a 1920×1080 con Windows al 150 % son 1280×720): la columna se ajusta al alto que hay (35em
+   es lo que ocupa con todo) y desde el tercer fallo se quita el título, que ya se sabe. En un monitor grande no cambia nada. */
+.qz-side:not(.qz-typing):has(> .qz-answer) { font-size: min(1em, calc((100vh - 223px) / 35)); }
+@media (max-height: 800px) { .qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails > :nth-child(3)) > .qz-h1 { display: none; }
+  .qz-side:not(.qz-typing):has(> .qz-answer):has(> .qz-fails > :nth-child(3)) > .qz-kick { margin-bottom: .9em; } }
+
 /* Teclado en pantalla (con mando): mientras se escribe, se quitan el título, los fallos y el campo */
 .qz-typing .qz-h1, .qz-typing .qz-fails, .qz-typing .qz-answer, .qz-typing .qz-sugs { display: none; }
 .qz-typing .qz-sec:has(+ .qz-fails) { display: none; }
@@ -83,6 +101,10 @@
 .qz-keys button.wide { grid-column: span 3; font-weight: 400; font-size: .85em; } .qz-keys button.ok { grid-column: span 4; }
 .qz-keys kbd { font: inherit; font-size: .75em; opacity: .6; margin-left: .3em; }
 .qz-keys button.focused { background: var(--bs-color-accent, #7cc4ff); color: #0a0c14; }
+
+/* 2.26.7: en pantallas bajas el teclado se salía por abajo; ahora se ajusta al alto (con las pistas más juntas ocupa 37em). */
+.qz-side.qz-typing { font-size: min(1em, calc((100vh - 223px) / 37)); }
+@media (max-height: 800px) { .qz-side.qz-typing .qz-clue { min-height: 1.75em; } }
 
 /* Al terminar */
 .qz-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7em; margin-bottom: 1.4em; }
