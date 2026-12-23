@@ -77,16 +77,11 @@
   const medias = () => (D.hoy && D.hoy.dia === iso() ? D.hoy : null);
 
   // ---------- En «Hoy» ----------
-  function tarjeta() {
-    if (!pcB() || !delDia()) return '';
-    const h = iso(), d = dias(), r = racha(), m = medias(), n = m ? m.cells.filter(Boolean).length : 0;
-    const txt = h in d ? (d[h] ? (r > 1 ? `Racha de ${r} días` : 'Cartón completo') : 'Mañana, otro') : m && (n || m.fails) ? `${n} de 16 casillas` : r ? `Racha de ${r} ${r === 1 ? 'día' : 'días'}` : 'Un cartón de 16 casillas';
-    return `<button class="reto" data-r="bingo"><span class="reto-im bi-mini" id="reto-b">${Array(4).fill('<i></i>').join('')}</span><span class="reto-t"><b>Bingo</b><small>${txt}</small></span>${h in d ? (d[h] ? '<i class="ok" aria-label="Hecho">✓</i>' : '<i class="no" aria-label="Sin completar">✕</i>') : `<em>${m && (n || m.fails) ? 'Seguir' : 'Jugar'}</em>`}</button>`;
-  }
-  function pintaTarjeta(el) {
-    const c = el.querySelector('#reto-b'); if (!c) return;
-    const m = medias(), e = (pcB() || {}).hoy, ids = m ? m.cells.filter(Boolean).map((x) => x.id) : e && e.date === iso() ? e.gid.filter(Boolean) : [];
-    ids.slice(-4).forEach((id, i) => pone(c.children[i], id));
+  // Para «Hoy»: null si no hay cartón; hecho: true completo, false sin completar, null por jugar.
+  function deHoy() {
+    if (!pcB() || !delDia()) return null;
+    const h = iso(), d = dias();
+    return { hecho: h in d ? !!d[h] : null };
   }
   // La carátula de un juego dentro de su hueco, cuando se tenga.
   function pone(caja, id) { window.RelDiario.imagen(id).then((s) => { if (!s || !caja.isConnected) return; const i = new Image(); i.alt = ''; i.onload = () => { caja.classList.add('hay'); caja.prepend(i); }; i.src = s; }); }
@@ -170,5 +165,5 @@
     G = null; U.verHoy(); return true;
   }
   function inicia(u) { U = u; ({ $, esc, app } = u); lee(); }
-  window.RelBingo = { inicia, pon, baja, suma, tarjeta, pintaTarjeta, ver, atras, get rama() { return D.rama; } };
+  window.RelBingo = { inicia, pon, baja, suma, deHoy, ver, atras, get rama() { return D.rama; } };
 })();

@@ -1,15 +1,12 @@
 /* relicario en el móvil (3.1.0): los retos del día. */
-.retos { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
-.reto { display: flex; align-items: center; gap: 14px; text-align: left; background: #171923; border-radius: 20px; padding: 11px 18px 11px 11px; width: 100%; }
-.reto-im { width: 64px; height: 64px; flex: none; border-radius: 12px; overflow: hidden; display: flex; gap: 2px; background: #0d0e14; }
-.reto-im > * { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; min-width: 0; flex: 1; }
-.reto-im canvas { image-rendering: pixelated; }
-.reto-t { flex: 1; min-width: 0; }
-.reto-t b { display: block; font-size: 16px; }
-.reto-t small { display: block; color: var(--dim); font-size: 14px; margin-top: 3px; }
-.reto em { font-style: normal; font-weight: 700; color: var(--gold); font-size: 15px; }
-.reto i { font-style: normal; font-weight: 700; font-size: 20px; }
-.reto .ok { color: #4ade80; } .reto .no { color: #f0707c; }
+.retos { display: flex; justify-content: space-between; margin-top: 44px; }
+.reto { flex: 1; min-width: 0; padding: 0 4px; display: flex; flex-direction: column; align-items: center; gap: 11px; }
+.reto-ic { position: relative; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: rgba(12, 14, 22, .55); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .32); }
+.reto:active .reto-ic { background: rgba(255, 255, 255, .2); }
+.reto-ic svg { width: 27px; height: 27px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.reto-ic i { position: absolute; right: -3px; top: -3px; width: 23px; height: 23px; border-radius: 50%; display: grid; place-items: center; font: 700 13px/1 M; background: #4ade80; color: #08110b; }
+.reto-ic .no { background: #f0707c; color: #1c0709; }
+.reto b { font-size: 14px; line-height: 1.25; text-align: center; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
 
 .juego { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 .juego-top { display: flex; align-items: center; min-height: 44px; padding-left: 40px; position: relative; flex: none; }

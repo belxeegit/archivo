@@ -215,7 +215,7 @@
     toca: svg('<path d="M8 5.2v13.6L19 12z"/>', 'll'), pausa: svg('<path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/>', 'll'), sig: svg('<path d="M6 5.5v13l9-6.5zM16 5.5h2.4v13H16z"/>', 'll'), ant: svg('<path d="M18 5.5v13L9 12zM5.6 5.5H8v13H5.6z"/>', 'll'),
     mezcla: svg('<path d="M3.5 7H7c3.5 0 5.5 10 9.5 10h3.5M3.5 17H7c1.4 0 2.5-1.6 3.5-3.6M13.5 9.8C14.3 8.1 15.2 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/>'),
     repite: svg('<path d="M4.5 11V9.5a3 3 0 0 1 3-3H19M16.5 4 19 6.5 16.5 9M19.5 13v1.5a3 3 0 0 1-3 3H5M7.5 20 5 17.5 7.5 15"/>'),
-    cor: svg('<path d="M12 20S4 15.2 4 9.4A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 8 2.1C20 15.2 12 20 12 20z"/>'), baja: svg('<path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'), cierra: svg('<path d="M5 9l7 7 7-7"/>'), cola: svg('<path d="M4 7h16M4 12h16M4 17h10"/>'),
+    cor: svg('<path d="M12 20S4 15.2 4 9.4A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 8 2.1C20 15.2 12 20 12 20z"/>'), baja: svg('<path d="M12 4v10.5M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>'), cierra: svg('<path d="M5 9l7 7 7-7"/>'), cola: svg('<path d="M4 7h16M4 12h16M4 17h10"/>'), sube: svg('<path d="M5 15l7-7 7 7"/>'), vuelve: svg('<path d="M15 5l-7 7 7 7"/>'),
   };
   const hue = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
   const port = (a, cls = '') => { const u = img(a); return `<span class="mu-cov ${cls}${u && a.caja ? ' caja' : ''}">${u ? `${a.caja ? `<img class="f" src="${u}" alt="" loading="lazy">` : ''}<img src="${u}" alt="" loading="lazy" decoding="async">` : `<i style="--h:${hue(a ? a.t : '')}">${esc(a ? a.t.slice(0, 1) : '♪')}</i>`}</span>`; };
@@ -233,8 +233,8 @@
   const cara = (n, cls = '') => `<span class="mu-cara ${cls}" style="--h:${hue(n)}">${esc(n.slice(0, 1))}</span>`;
 
   // ---------- Pantalla ----------
-  const SECC = [['inicio', 'Inicio'], ['todas', 'Canciones'], ['consolas', 'Por consola'], ['compositores', 'Compositores'], ['favoritas', 'Favoritas'], ['cola', 'Cola']];
-  let vista = { t: 'inicio' }, atrasV = [], busca = '', orden = 'az';
+  const SECC = [['inicio', 'Inicio'], ['consolas', 'Por consola'], ['compositores', 'Compositores'], ['favoritas', 'Favoritas'], ['cola', 'Cola']];
+  let vista = { t: 'suena' }, atrasV = [], busca = ''; // 3.4.2: se entra por lo que suena; de ahí, la lista, y de la lista, lo demás
   const saludo = () => { const h = new Date().getHours(); return (h < 6 || h >= 21 ? 'Buenas noches' : h < 14 ? 'Buenos días' : 'Buenas tardes') + (D.ind && D.ind.nombre ? ', ' + D.ind.nombre : ''); };
   function vacio() {
     const conNube = window.RelNube.activa(), conPc = U.pc() && U.pc().token;
@@ -244,7 +244,7 @@
   }
   function lista(q) {
     const w = norm(q).split(/\s+/).filter(Boolean), l = songs.filter((s) => { const t = norm([s.t, s.a.t, ...s.c].join(' ')); return w.every((x) => t.includes(x)); });
-    return l.sort(orden === 'juego' ? (a, b) => a.a.t.localeCompare(b.a.t, 'es', { numeric: true }) || songs.indexOf(a) - songs.indexOf(b) : (a, b) => a.t.localeCompare(b.t, 'es', { numeric: true }));
+    return l; // tal cual, sin ordenar
   }
   function cuerpo() {
     const v = vista; listas = {};
@@ -259,7 +259,7 @@
         <h2>Todos tus juegos <small>${albums.length}</small></h2><div class="mu-reja">${albums.map(tarj).join('')}</div>
         ${songs.some(tengo) ? `<button class="link mu-quita" id="mu-quita">Quitar la música del móvil</button>` : ''}`;
     }
-    if (v.t === 'todas') return `<div class="mu-busca"><input id="mu-q" type="search" placeholder="Canción, juego o compositor" value="${esc(busca)}" autocomplete="off"><button class="chip" id="mu-ord">${orden === 'juego' ? 'Por juego' : 'A–Z'}</button></div>${botones('t')}<div id="mu-l">${filas(lista(busca), 't')}</div>`;
+    if (v.t === 'todas') return `<div class="mu-busca"><input id="mu-q" type="search" placeholder="Canción, juego o compositor" value="${esc(busca)}" autocomplete="off"></div><div id="mu-baja"></div>${botones('t')}<div id="mu-l">${filas(lista(busca), 't')}</div>`;
     if (v.t === 'consolas') return consolas().map((c) => `<h2>${esc(c.name)} <small>${canciones(c.songs.length)}</small><button class="mu-mez" data-radio="${esc(c.id)}" aria-label="Aleatorio">${I.mezcla}</button></h2><div class="mu-tira">${c.albums.map(tarj).join('')}</div>`).join('');
     if (v.t === 'compositores') return `<div class="mu-reja gente">${compositores().map((c) => `<button class="mu-p" data-comp="${esc(c.k)}">${cara(c.name)}<b>${esc(c.name)}</b><small>${canciones(c.songs.length)}</small></button>`).join('')}</div>`;
     if (v.t === 'comp') { const c = compositores().find((x) => x.k === v.k); return c ? cabeza(cara(c.name, 'gran'), 'Compositor', c.name, `${canciones(c.songs.length)} · ${juegos(new Set(c.songs.map((s) => s.a)).size)}`) + botones('c') + filas(c.songs, 'c') : ''; }
@@ -305,7 +305,16 @@
     if (!U || U.pantalla() !== 'musica') return;
     const con = !!songs.length, viejo = $('#mu-c'), y = viejo ? viejo.scrollTop : 0, dentro = vista.t === 'album' || vista.t === 'comp';
     if (document.activeElement && document.activeElement.id === 'mu-q') return; // estás escribiendo: ya se pintará
-    app.innerHTML = `<div class="mu">${!con ? vacio() : `${dentro ? '<button class="mu-atras" id="mu-atras" aria-label="Volver">‹</button>' : `<div class="filtros">${SECC.map(([k, t]) => `<button class="chip${vista.t === k ? ' on' : ''}" data-sec="${k}">${t}</button>`).join('')}</div>`}
+    if (vista.t === 'suena' && con && !ahora()) vista = { t: 'todas' }; // aún no ha sonado nada
+    if (vista.t === 'suena' && con) {
+      app.innerHTML = `<div class="mu mu-ahora" id="mu-ahora"></div><button class="mu-cajon" id="mu-lista"><u></u><b>Todas las canciones</b><small>${songs.length}</small>${I.sube}</button>`;
+      $('#mu-lista').onclick = () => entra({ t: 'todas' });
+      pintaSuena(); return;
+    }
+    const arriba = dentro ? '<button class="mu-atras" id="mu-atras" aria-label="Volver">‹</button>'
+      : vista.t === 'todas' ? `<div class="mu-cabe">${ahora() ? `<button id="mu-atras" aria-label="Volver a lo que suena">${I.cierra}</button>` : ''}<h1>Canciones</h1><button class="mu-mas" id="mu-mas">Consolas y más</button></div>`
+        : `<div class="mu-cabe"><button id="mu-atras" aria-label="Volver a la lista">${I.vuelve}</button><div class="filtros">${SECC.map(([k, t]) => `<button class="chip${vista.t === k ? ' on' : ''}" data-sec="${k}">${t}</button>`).join('')}</div></div>`;
+    app.innerHTML = `<div class="mu${vista.t === 'todas' ? ' lista' : ''}">${!con ? vacio() : `${arriba}
       <div class="mu-c" id="mu-c">${cuerpo()}</div><div class="mu-mini" id="mu-mini" hidden></div>`}</div>`;
     if (!con) {
       if ($('#mu-mira')) $('#mu-mira').onclick = () => { U.buscaPc(); U.alDia(); U.aviso('Mirando…'); };
@@ -313,17 +322,18 @@
       return;
     }
     const c = $('#mu-c'); c.scrollTop = y; ata(c);
-    app.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { vista = { t: b.dataset.sec }; atrasV = []; U.vibra(8); pinta(); $('#mu-c').scrollTop = 0; }; if (b.classList.contains('on')) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
-    if ($('#mu-atras')) $('#mu-atras').onclick = vuelve;
+    app.querySelectorAll('[data-sec]').forEach((b) => { b.onclick = () => { vista = { t: b.dataset.sec }; U.vibra(8); pinta(); $('#mu-c').scrollTop = 0; }; if (b.classList.contains('on')) b.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+    if ($('#mu-atras')) $('#mu-atras').onclick = () => vuelve() || entra({ t: 'suena' });
+    if ($('#mu-mas')) $('#mu-mas').onclick = () => entra({ t: 'inicio' });
     if ($('#mu-q')) $('#mu-q').oninput = () => { busca = $('#mu-q').value; const l = $('#mu-l'); l.innerHTML = filas(lista(busca), 't'); ata(l); };
-    if ($('#mu-ord')) $('#mu-ord').onclick = () => { orden = orden === 'juego' ? 'az' : 'juego'; pinta(); };
     const q = $('#mu-quita'); if (q) q.onclick = () => { if (q.dataset.si) return quita(); q.dataset.si = 1; q.textContent = '¿Seguro? Se puede volver a bajar'; };
     pintaBajada(); pintaSuena();
   }
-  function entra(v) { atrasV.push([vista, $('#mu-c').scrollTop]); vista = v; U.vibra(8); pinta(); $('#mu-c').scrollTop = 0; }
-  function vuelve() { const p = atrasV.pop(); if (!p) return false; vista = p[0]; pinta(); $('#mu-c').scrollTop = p[1]; return true; }
+  const alto = () => ($('#mu-c') ? $('#mu-c').scrollTop : 0), baja0 = (y) => { if ($('#mu-c')) $('#mu-c').scrollTop = y; };
+  function entra(v) { if (v.t === 'suena') atrasV = []; else atrasV.push([vista, alto()]); vista = v; U.vibra(8); pinta(); baja0(0); }
+  function vuelve() { const p = atrasV.pop(); if (!p) return false; vista = p[0]; pinta(); baja0(p[1]); return true; }
 
-  // ---------- Lo que suena: la barra y la pantalla entera ----------
+  // ---------- Lo que suena: la barra pequeña y la pantalla de entrada ----------
   let firma = '';
   function pintaSuena() {
     const s = ahora(), m = document.getElementById('mu-mini'), g = document.getElementById('mu-ahora');
@@ -332,12 +342,12 @@
       m.hidden = !s;
       if (s) {
         m.innerHTML = `<button class="mu-mb" id="mu-abre">${port(s.a, 'chico')}<span class="mu-tx"><b>${esc(s.t)}</b><small>${esc(s.a.t)}</small></span></button><button class="mu-ic" data-h="${est.suena ? 'pausa' : 'toca'}" aria-label="${est.suena ? 'Pausa' : 'Seguir'}">${est.suena ? I.pausa : I.toca}</button><button class="mu-ic" data-h="siguiente" aria-label="Siguiente">${I.sig}</button><i class="mu-pr"></i>`;
-        $('#mu-abre').onclick = () => { U.vibra(8); grande(); };
+        $('#mu-abre').onclick = () => entra({ t: 'suena' });
         m.querySelectorAll('[data-h]').forEach((b) => (b.onclick = () => haz(b.dataset.h)));
       }
     }
     if (vista.t === 'cola' && U.pantalla() === 'musica') { const f = s ? s.i + (D.cola ? D.cola.ids.length + String(D.cola.mezcla) : '') : ''; if (f !== firma) { firma = f; const c = $('#mu-c'); if (c) { c.innerHTML = cuerpo(); ata(c); pintaSuena(); } } }
-    if (g) { if (s) pintaGrande(g, s); else cierra(); }
+    if (g) { if (s) pintaGrande(g, s); else pinta(); }
     avanza();
   }
   function avanza() {
@@ -347,34 +357,21 @@
     if (r && !r.dataset.tira) { r.max = d || 1; r.value = t; r.style.setProperty('--p', p + '%'); document.getElementById('mu-t0').textContent = min(t); document.getElementById('mu-t1').textContent = min(d || D.dura[(ahora() || {}).i]); }
   }
   setInterval(() => { if (!document.hidden && est.suena) avanza(); }, 500);
-  function grande() {
-    if (!ahora() || document.getElementById('mu-ahora')) return;
-    const g = document.createElement('div'); g.id = 'mu-ahora'; g.className = 'mu-ahora'; document.body.appendChild(g);
-    let y0 = null; // deslizando hacia abajo se cierra
-    g.ontouchstart = (e) => { y0 = g.scrollTop <= 0 && e.target.id !== 'mu-r' ? e.touches[0].clientY : null; };
-    g.ontouchend = (e) => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 110) cierra(); };
-    pintaGrande(g, ahora()); avanza();
-  }
   function pintaGrande(g, s) {
-    const y = g.scrollTop, u = img(s.a), sig = D.cola ? D.cola.ids.slice(D.cola.pos + 1, D.cola.pos + 21).map((i) => porId.get(i)).filter(Boolean) : [];
+    const u = img(s.a);
     if (g.dataset.i !== s.i) { // la canción es otra: entero. Si no, solo los botones, para no parpadear
       g.dataset.i = s.i;
-      g.innerHTML = `${u ? `<img class="mu-fondo" src="${u}" alt="">` : ''}<div class="mu-ah-t"><button id="mu-cierra" aria-label="Cerrar">${I.cierra}</button><span>${esc(s.a.pn || 'Otros juegos')}</span><i></i></div>
-        ${port(s.a, 'enorme')}<div class="mu-ah-n"><div><h1>${esc(s.t)}</h1><p>${esc([s.a.t, s.c.join(', ')].filter(Boolean).join(' · '))}</p></div><button class="mu-cor${esFav(s) ? ' on' : ''}" data-fav="${s.i}" aria-label="Favorita">${I.cor}</button></div>
-        <input type="range" id="mu-r" min="0" step="500" aria-label="Por dónde va"><div class="mu-ts"><span id="mu-t0"></span><span id="mu-t1"></span></div><div class="mu-man" id="mu-man"></div><div id="mu-sig"></div>`;
-      $('#mu-cierra', g).onclick = cierra;
+      g.innerHTML = `${u ? `<img class="mu-fondo" src="${u}" alt="">` : ''}<div class="mu-port">${u ? `<img src="${u}" alt="">` : port(s.a, 'enorme')}</div>
+        <div class="mu-ah-n"><div><h1>${esc(s.t)}</h1><p>${esc([s.a.t, s.c.join(', ')].filter(Boolean).join(' · '))}</p></div><button class="mu-cor${esFav(s) ? ' on' : ''}" data-fav="${s.i}" aria-label="Favorita">${I.cor}</button></div>
+        <input type="range" id="mu-r" min="0" step="500" aria-label="Por dónde va"><div class="mu-ts"><span id="mu-t0"></span><span id="mu-t1"></span></div><div class="mu-man" id="mu-man"></div>`;
       g.querySelector('[data-fav]').onclick = () => corazon(s);
       const r = $('#mu-r', g);
       r.oninput = () => { r.dataset.tira = 1; r.style.setProperty('--p', (r.value / r.max) * 100 + '%'); $('#mu-t0', g).textContent = min(+r.value); };
       r.onchange = () => { delete r.dataset.tira; haz('busca', +r.value); };
-      g.scrollTop = y;
     }
     $('#mu-man', g).innerHTML = `<button class="mu-ic${D.cola && D.cola.mezcla ? ' on' : ''}" data-m="mezcla" aria-label="Aleatorio">${I.mezcla}</button><button class="mu-ic" data-m="anterior" aria-label="Anterior">${I.ant}</button><button class="mu-ic play" data-m="${est.suena ? 'pausa' : 'toca'}" aria-label="${est.suena ? 'Pausa' : 'Seguir'}">${est.suena ? I.pausa : I.toca}</button><button class="mu-ic" data-m="siguiente" aria-label="Siguiente">${I.sig}</button><button class="mu-ic${D.repite !== 'no' ? ' on' : ''}" data-m="repite" aria-label="Repetir">${I.repite}${D.repite === 'una' ? '<b>1</b>' : ''}</button>`;
     g.querySelectorAll('[data-m]').forEach((b) => (b.onclick = () => { U.vibra(8); ({ mezcla, repite }[b.dataset.m] || (() => haz(b.dataset.m)))(); }));
-    $('#mu-sig', g).innerHTML = sig.length ? `<h2>A continuación</h2><div class="mu-filas">${sig.map((x, i) => `<div class="mu-f"><button class="mu-fb" data-q="${D.cola.pos + 1 + i}">${port(x.a, 'chico')}<span class="mu-tx"><b>${esc(x.t)}</b><small>${esc(x.a.t)}</small></span></button></div>`).join('')}</div>` : '';
-    g.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => haz('salta', +b.dataset.q)));
   }
-  function cierra() { const g = document.getElementById('mu-ahora'); if (!g) return false; g.remove(); return true; }
 
   // ---------- Arranque ----------
   function ver() { U.pon('musica'); U.pintaBarra(); pinta(); U.alDia(); }
@@ -383,6 +380,6 @@
     if (A) { A.repite(D.repite); A.estado(); } // si ya estaba sonando, se recoge por dónde va
   }
   // Botón «atrás»: true si se ha quedado en Música.
-  function atras() { return cierra() || (U.pantalla() === 'musica' && vuelve()); }
-  window.RelMusica = { inicia, ver, pon, deCasa, baja, atras, cierra, pantalla, get rama() { return D.rama; } };
+  function atras() { return U.pantalla() === 'musica' && vuelve(); }
+  window.RelMusica = { inicia, ver, pon, deCasa, baja, atras, pantalla, get rama() { return D.rama; } };
 })();

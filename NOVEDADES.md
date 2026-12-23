@@ -8,6 +8,10 @@
   De serie viene Fino. Los temas y sus colores siguen valiendo con cualquiera de los tres.
 - **Silenciar y pasar canción, juntos:** los dos botones de arriba son ahora una sola pieza, pegada a la canción, en vez de dos
   círculos separados. Hacen lo mismo que antes, y en el mando siguen siendo L3 y la Y.
+- **La app del móvil, a pantalla completa (a16):** las secciones van arriba y se pasa de una a otra deslizando el dedo. En
+  «Hoy», una carta tuya llena la pantalla, otra cada día, y los juegos son tres iconos. El Álbum se ve carta a carta, de la
+  última que te salió a la primera; «Ver todas» lleva a la cuadrícula. Música abre en lo que suena, y el cajón de abajo saca
+  la lista de todas tus canciones. Consolas, compositores, favoritas y cola están en «Consolas y más».
 - **En el móvil, las radios de Música ya no se pisan:** las consolas de nombre largo, como PlayStation 4, se salían de su tarjeta
   y tapaban la de al lado. Ahora la tarjeta se ensancha. Va en la app a16.
 
