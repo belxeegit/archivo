@@ -37,6 +37,11 @@ function mezcla(base, mio, suyo, archivo = '', ruta = '') {
     return out;
   }
   if (Array.isArray(mio) && Array.isArray(suyo)) {
+    // Cifras por posición (aciertos en cada intento) y listas con repetidos (las casillas de un cartón) no son conjuntos.
+    const num = (l) => l.every((x) => typeof x === 'number');
+    if (JUEGOS.has(archivo) && mio.length && mio.length === suyo.length && num(mio) && num(suyo)) return mio.map((x, i) => Math.max(x, suyo[i]));
+    const rep = (l) => new Set(l.map((x) => JSON.stringify(x))).size < l.length;
+    if (rep(mio) || rep(suyo)) return base === undefined ? suyo : mio;
     const { k, B, M, S } = lista(Array.isArray(base) ? base : [], mio, suyo), out = [], puesto = new Set();
     // El orden, el de aquí; lo que solo está allí, detrás. Lo que se quitó en un sitio, fuera (si en el otro no se tocó).
     for (const x of [...mio, ...suyo]) {

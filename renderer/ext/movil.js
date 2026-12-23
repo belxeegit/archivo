@@ -16,7 +16,8 @@
       return await createImageBitmap(v);
     } finally { v.removeAttribute('src'); v.load(); }
   }
-  async function carta({ url, r, vid }) {
+  async function carta({ url, r, vid, ancho }) {
+    if (ancho) return caratula(url, ancho);
     const im = await cuadro(url, vid), w = r === 'skin' ? ANCHO_AVATAR : ANCHO, h = r === 'skin' ? ANCHO_AVATAR : ALTO;
     const k = Math.min(1, Math.max(w / im.width, h / im.height));
     const cw = Math.max(1, Math.round(im.width * k)), ch = Math.max(1, Math.round(im.height * k));
@@ -25,9 +26,21 @@
     return (await c.convertToBlob({ type: 'image/webp', quality: 0.84 })).arrayBuffer();
   }
 
+  // 3.1.0: la carátula de un reto, entera y con el ancho que se pida.
+  async function caratula(url, ancho) {
+    const im = await cuadro(url), k = Math.min(1, ancho / im.width), w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
+    const c = new OffscreenCanvas(w, h), x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); im.close();
+    return (await c.convertToBlob({ type: 'image/webp', quality: 0.82 })).arrayBuffer();
+  }
+
   api.onMovilPide(async ({ id, que, datos }) => {
     try {
       if (que === 'carta') return api.movilResponde(id, await carta(datos));
+      if (que === 'retos') {
+        const Z = window.RelicarioQuiz, q = Z ? await Z.retos(365, 12000) : null;
+        return api.movilResponde(id, q && { ...q, hl: window.RelicarioHigher ? await window.RelicarioHigher.datos() : [] });
+      }
       const M = window.RelicarioSobres && window.RelicarioSobres.movil;
       if (!M) throw new Error('relicario aún está arrancando');
       const hechos = await M.aplicar(datos);

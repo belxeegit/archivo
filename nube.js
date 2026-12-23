@@ -6,6 +6,7 @@
 //   rama yo            lo tuyo entre PCs: diario, logros, ajustes, claves cifradas… (cuenta.js)
 //   rama pc            estado.json (sobres, cartas que tienes, qué se ha sumado ya), album.json (todas las cartas y en qué
 //                      paquete está la imagen de cada una) y los paquetes: imágenes WebP una detrás de otra
+//   rama juegos        los retos de un año para el móvil (subeRetos())
 //   rama movil-<id>    hechos.json: lo que ha hecho cada móvil y el PC aún no ha sumado (android/escaner/nube.js)
 // En pc y movil-<id> se escribe siempre con un commit suelto (sin padres) que sustituye al anterior: así no
 // se va llenando el repositorio de versiones viejas. Si tienes varios PCs, la rama pc la escribe el último que esté abierto,
@@ -171,6 +172,45 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSe
     }
     return n;
   }
+  // ---------- Los retos del móvil (3.1.0) ----------
+  // Rama juegos: indice.json { hasta, datos: { n, sha, size }, paquetes }, los datos (JSON) y las carátulas en paquetes. Se hace
+  // una vez y se alarga cada mes, con lo que el móvil tiene siempre once meses por delante sin encender el PC.
+  const MES = 30 * 864e5;
+  async function subeRetos() {
+    const ref = await pide('GET', R() + '/git/ref/heads/juegos', null, { vale: [404] }), T = N.retos || (N.retos = {});
+    if (!ref) N.retos = {};
+    else if (ref.object.sha !== T.rama) { // lo ha hecho otro PC
+      const j = await pide('GET', `${R()}/contents/indice.json?ref=${ref.object.sha}`, null, { crudo: true });
+      N.retos = { rama: ref.object.sha, at: j.at, entero: j.entero, datos: j.datos, paquetes: j.paquetes || [] }; guarda();
+    }
+    if (N.retos.entero && Date.now() - N.retos.at < MES) return true;
+    const r = await movil.retos(); if (!r) return true; // con pocos juegos en la biblioteca no hay retos
+    const quiero = [...r.caratulas.keys()], valen = new Set(quiero), viejos = N.retos.paquetes || [];
+    const paquetes = viejos.filter((p) => { const l = Object.keys(p.c); return l.filter((id) => valen.has(id)).length * 2 > l.length; });
+    const estan = new Set(paquetes.flatMap((p) => Object.keys(p.c))), faltan = quiero.filter((id) => !estan.has(id)), total = faltan.length;
+    const buf = Buffer.from(JSON.stringify(r.datos)), datos = { n: 'r-' + sha(buf).slice(0, 12), sha: await blob(buf), size: buf.length };
+    const envia1 = async (entero) => {
+      const ind = { v: 1, at: Date.now(), entero, datos, paquetes }, arbol = [{ path: 'indice.json', mode: '100644', type: 'blob', sha: await blob(Buffer.from(JSON.stringify(ind))) },
+        { path: datos.n + '.pack', mode: '100644', type: 'blob', sha: datos.sha }, ...paquetes.map((p) => ({ path: p.n + '.pack', mode: '100644', type: 'blob', sha: p.sha }))];
+      const t = await pide('POST', R() + '/git/trees', { tree: arbol }), c = await pide('POST', R() + '/git/commits', { message: 'relicario', tree: t.sha, parents: [] });
+      if (!(await pide('PATCH', R() + '/git/refs/heads/juegos', { sha: c.sha, force: true }, { vale: [404, 422] }))) await pide('POST', R() + '/git/refs', { ref: 'refs/heads/juegos', sha: c.sha });
+      N.retos = { rama: c.sha, at: ind.at, entero, datos, paquetes: paquetes.slice() }; guarda();
+    };
+    subida = total ? { hechas: 0, total, retos: true } : null;
+    while (faltan.length) {
+      if (!activa() || ocupado()) return false;
+      const trozos = [], c = {}; let n = 0;
+      for (const id of faltan.splice(0, POR_PAQUETE)) {
+        const b = await movil.caratula(r.caratulas.get(id)); subida.hechas++; onChange();
+        if (b) { c[id] = [n, b.length]; trozos.push(b); n += b.length; }
+      }
+      if (trozos.length) { const b = Buffer.concat(trozos); paquetes.push({ n: 'j-' + sha(b).slice(0, 12), sha: await blob(b), size: n, c }); await envia1(!faltan.length); }
+      if (otra && faltan.length) return false;
+    }
+    if (!N.retos.entero || !total) await envia1(true);
+    return true;
+  }
+
   // Devuelve true si ha quedado todo al día.
   async function pasada(ya) {
     if (!(await ponCuenta(ya))) return;
@@ -227,7 +267,7 @@ function createNube({ dataDir, fetch, movil, cifra, descifra, cuentas, temasDeSe
       guarda(); await envia();
       if (otra) return; // hay algo nuevo que subir: eso primero, y luego se sigue con las imágenes
     }
-    return true;
+    return subeRetos();
   }
   function sube(ya) {
     if (!activa() || ocupado()) return Promise.resolve();

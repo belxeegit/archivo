@@ -37,6 +37,8 @@ pestaña más.
   con una rama del PC (`pc`: `estado.json`, `album.json` y paquetes de imágenes) y una de cada móvil (`movil-<id>`:
   `hechos.json`). El móvil entra por su cuenta con un código de GitHub
   (github.com/login/device); el Client ID es el de `entrar.js` y lo copia `build.js`.
+- Retos (3.1.0, `escaner/retos.js`): la rama `juegos` de la nube trae los de 365 días (`indice.json`, los datos y las carátulas en
+  paquetes). Lo terminado va en `hechos.json` como los sobres (`quiz` y `hl`) y el PC lo suma una vez.
 - Copia ligera (1.5): `GET /copia` → consolas que tiene el PC (`count`, `estimate`, `built { rev, size, files }`,
   `queued`) y el trabajo en curso; `POST /copia/preparar { platforms }` las prepara en Relicario-datos/movil/;
   `GET /copia/<consola>.json.gz|.pack|.huellas` las baja.

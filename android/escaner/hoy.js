@@ -2,7 +2,7 @@
 // app.js la arranca con RelHoy.inicia({...}) y le presta lo suyo: guardar, hablar con el PC, avisos y cambiar de pantalla.
 (function () {
   'use strict';
-  const S = window.RelSobres, NB = window.RelNube;
+  const S = window.RelSobres, NB = window.RelNube, RT = window.RelRetos;
   let U = null, $ = null, esc = null, app = null;
   const dos = (n) => String(n).padStart(2, '0');
   const miles = (n) => Number(n || 0).toLocaleString('es');
@@ -117,6 +117,7 @@
       const mias = Object.keys(p.cards).filter((k) => !S.tapada(k)).map((k) => S.carta(k)).filter(Boolean);
       const ult = mias.map((c, i) => [c, i]).sort((a, b) => p.cards[b[0].k].d.localeCompare(p.cards[a[0].k].d) || b[1] - a[1]).slice(0, 6).map((x) => x[0]);
       abajo = `<div class="hoy-datos"><div><b>${miles(mias.length)}</b><small>de ${miles(p.album.length)} cartas</small></div><div><b>${S.racha()}</b><small>${S.racha() === 1 ? 'día seguido' : 'días seguidos'}</small></div><div><b>${miles(p.packs)}</b><small>sobres abiertos</small></div></div>
+        ${RT.hoyHtml()}
         ${ult.length ? `<h2>Últimas cartas</h2><div class="hoy-ult">${ult.map((c) => `<button class="peq" data-k="${esc(c.k)}" aria-label="${esc(c.t)}">${cartaHtml(c, { ligera: true })}</button>`).join('')}</div>` : ''}`;
     }
     const y = $('#hoy') ? $('#hoy').scrollTop : 0;
@@ -128,6 +129,7 @@
     if ($('#empareja')) $('#empareja').onclick = () => U.empareja();
     if ($('#otra')) $('#otra').onclick = () => { problema = ''; nube = null; U.buscaPc(); pintaHoy(); alDia(); };
     app.querySelectorAll('.peq').forEach((b) => (b.onclick = () => grande(S.carta(b.dataset.k))));
+    RT.hoyPinta(app);
   }
   const pastillaNube = () => (nube === null ? '<span class="dot wait"></span>Poniéndose al día' : nube === '' || nube === 'vacia' ? '<span class="dot"></span>Al día' : `<span class="dot off"></span>${'Sin conexión'}`);
   function verHoy() { U.pon('hoy'); pintaBarra(); pintaHoy(); alDia(); }
@@ -162,7 +164,7 @@
     ocupado = true;
     try {
       // 2.29.0: primero la nube (funciona en cualquier sitio, con el PC apagado). El wifi de casa, además, si el PC está.
-      if (NB.activa()) { nube = await NB.sincroniza(); if (nube === 'fuera') nube = null; pintaHoy(); if (!nube) S.bajaNube(); }
+      if (NB.activa()) { nube = await NB.sincroniza(); if (nube === 'fuera') nube = null; pintaHoy(); if (!nube) { S.bajaNube(); RT.baja(); } }
       if (!U.pc() || !U.pc().token) return;
       const ok = await U.compruebaPc();
       if (ok !== true) { problema = 'sinpc'; pintaHoy(); return; }
@@ -344,7 +346,7 @@
 
   // ---------- Arranque ----------
   function inicia(u) {
-    U = u; ({ $, esc, app } = u);
+    U = u; ({ $, esc, app } = u); RT.inicia({ ...u, verHoy, verSobre, sobreHtml, pintaHoy, pintaBarra, alDia });
     barra = document.createElement('nav'); barra.id = 'barra'; barra.hidden = true;
     barra.innerHTML = PEST.map(([k, t]) => `<button data-p="${k}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${t}</button>`).join('');
     barra.onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.p === U.pantalla()) return; U.vibra(8); ({ hoy: verHoy, album: verAlbum, camera: U.camara })[b.dataset.p](); };
@@ -359,6 +361,7 @@
     if (cierra()) return true;
     const s = U.pantalla();
     if (s === 'entrar') { NB.cancela(); entrando = null; verHoy(); return true; }
+    if (s === 'quiz' || s === 'hl') { RT.sal(); verHoy(); return true; }
     if (s === 'sobre' || s === 'cartas' || s === 'album') { verHoy(); return true; }
     return false;
   }

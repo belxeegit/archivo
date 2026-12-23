@@ -32,7 +32,7 @@
   // streak / best: racha de días seguidos · stats: partidas y aciertos por intento · seen: juegos de los últimos retos
   let Q = { daily: null, streak: 0, best: 0, last: '', played: 0, wins: 0, dist: [0, 0, 0, 0, 0, 0], seen: [], free: { played: 0, wins: 0 } };
   let readOk = false;
-  const ready = Promise.resolve(B.store.get('quiz')).then((d) => { if (d && typeof d === 'object') Q = { ...Q, ...d, free: { ...Q.free, ...(d.free || {}) } }; readOk = true; })
+  const ready = Promise.resolve(B.store.get('quiz')).then((d) => { if (d && typeof d === 'object') Q = { ...Q, ...d, free: { ...Q.free, ...(d.free || {}) } }; readOk = true; repasa(); })
     .catch((e) => { console.warn('quiz: no se pudo leer usuario/quiz.json', e); });
   const save = () => { if (!readOk) return; try { Promise.resolve(B.store.set('quiz', Q)).catch(() => {}); } catch (e) { /* sin disco */ } };
   const modePref = () => { const c = B.config || {}; return (c.ui && c.ui.quizMode) || 'mix'; };
@@ -45,6 +45,18 @@
   const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const longDate = (d = new Date()) => `${DIAS[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  // 3.1.0: dias = { fecha: 1 acertado | 0 fallado }. Con el móvil y con varios PCs los retos no llegan en orden, así que la
+  // racha se saca de ahí. Lo de antes de la 3.1.0 se apunta a partir de la racha que hubiera.
+  const mas = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  function repasa() {
+    if (!Q.dias) { Q.dias = {}; for (let i = 0; Q.last && i < Math.min(400, Q.streak || 0); i++) Q.dias[mas(Q.last, -i)] = 1; }
+    const ds = Object.keys(Q.dias).sort(), fin = ds[ds.length - 1]; if (!fin) return;
+    let n = 0; for (let d = fin; Q.dias[d]; d = mas(d, -1)) n++;
+    for (let i = ds.length - 1; i >= 0; i--) if (Q.dias[ds[i]]) { if (ds[i] > (Q.last || '')) Q.last = ds[i]; break; }
+    if (n || fin >= (Q.last || '')) Q.streak = Q.dias[fin] ? n : 0;
+    Q.best = Math.max(Q.best || 0, Q.streak || 0);
+  }
+  const apunta = (dia, won) => { Q.dias = Q.dias || {}; Q.dias[dia] = won ? 1 : 0; for (const d of Object.keys(Q.dias).sort().slice(0, -400)) delete Q.dias[d]; repasa(); };
   // Azar con semilla (el reto del día sale siempre igual).
   function rng(seed) { let h = 2166136261; for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -110,9 +122,10 @@
     const today = iso();
     if (!Q.daily || Q.daily.date !== today || !byId(Q.daily.id)) {
       const r = rng('relicario-quiz-' + today);
-      const g = pick(r, new Set((Q.seen || []).slice(-120)));
+      const c = (Q.cal || {})[today], prev = c && enCal(c); // 3.1.0: si está en el calendario que tiene el móvil, ese
+      const g = prev || pick(r, new Set((Q.seen || []).slice(-120)));
       if (!g) return null;
-      Q.daily = { date: today, id: g.id, mode: chooseMode(r), guesses: [], done: false, won: false };
+      Q.daily = { date: today, id: g.id, mode: prev && !MODES[modePref()] ? c.m : chooseMode(r), guesses: [], done: false, won: false };
       Q.seen = [...(Q.seen || []), key(g.title)].slice(-200);
       save();
     }
@@ -139,17 +152,17 @@
   function finish(won) {
     G.done = true; G.won = won;
     B.play(won ? 'accept' : 'back');
+    if (G.daily && Q.daily.date in (Q.dias || {})) { Object.assign(Q.daily, { guesses: G.guesses, done: true, won }); save(); return; } // ya lo habías terminado en el móvil
     if (!G.daily) { Q.free.played++; if (won) Q.free.wins++; save(); return; }
     Object.assign(Q.daily, { guesses: G.guesses, done: true, won });
     Q.played = (Q.played || 0) + 1;
     if (won) {
       Q.wins = (Q.wins || 0) + 1;
+      apunta(Q.daily.date, true);
       Q.dist[G.guesses.length - 1] = (Q.dist[G.guesses.length - 1] || 0) + 1;
-      Q.streak = Q.last === yesterday() ? (Q.streak || 0) + 1 : 1;
-      Q.best = Math.max(Q.best || 0, Q.streak); Q.last = Q.daily.date;
       Q.daily.reward = !!window.RelicarioSobres;
       if (window.RelicarioSobres && RelicarioSobres.grant) RelicarioSobres.grant(1).catch(() => {});
-    } else Q.streak = 0;
+    } else apunta(Q.daily.date, false);
     save();
   }
   const streakNow = () => (Q.last === iso() || Q.last === yesterday() ? Q.streak || 0 : 0);
@@ -371,6 +384,59 @@
     const sd = root.querySelector('.qz-side'); if (sd) sd.classList.remove('qz-typing');
     B.focus(root.querySelector('[data-sug]') || root.querySelector('[data-act="type"]')); B.hints();
   }
+
+  // ---------- En el móvil (3.1.0, ext/movil.js) ----------
+  // El reto de cada día se decide con un año de adelanto (Q.cal) y se sube a la nube: así el móvil juega el mismo sin el PC.
+  const enCal = (c) => byId(c.id) || (build(), pool.map((p) => p.g).find((g) => key(g.title) === c.k && g.platform === c.p)) || null;
+  function calendario(dias) {
+    build(); if (pool.length < 200) return null; // con la biblioteca de ejemplo no hay para un año
+    const hoy = iso(), cal = {}; for (const [d, c] of Object.entries(Q.cal || {})) if (d >= hoy) cal[d] = c;
+    if (Q.daily && Q.daily.date === hoy && !cal[hoy]) { const g = byId(Q.daily.id); if (g) cal[hoy] = { id: g.id, k: key(g.title), p: g.platform, m: Q.daily.mode }; }
+    const usados = [...(Q.seen || []).slice(-120), ...Object.keys(cal).sort().map((d) => cal[d].k)];
+    for (let i = 0; i < dias; i++) {
+      const d = mas(hoy, i); if (cal[d]) continue;
+      const r = rng('relicario-quiz-' + d), g = pick(r, new Set(usados.slice(-Math.min(365, Math.floor(pool.length / 2)))));
+      usados.push(key(g.title)); cal[d] = { id: g.id, k: key(g.title), p: g.platform, m: chooseMode(r) };
+    }
+    Q.cal = cal; save(); return cal;
+  }
+  window.RelicarioQuiz = {
+    async retos(dias, ntit) {
+      await ready; if (!readOk) return null;
+      const cal = calendario(dias); if (!cal) return null;
+      const sagas = new Map(), saga = (g) => { const s = B.sagaOf ? B.sagaOf(g) : null; if (!s) return 0; if (!sagas.has(s.key)) sagas.set(s.key, sagas.size + 1); return sagas.get(s.key); };
+      const out = [], salen = new Set();
+      for (const d of Object.keys(cal).sort()) {
+        const g = enCal(cal[d]); if (!g) continue;
+        const s = B.sagaOf ? B.sagaOf(g) : null; salen.add(key(g.title));
+        out.push({ d, m: cal[d].m, k: key(g.title), t: cleanTitle(g.title), p: g.platform, pistas: CLUES.map(([n, f]) => [n, String(f(g))]), s: saga(g), sw: s ? s.name || '' : '', url: g.cover });
+      }
+      // Los nombres que se pueden responder: los más conocidos y todos los que salen.
+      const lista = titles.filter((t) => !JUNK.test(t.title)).sort((a, b) => b.fame - a.fame), van = lista.filter((t, i) => i < ntit || salen.has(t.k));
+      return { dias: out, titulos: van.map((t) => [t.title, [...t.plats].slice(0, 3).join(' · '), saga(t.games[0])]) };
+    },
+    async estado() {
+      await ready; const D = Q.daily;
+      return { dias: Q.dias || {}, best: Q.best || 0, hoy: D && D.done ? { date: D.date, guesses: D.guesses, won: D.won } : null };
+    },
+    // Un reto terminado en el móvil. Devuelve true si trae sobre: cada día cuenta el primero que se termina.
+    async aplicar(ev) {
+      await ready;
+      if (!readOk) throw new Error('No se pudo leer el quiz');
+      const dia = String(ev.dia); if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || dia > mas(iso(), 1) || dia in (Q.dias || {})) return false;
+      const gs = (Array.isArray(ev.guesses) ? ev.guesses : []).slice(0, TRIES).map((x) => String(x).slice(0, 200)), won = !!ev.won;
+      const c = (Q.cal || {})[dia], g = c && enCal(c);
+      if (g && dia === iso()) {
+        Q.daily = { date: dia, id: g.id, mode: c.m, guesses: gs, done: true, won, reward: won };
+        if (!(Q.seen || []).includes(c.k)) Q.seen = [...(Q.seen || []), c.k].slice(-200);
+      }
+      Q.played = (Q.played || 0) + 1;
+      if (won) { Q.wins = (Q.wins || 0) + 1; const i = Math.max(0, gs.length - 1); Q.dist[i] = (Q.dist[i] || 0) + 1; }
+      apunta(dia, won);
+      await B.store.set('quiz', Q);
+      return won;
+    },
+  };
 
   // ---------- Registro ----------
   B.registerScreen('quiz', {

@@ -1122,20 +1122,27 @@
     await ready;
     if (!readOk) throw new Error('No se pudieron leer tus sobres');
     const vistos = new Set((S.movil && S.movil.ids) || []), ids = [];
-    let sobres = 0, nuevas = 0;
+    let sobres = 0, nuevas = 0, retos = 0;
     timeBank();
     for (const ev of (hechos || []).filter(Boolean).sort((a, b) => (+a.at || 0) - (+b.at || 0))) {
+      // 3.1.0: un reto hecho en el móvil; si lo acertó y aquí no estaba hecho ya, trae un sobre
+      const juego = { quiz: window.RelicarioQuiz, hl: window.RelicarioHigher }[ev.tipo];
+      if (juego && ev.id) {
+        ids.push(String(ev.id));
+        if (!vistos.has(String(ev.id))) { if (await juego.aplicar(ev)) S.extra = extra() + 1; vistos.add(String(ev.id)); retos++; }
+        continue;
+      }
       if (ev.tipo !== 'sobre' || !ev.id) continue;
       ids.push(String(ev.id));
       if (vistos.has(String(ev.id))) continue;
       nuevas += sobreDelMovil(ev); sobres++; vistos.add(String(ev.id));
     }
-    if (sobres) {
+    if (sobres || retos) {
       S.movil = { ...(S.movil || {}), ids: [...vistos].slice(-1000) };
       await B.store.set('sobres', S); // solo se le dice al móvil que está hecho cuando ya está guardado
       const libre = B.screen === 'sobres-album' || (B.screen === 'sobres' && view() !== 'fan' && !cutState);
       if (libre && !document.getElementById('sb-scene')) B.refresh();
-      B.toast(`Desde el móvil · ${sobres === 1 ? '1 sobre abierto' : sobres + ' sobres abiertos'}${nuevas ? `, ${nuevas} ${nuevas === 1 ? 'carta nueva' : 'cartas nuevas'}` : ''}`);
+      if (sobres) B.toast(`Desde el móvil · ${sobres === 1 ? '1 sobre abierto' : sobres + ' sobres abiertos'}${nuevas ? `, ${nuevas} ${nuevas === 1 ? 'carta nueva' : 'cartas nuevas'}` : ''}`);
     }
     return ids;
   }
@@ -1148,7 +1155,8 @@
     pon(arts, 'art'); pon(scenes, 'esc'); pon(chars, 'per'); pon(skins, 'skin'); pon(models3d, 'v3d', thumb3d); pon(anims, 'gif');
     const cards = {};
     for (const [k, v] of Object.entries(S.cards)) if (claveMovil(k)) cards[k] = v;
-    return { v: 1, ahora: Date.now(), refAt: S.refAt, extra: extra(), abiertos: +S.abiertos || 0, packs: S.packs || 0, streak: S.streak || 0, last: S.last || '', dias: diasAbiertos(), cards, album,
+    const retos = { quiz: window.RelicarioQuiz ? await window.RelicarioQuiz.estado() : null, hl: window.RelicarioHigher ? await window.RelicarioHigher.estado() : null };
+    return { v: 1, retos, ahora: Date.now(), refAt: S.refAt, extra: extra(), abiertos: +S.abiertos || 0, packs: S.packs || 0, streak: S.streak || 0, last: S.last || '', dias: diasAbiertos(), cards, album,
       reglas: { ms: PACK_MS, max: PACK_MAX, sorteo: STAR_DRAW, animada: ANIM_P, skin: SKIN_P, repetidas: repeatsOn(), color: !!(window.Theme && Theme.json && Theme.json.cardRarity === 'color') } };
   }
 

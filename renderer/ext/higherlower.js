@@ -80,14 +80,14 @@
   // la segunda vez salen al momento. Sin claves no se pide nada y esas preguntas no salen.
   const igdb = new Map();
   let igdbRun = false, igdbOff = false;
-  async function igdbFill() {
+  async function igdbFill(siempre) {
     const ask = api.igdbScoresQuiet || api.igdbScores;
     if (igdbRun || igdbOff || !ask) return;
     igdbRun = true;
     try {
       const list = build().filter((e) => !igdb.has(e.id)).sort(() => Math.random() - 0.5);
       for (const e of list) {
-        if (B.screen !== 'higherlower') break;
+        if (!siempre && B.screen !== 'higherlower') break;
         const g = e.g;
         const r = await ask({ id: g.id, title: g.title, platform: g.platform, igdbId: (g.igdb && g.igdb.id) || 0 }).catch(() => null);
         if (r && r.nokeys) { igdbOff = true; break; }
@@ -142,7 +142,7 @@
       G.streak++;
       if (G.streak > (Q.best || 0)) Q.best = G.streak;
       if (G.streak === PRIZE_AT && Q.prize !== iso() && window.RelicarioSobres && window.RelicarioSobres.grant) {
-        Q.prize = iso(); G.prized = true;
+        Q.prize = iso(); (Q.premios = Q.premios || {})[Q.prize] = 1; G.prized = true;
         try { window.RelicarioSobres.grant(1); } catch (e) { /* nada */ }
       }
       B.play('accept');
@@ -232,6 +232,26 @@
     const t = G.state === 'ask' ? root.querySelector('[data-dir="up"]') : root.querySelector('[data-act="again"]');
     if (t) B.focus(t);
   }
+
+  // ---------- En el móvil (3.1.0, ext/movil.js) ----------
+  window.RelicarioHigher = {
+    // Cada juego con todas sus cifras, para jugar sin el PC.
+    async datos() {
+      await ready; const l = build(); if (l.length < 20) return [];
+      await Promise.race([igdbFill(true), new Promise((r) => setTimeout(r, 120000))]); // con las claves de IGDB, también notas y horas
+      return l.map((e) => ({ id: e.id, t: e.d.t, p: platName(e.g), y: e.d.y, url: e.g.cover, v: Object.fromEntries(CAT_IDS.filter((c) => has(e, c)).map((c) => [c, [CATS[c].val(e), CATS[c].unit(e)]])) }));
+    },
+    async estado() { await ready; return { best: Q.best || 0, prize: Q.prize || '' }; },
+    // Una racha del móvil. Devuelve true si trae el sobre de ese día.
+    async aplicar(ev) {
+      await ready; if (!readOk) throw new Error('No se pudo leer Higher or Lower');
+      Q.best = Math.max(Q.best || 0, Math.min(1000, Math.floor(+ev.racha) || 0)); if (ev.fin) Q.played = (Q.played || 0) + 1;
+      const dia = String(ev.dia), dado = Q.premios || (Q.premios = {}), si = !!ev.premio && /^\d{4}-\d{2}-\d{2}$/.test(dia) && Q.prize !== dia && !dado[dia];
+      if (si) { dado[dia] = 1; if (dia > (Q.prize || '')) Q.prize = dia; for (const d of Object.keys(dado).sort().slice(0, -60)) delete dado[d]; }
+      await B.store.set('higherlower', Q);
+      return si;
+    },
+  };
 
   // ---------- Registro ----------
   B.registerScreen('higherlower', {

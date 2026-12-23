@@ -1,0 +1,72 @@
+/* relicario en el móvil (3.1.0): los retos del día. */
+.retos { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+.reto { display: flex; align-items: center; gap: 14px; text-align: left; background: #171923; border-radius: 20px; padding: 11px 18px 11px 11px; width: 100%; }
+.reto-im { width: 64px; height: 64px; flex: none; border-radius: 12px; overflow: hidden; display: flex; gap: 2px; background: #0d0e14; }
+.reto-im > * { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; min-width: 0; flex: 1; }
+.reto-im canvas { image-rendering: pixelated; }
+.reto-t { flex: 1; min-width: 0; }
+.reto-t b { display: block; font-size: 16px; }
+.reto-t small { display: block; color: var(--dim); font-size: 14px; margin-top: 3px; }
+.reto em { font-style: normal; font-weight: 700; color: var(--gold); font-size: 15px; }
+.reto i { font-style: normal; font-weight: 700; font-size: 20px; }
+.reto .ok { color: #4ade80; } .reto .no { color: #f0707c; }
+
+.juego { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.juego-top { display: flex; align-items: center; min-height: 44px; padding-left: 40px; position: relative; flex: none; }
+.juego-top b { flex: 1; font: 17px U; }
+.juego-top small { color: var(--dim); font-size: 14px; }
+.juego-top .cerrar { top: -2px; }
+.qm-marco { flex: 1 1 0; min-height: 90px; display: grid; place-items: center; container-type: size; }
+.qm-arte { --ar: .75; aspect-ratio: var(--ar); width: min(100cqw, 100cqh * var(--ar)); overflow: hidden; border-radius: 12px; background: #14161f; }
+.qm-arte > * { width: 100%; height: 100%; display: block; }
+.qm-arte canvas { image-rendering: pixelated; }
+.qm-barras { display: flex; gap: 6px; flex: none; }
+.qm-barras i { flex: 1; height: 5px; border-radius: 3px; background: #2a2d39; }
+.qm-barras .mal { background: #f0707c; } .qm-barras .ok { background: #4ade80; } .qm-barras .saga { background: var(--gold); }
+.qm-barras.corta { width: 78%; margin: 0 auto; }
+.qm-pistas { display: flex; flex-wrap: wrap; gap: 7px; flex: none; }
+.qm-pistas span { background: #1c1f2a; border-radius: 14px; padding: 6px 13px 7px; font-size: 14.5px; font-weight: 700; }
+.qm-pistas small { display: block; font-weight: 400; font-size: 11.5px; color: var(--dim); }
+.qm-fallos { display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: #f29aa3; flex: none; }
+.qm-fallos .saga { color: var(--gold); }
+.qm-abajo { flex: none; display: flex; flex-direction: column; gap: 9px; }
+.qm-abajo input { background: #f4f4f5; color: #15161c; border: 0; border-radius: 14px; padding: 16px 18px; font: 17px M; width: 100%; user-select: text; }
+.qm-abajo input::placeholder { color: #666b78; }
+.qm-abajo .link { margin: 0 auto; }
+#sug { background: #1c1f2a; border-radius: 14px; overflow: hidden; }
+#sug button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; text-align: left; padding: 13px 17px; }
+#sug button + button { box-shadow: 0 -1px 0 #2b2f3d; }
+#sug b { font-size: 15.5px; line-height: 1.3; } #sug small { color: var(--dim); font-size: 12.5px; flex: 0 1 auto; max-width: 42%; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.escribe #sug button { padding: 10px 17px; }
+#sug p { padding: 13px 17px; color: var(--dim); font-size: 14.5px; }
+.escribe { gap: 9px; }
+.escribe .qm-fallos, .escribe .link { display: none; }
+.escribe .qm-pistas small { display: none; }
+.escribe .qm-pistas span { padding: 5px 11px; font-size: 13px; }
+.qm-fin { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.qm-fin h1 { font: 23px/1.25 U; text-wrap: balance; }
+.qm-fin p { color: var(--dim); font-size: 15px; }
+.premio { display: flex; align-items: center; gap: 22px; background: #171923; border-radius: 20px; padding: 14px 20px; text-align: left; margin-top: 8px; }
+.premio .mini { --vw: 2.7px; margin: 0; }
+.premio > div:last-child > b { display: block; font: 19px U; } .premio > div:last-child > span { color: var(--dim); font-size: 14px; }
+
+.hl-m { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: #0a0c14; }
+.hm { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; text-align: center; padding: 14px 22px; }
+.hm.a { padding-top: 48px; padding-bottom: 38px; } .hm.b { padding-top: 42px; padding-bottom: calc(var(--safe-b) + 18px); }
+.conpie .hm.b { padding-bottom: calc(var(--safe-b) + 100px); } .conpie .b > img { max-height: 15vh; }
+.hm-bg { position: absolute; inset: -30px; background: center / cover; filter: blur(26px) brightness(.32); }
+.hm > :not(.hm-bg) { position: relative; }
+.hm > img { flex: 0 1 auto; min-height: 60px; max-width: 74%; max-height: 21vh; object-fit: contain; border-radius: 7px; }
+.hm h2 { font: 17px/1.25 U; margin: 7px 0 0; text-wrap: balance; }
+.hm-p, .hm small { color: #ced3e0; font-size: 13.5px; }
+.hm-n { font: 33px/1.2 U; } .hm-n.ok { color: #4ade80; } .hm-n.bad { color: #f0707c; }
+.hm-btns { display: flex; gap: 10px; width: 100%; margin-top: 6px; }
+.hm-btns .btn { flex: 1; width: auto; padding: 14px 6px; font-size: 16px; } .btn.osc { background: #10121b; color: #fff; }
+.hm-vs { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px; border-radius: 50%; background: #06070b; border: 2px solid #5b6275; display: grid; place-items: center; font: 15px U; }
+.hm-vs.ok { background: #1d7f45; border-color: #4ade80; } .hm-vs.bad { background: #97303b; border-color: #f0707c; }
+.hm-racha { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: #06070bcc; border-radius: 99px; padding: 8px 15px; font-weight: 700; font-size: 14px; }
+.hm-top { position: absolute; top: 0; left: 0; right: 0; padding: 16px 60px 0; text-align: center; font-weight: 700; font-size: 15px; }
+.hm-top .cerrar { left: 12px; top: 2px; }
+.hm-fin { position: absolute; left: 14px; right: 14px; bottom: calc(var(--safe-b) + 14px); background: #12141d; border-radius: 20px; padding: 13px 16px; display: flex; align-items: center; gap: 22px; }
+.hm-fin b { font: 21px U; } .hm-fin small { display: block; font-size: 12.5px; } .hm-fin p { flex: 1; text-align: center; font-size: 15px; } .hm-fin p b { font-size: 16px; }
+.hm-fin .btn { flex: 1; width: auto; }
