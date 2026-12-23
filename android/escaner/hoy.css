@@ -98,3 +98,21 @@ body.conbarra #app { padding-bottom: calc(var(--safe-b) + var(--barra) + 12px); 
 .entrar .lead { font-size: 16px; line-height: 1.5; color: #d5dae6; }
 .codigo { font: 31px U; letter-spacing: .04em; color: var(--gold); text-align: center; padding: 22px 0; background: #171923; border-radius: 18px; user-select: text; }
 .entrar .dim { text-align: center; font-size: 14px; }
+
+/* Inicio (3.0.1). El oscurecido es parejo en todas las cartas, como en el PC: sin mancha detrás del nombre. */
+.inicio { position: fixed; inset: 0; z-index: 7; overflow: hidden; background: #0b0c12; color: #fff; text-align: center; display: block; width: 100%; padding: 0; }
+.ini-muro { position: absolute; left: 50%; top: 50%; width: 136vw; height: 130vh; display: flex; gap: 3vw; transform: translate(-50%, -50%) rotate(-9deg); opacity: 0; transition: opacity 1s ease; }
+.ini-muro.listo { opacity: 1; }
+.ini-col { flex: 1; display: flex; flex-direction: column; align-self: flex-start; animation: ini-baja var(--dur) linear var(--ret) infinite; will-change: transform; }
+.ini-col img { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; border-radius: 2.2vw; margin-bottom: 3vw; flex: none; background: #14161f; }
+.inicio::before { content: ""; position: absolute; inset: 0; z-index: 1; background: rgba(8, 9, 14, .7); }
+.ini-mid { position: absolute; z-index: 2; left: 0; right: 0; top: 47%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; text-shadow: 0 2px 22px rgba(0, 0, 0, .75); }
+.ini-logo { width: 30vw; max-width: 150px; aspect-ratio: 1; background: var(--rel-logo-estrellas) center / contain no-repeat; margin-bottom: 18px; }
+.ini-mid b { font: clamp(38px, 12.6vw, 62px)/1.25 U; letter-spacing: -.02em; }
+.ini-mid small { font: 700 clamp(8.5px, 2.7vw, 13px) M; letter-spacing: .2em; text-transform: uppercase; margin-top: 6px; color: #e4e7f0; }
+.ini-toca { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(var(--safe-b) + 64px); font-weight: 700; font-size: 16px; text-shadow: 0 1px 12px #000; animation: ini-late 2.6s ease-in-out infinite; }
+.hoy.entra { animation: ini-entra .45s ease both; }
+@keyframes ini-baja { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@keyframes ini-late { 50% { opacity: .5; } }
+@keyframes ini-entra { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ini-col, .ini-toca, .hoy.entra { animation: none; } }

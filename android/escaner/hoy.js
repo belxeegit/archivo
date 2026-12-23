@@ -54,6 +54,25 @@
     barra.querySelectorAll('button').forEach((b) => { const si = b.dataset.p === s; b.classList.toggle('on', si); if (si) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   }
 
+  // ---------- Inicio (3.0.1) ----------
+  // Como el del PC: el logo y el nombre sobre tus cartas, que bajan despacio. Solo al abrir la app. Salen las que ya tienes
+  // (las que faltan no se chivan); con muy pocas, el fondo va liso.
+  function verInicio() {
+    U.pon('inicio'); pintaBarra();
+    const p = S.estado, mias = p ? p.album.filter((c) => p.cards[c.k] && c.r !== 'skin' && !S.tapada(c.k)).map((c) => S.img(c)).filter(Boolean) : [];
+    for (let i = mias.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mias[i], mias[j]] = [mias[j], mias[i]]; }
+    let cols = '';
+    if (mias.length >= 8) for (let c = 0; c < 4; c++) {
+      const l = Array.from({ length: 6 }, (_, i) => mias[(c * 6 + i + (mias.length < 24 ? c * 2 : 0)) % mias.length]).map((s) => `<img src="${s}" alt="" decoding="async">`).join('');
+      cols += `<div class="ini-col" style="--dur:${[78, 96, 70, 88][c]}s;--ret:-${[12, 40, 30, 5][c]}s">${l}${l}</div>`;
+    }
+    app.innerHTML = `<button class="inicio" id="inicio">${cols ? `<span class="ini-muro" aria-hidden="true">${cols}</span>` : ''}<span class="ini-mid"><i class="ini-logo"></i><b>relicario</b><small>El gran archivo de los videojuegos</small></span><span class="ini-toca">Toca para entrar</span></button>`;
+    const muro = $('.ini-muro');
+    if (muro) Promise.race([Promise.all([...muro.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))), U.espera(2500)]).then(() => muro.classList.add('listo')); // de golpe, no a trozos
+    $('#inicio').onclick = () => { if (U.pantalla() !== 'inicio') return; U.vibra(10); verHoy(); const h = $('#hoy'); if (h) h.classList.add('entra'); };
+    alDia(); // mientras, se va poniendo al día
+  }
+
   // ---------- Hoy ----------
   let nube = null, entrando = null; // cómo fue la última vez con la nube (2.29.0): null = aún no se sabe, '' = bien
   let problema = ''; // '' | 'viejo' | texto: lo último que pasó al hablar con el PC
@@ -343,5 +362,5 @@
     if (s === 'sobre' || s === 'cartas' || s === 'album') { verHoy(); return true; }
     return false;
   }
-  window.RelHoy = { inicia, verHoy, pintaBarra, pintaHoy, atras, alDia };
+  window.RelHoy = { inicia, verInicio, verHoy, pintaBarra, pintaHoy, atras, alDia };
 })();
