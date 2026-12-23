@@ -8,6 +8,8 @@
   De serie viene Fino. Los temas y sus colores siguen valiendo con cualquiera de los tres.
 - **Silenciar y pasar canción, juntos:** los dos botones de arriba son ahora una sola pieza, pegada a la canción, en vez de dos
   círculos separados. Hacen lo mismo que antes, y en el mando siguen siendo L3 y la Y.
+- **En el móvil, las radios de Música ya no se pisan:** las consolas de nombre largo, como PlayStation 4, se salían de su tarjeta
+  y tapaban la de al lado. Ahora la tarjeta se ensancha. Va en la app a16.
 
 ## 3.4.1
 
