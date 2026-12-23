@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 2.28.0
+
+- **Bingo más grande y más variado:** el cartón pasa a ser siempre de **4 × 4** (16 casillas, 4 fallos). Los ejes van
+  cambiando: consolas a la izquierda, consolas arriba, grupos de consolas («De Sony», «Una portátil», «En disco»…) o
+  cartones **sin ninguna consola**.
+- Categorías nuevas que valen en todas las consolas: **palabra en el título** («Dragon», «Battle»…), **en 3 o más
+  consolas**, **nota de 90 o más** (la crítica de IGDB, con tus claves) y **color de la portada** (roja, azul, verde,
+  amarilla, negra o blanca).
+- El color solo cuenta si se ve claro: un color ocupa la mitad o más de la portada (sin la franja de la consola) y el
+  segundo no pasa del 20 %. Las dudosas no valen para ninguno. Las del catálogo ya vienen miradas; las tuyas (Skraper) las
+  mira la app sola, sin descargar nada.
+- Los cartones viejos de 3 × 3 que tengas guardados se siguen viendo bien.
+
 ## 2.26.6
 
 - **Adivina la captura ya no chiva el juego:** las imágenes «mix» de Skraper/ScreenScraper (la captura con la caja, el
