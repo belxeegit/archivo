@@ -9,7 +9,8 @@
 //       "rating": 0-10,                medias estrellas (7 = 3,5 estrellas)
 //       "favorite": true|false,
 //       "history": [ { "status", "date" } ],   cada cambio de estado (para el Wrapped de cada año)
-//       "comments": [ { "date", "text" } ] } },
+//       "comments": [ { "date", "text" } ],
+//       "mod": { "s", "n" } } },            3.3.0: cuándo se cambió aquí el estado y la nota (para juntarlo con el móvil)
 //   "wrappedSeen": { "2026": true } }
 (function () {
   const B = window.Boxshelf;
@@ -48,9 +49,11 @@
     Object.assign(e, { title: g.title, platform: g.platform, genre: g.genre || '', year: g.year || null, developer: g.developer || '' });
     return e;
   }
+  const toca = (e, k) => { e.mod = { ...(e.mod || {}), [k]: Date.now() }; }; // k: 's' (estado y fecha) o 'n' (nota)
   function setStatus(g, status, date) {
     const e = ensure(g);
     if (e.status === status) return e;
+    toca(e, 's');
     e.status = status;
     e.date = status ? date || today() : '';
     if (status) e.history.push({ status, date: e.date });
@@ -61,6 +64,7 @@
   function setDate(g, date) {
     const e = ensure(g);
     if (!e.status) return;
+    toca(e, 's');
     const last = [...e.history].reverse().find((h) => h.status === e.status && h.date === e.date);
     e.date = date;
     if (last) last.date = date; else e.history.push({ status: e.status, date });
@@ -103,7 +107,7 @@
         setDate(g, iso(dt)); return false; // no hace falta repintar toda la pestaña
       } },
     { id: 'rating', label: 'Nota', value: (e) => (e.rating ? stars(e.rating) + `<span class="diary-num">${(e.rating / 2).toLocaleString('es')}</span>` : '<span class="diary-dim">Sin nota</span>'), html: true,
-      change: (g, d) => { const e = ensure(g); e.rating = Math.max(0, Math.min(10, (e.rating || 0) + d)); save(); return false; } },
+      change: (g, d) => { const e = ensure(g); e.rating = Math.max(0, Math.min(10, (e.rating || 0) + d)); toca(e, 'n'); save(); return false; } },
     { id: 'favorite', label: 'Favorito', value: (e) => (e.favorite ? '♥ Sí' : 'No'),
       change: (g) => { const e = ensure(g); e.favorite = !e.favorite; save(); return true; } },
   ];
@@ -475,7 +479,59 @@
   }, true);
 
   // Lo que necesita el Wrapped (wrapped.js).
+  // ---------- Con el móvil (3.3.0) ----------
+  // Lo que ve el móvil: { id: { t, p, pn, y, s: estado, d: fecha, n: nota, f, c: [[fecha, texto]] } }
+  const juegoDe = (id) => { const l = B.library; if (juegoDe.de !== l.games) { juegoDe.de = l.games; juegoDe.m = new Map(l.games.map((g) => [String(g.id), g])); } return juegoDe.m.get(String(id)) || null; };
+  async function movilEstado() {
+    await ready;
+    const out = {};
+    for (const [id, e] of Object.entries(data.games)) {
+      if (!e.status && !e.rating && !(e.comments || []).length) continue;
+      out[id] = { t: e.title || '', p: e.platform || '', pn: platInfo(e.platform).name, y: e.year || 0, s: e.status || '', d: e.date || '', n: e.rating || 0, f: e.favorite ? 1 : 0, c: (e.comments || []).map((c) => [c.date, c.text]) };
+    }
+    return out;
+  }
+  // Algo apuntado en el móvil. El estado y la nota valen si aquí no se han cambiado después; los comentarios y el historial
+  // se suman. Repetirlo no cambia nada.
+  const FECHA = /^\d{4}-\d\d-\d\d$/;
+  async function movilAplicar(ev) {
+    await ready;
+    const id = String(ev.g || ''); if (!id || ['__proto__', 'constructor', 'prototype'].includes(id)) return;
+    const g = juegoDe(id), dia = FECHA.test(ev.dia) ? ev.dia : today(), at = Math.min(+ev.at || 0, Date.now());
+    const e = g ? ensure(g) : entry(id) || ensure({ id, title: String(ev.t || ''), platform: String(ev.p || ''), year: +ev.y || null });
+    const m = e.mod || {};
+    if (ev.s !== undefined && STATUS.some(([s]) => s === ev.s)) {
+      const esta = (d) => e.history.some((h) => h.status === ev.s && h.date === d);
+      if (at >= (m.s || 0)) {
+        if (ev.s && ev.s === e.status) { const h = [...e.history].reverse().find((x) => x.status === e.status && x.date === e.date); if (h) h.date = dia; else e.history.push({ status: ev.s, date: dia }); }
+        else if (ev.s && !esta(dia)) e.history.push({ status: ev.s, date: dia });
+        e.status = ev.s; e.date = ev.s ? dia : ''; e.mod = { ...m, s: at };
+      } else if (ev.s && !esta(dia)) e.history.push({ status: ev.s, date: dia });
+    }
+    if (ev.n !== undefined && at >= (m.n || 0)) { e.rating = Math.max(0, Math.min(10, Math.round(+ev.n) || 0)); e.mod = { ...(e.mod || {}), n: at }; }
+    const c = String(ev.c || '').trim().slice(0, 4000);
+    if (c && !e.comments.some((x) => x.date === dia && x.text === c)) e.comments.push({ date: dia, text: c });
+    prune(id);
+    await flush();
+    toast(`Desde el móvil · ${e.title}`);
+    const body = document.querySelector('#tab-body');
+    if (body && body.dataset.tab === 'diario' && tabGame && String(tabGame.id) === id && B.screen === 'detail') repaintTab(B.focused && B.focused.dataset.row);
+    else if (B.screen === 'historia') B.refresh();
+  }
+  // Todos los juegos, para buscarlos en el móvil: [id, título, consola (posición), año, carátulas].
+  function movilFichas() {
+    const ps = [], pi = new Map(), pos = (l, m, x) => { if (!m.has(x)) { m.set(x, l.length); l.push(x); } return m.get(x); };
+    const j = B.library.games.filter((g) => g.id && g.title).map((g) => {
+      // Sus carátulas: movil.js pone la primera que tenga dirección de internet (las del disco no le sirven al móvil).
+      const cs = [coverOf(g.id, null, g), ...(g.art || []).filter((a) => a.type === 'box_front').slice(0, 3).map((a) => a.src)];
+      return [String(g.id), g.title, pos(ps, pi, g.platform || ''), +g.year || 0, [...new Set(cs.filter(Boolean))]];
+    });
+    return { v: 1, ps: ps.map((p) => [p, platInfo(p).name]), j };
+  }
+  const movilPortada = (id) => coverOf(id, entry(id), juegoDe(id));
+
   window.Diary = {
+    toca, movil: { estado: movilEstado, aplicar: movilAplicar, fichas: movilFichas, portada: movilPortada },
     coverOf, heroOf, coverInner, steamId,
     ready, get data() { return data; }, editText: (cfg) => Editor.openText(cfg), onChange: (fn) => changeFns.push(fn), ensure, setStatus, setDate, prune, save, flush, toast, stars, statusLabel, parse, iso, today, MONTHS, fmtDateLong,
   };

@@ -2037,6 +2037,14 @@
         <p><b>Manuales en PDF</b>: pdf.js de Mozilla, con licencia Apache 2.0.</p>
         <p><b>Sonido ambiente</b>: generado por la propia app, sin grabaciones de terceros.</p>
         <p><b>relicario</b>, el gran archivo de los videojuegos. Hecho con Electron.</p></div>`;
+      setTimeout(() => { el.scrollTop = 0; }, 0);
+    },
+    // Un solo bloque largo: arriba y abajo mueven el texto cuando no cabe entero.
+    onAction(a) {
+      const el = screenEl('creditos');
+      if (!el || (a !== 'up' && a !== 'down')) return false;
+      el.scrollBy({ top: (a === 'down' ? 1 : -1) * el.clientHeight * 0.4, behavior: 'smooth' });
+      return true;
     },
   });
 

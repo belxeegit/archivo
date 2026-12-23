@@ -66,7 +66,8 @@
     if (ev.tipo === 'quiz') {
       const q = R.quiz || (R.quiz = { dias: {}, best: 0, hoy: null }); if (ev.dia in q.dias) return;
       q.dias[ev.dia] = ev.won ? 1 : 0; q.hoy = { date: ev.dia, guesses: ev.guesses, won: ev.won }; if (ev.won) p.extra++;
-    } else if (ev.tipo === 'hl') {
+    } else if (ev.tipo === 'bingo') window.RelBingo.suma(p, R, ev);
+    else if (ev.tipo === 'hl') {
       const h = R.hl || (R.hl = { best: 0, prize: '' }); h.best = Math.max(h.best, ev.racha);
       if (ev.premio && h.prize < ev.dia) { h.prize = ev.dia; p.extra++; }
     }
@@ -77,13 +78,15 @@
 
   // ---------- En «Hoy» ----------
   function hoyHtml() {
-    if (!pcR() || !datos) return '';
+    if (!pcR()) return '';
+    const bingo = window.RelBingo.tarjeta(); if (!datos) return bingo ? `<h2>Retos de hoy</h2><div class="retos">${bingo}</div>` : '';
     const q = delDia(), h = iso(), d = dias(), hl = hlJuegos(), out = [];
     if (q && (img(q.i) || h in d)) {
       const r = racha(), medias = D.hoy && D.hoy.dia === h && D.hoy.guesses.length;
       const txt = h in d ? (d[h] ? (r > 1 ? `Racha de ${r} días` : 'Acertada') : 'Mañana, otra') : medias ? `Intento ${medias + 1} de ${INTENTOS}` : r ? `Racha de ${r} ${r === 1 ? 'día' : 'días'}` : 'Seis intentos';
       out.push(`<button class="reto" data-r="quiz"><span class="reto-im" id="reto-q"></span><span class="reto-t"><b>Adivina la carátula</b><small>${txt}</small></span>${h in d ? (d[h] ? '<i class="ok" aria-label="Hecho">✓</i>' : '<i class="no" aria-label="Fallado">✕</i>') : `<em>${medias ? 'Seguir' : 'Jugar'}</em>`}</button>`);
     }
+    if (bingo) out.push(bingo);
     if (hl.length >= 20) {
       const e = pcR().hl || { best: 0, prize: '' }, dado = e.prize === h, n = [...h].reduce((a, c) => a * 31 + c.charCodeAt(0) >>> 0, 7), par = [hl[n % hl.length], hl[(n + 7) % hl.length]];
       out.push(`<button class="reto" data-r="hl"><span class="reto-im dos">${par.map((x) => `<img src="${img(x.i)}" alt="">`).join('')}</span><span class="reto-t"><b>Higher or Lower</b><small>${dado ? 'Sobre de hoy ganado' : e.best ? `Tu mejor racha: ${e.best}` : 'Diez seguidas, un sobre'}</small></span>${dado ? '<i class="ok" aria-label="Hecho">✓</i>' : '<em>Jugar</em>'}</button>`);
@@ -91,7 +94,8 @@
     return out.length ? `<h2>Retos de hoy</h2><div class="retos">${out.join('')}</div>` : '';
   }
   function hoyPinta(el) {
-    el.querySelectorAll('.reto').forEach((b) => (b.onclick = () => { U.vibra(8); if (b.dataset.r === 'quiz') verQuiz(); else verHl(); }));
+    el.querySelectorAll('.reto').forEach((b) => (b.onclick = () => { U.vibra(8); ({ quiz: verQuiz, hl: verHl, bingo: window.RelBingo.ver })[b.dataset.r](); }));
+    window.RelBingo.pintaTarjeta(el);
     const c = el.querySelector('#reto-q'), q = delDia();
     if (c && q) arte(c, q, iso() in dias() ? -1 : 0, 'pix'); // en pequeño siempre pixelada: no chiva cuál toca
   }

@@ -1,5 +1,36 @@
 # Novedades de relicario
 
+## 3.4.1
+
+- **Ajustes, sin nada tapado:** en Copia de seguridad, los botones de abajo ya no pisan «Abrir la carpeta de las copias». Si la
+  lista no cabe, baja con el mando y termina justo encima de los botones.
+- Lo mismo en Relic, en Créditos (arriba y abajo mueven el texto) y en Emuladores y ROMs.
+
+## 3.4.0
+
+- **El Bingo del día, en el móvil:** el mismo cartón de 4 × 4 que en el PC, desde «Hoy», sin el PC encendido y sin internet.
+  Se puede dejar a medias y seguir luego. Las carátulas se ven con internet; sin él sale el título.
+- **La racha y el sobre de premio son los mismos** en el PC y en el móvil: cada día cuenta el primer cartón que termines.
+- El PC prepara los cartones de un año él solo, poco a poco y cuando no lo estás usando. La primera vez tarda unos minutos.
+- Hace falta la app del móvil 3.4.0-a15.
+
+## 3.3.0
+
+- **El diario, en el móvil:** pestaña nueva «Diario». Buscas cualquier juego del archivo y apuntas si lo tienes pendiente, lo
+  estás jugando, lo has jugado o lo has dejado, con su nota y un comentario. Funciona sin el PC y sin internet.
+- Arriba salen los que estás jugando y debajo los últimos que has apuntado. También se puede apuntar desde la ficha de una caja
+  escaneada, si tienes la copia ligera en el móvil.
+- **PC y móvil se juntan solos:** los comentarios y el historial se suman, y en el estado y la nota vale lo último que hayas puesto.
+- Hace falta la app del móvil 3.3.0-a14.
+
+## 3.2.1
+
+- **Arreglado el aviso «relicario tarda en contestar»** en Tu cuenta. Salía con bibliotecas grandes al preparar los retos del
+  móvil, o si la ventana se estaba abriendo o recargando, y la música no llegaba a subir. Ahora se espera lo que haga falta y
+  la música sube primero.
+- Preparar los retos de un año es mucho más rápido y ya no deja relicario parado.
+- Mientras sube tu música se ve por cuál va contando las que ya están, también al seguir otro día. Aguanta conexiones lentas.
+
 ## 3.2.0
 
 - **Tu música, en el móvil:** la app tiene una pestaña «Música» como la del PC, con Inicio, Canciones, Por consola,

@@ -1118,3 +1118,11 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .screen[data-screen="verdes"] { top: max(96px, calc(calc(7 * var(--vw)) - 38px)); bottom: calc(64px + var(--hints-lift) + 10px);
   padding-top: 0; padding-bottom: 24px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; scroll-padding: 12px 0 24px; }
 .screen[data-screen="verdes"] > * { flex-shrink: 0; }
+/* 3.2.2: lo mismo en Copia de seguridad, Relic, Créditos y Emuladores y ROMs. En pantallas bajas (1280×720 de Windows al 150 %)
+   los botones de abajo pisaban la última fila. Los márgenes de scroll enseñan también el título y el texto que va tras la lista. */
+.screen[data-screen="respaldo"], .screen[data-screen="asistente-ajustes"], .screen[data-screen="creditos"], .screen[data-screen="jugar"] {
+  top: max(96px, calc(calc(7 * var(--vw)) - 38px)); bottom: calc(64px + var(--hints-lift) + 10px);
+  padding-top: 0; padding-bottom: 24px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; scroll-padding: 12px 0 24px; }
+.screen[data-screen="respaldo"] > *, .screen[data-screen="asistente-ajustes"] > *, .screen[data-screen="creditos"] > *, .screen[data-screen="jugar"] > * { flex-shrink: 0; }
+.screen[data-screen="respaldo"] .setting:first-child, .screen[data-screen="asistente-ajustes"] .setting:first-child, .screen[data-screen="jugar"] .ju-c { scroll-margin-top: 16em; }
+.screen[data-screen="respaldo"] .setting:last-child, .screen[data-screen="asistente-ajustes"] .setting:last-child, .screen[data-screen="jugar"] .ju-r:last-child { scroll-margin-bottom: 7em; }
