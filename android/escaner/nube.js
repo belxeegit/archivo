@@ -24,6 +24,7 @@
   // alCodigo({ codigo, url }) cuando lo hay. Acaba con '' (dentro), 'repo', 'cancelado' o un texto con lo que ha pasado.
   async function entra(alCodigo) {
     const yo = ++turno, d = await web('/login/device/code', {});
+    if (d.error === 'device_flow_disabled') return 'Falta marcar «Enable Device Flow» en la app de GitHub';
     if (!d.user_code) return 'GitHub no ha dado un código. Prueba otra vez';
     if (yo !== turno) return 'cancelado';
     alCodigo({ codigo: d.user_code, url: WEB + '/login/device' });

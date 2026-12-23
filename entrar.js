@@ -2,7 +2,7 @@
 // relicario está registrado en GitHub como app de Juanjo y solo puede tocar el repositorio donde se instale (relicario-nube).
 // CLIENT_ID es público: dice qué app pide permiso, no abre nada. El permiso dura unas horas y se renueva solo.
 'use strict';
-const CLIENT_ID = '';
+const CLIENT_ID = 'Iv23li450TqKPvMPRFY8';
 const WEB = 'https://github.com';
 
 function createEntrar({ fetch, lee, guarda, onChange = () => {}, clientId = CLIENT_ID }) {
@@ -10,8 +10,9 @@ function createEntrar({ fetch, lee, guarda, onChange = () => {}, clientId = CLIE
   async function pide(ruta, datos) {
     const r = await fetch(WEB + ruta, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(30e3),
       headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: clientId, ...datos }).toString() });
-    if (!r.ok) throw new Error('GitHub ha contestado ' + r.status);
-    return r.json();
+    const j = await r.json().catch(() => null); // los fallos pueden venir con 200 o con 400, pero siempre con { error }
+    if (!j || (!r.ok && !j.error)) throw new Error('GitHub ha contestado ' + r.status);
+    return j;
   }
   const pon = (t) => guarda({ token: t.access_token, hasta: t.expires_in ? Date.now() + t.expires_in * 1000 : 0, renueva: t.refresh_token || '' });
   // Pide el código. Devuelve enseguida { codigo, url }; cuando lo confirmas, llama a alEntrar().
