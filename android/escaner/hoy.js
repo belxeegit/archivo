@@ -2,7 +2,7 @@
 // app.js la arranca con RelHoy.inicia({...}) y le presta lo suyo: guardar, hablar con el PC, avisos y cambiar de pantalla.
 (function () {
   'use strict';
-  const S = window.RelSobres;
+  const S = window.RelSobres, NB = window.RelNube;
   let U = null, $ = null, esc = null, app = null;
   const dos = (n) => String(n).padStart(2, '0');
   const miles = (n) => Number(n || 0).toLocaleString('es');
@@ -55,9 +55,15 @@
   }
 
   // ---------- Hoy ----------
+  let nube = null; // cómo fue la última vez con la nube (2.29.0): null = aún no se sabe, '' = bien
   let problema = ''; // '' | 'viejo' | texto: lo último que pasó al hablar con el PC
   function textoPc() {
     if (S.bajada) return `Bajando tus cartas: ${miles(S.bajada.hechas)} de ${miles(S.bajada.total)}`;
+    if (NB.activa()) {
+      if (nube === 'clave') return 'La clave de la nube ya no vale. Pon una nueva en el PC, en Ajustes › Móvil › Nube.';
+      if (nube !== 'sinred' && nube !== 'error') return ''; // va sola: no hay nada que contar
+      return S.pendientes ? 'Sin conexión. Lo que abras se guarda aquí y se sube solo cuando vuelva internet.' : '';
+    }
     if (problema === 'viejo') return 'Actualiza relicario en el PC a la 2.27 para que lleguen tus sobres.';
     if (problema && problema !== 'sinpc') return 'El PC no ha podido ponerse al día: ' + problema;
     const n = S.pendientes;
@@ -91,22 +97,26 @@
         ${ult.length ? `<h2>Últimas cartas</h2><div class="hoy-ult">${ult.map((c) => `<button class="peq" data-k="${esc(c.k)}" aria-label="${esc(c.t)}">${cartaHtml(c, { ligera: true })}</button>`).join('')}</div>` : ''}`;
     }
     const y = $('#hoy') ? $('#hoy').scrollTop : 0;
-    app.innerHTML = `<div class="hoy" id="hoy"><div class="hoy-top"><span class="hoy-logo">relicario</span><span class="pill conn">${U.pastilla()}</span></div>
-      ${heroe()}${av ? `<p class="hoy-aviso">${esc(av)}</p>` : ''}${p && !(U.pc() && U.pc().token) ? '<p class="hoy-aviso">Este móvil ya no está emparejado con el PC. <button class="link" id="empareja">Emparejar</button></p>' : ''}${abajo}</div>`;
+    app.innerHTML = `<div class="hoy" id="hoy"><div class="hoy-top"><span class="hoy-logo">relicario</span><span class="pill${NB.activa() ? '' : ' conn'}">${NB.activa() ? pastillaNube() : U.pastilla()}</span></div>
+      ${heroe()}${av ? `<p class="hoy-aviso">${esc(av)}</p>` : ''}${p && !NB.activa() && !(U.pc() && U.pc().token) ? '<p class="hoy-aviso">Este móvil ya no está emparejado con el PC. <button class="link" id="empareja">Emparejar</button></p>' : ''}${abajo}</div>`;
     $('#hoy').scrollTop = y;
     if ($('#abrir')) $('#abrir').onclick = $('#sobre').onclick = () => { U.vibra(15); verSobre(); };
     if ($('#empareja')) $('#empareja').onclick = () => U.empareja();
     if ($('#otra')) $('#otra').onclick = () => { problema = ''; U.buscaPc(); pintaHoy(); alDia(); };
     app.querySelectorAll('.peq').forEach((b) => (b.onclick = () => grande(S.carta(b.dataset.k))));
   }
+  const pastillaNube = () => (nube === null ? '<span class="dot wait"></span>Poniéndose al día' : nube === '' || nube === 'vacia' ? '<span class="dot"></span>Al día' : `<span class="dot off"></span>${nube === 'clave' ? 'Falta la clave' : 'Sin conexión'}`);
   function verHoy() { U.pon('hoy'); pintaBarra(); pintaHoy(); alDia(); }
 
   // Ponerse al día con el PC (si está cerca) y bajar las imágenes que falten.
   let ocupado = false;
   async function alDia() {
-    if (ocupado || !U.pc() || !U.pc().token) return;
+    if (ocupado) return;
     ocupado = true;
     try {
+      // 2.29.0: primero la nube (funciona en cualquier sitio, con el PC apagado). El wifi de casa, además, si el PC está.
+      if (NB.activa()) { nube = await NB.sincroniza(); pintaHoy(); if (!nube) S.bajaNube(); }
+      if (!U.pc() || !U.pc().token) return;
       const ok = await U.compruebaPc();
       if (ok !== true) { problema = 'sinpc'; pintaHoy(); return; }
       problema = await S.sincroniza(U.call);

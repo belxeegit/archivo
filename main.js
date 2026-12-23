@@ -1561,6 +1561,7 @@ ipcMain.handle('store-set', (_e, name, data) => {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
   fs.renameSync(tmp, f);
+  if (name === 'sobres') getNube().pronto(); // 2.29.0: que el móvil lo vea aunque luego apagues el PC
   return true;
 });
 // 1.6: cartas especiales de los sobres, con tus imágenes en Relicario-datos/cartas/<carpeta> («Título - Juego.jpg»).
@@ -1910,11 +1911,28 @@ function getMovil() {
   if (!movil) movil = require('./movil').createMovil({ log: logLine, enviar: (o) => { if (!win || win.isDestroyed()) return false; sendWin('movil-pide', o); return true; }, ocupado: () => datosCongelados });
   return movil;
 }
+// 2.29.0: la nube del móvil (nube.js): para que funcione con el PC apagado.
+let nube = null;
+function getNube() {
+  if (!nube) nube = require('./nube').createNube({ dataDir, movil: getMovil(), log: logLine, fetch: (...a) => net.fetch(...a), ocupado: () => datosCongelados, onChange: () => sendWin('nube-estado', nube.estado()),
+    cifra: (v) => (safeStorage.isEncryptionAvailable() ? { enc: safeStorage.encryptString(v).toString('base64') } : { plain: v }), descifra: readSecret });
+  return nube;
+}
+// La clave se lee del portapapeles aquí: la ventana no llega a verla.
+ipcMain.handle('nube', async (_e, que) => {
+  try {
+    if (que === 'pegar') return await getNube().conecta(require('electron').clipboard.readText());
+    if (que === 'quitar') return getNube().desconecta();
+    if (que === 'sube') getNube().sube();
+    return getNube().estado();
+  } catch (e) { return { ...getNube().estado(), error: e.message }; }
+});
+app.whenReady().then(() => getNube().arranca());
 ipcMain.on('movil-responde', (_e, id, r) => getMovil().responde(id, r));
 function getEscaner() {
   if (escaner) return escaner;
   escaner = require('./escaner').createEscaner({
-    copia: getCopia(), movil: getMovil(),
+    copia: getCopia(), movil: { ...getMovil(), sincronizar: async (h) => ({ ...(await getMovil().sincronizar(h)), nube: getNube().paraMovil() }) },
     dataDir, log: logLine,
     packDirs: () => [path.join(__dirname, 'defaults', 'huellas'), path.join(dataDir(), 'huellas')],
     games: escanerGames, decode: escanerDecode, thumb: escanerThumb,

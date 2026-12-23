@@ -33,6 +33,9 @@ pestaña más.
   title, platform, year, region, score, thumb }] }`, y `POST /abrir { id, version }`.
 - Sobres (2.27.0, `movil.js` en la raíz): `POST /movil/sincronizar { hechos }` → `{ hechos: [ids sumados], estado }` y
   `GET /movil/carta/<id>` → la imagen de una carta en WebP.
+- Nube (2.29.0, `nube.js` en la raíz y `escaner/nube.js`): sin el PC. Un repositorio privado de GitHub, `relicario-nube`,
+  con una rama del PC (`pc`: `estado.json`, `album.json` y paquetes de imágenes) y una de cada móvil (`movil-<id>`:
+  `hechos.json`). La dirección y la clave le llegan al móvil en la respuesta de `/movil/sincronizar`.
 - Copia ligera (1.5): `GET /copia` → consolas que tiene el PC (`count`, `estimate`, `built { rev, size, files }`,
   `queued`) y el trabajo en curso; `POST /copia/preparar { platforms }` las prepara en Relicario-datos/movil/;
   `GET /copia/<consola>.json.gz|.pack|.huellas` las baja.

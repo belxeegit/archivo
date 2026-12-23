@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 2.29.0
+
+- **El móvil ya no necesita el PC encendido:** en Ajustes › Móvil hay una «Nube del móvil» que guarda tus sobres y tus
+  cartas en un repositorio privado de tu GitHub. El móvil lo coge de ahí en cualquier sitio, y lo que abras en él llega
+  solo al PC cuando lo enciendas.
+- Se conecta una vez, en tres pasos guiados. La clave solo abre ese repositorio y se guarda cifrada en el PC.
+- Sin internet, el móvil sigue funcionando y se pone al día cuando vuelve la conexión.
+- Hace falta la app del móvil 2.29.0-a8.
+
 ## 2.27.0
 
 - **Sobres y álbum en el móvil:** la app de Android se abre en «Hoy», con tus sobres listos, cuánto falta para el siguiente
@@ -8,7 +17,6 @@
 - **PC y móvil van juntos:** con relicario abierto en casa y el escáner encendido, lo que abres en un sitio aparece en el
   otro. Las cartas de los dos se suman siempre; si sin conexión abres de más, el siguiente sobre tarda más en llegar.
 - El escáner de carátulas y la copia ligera siguen igual, en la pestaña «Escanear».
-- Hace falta instalar en el móvil la app nueva (2.27.0-a7), encima de la que ya tienes.
 
 ## 2.26.6
 

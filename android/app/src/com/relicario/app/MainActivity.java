@@ -238,7 +238,9 @@ public class MainActivity extends Activity {
                 try {
                     if (!safeName(name)) throw new IOException("nombre");
                     URL u = new URL(url);
-                    if (!"http".equals(u.getProtocol()) || !isLocal(u.getHost())) throw new IOException("solo red de casa");
+                    // 2.29.0: o de la nube (tu repositorio privado de GitHub)
+                    boolean nube = "https".equals(u.getProtocol()) && "api.github.com".equals(u.getHost());
+                    if (!nube && (!"http".equals(u.getProtocol()) || !isLocal(u.getHost()))) throw new IOException("solo red de casa o la nube");
                     c = (HttpURLConnection) u.openConnection();
                     c.setConnectTimeout(6000); c.setReadTimeout(60000);
                     JSONObject h = new JSONObject(headersJson == null || headersJson.isEmpty() ? "{}" : headersJson);
