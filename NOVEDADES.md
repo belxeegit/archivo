@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 3.2.2
+
+- **Ajustes, sin nada tapado:** en Copia de seguridad, los botones de abajo ya no pisan «Abrir la carpeta de las copias». Si la
+  lista no cabe, baja con el mando y termina justo encima de los botones.
+- Lo mismo en Relic, en Créditos (arriba y abajo mueven el texto) y en Emuladores y ROMs.
+
 ## 3.2.0
 
 - **Tu música, en el móvil:** la app tiene una pestaña «Música» como la del PC, con Inicio, Canciones, Por consola,
