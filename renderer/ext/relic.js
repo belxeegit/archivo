@@ -244,7 +244,7 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
         const e = d.ensure(g), f = okDate(a.fecha);
         if (a.estado) { const st = a.estado === 'sin_marcar' ? '' : a.estado; if (e.status !== st) d.setStatus(g, st, f); else if (f && st) d.setDate(g, f); }
         else if (f && e.status) d.setDate(g, f);
-        if (a.nota != null) e.rating = Math.max(0, Math.min(10, Math.round(+a.nota * 2) || 0));
+        if (a.nota != null) { e.rating = Math.max(0, Math.min(10, Math.round(+a.nota * 2) || 0)); if (d.toca) d.toca(e, 'n'); }
         if (a.favorito != null) e.favorite = !!a.favorito;
         d.prune(id);
       }

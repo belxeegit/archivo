@@ -100,6 +100,8 @@
       if (j && j.object.sha !== window.RelRetos.rama) window.RelRetos.pon(j.object.sha, await pide('GET', '/contents/indice.json?ref=' + j.object.sha, null, { crudo: true }));
       const m = await pide('GET', '/git/ref/heads/musica', null, { vale: [404] }); // 3.2.0: tu música
       if (m && m.object.sha !== window.RelMusica.rama) window.RelMusica.pon(m.object.sha, await pide('GET', '/contents/indice.json?ref=' + m.object.sha, null, { crudo: true }));
+      const f = await pide('GET', '/git/ref/heads/fichas', null, { vale: [404] }); // 3.3.0: los juegos, para el diario
+      if (f && f.object.sha !== window.RelDiario.rama) window.RelDiario.pon(f.object.sha, await pide('GET', '/contents/indice.json?ref=' + f.object.sha, null, { crudo: true }));
       return '';
     })().catch((e) => (e.status === 401 ? 'fuera' : e.status === 409 ? 'vacia' : /* 409: repositorio sin estrenar */ e.status ? 'error' : 'sinred')).finally(() => { poniendo = null; });
     return poniendo;

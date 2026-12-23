@@ -1134,6 +1134,12 @@
       }
       // 3.2.0: un corazón puesto o quitado en la Música del móvil (repetirlo no cambia nada: no hace falta recordar el id)
       if (ev.tipo === 'fav' && ev.id) { ids.push(String(ev.id)); if (window.MusicaPantalla) await window.MusicaPantalla.ponFav(ev.file, !!ev.on); continue; }
+      // 3.3.0: algo apuntado en el diario
+      if (ev.tipo === 'diario' && ev.id && window.Diary) {
+        ids.push(String(ev.id));
+        if (!vistos.has(String(ev.id))) { await window.Diary.movil.aplicar(ev); vistos.add(String(ev.id)); retos++; }
+        continue;
+      }
       if (ev.tipo !== 'sobre' || !ev.id) continue;
       ids.push(String(ev.id));
       if (vistos.has(String(ev.id))) continue;
@@ -1158,7 +1164,8 @@
     const cards = {};
     for (const [k, v] of Object.entries(S.cards)) if (claveMovil(k)) cards[k] = v;
     const retos = { quiz: window.RelicarioQuiz ? await window.RelicarioQuiz.estado() : null, hl: window.RelicarioHigher ? await window.RelicarioHigher.estado() : null };
-    return { v: 1, retos, ahora: Date.now(), refAt: S.refAt, extra: extra(), abiertos: +S.abiertos || 0, packs: S.packs || 0, streak: S.streak || 0, last: S.last || '', dias: diasAbiertos(), cards, album,
+    const diario = window.Diary ? await window.Diary.movil.estado() : null; // 3.3.0
+    return { v: 1, retos, diario, ahora: Date.now(), refAt: S.refAt, extra: extra(), abiertos: +S.abiertos || 0, packs: S.packs || 0, streak: S.streak || 0, last: S.last || '', dias: diasAbiertos(), cards, album,
       reglas: { ms: PACK_MS, max: PACK_MAX, sorteo: STAR_DRAW, animada: ANIM_P, skin: SKIN_P, repetidas: repeatsOn(), color: !!(window.Theme && Theme.json && Theme.json.cardRarity === 'color') } };
   }
 

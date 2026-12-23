@@ -44,6 +44,8 @@ internet y con la pantalla apagada.
   con una rama del PC (`pc`: `estado.json`, `album.json` y paquetes de imágenes) y una de cada móvil (`movil-<id>`:
   `hechos.json`). El móvil entra por su cuenta con un código de GitHub
   (github.com/login/device); el Client ID es el de `entrar.js` y lo copia `build.js`.
+- Diario (3.3.0, `escaner/diario.js`): el diario viene en `estado.json`; la rama `fichas` trae la lista de todos los juegos y las
+  carátulas de los apuntados. Lo que se apunta es un hecho `diario`.
 - Retos (3.1.0, `escaner/retos.js`): la rama `juegos` de la nube trae los de 365 días (`indice.json`, los datos y las carátulas en
   paquetes). Lo terminado va en `hechos.json` como los sobres (`quiz` y `hl`) y el PC lo suma una vez.
 - Música (3.2.0, `musica-movil.js` en la raíz): `GET /movil/musica` → el índice (canciones, juegos, carátulas, favoritas) y

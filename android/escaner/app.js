@@ -378,9 +378,11 @@
       </div>
       <div class="factions">
         ${pc && pc.token ? `<button class="btn2" id="openpc"${near ? '' : ' disabled'}>Abrir en el PC${near ? '' : ' (no está cerca)'}</button>` : ''}
+        ${window.RelDiario.listo ? '<button class="btn2" id="apunta">Apuntar en el diario</button>' : ''}
         <button class="btn" id="again">Escanear otra caja</button>
       </div>
     </div>`;
+    if ($('#apunta')) $('#apunta').onclick = () => window.RelDiario.apuntar({ id: g.id, t: g.t, p: g.p, pn: g.pn, y: g.y || 0, im: g.cover }, () => showFicha(g.id, tab));
     app.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { buzz(10); const y = $('#fs').scrollTop; showFicha(g.id, b.dataset.tab).then(() => { const f = $('#fs'); if (f) f.scrollTop = Math.min(y, f.querySelector('.chips').offsetTop - 10); }); }));
     app.querySelectorAll('[data-pc]').forEach((b) => (b.onclick = () => toast(b.dataset.pc + ' se quedan en el PC: ábrelo allí')));
     app.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => openViewer(g.art, +b.dataset.view)));

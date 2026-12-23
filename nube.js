@@ -7,6 +7,7 @@
 //   rama pc            estado.json (sobres, cartas que tienes, qué se ha sumado ya), album.json (todas las cartas y en qué
 //                      paquete está la imagen de cada una) y los paquetes: imágenes WebP una detrás de otra
 //   rama juegos        los retos de un año para el móvil (subeRetos())
+//   rama fichas        todos los juegos, para buscarlos en el diario del móvil, y las carátulas de los que tienes apuntados (3.3.0)
 //   rama musica        tus canciones para el móvil, solo si lo pides en Tu cuenta (3.2.0, subeMusica())
 //   rama movil-<id>    hechos.json: lo que ha hecho cada móvil y el PC aún no ha sumado (android/escaner/nube.js)
 // En pc y movil-<id> se escribe siempre con un commit suelto (sin padres) que sustituye al anterior: así no
@@ -17,6 +18,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 const API = 'https://api.github.com';
 const REPO = 'relicario-nube';
 const POR_PAQUETE = 60; // cartas por paquete (~6 MB): GitHub pone tope a cuántos archivos se suben por hora
@@ -215,6 +217,58 @@ function createNube({ dataDir, fetch, movil, musica, cifra, descifra, cuentas, t
     return true;
   }
 
+  // ---------- Los juegos, para el diario del móvil (3.3.0) ----------
+  // Rama fichas: indice.json { lista: { n, sha, size }, paquetes }, la lista (JSON comprimido, se rehace cada semana) y las
+  // carátulas de los juegos del diario en paquetes. Las demás las busca el móvil en su dirección de internet.
+  const SEMANA = 7 * 864e5;
+  async function subeFichas(diario) {
+    const ref = await pide('GET', R() + '/git/ref/heads/fichas', null, { vale: [404] });
+    if (!ref) N.fichas = {};
+    else if (ref.object.sha !== (N.fichas || {}).rama) { // lo ha hecho otro PC
+      const j = await pide('GET', `${R()}/contents/indice.json?ref=${ref.object.sha}`, null, { crudo: true });
+      N.fichas = { rama: ref.object.sha, at: j.at, lista: j.lista, paquetes: j.paquetes || [], sin: (N.fichas || {}).sin }; guarda();
+    }
+    const T = N.fichas, ids = Object.keys(diario || {}); let cambia = false;
+    const sin = Object.fromEntries(Object.entries(T.sin || {}).filter(([, t]) => Date.now() - t < SEMANA)); // las que no tienen carátula o han fallado
+    let { lista, at = 0 } = T, paquetes = T.paquetes || [];
+    if (!lista || Date.now() - at > SEMANA) {
+      const f = await movil.fichas();
+      if (f && f.j.length) { // con la biblioteca vacía (un disco sin conectar) no se toca
+        const b = zlib.gzipSync(Buffer.from(JSON.stringify(f))), n = 'l-' + sha(b).slice(0, 12); at = Date.now(); cambia = true;
+        if (!lista || lista.n !== n) lista = { n, sha: await blob(b), size: b.length };
+      }
+    }
+    if (!lista) return true;
+    if (paquetes.length > 12) paquetes = paquetes.filter((p) => Object.keys(p.c).length >= 30); // muchos paquetes pequeños: se juntan
+    const estan = new Set(paquetes.flatMap((p) => Object.keys(p.c))), faltan = ids.filter((id) => !estan.has(id) && !sin[id]);
+    const envia = async () => {
+      const ind = { v: 1, at, lista, paquetes }, arbol = [{ path: 'indice.json', mode: '100644', type: 'blob', sha: await blob(Buffer.from(JSON.stringify(ind))) },
+        ...[lista, ...paquetes].map((p) => ({ path: p.n + '.pack', mode: '100644', type: 'blob', sha: p.sha }))];
+      let t;
+      try { t = await pide('POST', R() + '/git/trees', { tree: arbol }); } catch (e) {
+        if (e.status === 422 || e.status === 404) { N.fichas = { rama: T.rama, paquetes: [] }; guarda(); throw new Error('Faltaban carátulas en la nube: las subo otra vez'); }
+        throw e;
+      }
+      const c = await pide('POST', R() + '/git/commits', { message: 'relicario', tree: t.sha, parents: [] });
+      if (!(await pide('PATCH', R() + '/git/refs/heads/fichas', { sha: c.sha, force: true }, { vale: [404, 422] }))) await pide('POST', R() + '/git/refs', { ref: 'refs/heads/fichas', sha: c.sha });
+      N.fichas = { rama: c.sha, at, lista, paquetes: paquetes.slice(), sin }; guarda(); cambia = false;
+    };
+    if (cambia) await envia(); // se puede buscar ya, sin esperar a las carátulas
+    subida = faltan.length ? { hechas: 0, total: faltan.length, diario: true } : null;
+    while (faltan.length) {
+      if (!activa() || ocupado()) return false;
+      const trozos = [], c = {}; let n = 0;
+      for (const id of faltan.splice(0, POR_PAQUETE)) {
+        const b = await movil.portada(id).catch(() => null); subida.hechas++; onChange();
+        if (b) { c[id] = [n, b.length]; trozos.push(b); n += b.length; } else sin[id] = Date.now();
+      }
+      if (trozos.length) { const b = Buffer.concat(trozos); paquetes = [...paquetes, { n: 'd-' + sha(b).slice(0, 12), sha: await blob(b), size: n, c }]; await envia(); }
+      if (otra && faltan.length) return false;
+    }
+    N.fichas.sin = sin; guarda();
+    return true;
+  }
+
   // ---------- Tu música para el móvil (3.2.0) ----------
   // Rama musica: indice.json (musica-movil.js, y en cada canción b: sus blobs), las carátulas y las canciones tal cual. Las de
   // más de 24 MB van en trozos, que GitHub no admite archivos grandes de una vez. Solo la sube el PC en el que lo hayas pedido.
@@ -331,7 +385,7 @@ function createNube({ dataDir, fetch, movil, musica, cifra, descifra, cuentas, t
       guarda(); await envia();
       if (otra) return; // hay algo nuevo que subir: eso primero, y luego se sigue con las imágenes
     }
-    return (await subeRetos()) && subeMusica();
+    return (await subeFichas(r.estado.diario)) && (await subeRetos()) && subeMusica();
   }
   function sube(ya) {
     if (!activa() || ocupado()) return Promise.resolve();

@@ -5,6 +5,7 @@
 //   sincronizar  el móvil manda los sobres que ha abierto; la ventana los suma y devuelve cómo está todo ahora
 //   carta        la imagen de una carta, reducida para el móvil (la hace renderer/ext/movil.js)
 //   retos        los retos de los próximos 365 días (3.1.0, renderer/ext/quiz.js y higherlower.js)
+//   fichas       todos los juegos (título, consola, año) y la carátula de los del diario (3.3.0, renderer/ext/diary.js)
 //   musica       tus canciones con su juego (3.2.0, renderer/ext/musica.js; lo demás, en musica-movil.js)
 // Cada carta tiene un id fijo (de su clave) y una revisión (del tamaño de su archivo: la fecha cambia al copiarlo a
 // otro PC): el móvil solo se baja lo que no tiene o ha cambiado. Al móvil no se le mandan rutas del disco.
@@ -69,6 +70,9 @@ function createMovil({ enviar, ocupado = () => false, log = () => {} }) {
     return { datos: r, caratulas };
   }
   const caratula = async (c) => { const b = await pide('carta', c, 30000).catch(() => null); return b && b.byteLength ? Buffer.from(b) : null; };
-  return { responde, sincronizar, carta, retos, caratula, pide, rev, conMusica: (m) => { musica = m; } };
+  const fichas = () => (ocupado() ? Promise.resolve(null) : pide('fichas', null, 60000));
+  // null: ese juego no tiene carátula. Si solo ha fallado (sin red, muy lento), da error y se intenta otra vez.
+  const portada = async (id) => { const b = await pide('portada', id, 30000); return b && b.byteLength ? Buffer.from(b) : null; };
+  return { fichas, portada, responde, sincronizar, carta, retos, caratula, pide, rev, conMusica: (m) => { musica = m; } };
 }
 module.exports = { createMovil };

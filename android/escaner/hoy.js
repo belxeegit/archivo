@@ -2,7 +2,7 @@
 // app.js la arranca con RelHoy.inicia({...}) y le presta lo suyo: guardar, hablar con el PC, avisos y cambiar de pantalla.
 (function () {
   'use strict';
-  const S = window.RelSobres, NB = window.RelNube, RT = window.RelRetos, MU = window.RelMusica;
+  const S = window.RelSobres, NB = window.RelNube, RT = window.RelRetos, MU = window.RelMusica, DI = window.RelDiario;
   let U = null, $ = null, esc = null, app = null;
   const dos = (n) => String(n).padStart(2, '0');
   const miles = (n) => Number(n || 0).toLocaleString('es');
@@ -43,9 +43,10 @@
   const IC = {
     hoy: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5h-5v5H4z"/>', album: '<rect x="4" y="6" width="11" height="14.5" rx="2"/><path d="M8.5 3.5H18a2 2 0 0 1 2 2V17"/>',
     musica: '<path d="M9.5 17.5v-12L19 3.5v12"/><circle cx="7" cy="17.5" r="2.5"/><circle cx="16.5" cy="15.5" r="2.5"/>',
+    diario: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>',
     camera: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/>',
   };
-  const PEST = [['hoy', 'Hoy'], ['album', 'Álbum'], ['musica', 'Música'], ['camera', 'Escanear']];
+  const PEST = [['hoy', 'Hoy'], ['album', 'Álbum'], ['musica', 'Música'], ['camera', 'Escanear'], ['diario', 'Diario']];
   let barra = null;
   // Se ve en Hoy, Álbum y la cámara; en el resto (ficha, sobre abierto…) se quita sola: la vigila el cambio de pantalla.
   function pintaBarra() {
@@ -167,7 +168,7 @@
     ocupado = true;
     try {
       // 2.29.0: primero la nube (funciona en cualquier sitio, con el PC apagado). El wifi de casa, además, si el PC está.
-      if (NB.activa()) { nube = await NB.sincroniza(); if (nube === 'fuera') nube = null; pintaHoy(); if (!nube) { S.bajaNube(); RT.baja(); MU.baja(); } }
+      if (NB.activa()) { nube = await NB.sincroniza(); if (nube === 'fuera') nube = null; pintaHoy(); if (!nube) { S.bajaNube(); RT.baja(); DI.baja(); MU.baja(); } }
       if (!U.pc() || !U.pc().token) return;
       const ok = await U.compruebaPc();
       if (ok !== true) { problema = 'sinpc'; pintaHoy(); return; }
@@ -350,23 +351,23 @@
   // ---------- Arranque ----------
   function inicia(u) {
     U = u; ({ $, esc, app } = u); RT.inicia({ ...u, verHoy, verSobre, sobreHtml, pintaHoy, pintaBarra, alDia });
-    MU.inicia({ ...u, pintaBarra, alDia, verEntrar });
+    MU.inicia({ ...u, pintaBarra, alDia, verEntrar }); DI.inicia({ ...u, pintaBarra, alDia });
     barra = document.createElement('nav'); barra.id = 'barra'; barra.hidden = true;
     barra.innerHTML = PEST.map(([k, t]) => `<button data-p="${k}"><svg viewBox="0 0 24 24">${IC[k]}</svg>${t}</button>`).join('');
-    barra.onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.p === U.pantalla()) return; U.vibra(8); ({ hoy: verHoy, album: verAlbum, musica: MU.ver, camera: U.camara })[b.dataset.p](); };
+    barra.onclick = (e) => { const b = e.target.closest('button'); if (!b || b.dataset.p === U.pantalla()) return; U.vibra(8); ({ hoy: verHoy, album: verAlbum, musica: MU.ver, diario: DI.ver, camera: U.camara })[b.dataset.p](); };
     document.body.appendChild(barra);
     let t = 0;
-    S.alCambiar(() => { clearTimeout(t); t = setTimeout(pintaHoy, 120); });
+    S.alCambiar(() => { clearTimeout(t); t = setTimeout(() => { pintaHoy(); DI.repinta(); }, 120); });
     setInterval(() => { if (!document.hidden) pintaHoy(); }, 60000);
     requestAnimationFrame(bucle);
   }
   // Botón «atrás»: true si se ha quedado en la app.
   function atras() {
-    if (cierra() || MU.atras()) return true;
+    if (cierra() || MU.atras() || DI.atras()) return true;
     const s = U.pantalla();
     if (s === 'entrar') { NB.cancela(); entrando = null; verHoy(); return true; }
     if (s === 'quiz' || s === 'hl') { RT.sal(); verHoy(); return true; }
-    if (s === 'sobre' || s === 'cartas' || s === 'album' || s === 'musica') { verHoy(); return true; }
+    if (s === 'sobre' || s === 'cartas' || s === 'album' || s === 'musica' || s === 'diario') { verHoy(); return true; }
     return false;
   }
   window.RelHoy = { inicia, verInicio, verHoy, pintaBarra, pintaHoy, atras, alDia };

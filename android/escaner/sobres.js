@@ -70,6 +70,7 @@
   // Suma un sobre a una copia del estado (al abrirlo y, si el PC aún no lo tiene, encima de lo que mande el PC).
   function suma(p, ev) {
     if (ev.tipo === 'fav') return;
+    if (ev.tipo === 'diario') return window.RelDiario.suma(p, ev); // 3.3.0
     if (ev.tipo !== 'sobre') return window.RelRetos.suma(p, ev); // 3.1.0
     if (ev.regalo && p.extra > 0) p.extra--;
     else { p.refAt = Math.max(p.refAt, ev.at - p.reglas.max * p.reglas.ms) + p.reglas.ms; p.abiertos++; }

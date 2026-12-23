@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 3.3.0
+
+- **El diario, en el móvil:** pestaña nueva «Diario». Buscas cualquier juego del archivo y apuntas si lo tienes pendiente, lo
+  estás jugando, lo has jugado o lo has dejado, con su nota y un comentario. Funciona sin el PC y sin internet.
+- Arriba salen los que estás jugando y debajo los últimos que has apuntado. También se puede apuntar desde la ficha de una caja
+  escaneada, si tienes la copia ligera en el móvil.
+- **PC y móvil se juntan solos:** los comentarios y el historial se suman, y en el estado y la nota vale lo último que hayas puesto.
+- Hace falta la app del móvil 3.3.0-a14.
+
 ## 3.2.0
 
 - **Tu música, en el móvil:** la app tiene una pestaña «Música» como la del PC, con Inicio, Canciones, Por consola,
