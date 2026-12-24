@@ -3900,7 +3900,7 @@
 
     function show() {
       if (open) return;
-      if (splashOpen || !lib || !lib.games.length || [...document.querySelectorAll('video')].some((v) => !v.paused && !v.classList.contains('bg-video'))) { arm(); return; }
+      if (splashOpen || !lib || !lib.games.length || (window.RelicarioRA && window.RelicarioRA.abierto) || [...document.querySelectorAll('video')].some((v) => !v.paused && !v.classList.contains('bg-video'))) { arm(); return; }
       open = true; current = null;
       el = document.createElement('div'); el.id = 'saver';
       if (mode() === 'videos') {

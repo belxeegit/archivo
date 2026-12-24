@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 3.7.0
+
+- **Juega en la propia consola:** al meter el juego hay una opción más, «En la consola». El juego sale en la tele del cuarto, o en
+  la pantalla de tu Game Boy, Advance o DS, y juegas ahí con tu mando, con tus mismas partidas y logros. La luz del cuarto cambia
+  con lo que pasa en la pantalla. Para salir, mantén Select + Start un segundo.
+- De momento va con las consolas que juegues con RetroArch. Con otros emuladores (Dolphin, PCSX2…) siguen «Pantalla completa» y
+  «En ventana».
+- El salvapantallas ya no salta mientras tienes un juego abierto.
+
 ## 3.6.1
 
 - **Pantalla completa o en ventana:** al meter el juego en la consola, cuando termina el arranque eliges cómo se abre tu emulador.

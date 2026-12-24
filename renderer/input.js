@@ -29,7 +29,7 @@
 
   // 3.6.1: con un emulador abierto y delante, el mando es suyo: relicario no hace nada con esos botones (lo que siga pulsado al
   // volver tampoco cuenta hasta soltarlo).
-  const ajeno = () => !!(window.RelicarioRA && window.RelicarioRA.abierto && !document.hasFocus());
+  const ajeno = () => !!(window.RelicarioRA && window.RelicarioRA.abierto && !document.hasFocus()) || !!(window.RelicarioMeter && window.RelicarioMeter.dentro);
   const held = {}; // acción -> { since, last }
   function poll(now) {
     const pressed = new Set();

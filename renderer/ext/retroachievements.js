@@ -130,6 +130,7 @@
     if (window.Music) Music.duck(true);
     if (window.Ambient) Ambient.duck(true);
     document.querySelectorAll('video').forEach((v) => { if (!v.paused) { v.dataset.raPaused = '1'; v.pause(); } });
+    if (modo === 'escena') return r;
     B.toast(`Abriendo ${g.title} en ${r.emu.name}${r.emu.sub ? ' · ' + r.emu.sub : ''}…`);
     return true;
   }
@@ -203,7 +204,8 @@
   }
   window.RelicarioRA = {
     get abierto() { return !!playing; },
-    jugar: (g, modo) => play(g, modo), // modo (3.6.1): 'completa' o 'ventana'; sin él, como esté tu emulador. 3.6.0: desde la estantería 3D; devuelve true si el emulador se ha abierto
+    plan: (g) => R('plan', gameArg(g)),
+    jugar: (g, modo) => play(g, modo), // modo (3.6.1): 'escena', 'completa' o 'ventana'; sin él, como esté tu emulador. 3.6.0: desde la estantería 3D; devuelve true si el emulador se ha abierto
     statHtml() {
       if (!prof || !prof.user) return '';
       return `<div class="pf-stat ra-pf"><img src="${esc(prof.pic)}" alt=""><span class="ra-pf-u"><small>RetroAchievements</small>${esc(prof.user)}</span>

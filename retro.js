@@ -300,9 +300,19 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return exists(exe) ? { ...base, ok: true } : { ...base, ok: false, why: 'noexe' };
   }
   const running = new Map();
+  let ultimo = null;
+  const vivo = () => !!ultimo && ultimo.exitCode === null && ultimo.signalCode === null;
+  // Cierre educado, como pulsar la X: el emulador guarda la partida antes de salir.
+  function cierra() { if (!vivo()) return false; if (isWin) spawn('taskkill', ['/PID', String(ultimo.pid)], { windowsHide: true, stdio: 'ignore' }); else ultimo.kill('SIGTERM'); return true; }
   // RetroArch: -f lo abre a pantalla completa; para la ventana no hay argumento y se le pasa un ajuste añadido, solo si el
   // suyo está a pantalla completa. Con config_save_on_exit en «false» ese ajuste no se queda guardado en su configuración.
   function modoRetroarch(exe, modo) {
+    if (modo === 'escena') { // ventana sin marco ni menú, que siga aunque no esté delante, y sin tocar su configuración
+      const f = path.join(dataDir(), 'usuario', 'retroarch-escena.cfg'); fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, ['video_fullscreen = "false"', 'video_windowed_fullscreen = "false"', 'video_window_show_decorations = "false"', 'video_window_save_positions = "false"', 'video_window_custom_size_enable = "false"', 'video_scale = "3"',
+        'ui_menubar_enable = "false"', 'pause_nonactive = "false"', 'suspend_screensaver_enable = "true"', 'config_save_on_exit = "false"'].join('\n') + '\n');
+      return ['--appendconfig=' + f];
+    }
     if (modo === 'completa') return ['-f'];
     if (modo !== 'ventana') return [];
     const suyo = [path.join(path.dirname(exe), 'retroarch.cfg'), ...(isWin ? [] : [path.join(require('os').homedir(), '.config', 'retroarch', 'retroarch.cfg')])].find((p) => exists(p));
@@ -324,7 +334,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     let child;
     try { child = spawn(exe, args, { cwd: path.dirname(exe), detached: false, windowsHide: false, stdio: 'ignore' }); }
     catch (e) { return { ...p, ok: false, why: 'error', error: e.message }; }
-    running.set(g.id, child);
+    running.set(g.id, child); ultimo = child;
     log('Jugar:', g.title, '→', emu.name, emu.sub || '', modo || '', p.rom);
     let done = false;
     const end = (err) => {
@@ -372,7 +382,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return false;
   }
 
-  return { ready, index, game, profile, findRom, owned, matchRom, plan, launch, overview, setEmu, pick, rescan: () => romIndex.clear(),
+  return { ready, index, game, profile, findRom, owned, matchRom, plan, launch, vivo, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
     _test: { romHash, titleKeys, norm, scanRoms } };
 }
 

@@ -1,6 +1,6 @@
 // relicario 3.6.0 — «Meter en la consola»: desde la caja abierta de tu estantería (estanteria3d.js) el juego viaja a su consola,
 // entra, se enciende la tele (o la pantalla de la portátil), suena su arranque y se abre tu emulador de verdad,
-// a pantalla completa o en su ventana (3.6.1).
+// en la propia tele o portátil (3.7.0, juego-escena.js), a pantalla completa o en su ventana (3.6.1).
 //  · Todo depende de un solo reloj (S.t): por eso se puede acelerar con A y deshacer con B.
 //  · Arranque: Relicario-datos/sonidos/<consola>/arranque.mp4 (o .webm). Sin vídeo, suena su arranque.mp3 con la pantalla de título.
 //  · Ajustes → Pantalla y tema → «Meter en la consola» lo quita. Sin modelo de la consola, solo sale «Jugar».
@@ -149,6 +149,7 @@
     const { C, tx, medios } = x; S = { V, f, g, rom, C, tx, medios, alSalir, t: -ANTES, v: 1, fase: 'va', cuarto: false, sin: 0, col: tx.col, ini: 0, ox: 0, oy: 0 };
     const mano = C.tipo === 'mano'; H.tubo.R.visible = mano || !C.plana; H.plana.R.visible = !mano && !!C.plana; H.cables.visible = !mano && !C.plana;
     for (const p of H.cons.values()) p.then((o) => { o.R.visible = S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; emite(C, tx);
+    if (rom && window.RelicarioRA && RelicarioRA.plan) RelicarioRA.plan(g).then((p) => { const s = S; if (s && s.g === g) { s.ra = !!(p && p.emu && /^ra:/.test(p.emu.id)); if (s.fase === 'quieta') elegir(); } });
     f.gu.add(f.sop); luces(); suena('luces'); B.hints(); return true;
   }
   const luces = () => { if (window.Music) Music.duck(true); };
@@ -220,9 +221,14 @@
       v.play().catch(fin);
     } else if (m.sound) { const a = new Audio(m.sound); a.volume = vol; a.onended = fin; a.onerror = fin; b.el = a; b.tope = setTimeout(fin, 12000); a.play().catch(fin); } else b.tope = setTimeout(fin, 3400);
   }
+  // Al empezar, cómo se sale; se quita solo.
+  let nota = null;
+  function avisa() { const host = S.V.r.domElement.closest('.e3-screen'); if (!host) return; if (!nota) { nota = document.createElement('div'); nota.className = 'e3-nota'; nota.innerHTML = 'Para salir, mantén <b>Select</b> + <b>Start</b> un segundo'; } if (nota.parentNode !== host) host.append(nota); nota.getBoundingClientRect(); nota.classList.add('on'); clearTimeout(avisa.t); avisa.t = setTimeout(() => nota.classList.remove('on'), 5000); }
   const callaBoot = () => { if (S && S.boot) { S.boot.fin(); S.boot = null; } };
   // 3.6.1: con la consola encendida eliges si el emulador se abre a pantalla completa o en su ventana. Se recuerda (config.ui.jugarPantalla).
-  const PANTALLA = [['completa', 'Pantalla completa'], ['ventana', 'En ventana']], pantalla = () => (ui().jugarPantalla === 'ventana' ? 'ventana' : 'completa');
+  const PANTALLA = [['escena', 'En la consola'], ['completa', 'Pantalla completa'], ['ventana', 'En ventana']];
+  // «En la consola» va con RetroArch; con los demás emuladores quedan las otras dos.
+  const modos = () => PANTALLA.filter(([id]) => id !== 'escena' || (S && S.ra)), pantalla = () => { const l = modos(), q = ui().jugarPantalla; return l.some(([id]) => id === q) ? q : l[0][0]; };
   const eligiendo = () => !!(S && S.fase === 'quieta' && S.rom);
   let caja = null;
   function elegir() {
@@ -233,15 +239,50 @@
       for (const [id, t] of PANTALLA) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = t; b.onclick = () => { b.blur(); if (!eligiendo()) return; ponPantalla(id); lanza(); }; caja.append(b); }
       host.append(caja); caja.getBoundingClientRect(); // que entre con su fundido
     }
-    for (const b of caja.children) b.classList.toggle('on', b.dataset.id === pantalla()); caja.classList.add('on');
+    for (const b of caja.children) { b.hidden = !modos().some(([id]) => id === b.dataset.id); b.classList.toggle('on', b.dataset.id === pantalla()); } caja.classList.add('on');
   }
   function ponPantalla(id) { if (id === pantalla()) return; B.config.ui.jugarPantalla = id; if (api && api.saveConfig) api.saveConfig(B.config); elegir(); }
-  function reposo() { S.fase = 'quieta'; elegir(); B.hints(); }
+  function reposo() { S.fase = 'quieta'; S.esc = false; elegir(); B.hints(); }
   async function lanza() {
-    const s = S; s.fase = 'jugando'; elegir(); B.hints(); const ok = window.RelicarioRA && RelicarioRA.jugar ? await RelicarioRA.jugar(s.g, pantalla()) : false; if (S !== s) return;
-    if (!ok && s.fase === 'jugando') reposo();
+    const s = S; s.fase = 'jugando'; s.esc = pantalla() === 'escena'; elegir(); B.hints(); const ok = window.RelicarioRA && RelicarioRA.jugar ? await RelicarioRA.jugar(s.g, pantalla()) : false; if (S !== s) return;
+    if (!ok && s.fase === 'jugando') return reposo();
+    if (s.esc && s.fase === 'jugando') dentro(s, ok.ventana);
   }
-  if (api && api.onJugarCerrado) api.onJugarCerrado(() => { if (S && S.fase === 'jugando') { luces(); reposo(); } });
+  // ---------- Jugar en la propia tele o portátil (juego-escena.js) ----------
+  async function dentro(s, id) {
+    if (!id) { s.esc = false; B.toast('No encuentro la ventana del emulador: se queda en su ventana'); return; }
+    const J = (s.juego = {}), sigue = () => S === s && s.juego === J && s.fase === 'jugando';
+    try {
+      J.st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, minFrameRate: 60, maxFrameRate: 60, maxWidth: 1920, maxHeight: 1440 } } });
+      if (!sigue()) return sale(s);
+      const v = (J.v = document.createElement('video')); v.muted = true; v.playsInline = true; v.srcObject = J.st; J.tope = setTimeout(() => { if (sigue() && !J.tx) { sale(s); B.toast('No llega la imagen del emulador: se queda en su ventana'); } }, 6000);
+      const cada = () => {
+        if (!sigue()) return; v.requestVideoFrameCallback(cada);
+        const w = v.videoWidth, h = v.videoHeight; if (!w || h < 60) return;
+        if (!J.tx || J.w !== w || J.h !== h) { const viejo = J.tx; J.w = w; J.h = h; J.tx = new T.VideoTexture(v); J.tx.generateMipmaps = false; J.tx.minFilter = T.LinearFilter; emite(s.C, { t: J.tx, ima: w / h }); if (viejo) viejo.dispose(); clearTimeout(J.tope); if (!J.ya) { J.ya = true; S.V.r.domElement.closest('.e3-screen').classList.add('e3-jugando'); avisa(); } elegir(); }
+      };
+      v.requestVideoFrameCallback(cada); await v.play();
+    } catch (e) { console.error('Jugar en la consola:', e); if (sigue()) { sale(s); B.toast('No se puede llevar la imagen a la consola: se queda en su ventana'); } }
+  }
+  function sale(s, foco) {
+    const J = s.juego, host = s.V.r.domElement.closest('.e3-screen'); s.juego = null; s.esc = false; if (host) host.classList.remove('e3-jugando'); if (nota) nota.classList.remove('on'); if (api && api.retro) api.retro('suelta', !!foco); if (!J) return; clearTimeout(J.tope); if (J.st) J.st.getTracks().forEach((t) => t.stop()); if (J.v) J.v.srcObject = null;
+    if (S === s) { emite(s.C, s.tx); s.col = s.tx.col; } if (J.tx) J.tx.dispose();
+  }
+  // Select + Start un segundo: cierra el emulador y se vuelve a la consola con el juego metido.
+  function combo() {
+    const J = S.juego; let p = false; for (const g of navigator.getGamepads()) if (g && g.buttons[8] && g.buttons[8].pressed && g.buttons[9] && g.buttons[9].pressed) p = true;
+    if (!p) J.combo = 0; else if (!J.combo) J.combo = performance.now(); else if (J.combo > 0 && performance.now() - J.combo > 1000) { J.combo = Infinity; cierra(S); }
+  }
+  // Cierra el emulador; si a los 5 segundos sigue abierto (pregunta algo, se ha colgado), se le deja delante para verlo.
+  function cierra(s) { api.retro('cierra'); setTimeout(() => { if (S === s && s.juego) { sale(s); B.toast('El emulador sigue abierto: ciérralo desde su ventana'); } }, 5000); }
+  // La luz del cuarto sigue lo que sale en la pantalla.
+  let mini = null;
+  function ambiente(dt) {
+    const J = S.juego; if (!J.tx) return; if (!mini) { const c = document.createElement('canvas'); c.width = c.height = 2; mini = c.getContext('2d', { willReadFrequently: true }); }
+    if (performance.now() - (J.luz || 0) > 160) { J.luz = performance.now(); try { mini.drawImage(J.v, 0, 0, 2, 2); const d = mini.getImageData(0, 0, 2, 2).data; J.meta = [0, 1, 2].map((i) => (d[i] + d[i + 4] + d[i + 8] + d[i + 12]) / 4); } catch (e) { /* nada */ } }
+    if (J.meta) { const k = 1 - Math.exp(-dt * 7); S.col = S.col.map((x, i) => x + (J.meta[i] - x) * k); }
+  }
+  if (api && api.onJugarCerrado) api.onJugarCerrado(() => { if (S && S.juego) sale(S, true); else if (api.retro) api.retro('suelta', true); if (S && S.fase === 'jugando') { luces(); reposo(); } });
 
   function hitos() {
     const { C } = S, K = C.K, l = [[K.vuela[0] + 0.1, 'vuela'], [K.pow, 'clic'], [K.tv, C.tipo === 'mano' || C.plana ? 'nada' : 'tele']];
@@ -253,7 +294,7 @@
   let baja = 0;
   function paso(dt, reloj, estanteria) {
     if (!S || S.fase === 'espera') return false; if (!A) nuevos(); const { V, C, f } = S, r = V.r, K = C.K;
-    if (S.fase === 'jugando' && ++baja % 30) return true; // con el emulador delante, casi parado
+    if (S.juego) { combo(); ambiente(dt); } else if (S.fase === 'jugando' && ++baja % 30) return true; // con el emulador delante, casi parado
     const antes = S.t; if (S.v) {
       S.t = lim(S.t + dt * S.v, -ANTES, K.fin); const lo = Math.min(antes, S.t), hi = Math.max(antes, S.t);
       for (const [h, s] of hitos()) if (h > lo && h <= hi && s !== 'nada' && !(S.v < 0 && /tele|gira|vuela/.test(s))) suena(s);
@@ -262,7 +303,7 @@
     }
     if (S.fase === 'va' && S.v > 0 && S.t >= K.fin && S.boot && S.boot.listo) { S.v = 0; reposo(); }
     if (S.v < 0 && S.t <= -ANTES) { const s = S; S = null; f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; if (f.grp.parent !== V.cajas) V.cajas.add(f.grp); s.C.R.visible = false; r.autoClear = true; r.setClearColor(0x000000, 0); if (window.Music) Music.duck(false); s.alSalir && s.alSalir(); return false; }
-    { const a = S.fase === 'va' ? 0 : 1, e = S.e0 = lim((S.e0 || 0) + (a ? dt : -dt) / 0.7, 0, 1); S.el = suave(0, 1, e); }
+    { const a = S.fase === 'va' || (S.juego && S.juego.tx) ? 0 : 1, e = S.e0 = lim((S.e0 || 0) + (a ? dt : -dt) / 0.7, 0, 1); S.el = suave(0, 1, e); }
     S.k = tr(-ANTES, 0, S.t); S.sin = reloj; r.autoClear = false; const k = S.k, cuarto = k >= 0.45;
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4); S.ox += ((st.x || S.mx || 0) - S.ox) * kk; S.oy += (-(st.y || S.my || 0) - S.oy) * kk;
     if (!cuarto) {
@@ -282,12 +323,13 @@
   function accion(a) {
     if (!S) return false; if (S.fase === 'espera') { if (a === 'back') S = null; return true; }
     const K = S.C.K;
-    if (eligiendo() && /^(left|right|up|down)$/.test(a)) { const id = a === 'left' || a === 'up' ? 'completa' : 'ventana'; if (id !== pantalla()) { ponPantalla(id); B.play('move'); } return true; }
+    if (eligiendo() && /^(left|right|up|down)$/.test(a)) { const l = modos().map(([x]) => x), id = l[lim(l.indexOf(pantalla()) + (a === 'left' || a === 'up' ? -1 : 1), 0, l.length - 1)]; if (id !== pantalla()) { ponPantalla(id); B.play('move'); } return true; }
     if (a === 'accept') { if (S.fase === 'va' && S.v > 0) { if (S.t >= K.tv + 0.3) { if (S.boot) S.boot.fin(); S.v = 2.5; } else S.v = 3; } else if (S.fase === 'quieta' && S.rom) lanza(); else if (S.v < 0) { /* ya sale */ } B.hints(); return true; }
+    if (S.fase === 'jugando' && S.esc) { if (a === 'back' && S.juego) cierra(S); return true; } // Esc con relicario delante
     if (a === 'back') { if (S.v < 0) S.v = -4; else { if (S.t > K.tv) suena('apaga'); callaBoot(); S.fase = 'va'; S.v = -2.1; elegir(); } B.hints(); return true; }
     return true;
   }
   const hints = () => { if (S.fase === 'espera') return [['B', 'Volver']]; if (S.fase === 'jugando') return [['B', 'Sacar el juego']]; if (S.fase === 'quieta') return [...(S.rom ? [['◀ ▶', 'Elegir'], ['A', 'Jugar']] : []), ['B', 'Sacar el juego']]; return S.v < 0 ? [['B', 'Más rápido']] : [['A', 'Acelerar'], ['B', 'Sacar el juego']]; };
   B.registerSetting({ label: 'Meter en la consola', section: 'pantalla', value: () => (activa() ? 'Sí' : 'No'), change: () => { B.config.ui.meterConsola = !activa(); } });
-  window.RelicarioMeter = { puede, prepara, entra, paso, accion, hints, get activo() { return !!S; }, get eligiendo() { return eligiendo(); }, raton(x, y) { if (S) { S.mx = x; S.my = y; } }, corta() { if (!S) return; callaBoot(); if (S.C) { const { V, f } = S; if (f.gu) { f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; } if (f.grp) V.cajas.add(f.grp); S.C.R.visible = false; V.r.autoClear = true; V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } S = null; elegir(); }, _test: { get S() { return S; }, get H() { return H; } } };
+  window.RelicarioMeter = { puede, prepara, entra, paso, accion, hints, get activo() { return !!S; }, get eligiendo() { return eligiendo(); }, get dentro() { return !!(S && S.fase === 'jugando' && S.esc); }, raton(x, y) { if (S) { S.mx = x; S.my = y; } }, corta() { if (!S) return; callaBoot(); if (S.C) { const { V, f } = S; if (S.juego) sale(S); if (f.gu) { f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; } if (f.grp) V.cajas.add(f.grp); S.C.R.visible = false; V.r.autoClear = true; V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } S = null; elegir(); }, _test: { get S() { return S; }, get H() { return H; } } };
 })();

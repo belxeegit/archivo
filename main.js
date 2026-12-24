@@ -952,6 +952,7 @@ setTimeout(async () => {
 
 // ---------- RetroAchievements y Jugar (2.5): retro.js ----------
 const retro = require('./retro').createRetro({ net, dataDir, log: logLine, version: app.getVersion(), accounts: () => accountsEnv(), win: () => win });
+const escena = require('./juego-escena').createEscena({ win: () => win, vivo: retro.vivo, log: logLine });
 const retroGame = (g) => ({ id: String(g && g.id || ''), platform: String(g && g.platform || ''), title: String(g && g.title || ''),
   prefer: String(g && g.prefer || ''), versions: Array.isArray(g && g.versions) ? g.versions.map(String).slice(0, 60) : [] });
 ipcMain.handle('retro', async (_e, method, ...a) => {
@@ -962,7 +963,16 @@ ipcMain.handle('retro', async (_e, method, ...a) => {
       case 'game': return await retro.game(+a[0], !!a[1]);
       case 'profile': return await retro.profile(!!a[0]);
       case 'plan': return retro.plan(retroGame(a[0]));
-      case 'launch': return retro.launch(retroGame(a[0]), ['completa', 'ventana'].includes(a[1]) ? a[1] : '');
+      case 'launch': {
+        if (a[1] !== 'escena') return retro.launch(retroGame(a[0]), ['completa', 'ventana'].includes(a[1]) ? a[1] : '');
+        const pl = retro.plan(retroGame(a[0])); if (pl.ok && !/^ra:/.test(pl.emu.id)) return { ok: false, error: `En la consola, de momento, solo con RetroArch (este va con ${pl.emu.name})` };
+        const antes = await escena.prepara(), r = retro.launch(retroGame(a[0]), 'escena');
+        if (!r.started) return r;
+        const ventana = await escena.espera(antes, /retroarch/i);
+        return retro.vivo() ? { ...r, ventana } : { ...r, ok: false, error: 'El emulador se ha cerrado nada más abrirse' };
+      }
+      case 'suelta': return escena.suelta(!!a[0]);
+      case 'cierra': return retro.cierra();
       case 'matchRom': { const g = retroGame(a[0]); return await retro.matchRom(g.platform, retro.findRom(g)); }
       case 'owned': return retro.owned((Array.isArray(a[0]) ? a[0] : []).map(retroGame)); // 2.19.9: «Tus juegos»
       case 'overview': return retro.overview(a[0]);
