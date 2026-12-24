@@ -1,5 +1,37 @@
 # Novedades de relicario
 
+## 3.7.0
+
+- **Juega en la propia consola:** al meter el juego hay una opción más, «En la consola». El juego sale en la tele del cuarto, o en
+  la pantalla de tu Game Boy, Advance o DS, y juegas ahí con tu mando, con tus mismas partidas y logros. La luz del cuarto cambia
+  con lo que pasa en la pantalla. Para salir, mantén Select + Start un segundo.
+- De momento va con las consolas que juegues con RetroArch. Con otros emuladores (Dolphin, PCSX2…) siguen «Pantalla completa» y
+  «En ventana».
+- El salvapantallas ya no salta mientras tienes un juego abierto.
+
+## 3.6.1
+
+- **Pantalla completa o en ventana:** al meter el juego en la consola, cuando termina el arranque eliges cómo se abre tu emulador.
+  Se recuerda lo último, y al cerrar el juego puedes volver a elegir. «Jugar» a secas sigue igual que siempre.
+- **El mando, solo para el juego:** con el emulador abierto, relicario ya no hace caso a los botones que pulsas jugando.
+- **Nada se pisa:** al elegir, la cámara se aparta un poco para que los botones no tapen la pantalla del juego; dentro del cuarto
+  desaparece la barra de arriba, y en ventanas bajas el Museo ya no corta los modelos ni monta la foto sobre los juegos clave.
+- Si tu RetroArch está puesto a pantalla completa y eliges la ventana, lo que cambies en sus ajustes esa vez no se guarda.
+
+## 3.6.0
+
+- **Mete el juego en su consola:** en tu estantería, con la caja abierta, eliges entre «Jugar», como siempre, y «Meter en la
+  consola». La balda se apaga, aparecen el mueble y la tele, y la misma caja viaja hasta allí: el cartucho o el disco entra en su
+  consola, se enciende y arranca tu emulador. Al cerrarlo vuelves a la tele con el juego metido. Con B lo sacas y vuelve a su balda.
+- **16 consolas en 3D:** NES, Super Nintendo, Nintendo 64, GameCube, Wii, PlayStation 1, 2, 3 y 4, Xbox 360, Dreamcast, Game Boy,
+  Advance, DS, 3DS y Switch. Cada una con su tapa, su bandeja o su ranura. Las portátiles se encienden en su propia pantalla.
+- **El arranque de cada consola en la tele:** pon tu vídeo en `Relicario-datos/sonidos/<consola>/arranque.mp4` (por ejemplo
+  `ps1`) y se ve y se oye al meter el juego. Sin vídeo suena tu `arranque.mp3`, el mismo del Museo. Con A te lo saltas.
+- **Se recuerda lo último que elegiste,** y con A se acelera. Si no quieres verlo: Ajustes → Pantalla y tema → «Meter en la consola».
+- **Consolas sin emulador en relicario** (PS3, PS4, Xbox 360, 3DS y Switch): se mete el juego y se enciende, sin abrir nada.
+- **29 consolas más en el Museo,** de la Magnavox Odyssey de 1972 a la Switch 2, con foto, historia, modelos y juegos clave:
+  Atari 2600, Master System, PC Engine, Neo Geo, Saturn, Virtual Boy, PSP, Xbox, PS5…
+
 ## 3.5.0
 
 - **Tu estantería en 3D:** «Tus juegos» se abre ahora en una balda con todos tus juegos de lomo, con sus lomos de verdad cuando

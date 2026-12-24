@@ -23,14 +23,20 @@ const RA_CONSOLE = { md: 1, n64: 2, snes: 3, gb: 4, gba: 5, gbc: 6, nes: 7, pce:
 
 // Emuladores que se pueden elegir por consola. El primero es el de serie. «core» = núcleo de RetroArch;
 // «exe» = programa aparte (lo eliges tú la primera vez) con sus argumentos ({rom} = el archivo del juego).
+// «modos» (3.6.1): lo que se añade para abrirlo a pantalla completa o en su ventana cuando lo eliges al meter el juego en la
+// consola. «Jugar» a secas sigue usando args tal cual. RetroArch va aparte, en launch().
 const RA_CORE = (core, name) => ({ id: 'ra:' + core, kind: 'retroarch', core, name: 'RetroArch', sub: name });
-const EXE = (id, name, args, hint) => ({ id: 'exe:' + id, kind: 'exe', name, args, hint });
-const DOLPHIN = EXE('dolphin', 'Dolphin', ['-b', '-e', '{rom}'], /^dolphin.*\.exe$/i);
-const PCSX2 = EXE('pcsx2', 'PCSX2', ['-batch', '-fullscreen', '--', '{rom}'], /^pcsx2.*\.exe$/i);
-const DUCK = EXE('duckstation', 'DuckStation', ['-batch', '-fullscreen', '--', '{rom}'], /^duckstation.*\.exe$/i);
-const PPSSPP = EXE('ppsspp', 'PPSSPP', ['--fullscreen', '{rom}'], /^ppsspp.*\.exe$/i);
-const MELON = EXE('melonds', 'melonDS', ['{rom}'], /^melonds.*\.exe$/i);
-const FLYCAST = EXE('flycast', 'Flycast', ['{rom}'], /^flycast.*\.exe$/i);
+const EXE = (id, name, args, hint, modos) => ({ id: 'exe:' + id, kind: 'exe', name, args, hint, modos });
+const DOLPHIN = EXE('dolphin', 'Dolphin', ['-b', '-e', '{rom}'], /^dolphin.*\.exe$/i,
+  { completa: ['-b', '-C', 'Dolphin.Display.Fullscreen=True', '-e', '{rom}'], ventana: ['-b', '-C', 'Dolphin.Display.Fullscreen=False', '-e', '{rom}'] });
+const PCSX2 = EXE('pcsx2', 'PCSX2', ['-batch', '-fullscreen', '--', '{rom}'], /^pcsx2.*\.exe$/i,
+  { ventana: ['-batch', '-nofullscreen', '--', '{rom}'] });
+const DUCK = EXE('duckstation', 'DuckStation', ['-batch', '-fullscreen', '--', '{rom}'], /^duckstation.*\.exe$/i,
+  { ventana: ['-batch', '-nofullscreen', '--', '{rom}'] });
+const PPSSPP = EXE('ppsspp', 'PPSSPP', ['--fullscreen', '{rom}'], /^ppsspp.*\.exe$/i, { ventana: ['--windowed', '{rom}'] });
+const MELON = EXE('melonds', 'melonDS', ['{rom}'], /^melonds.*\.exe$/i, { completa: ['-f', '{rom}'] });
+const FLYCAST = EXE('flycast', 'Flycast', ['{rom}'], /^flycast.*\.exe$/i,
+  { completa: ['-config', 'window:fullscreen=yes', '{rom}'], ventana: ['-config', 'window:fullscreen=no', '{rom}'] });
 const EMULATORS = {
   nes: [RA_CORE('mesen_libretro', 'Mesen'), RA_CORE('fceumm_libretro', 'FCEUmm'), RA_CORE('nestopia_libretro', 'Nestopia')],
   snes: [RA_CORE('snes9x_libretro', 'Snes9x'), RA_CORE('bsnes_libretro', 'bsnes')],
@@ -294,19 +300,42 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return exists(exe) ? { ...base, ok: true } : { ...base, ok: false, why: 'noexe' };
   }
   const running = new Map();
-  function launch(g) {
+  let ultimo = null;
+  const vivo = () => !!ultimo && ultimo.exitCode === null && ultimo.signalCode === null;
+  // Cierre educado, como pulsar la X: el emulador guarda la partida antes de salir.
+  function cierra() { if (!vivo()) return false; if (isWin) spawn('taskkill', ['/PID', String(ultimo.pid)], { windowsHide: true, stdio: 'ignore' }); else ultimo.kill('SIGTERM'); return true; }
+  // RetroArch: -f lo abre a pantalla completa; para la ventana no hay argumento y se le pasa un ajuste añadido, solo si el
+  // suyo está a pantalla completa. Con config_save_on_exit en «false» ese ajuste no se queda guardado en su configuración.
+  function modoRetroarch(exe, modo) {
+    if (modo === 'escena') { // ventana sin marco ni menú, que siga aunque no esté delante, y sin tocar su configuración
+      const f = path.join(dataDir(), 'usuario', 'retroarch-escena.cfg'); fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f, ['video_fullscreen = "false"', 'video_windowed_fullscreen = "false"', 'video_window_show_decorations = "false"', 'video_window_save_positions = "false"', 'video_window_custom_size_enable = "false"', 'video_scale = "3"',
+        'ui_menubar_enable = "false"', 'pause_nonactive = "false"', 'suspend_screensaver_enable = "true"', 'config_save_on_exit = "false"'].join('\n') + '\n');
+      return ['--appendconfig=' + f];
+    }
+    if (modo === 'completa') return ['-f'];
+    if (modo !== 'ventana') return [];
+    const suyo = [path.join(path.dirname(exe), 'retroarch.cfg'), ...(isWin ? [] : [path.join(require('os').homedir(), '.config', 'retroarch', 'retroarch.cfg')])].find((p) => exists(p));
+    try { if (suyo && !/^\s*video_fullscreen\s*=\s*"?true/m.test(fs.readFileSync(suyo, 'utf8'))) return []; } catch (e) { /* no se puede leer: se le dice */ }
+    const f = path.join(dataDir(), 'usuario', 'retroarch-ventana.cfg');
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, 'video_fullscreen = "false"\nconfig_save_on_exit = "false"\n');
+    return ['--appendconfig=' + f];
+  }
+  // modo: '' (como siempre), 'completa' o 'ventana'.
+  function launch(g, modo) {
     const p = plan(g);
     if (!p.ok) return p;
     const emu = emuOf(g.platform);
     let exe, args;
-    if (emu.kind === 'retroarch') { exe = retroarchExe(); args = ['-L', corePath(exe, emu.core), p.rom]; }
-    else { exe = cfg().exes[emu.id]; args = emu.args.map((a) => (a === '{rom}' ? p.rom : a)); }
+    if (emu.kind === 'retroarch') { exe = retroarchExe(); args = ['-L', corePath(exe, emu.core), ...modoRetroarch(exe, modo), p.rom]; }
+    else { exe = cfg().exes[emu.id]; args = ((emu.modos && emu.modos[modo]) || emu.args).map((a) => (a === '{rom}' ? p.rom : a)); }
     const t0 = Date.now();
     let child;
     try { child = spawn(exe, args, { cwd: path.dirname(exe), detached: false, windowsHide: false, stdio: 'ignore' }); }
     catch (e) { return { ...p, ok: false, why: 'error', error: e.message }; }
-    running.set(g.id, child);
-    log('Jugar:', g.title, '→', emu.name, emu.sub || '', p.rom);
+    running.set(g.id, child); ultimo = child;
+    log('Jugar:', g.title, '→', emu.name, emu.sub || '', modo || '', p.rom);
     let done = false;
     const end = (err) => {
       if (done) return; done = true;
@@ -353,7 +382,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return false;
   }
 
-  return { ready, index, game, profile, findRom, owned, matchRom, plan, launch, overview, setEmu, pick, rescan: () => romIndex.clear(),
+  return { ready, index, game, profile, findRom, owned, matchRom, plan, launch, vivo, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
     _test: { romHash, titleKeys, norm, scanRoms } };
 }
 

@@ -13,5 +13,33 @@ body[data-screen="estanteria3d"] .bg-layer:not(.is-color) { filter: blur(calc(1.
 .e3-n { opacity: .75; font-size: .85em; font-variant-numeric: tabular-nums; }
 .e3-baldas { position: absolute; right: var(--pad); top: calc(6.2 * var(--vw)); max-width: calc(34 * var(--vw)); display: flex; gap: 4px; overflow: hidden; }
 .e3-baldas[hidden] { display: none; }
+/* 3.6.1: con varias baldas, el título se queda en su lado; y la balda que no cabe se desvanece en vez de cortarse. */
+.e3-head:has(~ .e3-baldas:not([hidden])) { width: min(calc(56 * var(--vw)), calc(100% - 2 * var(--pad) - 36 * var(--vw))); }
+.e3-baldas.mas { -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent); }
 .e3-baldas button { all: unset; flex: none; cursor: pointer; padding: .45em 1.1em; border-radius: 99px; font-size: .85em; font-weight: 700; color: rgba(255, 255, 255, .7); white-space: nowrap; }
 .e3-baldas button.on { background: rgba(255, 255, 255, .16); color: #fff; }
+/* 3.6.0: «Jugar» y «Meter en la consola», con la caja abierta; dentro del cuarto no queda nada escrito encima. */
+.e3-acc { display: flex; flex-direction: column; align-items: flex-start; gap: calc(.5 * var(--vw)); margin-top: calc(1.6 * var(--vw)); opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; }
+.e3-acc.on { opacity: 1; transform: none; pointer-events: auto; }
+.e3-acc:not(.on) button { visibility: hidden; }
+.e3-acc button { all: unset; cursor: pointer; padding: .55em 1.5em; border-radius: 99px; font-weight: 700; color: rgba(255, 255, 255, .78); background: rgba(12, 14, 20, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); text-shadow: none; transition: background .16s, color .16s; }
+.e3-acc button.on { background: #fff; color: #101218; box-shadow: none; }
+.e3-head, .e3-baldas { transition: opacity .3s; }
+.e3-dentro .e3-head, .e3-dentro .e3-baldas { opacity: 0; pointer-events: none; }
+.e3-dentro .e3-acc { pointer-events: none; }
+/* 3.6.1: dentro del cuarto, sin la barra de arriba y con un poco de sombra abajo, para que las ayudas se lean sobre la tele. */
+body:has(.screen.active.e3-dentro) #topbar { opacity: 0; pointer-events: none; }
+.e3-screen::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(transparent, rgba(5, 6, 8, .82) 75%); opacity: 0; transition: opacity .4s; pointer-events: none; }
+.e3-dentro::after { opacity: 1; }
+/* 3.7.0: jugando en la propia consola, nada encima; al empezar se dice cómo salir. */
+.e3-emu button[hidden] { display: none; }
+body:has(.screen.active.e3-jugando) #hints { opacity: 0; }
+.e3-jugando::after { opacity: 0; }
+.e3-nota { position: absolute; left: 50%; bottom: calc(1.6 * var(--vw)); z-index: 4; transform: translateX(-50%); padding: .55em 1.4em; border-radius: 99px; white-space: nowrap; font-size: .9em; color: rgba(255, 255, 255, .88); background: rgba(8, 9, 13, .78); opacity: 0; transition: opacity .4s; pointer-events: none; }
+.e3-nota.on { opacity: 1; }
+/* 3.6.1: con la consola encendida, cómo se abre el emulador. */
+.e3-emu { position: absolute; left: 0; right: 0; bottom: calc(64px + var(--hints-lift) + 8px); z-index: 3; display: flex; justify-content: center; gap: calc(.7 * var(--vw)); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .3s; pointer-events: none; }
+.e3-emu.on { opacity: 1; transform: none; }
+.e3-emu button { all: unset; cursor: pointer; padding: .6em 1.7em; border-radius: 99px; font-weight: 700; color: rgba(255, 255, 255, .85); background: rgba(12, 14, 20, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); transition: background .16s, color .16s; }
+.e3-emu.on button { pointer-events: auto; }
+.e3-emu button.on { background: #fff; color: #101218; box-shadow: none; }

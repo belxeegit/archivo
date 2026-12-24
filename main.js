@@ -952,6 +952,7 @@ setTimeout(async () => {
 
 // ---------- RetroAchievements y Jugar (2.5): retro.js ----------
 const retro = require('./retro').createRetro({ net, dataDir, log: logLine, version: app.getVersion(), accounts: () => accountsEnv(), win: () => win });
+const escena = require('./juego-escena').createEscena({ win: () => win, vivo: retro.vivo, log: logLine });
 const retroGame = (g) => ({ id: String(g && g.id || ''), platform: String(g && g.platform || ''), title: String(g && g.title || ''),
   prefer: String(g && g.prefer || ''), versions: Array.isArray(g && g.versions) ? g.versions.map(String).slice(0, 60) : [] });
 ipcMain.handle('retro', async (_e, method, ...a) => {
@@ -962,7 +963,16 @@ ipcMain.handle('retro', async (_e, method, ...a) => {
       case 'game': return await retro.game(+a[0], !!a[1]);
       case 'profile': return await retro.profile(!!a[0]);
       case 'plan': return retro.plan(retroGame(a[0]));
-      case 'launch': return retro.launch(retroGame(a[0]));
+      case 'launch': {
+        if (a[1] !== 'escena') return retro.launch(retroGame(a[0]), ['completa', 'ventana'].includes(a[1]) ? a[1] : '');
+        const pl = retro.plan(retroGame(a[0])); if (pl.ok && !/^ra:/.test(pl.emu.id)) return { ok: false, error: `En la consola, de momento, solo con RetroArch (este va con ${pl.emu.name})` };
+        const antes = await escena.prepara(), r = retro.launch(retroGame(a[0]), 'escena');
+        if (!r.started) return r;
+        const ventana = await escena.espera(antes, /retroarch/i);
+        return retro.vivo() ? { ...r, ventana } : { ...r, ok: false, error: 'El emulador se ha cerrado nada más abrirse' };
+      }
+      case 'suelta': return escena.suelta(!!a[0]);
+      case 'cierra': return retro.cierra();
       case 'matchRom': { const g = retroGame(a[0]); return await retro.matchRom(g.platform, retro.findRom(g)); }
       case 'owned': return retro.owned((Array.isArray(a[0]) ? a[0] : []).map(retroGame)); // 2.19.9: «Tus juegos»
       case 'overview': return retro.overview(a[0]);
@@ -1774,6 +1784,8 @@ Pon aquí, en la carpeta de cada consola, los sonidos que quieras. Nombres:
   aceptar    al elegir
   atras      al volver
 En .mp3, .wav, .ogg, .m4a o .flac (por ejemplo ps1/arranque.mp3). El que falte usa el sonido normal de relicario.
+También puedes poner el VÍDEO de arranque: arranque.mp4 (o .webm). Se ve en la tele al meter un juego en su consola
+(Tus juegos, en la estantería 3D) y, si no hay arranque.mp3, su sonido se usa también en el menú y en el Museo.
 Se activan o se quitan en Ajustes > Editor de tema > Sonido > «Sonidos de cada consola».
 
 Carpeta «entrar»: los sonidos que pongas ahí (con cualquier nombre) suenan al pulsar en la pantalla de inicio,
@@ -1785,7 +1797,7 @@ ipcMain.handle('console-sounds', () => {
   try {
     fs.mkdirSync(root, { recursive: true });
     const leeme = path.join(root, 'LEEME.txt');
-    if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, SOUND_LEEME);
+    if (!fs.existsSync(leeme) || (/^Sonidos originales/.test(fs.readFileSync(leeme, 'utf8')) && fs.readFileSync(leeme, 'utf8') !== SOUND_LEEME)) fs.writeFileSync(leeme, SOUND_LEEME);
     if (!platformDefaults) platformDefault('snes');
     for (const id of Object.keys(platformDefaults || {})) { const d = path.join(root, id); if (!fs.existsSync(d)) fs.mkdirSync(d); }
     // 1.1.1: sonidos al entrar (pantalla de inicio): los de Relicario-datos/sonidos/entrar/ y los que trae la app.
@@ -1803,7 +1815,11 @@ ipcMain.handle('console-sounds', () => {
         const m = /^(.+)\.(mp3|wav|ogg|m4a|flac|opus|webm)$/i.exec(f);
         const k = m && SOUND_NAMES[m[1].toLowerCase().normalize('NFC')];
         if (k) (out[id] = out[id] || {})[k] = fileUrl(d, f);
+        // 3.6.0: vídeo de arranque de la consola, para la tele de «Meter en la consola».
+        const v = /^(.+)\.(mp4|webm|m4v)$/i.exec(f);
+        if (v && SOUND_NAMES[v[1].toLowerCase().normalize('NFC')] === 'boot') (out[id] = out[id] || {}).video = fileUrl(d, f);
       }
+      if (out[id] && out[id].video && !out[id].boot) out[id].boot = out[id].video;
     }
   } catch (e) { logLine('Sonidos de consola:', e.message); }
   return out;

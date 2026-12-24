@@ -1009,11 +1009,17 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .museo-ad { font-size: .9em; font-weight: 400; text-align: left; }
 .museo-keys { position: absolute; left: 50%; right: calc(-1 * var(--pad)); bottom: 0; }
 .museo-keyrow { display: flex; gap: calc(1 * var(--vw)); overflow: hidden; padding: calc(.4 * var(--vw)); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.museo-keys-txt { right: 0; bottom: 2vh; }
+.museo-keys-txt.focused { outline: none; box-shadow: none; background: none; }
+.museo-keys-txt.focused .museo-h { color: var(--bs-color-accent, #8af); }
+.museo-keys-txt .museo-chips { margin-bottom: 0; }
 .museo-key { all: unset; cursor: pointer; flex: none; height: 16vh; border-radius: 3px; transition: transform .18s; }
 .museo-key img { height: 100%; width: auto; display: block; border-radius: 3px; box-shadow: 0 1vh 2vh rgba(0, 0, 0, .55); }
 .museo-key span { display: flex; align-items: center; height: 100%; width: 12vh; padding: .5em; box-sizing: border-box; background: rgba(255, 255, 255, .08); font-size: .8em; }
 .museo-key.focused { transform: translateY(-.8vh); }
 .museo-key.focused img { box-shadow: 0 0 0 calc(.25 * var(--vw)) var(--bs-color-accent, #8af), 0 1.5vh 3vh rgba(0, 0, 0, .65); }
+/* 3.6.1: en una ventana baja, todo un poco más pequeño para que quepan los modelos y la foto no pise los juegos clave. */
+@media (max-height: 660px) { .museo { font-size: .8em; } .museo-photo { height: 50%; } .museo-text { line-height: 1.45; margin-bottom: 1.1em; } .museo-facts { margin-bottom: 1.2em; } }
 .museo-pos { position: absolute; right: 0; top: -1vh; opacity: .5; font-size: .85em; letter-spacing: .1em; }
 
 /* Ruleta */
