@@ -1188,6 +1188,8 @@
     status: () => { const n = bank(); return { ready: n, max: PACK_MAX, nextAt: timeBank() >= PACK_MAX ? 0 : nextAt() }; }, // 1.16.1: cuenta atrás del panel
     // 1.17.0: regala sobres (premio del reto diario de «Adivina la carátula»).
     grant: (n) => ready.then(() => { S.extra = extra() + Math.max(1, +n || 1); save(); return bank(); }),
+    // 3.8.0: tus cartas con imagen fija (Arte, Escenas y Personajes), para los pósters de «Tu setup».
+    mias: () => [...arts, ...scenes, ...chars].filter((c) => S.cards[c.key] && !/\.(gif|mp4|webm)$/i.test(c.name)).map(({ key, title, game, url }) => ({ key, title, game, url })),
     has: (k) => !!S.cards[k], // 1.7.1: ¿tienes esta carta? (la Vitrina pregunta por 'v:<modelo>')
     gameOfName: (n) => gameOfName(n), // «Nombre - Juego» → juego del archivo (también para la Vitrina)
   };

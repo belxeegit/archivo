@@ -1,5 +1,17 @@
 # Novedades de relicario
 
+## 3.8.0
+
+- **Decora tu setup:** el cuarto donde metes los juegos en la consola ahora es tuyo. Con la caja abierta en tu estantería, pulsa Y
+  («Decorar el setup»), o X cuando el juego ya está metido.
+- **Con tus cosas:** las cajas de todos tus juegos, tus cartas en su soporte o como pósters con marco, tus modelos de la Vitrina
+  y las 16 consolas. También lámparas (la de lava se mueve), plantas, un radiocasete, un walkman y baldas para la pared.
+- **Donde quieras:** encima del mueble, en sus huecos, sobre la tele, en las baldas o en la pared. Se mueven, se giran y cambian de
+  tamaño, y nada se pisa. La consola del juego que metes siempre tiene su sitio libre.
+- **El cuarto:** cambias la pared, el mueble, la tira de luz de detrás de la tele y la luz: día, tarde, noche o la de ahora.
+- Va con mando, teclado o ratón, se guarda solo y se puede deshacer. Hay tres ejemplos hechos con lo que tengas y uno vacío.
+- Si no decoras nada, todo sigue igual que antes. Para quitarlo sin perder lo puesto: Ajustes → Pantalla y tema → «Tu setup».
+
 ## 3.7.0
 
 - **Juega en la propia consola:** al meter el juego hay una opción más, «En la consola». El juego sale en la tele del cuarto, o en

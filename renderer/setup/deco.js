@@ -1,0 +1,231 @@
+// relicario 3.8.0 — Decorar el setup: coger cosas de la bandeja, moverlas por el mueble, la tele, las baldas y la pared, girarlas, cambiarles el tamaño y quitarlas.
+import * as T from '../vendor/three/three.module.min.js';
+import { CX, MX, ZT, HU, sombra, MADERAS, PAREDES, TIRAS, LUCES } from './cuarto.js';
+import { catalogo, CATS, norma, reloj as relojLava } from './cosas.js';
+import { ejemplos } from './ejemplos.js';
+const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
+
+// host: la pantalla de la estantería, donde va la bandeja; mundo: el grupo del cuarto; cam: su cámara; guarda(datos): a la configuración.
+export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sale, avisa }) {
+  let { L: LISTA, de } = catalogo(B); const cosas = []; let perdidas = []; // perdidas: lo guardado que ahora no está (otro disco, carta quitada…); se conserva
+  const X = { modo: 'ver', cat: 0, i: {}, sel: null, disp: 'mando', cosas, C4, plana: false }; let sig = 1, pila = [], nuevo = null, antes = null, raton = false, toque = null;
+  // ---------- La bandeja ----------
+  const ui = document.createElement('div'); ui.className = 'su'; ui.dataset.modo = 'ver'; ui.innerHTML = '<div class="su-rotulo"></div><div class="su-bandeja"><div class="su-cats"></div><div class="su-que"></div><div class="su-fila"></div></div>';
+  const $ = (n) => ui.querySelector('.su-' + n), lienzo = r.domElement, rec = () => lienzo.getBoundingClientRect(); X.ui = ui;
+  // ---------- Superficies ----------
+  const ray = new T.Raycaster(), alturaTele = (x, z) => { ray.set(V3(x, 2000, z), V3(0, -1, 0)); const h = ray.intersectObject(tv.R, true)[0]; return h ? h.point.y : 0; };
+  const bt = new T.Box3().setFromObject(tv.R), TV = { y: 0, z0: 0, z1: 0 }; { const l = []; for (let z = bt.min.z; z < bt.max.z; z += 12) l.push([z, alturaTele(CX + 7, z)]); TV.y = Math.max(...l.map((q) => q[1])); const p = l.filter((q) => q[1] > TV.y - 9); TV.z0 = p[0][0] + 4; TV.z1 = p[p.length - 1][0] - 4; }
+  X.TV = TV; X.bt = bt;
+  const paso = (MX[1] - MX[0] - 24) / 3, FIJAS = [{ id: 'mesa', y: 0, x0: MX[0] + 6, x1: MX[1] - 6, z0: -550, z1: 258, alto: 1e4 }, { id: 'tv', y: TV.y, x0: bt.min.x + 34, x1: bt.max.x - 34, z0: TV.z0, z1: TV.z1, alto: 1e4 }, ...[0, 1, 2].map((i) => ({ id: 'h' + i, y: HU[1], x0: MX[0] + 24 + i * paso, x1: MX[0] + (i + 1) * paso, z0: -178, z1: 248, alto: HU[0] - HU[1] - 6 }))];
+  const sups = () => [...(X.plana ? FIJAS.filter((s) => s.id !== 'tv') : FIJAS), ...cosas.filter((c) => c.def.balda && c.M).map((c) => ({ id: 'b' + c.id, y: c.y + 13, x0: c.x - c.def.balda * c.e / 2 + 3, x1: c.x + c.def.balda * c.e / 2 - 3, z0: ZT + 6, z1: ZT + 188, alto: 1e4 }))], sup = (id) => sups().find((s) => s.id === id);
+  // Lo que no se puede pisar encima del mueble: la tele, la consola y el sitio donde se queda la caja del juego.
+  // Con la tele plana, lo que ocupa ella.
+  const ZONA = [[CX - 200, CX + 180, -130, 262], [CX + 180, CX + 410, 30, 262]], FIJO = { get mesa() { return X.plana ? [[CX - 348, CX + 348, -335, -205], [CX - 180, CX + 180, -335, -90], ...ZONA] : [[bt.min.x, bt.max.x, bt.min.z, bt.max.z], ...ZONA]; } };
+  const caja = (c, x = c.x, z = c.z, y = c.y) => { const M = c.M; if (c.def.pared) return [x - M.w * c.e / 2, x + M.w * c.e / 2, y - M.h * (c.def.balda ? 1 : c.e) / 2, y + M.h * (c.def.balda ? 1 : c.e) / 2]; const co = Math.abs(Math.cos(c.r)), se = Math.abs(Math.sin(c.r)), a = (co * M.w + se * M.d) * c.e / 2, b = (se * M.w + co * M.d) * c.e / 2; return [x - a, x + a, z - b, z + b]; };
+  const pisa = (a, b, g) => a[0] < b[1] + g && a[1] > b[0] - g && a[2] < b[3] + g && a[3] > b[2] - g;
+  function libre(c, s, x, y) { // y: fondo en las superficies, altura en la pared
+    if (c.def.pared) { const q = caja(c, x, 0, y); if (q[0] < -1500 || q[1] > 1700 || q[2] < 18 || q[3] > 1330) return false; return !cosas.some((o) => o !== c && o.M && o.def.pared && pisa(q, caja(o), 6)); }
+    const q = caja(c, x, y); if (c.M.h * c.e > s.alto) return false; const g = Math.min(4, (s.z1 - s.z0 - (q[3] - q[2])) / 2); // lo que es más hondo que su sitio puede asomar por delante
+    if (q[0] < s.x0 || q[1] > s.x1 || (g >= 0 ? q[2] < s.z0 || q[3] > s.z1 : Math.abs((q[2] + q[3]) / 2 - (s.z0 + s.z1) / 2) > 14)) return false;
+    return !(FIJO[s.id] || []).some((f) => pisa(q, f, 2)) && !cosas.some((o) => o !== c && o.M && !o.def.pared && o.s === s.id && pisa(q, caja(o), 1.5));
+  }
+  // El hueco libre más cercano a donde apuntas.
+  function hueco(c, s, x, y) {
+    if (c.def.pared) { const w = c.M.w * c.e / 2, h = c.M.h * (c.def.balda ? 1 : c.e) / 2; x = lim(x, -1500 + w, 1700 - w); y = lim(y, 18 + h, 1330 - h); } else { const q = caja(c, 0, 0); x = lim(x, s.x0 + q[1] + 0.1, s.x1 - q[1] - 0.1); const a = s.z0 + q[3] + 0.1, b = s.z1 - q[3] - 0.1; y = a > b ? (s.z0 + s.z1) / 2 : lim(y, a, b); }
+    if (libre(c, s, x, y)) return [x, y]; for (let R = 6; R < 900; R += R < 80 ? 6 : 16) { const n = Math.max(12, Math.round(R / 5)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, u = x + Math.cos(a) * R, v = y + Math.sin(a) * R; if (libre(c, s, u, v)) return [u, v]; } } return null;
+  }
+
+  // ---------- Cosas puestas ----------
+  const G = new T.Group(); mundo.add(G); const somTele = sombra(bt.max.x - bt.min.x - 60, bt.max.z - bt.min.z - 60); somTele.position.set(CX, 0.8, (bt.min.z + bt.max.z) / 2); mundo.add(somTele);
+  const luces = Array.from({ length: 5 }, () => { const l = new T.PointLight(0xffffff, 0, 1300, 1.75); sc.add(l); return l; }); X.grupos = [G, somTele]; X.luces = luces;
+  // Una textura por vez a la gráfica, para que poner algo no dé un tirón.
+  async function sube(o) { const l = new Set(); o.traverse((q) => { if (q.isMesh) for (const m of [].concat(q.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image) l.add(m[k]); }); for (const t of l) { r.initTexture(t); await new Promise((ok) => setTimeout(ok, 6)); } }
+  const tira = (M) => { if (M && M.tira) M.tira(); };
+  async function monta(c) {
+    const my = (c.tok = (c.tok || 0) + 1), M = await c.def.haz(c.v, C4); if (!M) throw new Error('sin modelo'); if (c.tok !== my || c.fuera) { tira(M); return; } const g = new T.Group(); g.add(M.o); if (!c.def.pared) { c.som = sombra(M.w, M.d, 0.6); c.som.position.y = 0.7; g.add(c.som); }
+    if (!X.cargando) { if (r.compileAsync) await r.compileAsync(g, cam, sc).catch(() => null); await sube(g); if (c.tok !== my || c.fuera) { tira(M); return; } }
+    if (c.g) { G.remove(c.g); tira(c.M); } c.M = M; c.g = g; G.add(g); sitio(c, 1); alumbra();
+  }
+  const mira = V3(); function meta(c, v = mira) { if (c.def.pared) return v.set(c.x, c.y, ZT + 1); const s = sup(c.s); return v.set(c.x, s ? s.y : 0, c.z); }
+  function sitio(c, ya) { if (!c.g) return; const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.plana && c.s === 'tv'); C4.sucio(); }
+  function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.plana && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); }
+  const pinta5 = () => luces.forEach((q) => { const c = q.userData.c; if (q.intensity && c && c.g) { q.position.set(...c.M.luz.p).multiplyScalar(c.e).applyAxisAngle(V3(0, 1, 0), c.r).add(c.g.position); } });
+  function crea(d) { const def = de(d); if (!def) return null; const c = { id: d.id || sig++, k: d.k, def, s: d.s || (def.pared ? 'pared' : 'mesa'), x: d.x || 0, y: d.y || 0, z: d.z || 0, r: d.r || 0, e: d.e || 1, v: d.v || 0, sube: 0 }; sig = Math.max(sig, c.id + 1); cosas.push(c); c.lista = monta(c).catch((e) => { console.warn('setup:', d.k, e); c.mal = true; }); return c; }
+  function borra(c) { c.fuera = true; if (c.g) { G.remove(c.g); tira(c.M); } const i = cosas.indexOf(c); if (i >= 0) cosas.splice(i, 1); if (X.sel === c) X.sel = null; alumbra(); C4.sucio(); }
+  // Al quitar o encoger una balda, lo que tenía encima baja al mueble; si no cabe, se quita.
+  function recoge() { for (const c of [...cosas]) if (!c.def.pared && c.M && !(X.plana && c.s === 'tv')) { const s = sup(c.s); if (s && c.x > s.x0 - 20 && c.x < s.x1 + 20) continue; const h = hueco(c, FIJAS[0], c.x, 150); if (h) { c.s = 'mesa'; [c.x, c.z] = h; } else borra(c); } }
+
+  // ---------- Guardar y deshacer ----------
+  const num = (v, n) => +v.toFixed(n), deJuego = (c) => (c.def.g ? { p: c.def.g.platform, n: norma(c.def.g.title) } : {});
+  const foto2 = () => JSON.stringify({ v: 1, c: C4.est, l: [...cosas.filter((c) => c !== nuevo).map((c) => { const q = c.era || c; return { id: c.id, k: c.k, ...deJuego(c), s: q.s, x: num(q.x, 1), y: num(c.y, 1), z: num(q.z, 1), r: num(c.r, 3), e: num(c.e, 2), v: c.v }; }), ...perdidas] });
+  const guarda = () => guardaEn(JSON.parse(foto2())), apunta = (s = foto2()) => { if (pila[pila.length - 1] !== s) pila.push(s); if (pila.length > 60) pila.shift(); };
+  async function pone(txt) {
+    const d = typeof txt === 'string' ? JSON.parse(txt) : txt, ids = new Map(d.l.map((q) => [q.id, q])); C4.pon(d.c); for (const c of [...cosas]) { if (!ids.has(c.id) || ids.get(c.id).k !== c.k) borra(c); else c.era = null; } perdidas = [];
+    for (const q of d.l) { const c = cosas.find((o) => o.id === q.id && o.k === q.k); if (!c) { if (!crea(q)) { perdidas.push(q); sig = Math.max(sig, (q.id || 0) + 1); } continue; } const v = c.v !== q.v; for (const k of ['s', 'x', 'y', 'z', 'r', 'e', 'v']) c[k] = q[k]; if (v) c.lista = monta(c).catch(() => { c.mal = true; }); }
+    alumbra(); C4.sucio(); await Promise.all(cosas.map((c) => c.lista)); for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v }); borra(c); } acomoda();
+  }
+  // Con la tele plana, lo que se quede debajo de ella se aparta al hueco más cercano; al volver la de tubo, cada cosa a su sitio.
+  function acomoda() {
+    for (const c of cosas) if (c.era) { Object.assign(c, c.era); c.era = null; }
+    if (X.plana) for (const c of cosas) if (c.M && c.s === 'mesa' && !libre(c, FIJAS[0], c.x, c.z)) { const h = hueco(c, FIJAS[0], c.x + (c.x < CX ? -120 : 120), c.z); if (h) { c.era = { s: c.s, x: c.x, z: c.z }; [c.x, c.z] = h; } }
+    for (const c of cosas) sitio(c, 1); somTele.visible = !X.plana; alumbra();
+  }
+  X.tele = (plana) => { if (X.plana === plana) return; X.plana = plana; acomoda(); };
+  function deshaz() { const a = foto2(); let s = pila.pop(); if (s === a) s = pila.pop(); if (!s) return; X.sel = null; pone(s); guarda(); suena('paso'); if (X.modo === 'escena') va('bandeja'); bandeja(); }
+
+  // ---------- Coger, mover y soltar ----------
+  const mano = { x: 0, y: 0, emp: 0 };
+  function va(m) { X.modo = m; ui.dataset.modo = m; if (m === 'ver' || m === 'bandeja') X.sel = null; if (m === 'bandeja') bandeja(); B.hints(); }
+  function agarra(c) { antes = foto2(); c.era = null; X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; mano.emp = 0; c.de = { s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e }; va('mano'); suena('sube'); }
+  // Si encima del mueble no cabe, a la primera superficie donde sí.
+  function enOtra(c) { for (const s of sups()) { const h = s.id === 'mesa' ? null : hueco(c, s, c.x, (s.z0 + s.z1) / 2); if (h) { c.s = s.id; return h; } } return null; }
+  async function toma(def, conRaton) {
+    if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const c = crea({ k: def.k, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; }
+    if (c.def.balda) c.y = 720; const h = hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? null : enOtra(c)); if (!h) { borra(c); nuevo = null; avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; va('mano'); suena('sube');
+    if (conRaton === 'toque') suelta(); else raton = !!conRaton;
+  }
+  function suelta() { const c = X.sel; if (!c) return; c.agarrada = false; nuevo = null; apunta(antes); guarda(); X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
+  function cancela() { const c = X.sel; raton = false; if (!c) return va('bandeja'); c.agarrada = false; suena('paso'); if (nuevo === c) { nuevo = null; borra(c); return va('bandeja'); } const dx = c.de.x - c.x, dy = c.de.y - c.y; if (c.def.balda) hijos(c).forEach((h) => { h.x += dx; }); Object.assign(c, c.de); va('escena'); }
+  function quita() { const c = X.sel; if (!c) return; if (nuevo !== c) apunta(X.modo === 'mano' ? antes : foto2()); nuevo = null; raton = false; borra(c); recoge(); guarda(); suena('abre'); va('bandeja'); }
+  const hijos = (c) => cosas.filter((o) => o.s === 'b' + c.id);
+  function mueve(c, s, x, y) { const h = hueco(c, s, x, y); if (!h) return false; if (c.def.balda) { const dx = h[0] - c.x; hijos(c).forEach((o) => { o.x += dx; }); } c.x = h[0]; if (c.def.pared) c.y = h[1]; else { c.s = s.id; c.z = h[1]; } return true; }
+  function encaja(c, x = c.x, y = c.def.pared ? c.y : c.z) { return mueve(c, sup(c.s) || FIJAS[0], x, y); }
+  function gira(d) { const c = X.sel; if (!c || c.def.balda) return; ajusta(c, () => { c.r += d * (c.def.pared ? 2.5 : 15) * GR; }); }
+  function crece(d) { const c = X.sel; if (!c) return; ajusta(c, () => { c.e = lim(Math.round((c.e + d * 0.05) * 100) / 100, 0.5, c.def.pared ? 2 : 1.6); }); }
+  function ajusta(c, f) { c.era = null; const v = { r: c.r, e: c.e, x: c.x, y: c.y, z: c.z, s: c.s }, a = foto2(); f(); if (!encaja(c)) { Object.assign(c, v); return; } if (X.modo === 'escena') { apunta(a); recoge(); guarda(); } alumbra(); suena('paso'); }
+  function varia() { const c = X.sel; if (!c || !c.def.va) return; const a = foto2(); if (X.modo === 'escena') apunta(a); c.v = (c.v + 1) % c.def.va.length; suena('clic'); (c.lista = monta(c)).then(() => { if (c.fuera) return; if (!encaja(c)) { const h = c.def.pared ? null : enOtra(c); if (h) [c.x, c.z] = h; } if (X.modo !== 'mano') { recoge(); guarda(); } }).catch(() => { c.mal = false; }); B.hints(); }
+  // Con el mando: el fondo del mueble sube a la tele o a una balda; el borde de delante baja a los huecos.
+  function empuja(dx, dy, dt) {
+    const c = X.sel; if (!c || !c.M || (!dx && !dy)) { mano.emp = 0; return; } raton = false; const v = 620 * dt; mano.x += dx * v; if (c.def.pared) { mano.x = lim(mano.x, -1500, 1700); mano.y = lim(mano.y - dy * v, 18, 1330); if (!mueve(c, FIJAS[0], mano.x, mano.y)) { mano.x = c.x; mano.y = c.y; } return; }
+    const s = sup(c.s) || FIJAS[0]; mano.x = lim(mano.x, MX[0], MX[1]); mano.y += dy * v; const l = sups().filter((q) => q !== s && q.id !== s.id && c.M.h * c.e <= q.alto && mano.x > q.x0 - 30 && mano.x < q.x1 + 30);
+    const fuera = dy < 0 ? s.z0 - mano.y : mano.y - s.z1; if (fuera > 0) { mano.emp += dt * Math.abs(dy); mano.y = dy < 0 ? s.z0 : s.z1; const a = l.filter((q) => (dy < 0 ? q.y > s.y + 5 : q.y < s.y - 5)).sort((p, q) => Math.abs(p.y - s.y) - Math.abs(q.y - s.y))[0]; if (a && mano.emp > 0.16) { mano.emp = -0.25; const y = dy < 0 ? a.z1 : a.z0; if (mueve(c, a, mano.x, y)) { mano.y = y; suena('paso'); return; } } } else mano.emp = Math.max(0, mano.emp);
+    if (!mueve(c, s, mano.x, mano.y)) { mano.x = c.x; mano.y = c.z; }
+  }
+
+  // ---------- Ratón y dedo ----------
+  const p2 = new T.Vector2(), pl = new T.Plane(), q3 = V3(), apunto = (x, y) => { const q = rec(); p2.set(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2); ray.setFromCamera(p2, cam); };
+  // Primero las cajas que las envuelven (barato) y, de cerca a lejos, la forma de verdad.
+  const cb = new T.Box3(), pt = V3(); function encima(x, y, fino = true) {
+    apunto(x, y); const l = []; for (const c of cosas) { if (!c.g || !c.g.visible) continue; cb.setFromCenterAndSize(V3(0, c.def.pared ? 0 : c.M.h / 2, c.def.pared ? c.M.d / 2 : 0), V3(c.M.w, c.M.h, c.M.d)).applyMatrix4(c.g.matrixWorld); if (ray.ray.intersectBox(cb, pt)) l.push([pt.distanceTo(ray.ray.origin), c]); }
+    l.sort((a, b) => a[0] - b[0]); if (!l.length || !fino) return l.length ? l[0][1] : null; let m = null, md = 1e9; for (const [d, c] of l) { if (d > md) break; const h = ray.intersectObject(c.M.o, true)[0]; if (h && h.distance < md) { md = h.distance; m = c; } } return m || l[0][1];
+  }
+  function lleva(x, y) {
+    const c = X.sel; if (!c || !c.M) return; apunto(x, y); const R = ray.ray;
+    if (c.def.pared) { pl.set(V3(0, 0, 1), -ZT); if (R.intersectPlane(pl, q3)) mueve(c, FIJAS[0], q3.x + (toque ? toque.dx : 0), q3.y + (toque ? toque.dy : 0)); return; }
+    let m = null, md = 1e9; for (const s of sups()) { if (c.M.h * c.e > s.alto) continue; pl.set(V3(0, 1, 0), -s.y); let d = 0; const ok = R.direction.y < 0 && R.intersectPlane(pl, q3); let X1, Z1; if (ok) { X1 = lim(q3.x, s.x0, s.x1); Z1 = lim(q3.z, s.z0, s.z1); } else { X1 = lim(R.origin.x, s.x0, s.x1); Z1 = s.z0; } const t = V3(X1, s.y, Z1), n = t.clone().project(cam); d = Math.hypot((n.x - p2.x) * cam.aspect, n.y - p2.y) + (s.id === c.s ? 0 : 0.012); if (d < md) { md = d; m = [s, X1, Z1]; } }
+    if (m) mueve(c, ...m);
+  }
+  // Van en la pantalla y no en el dibujo: así, decorando, la estantería no se entera de estos toques.
+  X.escucha = (host) => {
+    host.append(ui); const on = (t, f, o) => host.addEventListener(t, (e) => { if (X.modo === 'ver' || e.target !== lienzo) return; e.stopPropagation(); f(e); }, { capture: true, ...o }); let ho = 0;
+    on('pointerdown', (e) => {
+      if (e.button === 2) return; X.disp = 'raton'; if (X.modo === 'mano') { if (raton || !X.sel) { toque = null; lleva(e.clientX, e.clientY); } suelta(); return; }
+      const c = encima(e.clientX, e.clientY); if (!c) { if (X.sel) { X.sel = null; va('bandeja'); } return; } const n = V3(c.x, meta(c).y, c.def.pared ? ZT : c.z).project(cam), q = rec(); toque = { x: e.clientX, y: e.clientY, c, ox: q.left + ((n.x + 1) / 2) * q.width - e.clientX, oy: q.top + ((1 - n.y) / 2) * q.height - e.clientY, id: e.pointerId }; X.sel = c; if (X.modo !== 'escena') va('escena'); else B.hints(); lienzo.setPointerCapture(e.pointerId);
+    });
+    on('pointermove', (e) => {
+      if (toque && X.modo === 'escena' && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) > 6) { agarra(toque.c); raton = true; toque.arrastra = true; }
+      if (X.modo === 'mano' && raton) { const k = toque && toque.arrastra ? toque : null, t = toque; toque = null; lleva(e.clientX + (k ? k.ox : 0), e.clientY + (k ? k.oy : 0)); toque = t; }
+      if (X.modo === 'mano') lienzo.style.cursor = 'grabbing'; else if (e.timeStamp - ho > 60) { ho = e.timeStamp; lienzo.style.cursor = encima(e.clientX, e.clientY, false) ? 'grab' : ''; }
+    });
+    on('pointerup', () => { const t = toque; toque = null; if (t && t.arrastra && X.modo === 'mano') suelta(); });
+    on('pointercancel', () => { toque = null; if (X.modo === 'mano') cancela(); });
+    on('contextmenu', (e) => { e.preventDefault(); if (X.modo === 'mano') cancela(); });
+    let ru = 0; on('wheel', (e) => { e.preventDefault(); if (X.modo !== 'mano' && X.modo !== 'escena') return; ru += e.deltaY || e.deltaX; if (Math.abs(ru) < 50) return; (X.sel && X.sel.def.pared) || e.shiftKey ? crece(ru < 0 ? 1 : -1) : gira(ru > 0 ? 1 : -1); ru = 0; }, { passive: false });
+  };
+
+  // ---------- Bandeja ----------
+  const cat = () => CATS[X.cat][0], hoja = $('fila'), EJ = ejemplos();
+  const CUARTO = [...LUCES.map(([k, t, c]) => ({ g: 'Luz', q: 'luz', k, t, c })), ...TIRAS.map(([k, t, c]) => ({ g: 'Tira de detrás de la tele', q: 'tira', k, t, c })), ...PAREDES.map(([k, t, c]) => ({ g: 'Pared', q: 'pared', k, t, c })), ...Object.entries(MADERAS).map(([k, m]) => ({ g: 'Mueble', q: 'mueble', k, t: m.t, c: m.c }))];
+  const lista = () => (cat() === 'cuarto' ? CUARTO : cat() === 'ejemplos' ? EJ : LISTA[cat()]);
+  const HUECA = { juegos: 'Aquí salen los juegos que tienes en «Tus juegos»', posters: 'Aquí salen tus cartas de Arte, Escenas y Personajes: consíguelas en los sobres', cartas: 'Aquí salen tus cartas: consíguelas en los sobres', figuras: 'Aquí salen los modelos de tu Vitrina que ya has desbloqueado' };
+  const dir = new URL('./arte/', import.meta.url).href, [atlas, REC] = await Promise.all([new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = dir + 'cosas.webp'; }), fetch(dir + 'cosas.json').then((x) => x.json()).catch(() => ({}))]);
+  const corte = (im, m) => { const c = document.createElement('canvas'); c.width = m[2]; c.height = m[3]; c.getContext('2d').drawImage(im, m[0], m[1], m[2], m[3], 0, 0, m[2], m[3]); return c; };
+  $('cats').append(...CATS.map(([, t], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { X.cat = i; suena('paso'); bandeja(1); B.hints(); b.blur(); }; return b; }));
+  // Con miles de juegos solo existen los botones de alrededor; al acercarse a un borde se hacen más.
+  let v0 = 0, v1 = 0; const MITAD = 26;
+  function boton(q, i, l) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = q.q ? 'color' : q.ej ? 'ej' : 'mini'; b.dataset.i = i; b.setAttribute('aria-label', q.t);
+    if (q.q) { const m = document.createElement('span'); m.style.background = q.c || 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)'; b.append(m, q.t); } else if (q.ej) { const im = new Image(); im.alt = ''; im.src = dir + q.img; const n = document.createElement('span'); n.textContent = q.t; b.append(im, n); } else if (q.img) { const im = new Image(); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.style.aspectRatio = q.a; if (q.cat === 'cartas') im.className = 'carta'; else im.onload = () => { q.a = im.naturalWidth / im.naturalHeight || q.a; im.style.aspectRatio = q.a; if (X.disp !== 'raton' && i <= X.i[q.cat] && cat() === q.cat) marca(1, true); }; im.onerror = () => { im.replaceWith(Object.assign(document.createElement('em'), { textContent: q.t })); }; im.src = q.img; b.append(im); } else if (atlas && REC[q.k]) b.append(corte(atlas, REC[q.k])); else b.append(Object.assign(document.createElement('em'), { textContent: q.t }));
+    b.onclick = (e) => { X.i[cat()] = i; const p = e.pointerType; if (p) X.disp = 'raton'; b.blur(); usa(p === 'touch' ? 'toque' : !!p); }; b.onpointerenter = (e) => { if (e.pointerType === 'mouse' && X.i[cat()] !== i) { X.i[cat()] = i; marca(); } };
+    const g = q.g && q.q && (!i || l[i - 1].g !== q.g) ? Object.assign(document.createElement('i'), { textContent: q.g }) : null; return g ? [g, b] : [b];
+  }
+  const tramo = (a, b) => { const l = lista(), o = []; for (let i = a; i < b; i++) o.push(...boton(l[i], i, l)); return o; };
+  function pinta(i) { const n = lista().length, todo = n < 70; v0 = todo ? 0 : Math.max(0, i - MITAD); v1 = todo ? n : Math.min(n, i + MITAD); hoja.replaceChildren(...tramo(v0, v1)); }
+  hoja.addEventListener('scroll', () => {
+    const n = lista().length; if (v1 < n && hoja.scrollLeft + hoja.clientWidth * 2 > hoja.scrollWidth) { const a = v1; v1 = Math.min(n, v1 + 20); hoja.append(...tramo(a, v1)); }
+    if (v0 > 0 && hoja.scrollLeft < hoja.clientWidth) { const a = v0, w = hoja.scrollWidth, x = hoja.scrollLeft; v0 = Math.max(0, v0 - 20); hoja.prepend(...tramo(v0, a)); hoja.scrollLeft = x + hoja.scrollWidth - w; }
+  }, { passive: true });
+  hoja.addEventListener('wheel', (e) => { e.preventDefault(); e.stopPropagation(); hoja.scrollLeft += e.deltaY || e.deltaX; }, { passive: false });
+  function bandeja(nueva) {
+    const c = cat(), l = lista(); X.i[c] = lim(X.i[c] || 0, 0, Math.max(0, l.length - 1)); $('cats').querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-pressed', i === X.cat); });
+    if (hoja.dataset.c !== c) { hoja.dataset.c = c; hoja.scrollLeft = 0; if (l.length) pinta(X.i[c]); else hoja.replaceChildren(Object.assign(document.createElement('p'), { textContent: HUECA[c] || '' })); }
+    marca(nueva !== undefined, nueva !== undefined);
+  }
+  function marca(lleva, ya) {
+    const c = cat(), i = X.i[c], l = lista(), q = l[i]; if (q && (i < v0 || i >= v1)) { pinta(i); ya = true; }
+    hoja.querySelectorAll('button').forEach((b) => { const j = +b.dataset.i, p = l[j]; if (!p) return; b.classList.toggle('foco', j === i); if (p.q) b.setAttribute('aria-pressed', C4.est[p.q] === p.k); if (j === i && lleva) hoja.scrollTo({ left: b.offsetLeft - (hoja.clientWidth - b.offsetWidth) / 2, behavior: ya || quieto() ? 'auto' : 'smooth' }); });
+    $('que').replaceChildren(Object.assign(document.createElement('b'), { textContent: q ? (q.q ? q.g : q.t) : '' }), q ? (q.q ? q.t : q.s || '') : '', ...(q && l.length > 70 ? [Object.assign(document.createElement('small'), { textContent: `${(i + 1).toLocaleString('es')} / ${l.length.toLocaleString('es')}` })] : []));
+  }
+  async function usa(rt) {
+    const q = lista()[X.i[cat()]]; if (!q || X.trae) return; if (q.q) { if (C4.est[q.q] === q.k) return; apunta(); C4.pon({ [q.q]: q.k }); alumbra(); guarda(); suena('clic'); marca(); return; }
+    if (q.ej) { X.trae = true; apunta(); X.sel = null; suena('encaja'); try { await pone(q.haz(LISTA, de)); asienta(); guarda(); } finally { X.trae = false; } marca(); return; }
+    toma(q, rt);
+  }
+  // Un ejemplo lleva tus cosas, que miden lo que miden: cada una se queda en su sitio o en el hueco más cercano.
+  function asienta() { for (const c of [...cosas]) { if (!c.M) continue; const s = c.def.pared ? FIJAS[0] : sup(c.s) || FIJAS[0]; let h = libre(c, s, c.x, c.def.pared ? c.y : c.z) ? null : hueco(c, s, c.x, c.def.pared ? c.y : c.z); if (h === null && !libre(c, s, c.x, c.def.pared ? c.y : c.z)) { h = c.def.pared ? null : enOtra(c); if (!h) { borra(c); continue; } } else if (!c.def.pared && s.id !== c.s) c.s = s.id; if (h) { c.x = h[0]; if (c.def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); } }
+  // Letra y consola, para llegar antes a un juego.
+  const letra = (q) => { const c = norma(q.t).charAt(0); return /[a-z]/.test(c) ? c : '#'; };
+  function salta(d, por) { const l = lista(), c = cat(); let i = X.i[c]; if (!l.length) return; const k = por(l[i]); if (d > 0) { while (i < l.length && por(l[i]) === k) i++; if (i >= l.length) i = por === letra ? X.i[c] : 0; } else { while (i > 0 && por(l[i - 1]) === k) i--; if (i === X.i[c] && i > 0) { i--; const p = por(l[i]); while (i > 0 && por(l[i - 1]) === p) i--; } } if (i !== X.i[c]) { X.i[c] = i; suena('paso'); marca(1); } }
+  const porLetra = () => ['juegos', 'posters', 'cartas', 'figuras'].includes(cat()) && lista().length > 12, porConsola = () => cat() === 'juegos' && new Set(LISTA.juegos.map((q) => q.p)).size > 1;
+
+  // ---------- Acciones (mando, teclado y botones de abajo) ----------
+  const punto = (c) => { const v = meta(c).clone(); if (!c.def.pared) v.y += c.M.h * c.e / 2; v.project(cam); return [v.x * cam.aspect, v.y]; };
+  function busca(dx, dy) { const a = X.sel ? punto(X.sel) : [0, -0.6]; let m = null, md = 1e9; for (const c of cosas) { if (c === X.sel || !c.M || !c.g.visible) continue; const p = punto(c), x = p[0] - a[0], y = p[1] - a[1], av = x * dx + y * dy, la = Math.abs(x * dy) + Math.abs(y * dx); if (av < 0.015 || la > av * 2.4) continue; const d = av + la * 1.8; if (d < md) { md = d; m = c; } } if (m) { X.sel = m; suena('paso'); B.hints(); } return !!m; }
+  X.accion = (a) => {
+    const m = X.modo, D = { izq: [-1, 0], der: [1, 0], arr: [0, 1], aba: [0, -1] }[a]; if (a === 'deshaz') return m === 'mano' ? cancela() : deshaz();
+    if (m === 'bandeja') {
+      const l = lista(), c = cat(); if (a === 'der' || a === 'izq') { const i = lim(X.i[c] + (a === 'der' ? 1 : -1), 0, l.length - 1); if (i !== X.i[c]) { X.i[c] = i; suena('paso'); marca(1); } }
+      if (a === 'lb' || a === 'rb') { X.cat = (X.cat + (a === 'rb' ? 1 : CATS.length - 1)) % CATS.length; suena('paso'); bandeja(1); B.hints(); } if (a === 'ok') usa(false); if (a === 'no') { va('ver'); suena('paso'); sale(); return; } if (a === 'y') deshaz(); if (porLetra() && (a === 'lt' || a === 'rt')) salta(a === 'rt' ? 1 : -1, letra); if (a === 'x' && porConsola()) salta(1, (q) => q.p); if (a === 'arr' && cosas.length) { X.sel = null; if (!busca(0, 1)) X.sel = cosas.find((o) => o.M); if (X.sel) va('escena'); }
+    } else if (m === 'escena') { if (D) { if (!busca(...D) && a === 'aba') { va('bandeja'); suena('paso'); } } if (a === 'ok' && X.sel) agarra(X.sel); if (a === 'no') { va('bandeja'); suena('paso'); } } else if (m === 'mano') { if (a === 'ok') suelta(); if (a === 'no') cancela(); }
+    if (m === 'escena' || m === 'mano') { if (a === 'lb') gira(1); if (a === 'rb') gira(-1); if (a === 'lt') crece(-1); if (a === 'rt') crece(1); if (a === 'x') varia(); if (a === 'y') quita(); }
+  };
+  X.pistas = () => {
+    const c = X.sel, fijo = c && c.def.balda; if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', cat() === 'cuarto' || cat() === 'ejemplos' ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
+    const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ['LT RT', 'Tamaño'], ...(c && c.def.va ? [['X', c.def.va[(c.v + 1) % c.def.va.length]]] : []), ['Y', 'Quitar']];
+    return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
+  };
+  const rotulo = () => { const c = X.sel, t = c && X.modo !== 'bandeja' && X.modo !== 'ver' ? c.def.t + (c.def.va ? ` · ${c.def.va[c.v]}` : '') : '', e = $('rotulo'); if (e.textContent !== t) e.textContent = t; };
+
+  // ---------- Cámara ----------
+  const K = { x: CX + 10, y: 205, d: 2650, sy: 0, sx: 0 }, W = { ...K };
+  const QUIETA = { x: CX + 10, y: 270, d: 3050 }; // el setup entero
+  X.camara = (p, m, as, ox, oy, entera) => { const w = entera ? QUIETA : W, f = as < 1.5 ? Math.min(2.1, 1.5 / as) : 1; p.set(w.x - 50 + ox * 190, w.y + 265 + oy * 110, w.d * f - 60); m.set(w.x, w.y, -100); };
+  function mide() { const m = X.modo, c = X.sel; K.x = CX + 10; K.y = 270; K.d = m === 'bandeja' ? 3600 : 3050; K.sy = m === 'bandeja' ? 0.115 : m === 'ver' ? 0 : 0.05; { if (c && c.M && m !== 'bandeja' && !raton && !toque && X.disp !== 'raton') { const q = meta(c); K.x = lerp(CX, q.x, 0.5); K.y = lerp(235, q.y + 60, 0.5); K.d = 2250; } } }
+  X.sube = () => W.sy;
+
+  // ---------- Marca de lo elegido ----------
+  const aro = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthTest: false, toneMapped: false })); aro.renderOrder = 9; aro.visible = false; mundo.add(aro); X.grupos.push(aro);
+  const rect = (s, w, h, r) => { const x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); return s; };
+  function marco(t) {
+    const c = X.sel; aro.visible = !!(c && c.M && c.g && (X.modo === 'escena' || X.modo === 'mano')); if (!aro.visible) return; const M = c.M, p = c.def.pared; let w = M.w * c.e + 24, h = M.h * (c.def.balda ? 1 : c.e) + 24, x0, y0, z0;
+    if (!p) { // lo que ocupa a la vista, llevado al plano de delante: así la rodea entera, también lo que asoma por arriba
+      c.g.updateMatrixWorld(); const e8 = []; for (let i = 0; i < 8; i++) e8.push(V3(i & 1 ? M.w / 2 : -M.w / 2, i & 2 ? M.h : 0, i & 4 ? M.d / 2 : -M.d / 2).applyMatrix4(c.g.matrixWorld)); z0 = Math.max(...e8.map((v) => v.z)) + 2;
+      const o = cam.position; for (const v of e8) v.sub(o).multiplyScalar((z0 - o.z) / v.z).add(o); const l = (n, f) => Math[f](...e8.map((v) => v[n])), a = l('x', 'min'), b = l('x', 'max'), d = l('y', 'min'), u = l('y', 'max'); w = Math.round((b - a) / 2) * 2 + 20; h = Math.round((u - d) / 2) * 2 + 20; x0 = (a + b) / 2; y0 = (d + u) / 2;
+    }
+    const k = w.toFixed() + '/' + h.toFixed();
+    if (aro.userData.k !== k) { aro.userData.k = k; aro.geometry.dispose(); const s = rect(new T.Shape(), w, h, 14); s.holes.push(rect(new T.Path(), w - 9, h - 9, 10)); aro.geometry = new T.ShapeGeometry(s, 8); }
+    aro.material.opacity = quieto() ? 0.95 : 0.8 + 0.2 * Math.sin(t * 4); aro.rotation.z = p ? c.r : 0; if (p) { aro.position.copy(c.g.position); aro.position.z += c.def.balda ? 192 : 20; } else aro.position.set(x0, y0, z0);
+  }
+
+  let min = -1;
+  X.paso = (dt, t, ejes) => {
+    relojLava.value = quieto() ? 40 : t; if (X.modo === 'mano' && ejes) empuja(ejes[0], ejes[1], dt); const k = 1 - Math.exp(-dt * 16);
+    for (const c of cosas) { if (!c.g) continue; if (c.M.anima) c.M.anima(dt); const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
+    pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
+    if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; C4.luz(); alumbra(); } }
+  };
+  X.entra = (vacio) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; va('bandeja'); };
+  X.corta = () => { if (X.modo === 'mano') cancela(); toque = null; raton = false; lienzo.style.cursor = ''; va('ver'); };
+  X.libre = (c) => libre(c, sup(c.s) || FIJAS[0], c.x, c.def.pared ? c.y : c.z); X.va = va; X.pone = pone; X.toma = toma; X.asienta = asienta; X.foto2 = foto2; X.empuja = empuja; X.caja = caja; X.mide = () => { mide(); Object.assign(W, K); }; X.lista = () => LISTA; X.refresca = () => { ({ L: LISTA, de } = catalogo(B)); if (perdidas.length) return pone(foto2()); return null; };
+  return X;
+}

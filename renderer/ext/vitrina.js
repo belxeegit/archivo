@@ -419,6 +419,9 @@
     thumbOfName: (name) => { const m = models.find((x) => x.name === name); return m ? thumbOf(m) : ''; },
     // 1.14.0: miniatura para el panel «Vitrina 3D» de Mi colección (la de uno que tengas; si no, una silueta).
     previewThumb: () => { const m = models.find((x) => owned(x) && thumbOf(x)) || models.find((x) => thumbOf(x)); return m ? { src: thumbOf(m), locked: !owned(m) } : null; },
+    // 3.8.0: para «Tu setup» (renderer/setup/cosas.js): tus modelos ya desbloqueados y cómo se cargan.
+    lista: () => ensureList(), mios: () => models.filter((m) => owned(m) && !m.broken).map((m) => ({ name: m.name, title: m.title, gameName: m.gameName, thumb: thumbOf(m) })),
+    carga: async (name) => { const m = models.find((x) => x.name === name); if (!m) throw new Error('ese modelo ya no está'); return loadModel(m); },
     open: (name) => ensureList().then(() => { const i = models.findIndex((x) => x.name === name); if (i >= 0) idx = i; B.openScreen('vitrina'); }),
   };
   // Las miniaturas que falten se hacen al rato de arrancar, sin prisa, para que las cartas tengan su imagen.
