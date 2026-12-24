@@ -24,7 +24,7 @@
     return { queda, texto };
   }
   // 100 % solo cuando ha acabado de verdad.
-  const porciento = (hecho, total) => (!(total > 0) ? '' : (hecho >= total ? 100 : Math.max(0, Math.min(99, Math.floor((hecho / total) * 100)))) + ' %');
+  const porciento = (hecho, total) => (!(total > 0) ? '' : (hecho >= total ? 100 : Math.max(0, Math.min(99, Math.floor((hecho / total) * 100)))) + '\u00a0%');
   function dura(ms) {
     if (ms === null || ms === undefined || !isFinite(ms)) return '';
     const m = Math.round(ms / 60e3);
@@ -38,7 +38,8 @@
     const h = Math.round(m / 60);
     return h < 36 ? `quedan unas ${h} h` : `quedan unos ${Math.max(2, Math.round(h / 24))} días`;
   }
-  const junta = (...x) => x.filter(Boolean).join(' · ');
+  // Cada número va pegado a su unidad, para que no se separen al partirse la línea.
+  const junta = (...x) => x.filter(Boolean).join(' · ').replace(/(\d) (?=[%hmd])/g, '$1\u00a0');
   const T = { creaTiempo, porciento, dura, junta };
   if (typeof module !== 'undefined' && module.exports) module.exports = T; else raiz.RelTiempo = T;
 })(typeof window !== 'undefined' ? window : globalThis);
