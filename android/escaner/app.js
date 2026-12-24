@@ -526,6 +526,7 @@
   async function syncCopy(ids, quiet) {
     if (sync && (sync.phase === 'prep' || sync.phase === 'down')) return;
     const ui = (x) => { sync = x; paintCopia(); const h = $('.hint'); if (h && screen === 'camera' && x.phase !== 'ok' && x.phase !== 'err') h.textContent = 'Poniendo al día la copia…'; };
+    let tiempo = window.RelTiempo.creaTiempo(); // 3.4.4
     try {
       ui({ phase: 'prep', text: 'Preparando en el PC…', p: 0.02 });
       let r = await call('POST', '/copia/preparar', { json: { platforms: ids }, timeout: 8000 });
@@ -539,7 +540,10 @@
         list = r.data.platforms || []; pcList = list;
         const job = r.data.job, left = ids.filter((id) => (list.find((x) => x.id === id) || {}).queued).length;
         if (!left) break;
-        ui({ phase: 'prep', text: job ? `Preparando ${job.name} en el PC… ${Math.round((job.done / Math.max(1, job.total)) * 100)} %` : 'Preparando en el PC…',
+        // En juegos de todas las consolas elegidas: las que ya están cuentan enteras.
+        const cuantos = (id) => (list.find((x) => x.id === id) || {}).count || 0, juegos = ids.reduce((n, id) => n + cuantos(id), 0);
+        const hechos = juegos - ids.filter((id) => (list.find((x) => x.id === id) || {}).queued).reduce((n, id) => n + cuantos(id) - (job && job.platform === id ? Math.min(job.done, cuantos(id)) : 0), 0);
+        ui({ phase: 'prep', text: (job ? `Preparando ${job.name} en el PC… ` : 'Preparando en el PC… ') + tiempo.texto(hechos, juegos),
           p: 0.02 + 0.28 * (job ? (ids.length - left + job.done / Math.max(1, job.total)) / ids.length : 0) });
       }
       const failed = ids.map((id) => list.find((x) => x.id === id)).filter((p) => p && (p.error || !p.built));
@@ -548,8 +552,9 @@
       const todo = ids.map((id) => list.find((x) => x.id === id)).filter((p) => p && p.built && (!have.has(p.id) || have.get(p.id).rev !== p.built.rev));
       const total = todo.reduce((n, p) => n + p.built.size, 0);
       let done = 0;
+      tiempo = window.RelTiempo.creaTiempo();
       for (const p of todo) {
-        await C.fetchPlatform(pc.host, pc.token, p, (n) => ui({ phase: 'down', text: `Bajando ${p.name}… ${Math.round(((done + n) / Math.max(1, total)) * 100)} %`, p: 0.3 + 0.7 * ((done + n) / Math.max(1, total)), size: total }));
+        await C.fetchPlatform(pc.host, pc.token, p, (n) => ui({ phase: 'down', text: `Bajando ${p.name}… ${tiempo.texto(done + n, total)}`, p: 0.3 + 0.7 * ((done + n) / Math.max(1, total)), size: total }));
         done += p.built.size;
       }
       C.setMeta('sync', Date.now());

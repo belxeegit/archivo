@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const { creaTiempo, junta } = require('./renderer/tiempo'); // 3.4.4
 
 const ROOT = 'Relicario-copias';
 const NAME_RE = /^\d{4}-\d\d-\d\d_\d{6}$/;
@@ -197,7 +198,8 @@ function createRespaldo(opts) {
     if (!todo.length) return { n: 0, failed: 0 };
     const f = await free(root);
     if (f !== null && f < total + RESERVA) throw new Error(`no caben las imágenes: hacen falta ${mb(total)} y quedan ${mb(f)} libres`);
-    let n = 0, failed = 0, last = 0;
+    let n = 0, failed = 0, last = 0, bytes = 0;
+    const tiempo = creaTiempo(); tiempo.texto(0, total);
     for (const i of todo) {
       const to = path.join(dst, i.rel);
       try {
@@ -207,7 +209,8 @@ function createRespaldo(opts) {
         await fs.promises.rename(to + '.parcial', to);
         n++;
       } catch (e) { if (!failed++) log('Copia de seguridad:', i.rel, e.message); }
-      if (Date.now() - last > 400) { last = Date.now(); say(`Copiando imágenes… ${n.toLocaleString('es')} de ${todo.length.toLocaleString('es')}`); }
+      bytes += i.size;
+      if (Date.now() - last > 400) { last = Date.now(); say(junta('Copiando imágenes…', tiempo.texto(bytes, total), `${n.toLocaleString('es')} de ${todo.length.toLocaleString('es')}`)); }
     }
     return { n, failed };
   }
@@ -313,16 +316,22 @@ function createRespaldo(opts) {
       const groupOf = (rel) => [...GRUPOS, 'themes'].find((g) => inside(path.join(d, rel), path.join(d, g)));
       const have = new Set(listImages().map((i) => groupOf(i.rel) + '|' + path.basename(i.rel).toLowerCase() + '|' + i.size));
       const imgs = readJSON(path.join(from, 'imagenes.json'), []);
-      let n = 0, lost = 0, last = 0;
+      let n = 0, lost = 0, last = 0, bytes = 0;
+      const traer = [];
       for (const [r, size] of Array.isArray(imgs) ? imgs : []) {
         const rel = path.normalize(String(r)), g = groupOf(rel), to = path.join(d, rel);
         if (!g || fs.existsSync(to) || have.has(g + '|' + path.basename(rel).toLowerCase() + '|' + size)) continue;
+        traer.push([r, rel, to, +size || 0]);
+      }
+      const total = traer.reduce((a, x) => a + x[3], 0), tiempo = creaTiempo(); tiempo.texto(0, total);
+      for (const [r, rel, to, size] of traer) {
         try {
           await fs.promises.mkdir(path.dirname(to), { recursive: true });
           await fs.promises.copyFile(path.join(root, 'archivos', rel), to + '.parcial');
           await fs.promises.rename(to + '.parcial', to); n++;
         } catch (e) { fs.rmSync(to + '.parcial', { force: true }); if (!lost++) log('Restaurar:', r, e.message); }
-        if (Date.now() - last > 400) { last = Date.now(); say(`Trayendo imágenes… ${n.toLocaleString('es')}`); }
+        bytes += size;
+        if (Date.now() - last > 400) { last = Date.now(); say(junta('Trayendo imágenes…', tiempo.texto(bytes, total), `${n.toLocaleString('es')} de ${traer.length.toLocaleString('es')}`)); }
       }
       say(`Copia restaurada${lost ? ` (faltan ${lost.toLocaleString('es')} imágenes)` : ''}. relicario se reinicia…`);
       await new Promise((r) => { setTimeout(r, 2000); });

@@ -5,6 +5,7 @@
 // Al abrir, los catálogos instalados se actualizan solos si en GitHub hay una versión nueva.
 const fs = require('fs');
 const path = require('path');
+const { creaTiempo, junta } = require('./renderer/tiempo'); // 3.4.4
 const zlib = require('zlib');
 const crypto = require('crypto');
 
@@ -66,11 +67,16 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
   const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
   let index = null;
 
-  async function get(url) {
+  async function get(url, avance) {
     const r = await net.fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), { headers: { 'User-Agent': 'Relicario' } });
     if (!r.ok) throw new Error(r.status === 404 ? 'Todavía no hay catálogos publicados' : 'GitHub respondió ' + r.status);
-    return Buffer.from(await r.arrayBuffer());
+    if (!avance || !r.body) return Buffer.from(await r.arrayBuffer());
+    const trozos = []; let n = 0;
+    for await (const b of r.body) { trozos.push(Buffer.from(b)); avance(n += b.length); }
+    return Buffer.concat(trozos);
   }
+  // 3.4.4: al bajar varios seguidos, el porcentaje es el de todos: lote = { antes, total }, en bytes.
+  let tiempo = creaTiempo(), last = 0;
   const entries = (j) => (Array.isArray(j) ? j : j.catalogs || j.catalogos || j.consoles || j.platforms || []);
   const versionOf = (e) => String(e.version || e.updated || e.sha256 || '');
 
@@ -84,12 +90,15 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     });
   }
 
-  async function install(id, progress = () => {}) {
+  async function install(id, progress = () => {}, lote = null) {
     if (!index) await list();
     const e = entries(index).find((x) => x.id === id);
     if (!e) throw new Error('No hay catálogo de ' + id);
-    progress(`Bajando el catálogo de ${e.name || id}…`);
-    const gz = await get(BASE + (e.file || id + '.json.gz'));
+    const { antes, total } = lote || { antes: 0, total: e.bytes || 0 };
+    if (!antes) tiempo = creaTiempo();
+    const avisa = (n) => { last = Date.now(); progress(junta(`Bajando el catálogo de ${e.name || id}…`, tiempo.texto(antes + n, total))); };
+    avisa(0);
+    const gz = await get(BASE + (e.file || id + '.json.gz'), (n) => { if (Date.now() - last > 700) avisa(n); });
     const json = /\.gz$/i.test(e.file || '.gz') ? zlib.gunzipSync(gz) : gz;
     if (e.sha256 && e.sha256 !== sha(gz) && e.sha256 !== sha(json)) throw new Error('El catálogo de ' + (e.name || id) + ' llegó dañado; prueba otra vez');
     const lib = JSON.parse(json.toString('utf8'));
@@ -130,7 +139,9 @@ function createCatalogs({ net, dataDir, log = () => {} }) {
     if (!have.length) return [];
     const done = [];
     const all = await list();
-    for (const c of all) if (c.installed && c.outdated) { await install(c.id, progress); done.push(c.name); }
+    const cola = all.filter((c) => c.installed && c.outdated), total = cola.reduce((n, c) => n + c.bytes, 0);
+    let antes = 0;
+    for (const c of cola) { await install(c.id, progress, { antes, total }); antes += c.bytes; done.push(c.name); }
     return done;
   }
 

@@ -150,14 +150,15 @@
     const t = trozos().get(c.id + '-' + c.rev);
     return t && guardadas.has(t[0] + '.pack') ? `/copia/img/${t[0]}/${t[1]}/${t[2]}` : '';
   }
-  let bajada = null; // { hechas, total } mientras se bajan
+  let bajada = null; // { hechas, total, avance } mientras se bajan
+  const empieza = (total) => { const t = window.RelTiempo.creaTiempo(); return { hechas: 0, total, get avance() { return t.texto(this.hechas, total); } }; }; // 3.4.4
   async function baja(host, token) {
     if (!J || !hay() || bajada) return;
     const have = enMovil(), quiero = new Set(D.pc.album.filter((c) => c.rev).map(nombre));
     for (const n of [...have]) if (/^c-/.test(n) && !quiero.has(n)) { J.remove(n.replace(/\.webp$/, '')); have.delete(n); }
     const cola = D.pc.album.filter((c) => c.rev && !img(c)).sort((a, b) => (D.pc.cards[b.k] ? 1 : 0) - (D.pc.cards[a.k] ? 1 : 0));
     if (!cola.length) return;
-    bajada = { hechas: 0, total: cola.length };
+    bajada = empieza(cola.length);
     let seguidos = 0, t = 0;
     const uno = async () => {
       while (cola.length && seguidos < 6) {
@@ -181,7 +182,7 @@
     const cartasDe = (p) => Object.entries(p.c).filter(([id, x]) => falta.has(id + '-' + x[0])).length;
     const cola = D.paq.filter((p) => !have.has(p.n + '.pack') && cartasDe(p));
     if (!cola.length) return;
-    bajada = { hechas: 0, total: cola.reduce((n, p) => n + cartasDe(p), 0) };
+    bajada = empieza(cola.reduce((n, p) => n + cartasDe(p), 0));
     let seguidos = 0; avisa();
     const uno = async () => {
       while (cola.length && seguidos < 2) {

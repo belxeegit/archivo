@@ -48,17 +48,22 @@ function createMusicaMovil({ dataDir, movil, log = () => {} }) {
 
   let haciendo = null, ultimo = null;
   // { indice, archivos: Map id → { file, size } }, o null si no hay canciones.
-  function prepara() {
+  // 3.4.4: avisa(bytes leídos, bytes por leer); solo cuentan las canciones que hay que leer enteras.
+  let avisa = null;
+  function prepara(alAvanzar) {
+    if (alAvanzar) avisa = alAvanzar;
     haciendo = haciendo || (async () => {
       const m = await movil.pide('musica', null, 5 * 60e3);
       if (!m || !m.canciones.length) return (ultimo = null);
       const ids = {}, archivos = new Map(), porRuta = new Map(), canciones = [];
+      let va = 0, peso = 0;
+      for (const s of m.canciones) { try { const st = await fs.promises.stat(s.file), c = lee().ids[s.file]; if (!c || c[0] !== st.size || c[1] !== Math.round(st.mtimeMs)) peso += st.size; } catch (e) { /* no está */ } }
       for (const s of m.canciones) {
         let st; try { st = await fs.promises.stat(s.file); } catch (e) { continue; }
         if (!st.size) continue;
         const f = Math.round(st.mtimeMs), c = lee().ids[s.file];
         let id = c && c[0] === st.size && c[1] === f ? c[2] : '';
-        if (!id) { try { id = await idDe(s.file, st.size); } catch (e) { log('Música del móvil:', e.message); continue; } }
+        if (!id) { try { id = await idDe(s.file, st.size); } catch (e) { log('Música del móvil:', e.message); continue; } finally { va += st.size; if (avisa) avisa(va, peso); } }
         ids[s.file] = [st.size, f, id]; porRuta.set(s.file, id);
         if (archivos.has(id)) continue; // la misma canción dos veces
         archivos.set(id, { file: s.file, size: st.size });
@@ -69,7 +74,7 @@ function createMusicaMovil({ dataDir, movil, log = () => {} }) {
       guarda();
       const indice = { v: 1, at: Date.now(), entero: true, canciones, juegos: juegos.map(({ url, ...j }) => j), portadas: p, fav: m.fav.map((f) => porRuta.get(f)).filter(Boolean), nombre: m.nombre || '' };
       return (ultimo = { indice, archivos });
-    })().finally(() => { haciendo = null; });
+    })().finally(() => { haciendo = null; avisa = null; });
     return haciendo;
   }
   const archivo = async (id) => { const u = ultimo || (await prepara()); return (u && u.archivos.get(id)) || null; };

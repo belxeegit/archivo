@@ -15,6 +15,7 @@ const path = require('path');
 const os = require('os');
 const http = require('http');
 const zlib = require('zlib');
+const { creaTiempo } = require('./renderer/tiempo'); // 3.4.4
 const crypto = require('crypto');
 const H = require('./huella');
 
@@ -66,13 +67,13 @@ function createEscaner(opts) {
   let server = null, port = 0, code = '', wrongTries = 0;
   const saved = readJSON(userFile(), { phones: [] });
   let phones = saved.phones || [], enabled = !!saved.enabled;
-  let index = null, gameById = new Map(), indexing = null, localProgress = { done: 0, total: 0 };
+  let index = null, gameById = new Map(), indexing = null, localProgress = { done: 0, total: 0 }, tiempo = creaTiempo();
   let lastScan = null;
   const status = () => ({
     running: !!server, enabled, port, addresses: lanAddresses(), code, pc: os.hostname(),
     qr: server ? `relicario://emparejar?h=${lanAddresses().map((a) => a + ':' + port).join(',')}&c=${code}&n=${encodeURIComponent(os.hostname())}` : '',
     phones: phones.map((p) => ({ id: p.id, name: p.name, paired: p.paired, last: p.last || 0 })),
-    index: { ready: !!index && !indexing, count: index ? index.size : 0, local: { ...localProgress } },
+    index: { ready: !!index && !indexing, count: index ? index.size : 0, local: { ...localProgress, avance: indexing && localProgress.total ? tiempo.texto(localProgress.done, localProgress.total) : '' } },
     lastScan,
     copia: opts.copia ? opts.copia.status() : null,
   });
@@ -113,7 +114,7 @@ function createEscaner(opts) {
       const cache = readJSON(localCacheFile(), {}), seen = {};
       const todo = [];
       for (const g of games) for (const c of g.covers || []) if (!have.has(c.key) && !(c.remote && packGames.has(g.id))) todo.push(c);
-      localProgress = { done: 0, total: todo.length }; changed();
+      localProgress = { done: 0, total: todo.length }; tiempo = creaTiempo(); changed();
       let dirty = 0, lastSave = Date.now();
       for (const c of todo) {
         await breathe();

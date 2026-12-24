@@ -14,8 +14,9 @@
     return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
   }
   function texto() {
-    if (st.subida && st.subida.prepara) return `Preparando ${st.subida.prepara}…`;
-    if (st.subida) return `${st.subida.musica ? 'Subiendo tu música' : st.subida.diario ? 'Subiendo las carátulas de tu diario' : st.subida.retos ? 'Subiendo los retos del móvil' : 'Subiendo tus cartas'}: ${fmt(st.subida.hechas)} de ${fmt(st.subida.total)}`;
+    const av = st.subida && st.subida.avance ? ' · ' + st.subida.avance : ''; // 3.4.4
+    if (st.subida && st.subida.prepara) return `Preparando ${st.subida.prepara}…${av}`;
+    if (st.subida) return `${st.subida.trae ? 'Trayendo tus cartas' : st.subida.musica ? 'Subiendo tu música' : st.subida.diario ? 'Subiendo las carátulas de tu diario' : st.subida.retos ? 'Subiendo los retos del móvil' : 'Subiendo tus cartas'}: ${fmt(st.subida.hechas)} de ${fmt(st.subida.total)}${av}`;
     if (st.problema) return st.problema;
     if (st.pendiente) return 'Hay cosas nuevas de tu otro PC';
     if (st.ocupada) return 'Poniéndose al día…';

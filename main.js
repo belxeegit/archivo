@@ -5,6 +5,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, safeStorage, 
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const { creaTiempo, junta } = require('./renderer/tiempo'); // 3.4.4
 
 const AUDIO_EXT = ['.mp3', '.ogg', '.wav', '.flac', '.m4a', '.opus', '.aac'];
 
@@ -688,7 +689,7 @@ const catalogs = require('./catalogos').createCatalogs({ net, dataDir, log: logL
 const sendWin = (c, d) => { if (win && !win.isDestroyed()) win.webContents.send(c, d); };
 const wrap = (fn) => async (...a) => { try { return await fn(...a); } catch (e) { return { ok: false, error: e.message }; } };
 ipcMain.handle('catalogs-list', wrap(async () => ({ ok: true, list: await catalogs.list() })));
-ipcMain.handle('catalog-install', wrap((_e, id) => catalogs.install(id, (t) => sendWin('catalog-progress', t))));
+ipcMain.handle('catalog-install', wrap((_e, id, lote) => catalogs.install(id, (t) => sendWin('catalog-progress', t), lote)));
 ipcMain.handle('catalog-remove', wrap((_e, id) => catalogs.remove(id)));
 ipcMain.handle('update-state', () => upd.state());
 ipcMain.handle('update-install', () => upd.install());
@@ -777,11 +778,16 @@ ipcMain.handle('library-clean-green', async (_e, opts) => {
   const found = [], byDir = {};
   let scanned = 0;
   try {
-    for (const r of roots) {
+    // 3.4.4: el porcentaje cuenta todas las carpetas juntas.
+    const S = require('./skraper'), tiempo = creaTiempo(), listas = [];
+    send('Buscando imágenes verdes…');
+    for (const r of roots) listas.push(await S.imagesIn(r));
+    const total = listas.reduce((a, l) => a + l.length, 0);
+    for (const [i, r] of roots.entries()) {
       // 2.22.9: dice qué carpeta está mirando y deja en registro.txt lo que ha encontrado en cada una.
       const libOf = platform === '*' ? path.dirname(r) : path.dirname(path.dirname(r));
       const name = path.resolve(r).startsWith(path.resolve(ssdl.dir())) ? 'bajado de ScreenScraper' : (path.basename(libOf).replace(/^(archivo|alejandria|relicario)-biblioteca-?/i, '') || path.basename(libOf)), t0 = Date.now();
-      const res = await require('./skraper').findGreen(r, (t) => send(`${name} · ${t}`));
+      const res = await S.findGreen(r, (p) => send(junta('Buscando imágenes verdes…', tiempo.texto(scanned + p.hechas, total), `${(found.length + p.verdes).toLocaleString('es')} encontradas`, name)), listas[i]);
       logLine(`Borrar verdes: ${r} · ${res.scanned} imágenes, ${res.files.length} verdes, ${res.undecoded || 0} sin poder leer, ${Math.round((Date.now() - t0) / 1000)} s`);
       found.push(...res.files); scanned += res.scanned;
       for (const f of res.files) { const k = path.relative(path.dirname(r), path.dirname(f)); byDir[k] = (byDir[k] || 0) + 1; }
@@ -806,9 +812,10 @@ ipcMain.handle('library-clean-green', async (_e, opts) => {
   }
   const gone = new Set();
   let failed = 0, last = 0;
+  const tiempo = creaTiempo();
   for (const f of found) {
     try { await shell.trashItem(f); gone.add(path.resolve(f)); } catch (e) { failed++; }
-    if (Date.now() - last > 700) { last = Date.now(); send(`Mandando a la papelera… ${n(gone.size + failed)} de ${n(found.length)}`); }
+    if (Date.now() - last > 700) { last = Date.now(); send(junta('Mandando a la papelera…', tiempo.texto(gone.size + failed, found.length), `${n(gone.size + failed)} de ${n(found.length)}`)); }
   }
   // Fuera de las fichas: arte, portada y logo que apuntaban a lo borrado (del juego y de cada versión).
   const { libs } = rawLibraries();
@@ -839,8 +846,9 @@ ipcMain.handle('library-clean-green', async (_e, opts) => {
 ipcMain.handle('skraper-clean-green', async (_e, folder) => {
   if (!folder) return { ok: false, error: 'No has elegido carpeta.' };
   const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
-  let res;
-  try { res = await require('./skraper').findGreen(folder, send); } catch (e) { console.error(e); return { ok: false, error: e.message }; }
+  let res, tiempo = creaTiempo();
+  send('Buscando imágenes verdes…');
+  try { res = await require('./skraper').findGreen(folder, (p) => send(junta('Buscando imágenes verdes…', tiempo.texto(p.hechas, p.total), `${p.verdes.toLocaleString('es')} encontradas`))); } catch (e) { console.error(e); return { ok: false, error: e.message }; }
   if (!res.files.length) return { ok: true, found: 0, trashed: 0, scanned: res.scanned };
   const n = (x) => x.toLocaleString('es');
   const rows = Object.entries(res.byDir).sort((a, b) => b[1] - a[1]);
@@ -859,9 +867,10 @@ ipcMain.handle('skraper-clean-green', async (_e, folder) => {
     break;
   }
   let trashed = 0, failed = 0, last = 0;
+  tiempo = creaTiempo();
   for (const f of res.files) {
     try { await shell.trashItem(f); trashed++; } catch (e) { failed++; }
-    if (Date.now() - last > 700) { last = Date.now(); send(`Mandando a la papelera… ${n(trashed + failed)} de ${n(res.files.length)}`); }
+    if (Date.now() - last > 700) { last = Date.now(); send(junta('Mandando a la papelera…', tiempo.texto(trashed + failed, res.files.length), `${n(trashed + failed)} de ${n(res.files.length)}`)); }
   }
   return { ok: true, found: res.files.length, trashed, failed, scanned: res.scanned };
 });
@@ -1283,16 +1292,31 @@ ipcMain.handle('import-portable', async () => {
   if (!fs.existsSync(src)) return { ok: false, error: 'En esa carpeta no hay ' + NAMES.join(', ') };
   const dst = dataDir();
   if (path.resolve(src) === path.resolve(dst)) return { ok: false, error: 'Es la misma carpeta de datos que ya usas' };
+  if (dataMoving) return { ok: false, error: 'Ya se están moviendo los datos' };
+  dataMoving = true;
   try {
-    if (fs.existsSync(dst)) fs.cpSync(dst, dst + '-antes-de-traer-' + Date.now(), { recursive: true });
-    fs.cpSync(src, dst, { recursive: true, force: true });
+    // 3.4.4: archivo a archivo, para que relicario no se quede parado y se vea cuánto falta.
+    const ida = listFiles(src), copia = fs.existsSync(dst) ? listFiles(dst) : null, peso = (l) => l.reduce((n, f) => n + (f.size || 0), 0);
+    const total = peso(ida) + peso(copia || []), tiempo = creaTiempo();
+    let done = 0, last = 0;
+    const lleva = async (files, de, a) => {
+      await fs.promises.mkdir(a, { recursive: true });
+      for (const f of files) {
+        if (f.dir) { await fs.promises.mkdir(path.join(a, f.rel), { recursive: true }); continue; }
+        await fs.promises.copyFile(path.join(de, f.rel), path.join(a, f.rel));
+        done += f.size;
+        if (Date.now() - last > 700) { last = Date.now(); sendWin('data-dir-progress', junta('Trayendo tus datos…', tiempo.texto(done, total), `${gb(done)} de ${gb(total)}`)); }
+      }
+    };
+    if (copia) await lleva(copia, dst, dst + '-antes-de-traer-' + Date.now());
+    await lleva(ida, src, dst);
     // Las bibliotecas junto al .exe portable: se apuntan en Ajustes en lugar de copiarlas (pesan varios GB).
     const c = readJSON(path.join(dst, 'config.json'), {});
     c.library = { ...(c.library || {}), folder: path.dirname(src) };
     fs.writeFileSync(path.join(dst, 'config.json'), JSON.stringify(c, null, 2));
     dataDirCache = null;
     return { ok: true };
-  } catch (e) { return { ok: false, error: e.message }; }
+  } catch (e) { return { ok: false, error: e.message }; } finally { dataMoving = false; }
 });
 // 1.12: Ajustes → «Carpeta de mis datos». Elige carpeta, mueve los datos (copia, comprueba y la antigua se
 // borra al reiniciar) y relicario se reinicia usando la nueva. Si allí ya hay datos de relicario, se usan tal cual.
@@ -1339,13 +1363,14 @@ ipcMain.handle('data-dir-choose', async () => {
   const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('data-dir-progress', t); };
   try {
     let done = 0, last = 0;
+    const tiempo = creaTiempo();
     for (const f of files) {
       const to = path.join(dst, f.rel);
       if (f.dir) { await fs.promises.mkdir(to, { recursive: true }); continue; }
       await fs.promises.mkdir(path.dirname(to), { recursive: true });
       await fs.promises.copyFile(path.join(src, f.rel), to);
       done += f.size;
-      if (Date.now() - last > 700) { last = Date.now(); send(`Moviendo tus datos… ${gb(done)} de ${gb(total)}`); }
+      if (Date.now() - last > 700) { last = Date.now(); send(junta('Moviendo tus datos…', tiempo.texto(done, total), `${gb(done)} de ${gb(total)}`)); }
     }
     // Comprobación: mismos archivos y mismos tamaños.
     const bad = files.filter((f) => !f.dir && (() => { try { return fs.statSync(path.join(dst, f.rel)).size !== f.size; } catch (e) { return true; } })());

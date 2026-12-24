@@ -100,7 +100,7 @@
   let nube = null, entrando = null; // cómo fue la última vez con la nube (2.29.0): null = aún no se sabe, '' = bien
   let problema = ''; // '' | 'viejo' | texto: lo último que pasó al hablar con el PC
   function textoPc() {
-    if (S.bajada) return `Bajando tus cartas: ${miles(S.bajada.hechas)} de ${miles(S.bajada.total)}`;
+    if (S.bajada) return `Bajando tus cartas: ${miles(S.bajada.hechas)} de ${miles(S.bajada.total)}${S.bajada.avance ? ' · ' + S.bajada.avance : ''}`;
     if (NB.activa()) {
       if (nube !== 'sinred' && nube !== 'error') return ''; // va sola: no hay nada que contar
       return S.pendientes ? 'Sin conexión. Lo que abras se guarda aquí y se sube solo cuando vuelva internet.' : '';

@@ -6,6 +6,7 @@
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
+const { creaTiempo, junta } = require('./renderer/tiempo'); // 3.4.4
 
 const MEDIA_EXT = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf', '.mp4', '.mkv', '.webm'];
 // Subcarpeta → tipo de arte (se busca de dentro hacia fuera; gana la primera clave que aparezca en el nombre).
@@ -165,9 +166,11 @@ function isGreenTemplate(f) {
 }
 // Busca las plantillas verdes en una carpeta de Skraper (una consola o todas). Devuelve la lista y cuántas hay por
 // subcarpeta de media (box2dback, box2dfront…). No borra nada.
-async function findGreen(root, progress = () => {}) {
+// 3.4.4: progress recibe { hechas, total, verdes }; files, si ya se tienen de imagesIn().
+const imagesIn = async (root) => (await walk(root)).filter((f) => isImage(path.extname(f).toLowerCase()));
+async function findGreen(root, progress = () => {}, files = null) {
   undecoded = 0;
-  const files = (await walk(root)).filter((f) => isImage(path.extname(f).toLowerCase()));
+  files = files || await imagesIn(root);
   const found = [], byDir = {};
   let last = 0, breath = Date.now();
   for (let i = 0; i < files.length; i++) {
@@ -181,7 +184,7 @@ async function findGreen(root, progress = () => {}) {
     // 2.22.7: suelta la app cada pocos ms (antes solo cada 0,7 s: con miles de imágenes relicario dejaba de responder y
     // la descarga de ScreenScraper se quedaba parada mientras tanto).
     if (Date.now() - breath > 25) { await new Promise((r) => setTimeout(r, 4)); breath = Date.now(); }
-    if (Date.now() - last > 700) { last = Date.now(); progress(`Buscando imágenes verdes… ${i + 1} de ${files.length} (${found.length} verdes)`); }
+    if (Date.now() - last > 700) { last = Date.now(); progress({ hechas: i + 1, total: files.length, verdes: found.length }); }
   }
   const bad = undecoded; undecoded = 0;
   return { files: found, byDir, scanned: files.length, undecoded: bad };
@@ -242,8 +245,18 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
   let matched = 0, files = 0, seenGames = 0;
   const unmatched = [];
   const seen = new Set();
-  const perBase = []; // 1.1.5: cuántos juegos reconoce en cada carpeta de consola, para el aviso final
+  // 3.4.4: para el porcentaje, cuántos juegos habrá en cada carpeta: los del gamelist o, sin él, los nombres distintos de
+  // sus archivos. Al llegar a cada una se cambia por los que hay de verdad.
+  const n = (x) => x.toLocaleString('es'), tiempo = creaTiempo(), cuantos = [];
+  progress('Mirando qué hay en la carpeta…');
   for (const base of bases) {
+    let c = 0;
+    try { c = ((await fsp.readFile(path.join(base, 'gamelist.xml'), 'utf8')).match(/<game[\s>]/g) || []).length; } catch (e) { /* sin gamelist */ }
+    cuantos.push(c || new Set((await walk(base)).map((f) => norm(path.basename(f, path.extname(f))))).size);
+  }
+  let antes = 0, last = Date.now();
+  const perBase = []; // 1.1.5: cuántos juegos reconoce en cada carpeta de consola, para el aviso final
+  for (const [bi, base] of bases.entries()) {
     const baseSeen = new Set();
     const plat = ALIAS[norm(path.basename(base))] || (byPlat.has(norm(path.basename(base))) ? norm(path.basename(base)) : null);
     const index = (plat && byPlat.get(plat)) || all;
@@ -274,7 +287,13 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
       if (e) (e.extra = e.extra || []).push(...fl);
       else { entries.push({ gx: '', stem: base2, key: k2, extra: [...fl] }); inList.add(k2); }
     }
-    for (const { gx, stem, key, extra } of entries) {
+    cuantos[bi] = entries.length;
+    const total = cuantos.reduce((a, b) => a + b, 0);
+    for (const [ei, { gx, stem, key, extra }] of entries.entries()) {
+      if (Date.now() - last > 700) {
+        last = Date.now();
+        progress(junta(inc ? 'Buscando lo nuevo en Skraper…' : 'Importando de Skraper…', tiempo.texto(antes + ei, total), inc ? `${n(matched)} juegos revisados, ${n(unchanged)} sin cambios` : `${n(matched)} juegos, ${n(files)} archivos`));
+      }
       seenGames++;
       const hits = index.get(key || norm(stem));
       if (!hits) { if (gx) unmatched.push(stem); continue; }
@@ -384,12 +403,12 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
       if (!g.cover) { const a = (g.versions || []).find((x) => x.cover) || g.art.find((x) => x.type === 'box_front'); if (a) g.cover = a.cover || a.src; }
       if (memo) { memo[mkey] = { sig, rels: [...artRels], n: now.size }; changed++; }
       }
-      if (matched % 50 === 0) progress(inc ? `${matched} juegos revisados, ${unchanged} sin cambios…` : `${matched} juegos reconocidos, ${files} archivos copiados…`);
     }
+    antes += entries.length;
     perBase.push(`${path.basename(base)} ${baseSeen.size}`);
   }
   if (!seenGames) return { ok: false, error: 'No encontré imágenes de Skraper con nombres de juegos en esa carpeta (ni gamelist.xml). Elige la carpeta donde Skraper guardó las imágenes.' };
   return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames, unchanged, changed };
 }
 
-module.exports = { importSkraper, findGreen, _test: { norm, kindOf, decode, isChroma, isGreenTemplate, headerSize } };
+module.exports = { importSkraper, findGreen, imagesIn, _test: { norm, kindOf, decode, isChroma, isGreenTemplate, headerSize } };
