@@ -3045,8 +3045,11 @@
     const gs = shelfGames(s), plats = [...new Set(gs.map((g) => platformOf(g).name))];
     main.innerHTML = `<div class="hero-kicker">Estantería · ${gs.length} ${gs.length === 1 ? 'juego' : 'juegos'}${plats.length ? ' · ' + esc(plats.slice(0, 4).join(', ')) : ''}</div>
       <h1 class="hero-title shelf-title">${esc(s.name)}</h1>
+      ${gs.length && window.RelicarioEstanteria ? '<button type="button" class="btn shelf-3d" data-nav data-shelf3d>Ver en 3D</button>' : ''}
       ${gs.length ? `<div class="shelf-wood">${gs.map((g) => `<div class="shelf-slot"><button type="button" class="shelf-game" data-nav data-g="${esc(g.id)}" title="${esc(g.title)}">${g.cover ? `<img src="${esc(miniSrc(g.cover))}" alt="" loading="lazy">` : `<span class="shelf-game-t">${esc(g.title)}</span>`}</button></div>`).join('')}</div>`
         : '<p class="shelves-hint">Está vacía. Abre la ficha de un juego y en la pestaña <b>Estanterías</b> márcala.</p>'}`;
+    const b3 = main.querySelector('[data-shelf3d]'); // 3.5.0: tus estanterías de lomo, una balda por estantería
+    if (b3) b3.onclick = () => window.RelicarioEstanteria.open(shelves.map((x) => ({ id: x.id, name: x.name, games: shelfGames(x) })), { balda: s.id, miga: ['Mis estanterías', 'En 3D'] });
     main.querySelectorAll('[data-g]').forEach((b) => {
       const g = gameById(b.dataset.g);
       b.onclick = () => openGame(g);
