@@ -133,25 +133,34 @@
   }
   // 3.8.0: tu setup (setup.js) en lugar del rincón de siempre. Si algo falla, el de siempre.
   const ST = () => window.RelicarioSetup, puedeDecorar = () => !!(ST() && activa() && window.RelicarioConsolas);
-  async function cuarto(V, C, si) {
-    const s = ST(); if (!s) return; if (si) { try { await s.monta(H, V, { suena }); } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, si && C.plana && C.tipo !== 'mano'); H.cam.far = si ? 9000 : 6000;
+  async function cuarto(V, C, si, tope) { // tope: lo que se espera a tu setup antes de entrar con el rincón de siempre
+    const s = ST(); if (!s) return; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, si && C.plana && C.tipo !== 'mano'); H.cam.far = si ? 9000 : 6000;
   }
   function prepara(V, g) {
     if (!puede(g)) return Promise.resolve(null); if (prep && prep.id === g.id) return prep.p;
     if (prep) prep.p.then((x) => { if (x && (!S || S.tx !== x.tx)) x.tx.t.dispose(); });
     const id = g.id, p = (async () => {
-      await habitacion(V); const [C, tx, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]); await cuarto(V, C, !!ST() && ST().activo());
+      await habitacion(V); const [C, tx, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]); await cuarto(V, C, !!ST() && ST().activo(), 8000);
       // Todo compilado y en la gráfica antes de empezar, para que la animación no dé ni un tirón.
       if (V.r.compileAsync) { const de = [H.tubo.R.visible, H.plana.R.visible]; await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); [H.tubo.R.visible, H.plana.R.visible] = de; }
       V.r.compile(H.velo, H.vc); V.r.initTexture(tx.t); await sube(V.r); return { C, tx, medios };
     })().catch((e) => { console.error('Meter en la consola:', e); if (prep && prep.id === id) prep = null; return null; });
     prep = { id, p }; return p;
   }
+  // 3.8.1: si tarda, se dice; antes parecía que el botón no hacía nada.
+  let aviso = null;
+  function prepara2(s, texto) {
+    setTimeout(() => {
+      const host = S === s && s.V.r.domElement.closest('.e3-screen'); if (!host) return;
+      if (!aviso) { aviso = document.createElement('div'); aviso.className = 'e3-nota'; } aviso.textContent = texto; if (aviso.parentNode !== host) host.append(aviso); aviso.getBoundingClientRect(); aviso.classList.add('on');
+      const mira = () => (S === s ? setTimeout(mira, 60) : aviso.classList.remove('on')); mira();
+    }, 500);
+  }
   async function entra(V, f, g, rom, alSalir) { // rom: tienes el juego, así que al final se abre tu emulador
-    if (S) return true; const espera = { V, f, g, fase: 'espera' }; S = espera;
+    if (S) return true; const espera = { V, f, g, fase: 'espera' }; S = espera; prepara2(espera, 'Preparando la consola…');
     const [x] = await Promise.all([prepara(V, g), f.grp && V.r.compileAsync ? habitacion(V).then(() => V.r.compileAsync(f.grp, H.cam, H.sc)).catch(() => null) : null]);
     if (S !== espera) return true; if (!x) { S = null; return false; }
-    const { C, tx, medios } = x; if (ST() && !!H.setup !== ST().activo()) await cuarto(V, C, ST().activo()); if (S !== espera) return true; // por si has cambiado el ajuste con la caja abierta
+    const { C, tx, medios } = x; if (ST() && !!H.setup !== ST().activo()) await cuarto(V, C, ST().activo(), 1500); if (S !== espera) return true; // por si has cambiado el ajuste con la caja abierta
     S = { V, f, g, rom, C, tx, medios, alSalir, t: -ANTES, v: 1, fase: 'va', cuarto: false, sin: 0, col: tx.col, ini: 0, ox: 0, oy: 0 };
     teles(C);
     for (const p of H.cons.values()) p.then((o) => { o.R.visible = S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; emite(C, tx);
@@ -160,7 +169,7 @@
   }
   // 3.8.0: decorar. Desde la estantería (sin meter nada) o con el juego ya metido, desde la pantalla de elegir.
   async function decora(V, g, alSalir) {
-    if (S) return true; const espera = { V, g, fase: 'espera' }; S = espera; const n = puede(g) ? con(g) : 'snes'; let C;
+    if (S) return true; const espera = { V, g, fase: 'espera' }; S = espera; prepara2(espera, 'Preparando tu setup…'); const n = puede(g) ? con(g) : 'snes'; let C;
     try { await habitacion(V); C = await consola(V, n); await cuarto(V, C, true); if (!H.setup) throw new Error('sin cuarto'); teles(C); if (V.r.compileAsync) await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); V.r.compile(H.velo, H.vc); await sube(V.r); } catch (e) { console.error('Decorar el setup:', e); if (S === espera) S = null; return false; }
     if (S !== espera) return true; ST().enciende(); S = { V, g, C, solo: true, alSalir, t: -ANTES, v: 1, fase: 'va', sin: 0, col: [0, 0, 0], ox: 0, oy: 0, dk: 1 }; prep = null; // la próxima vez, preparado con lo que pongas
     for (const p of H.cons.values()) p.then((o) => { o.R.visible = !!S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; luces(); suena('luces'); B.hints(); return true;

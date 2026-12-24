@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 3.8.1
+
+- **«Meter en la consola» siempre responde:** si pulsabas antes de que el cartucho o el disco estuviera listo, la pulsación se
+  perdía. Ahora espera y entra sola.
+- **Tu setup ya no puede dejarlo esperando:** si algo de lo que has puesto tarda mucho en cargar, entras igual y aparece después.
+- Mientras se prepara, relicario te lo dice en pantalla.
+
 ## 3.8.0
 
 - **Decora tu setup:** el cuarto donde metes los juegos en la consola ahora es tuyo. Con la caja abierta en tu estantería, pulsa Y

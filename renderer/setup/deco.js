@@ -37,7 +37,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
 
   // ---------- Cosas puestas ----------
   const G = new T.Group(); mundo.add(G); const somTele = sombra(bt.max.x - bt.min.x - 60, bt.max.z - bt.min.z - 60); somTele.position.set(CX, 0.8, (bt.min.z + bt.max.z) / 2); mundo.add(somTele);
-  const luces = Array.from({ length: 5 }, () => { const l = new T.PointLight(0xffffff, 0, 1300, 1.75); sc.add(l); return l; }); X.grupos = [G, somTele]; X.luces = luces;
+  const luces = Array.from({ length: 5 }, () => { const l = new T.PointLight(0xffffff, 0, 1300, 1.75); l.visible = false; sc.add(l); return l; }); X.grupos = [G, somTele]; X.luces = luces;
   // Una textura por vez a la gráfica, para que poner algo no dé un tirón.
   async function sube(o) { const l = new Set(); o.traverse((q) => { if (q.isMesh) for (const m of [].concat(q.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image) l.add(m[k]); }); for (const t of l) { r.initTexture(t); await new Promise((ok) => setTimeout(ok, 6)); } }
   const tira = (M) => { if (M && M.tira) M.tira(); };
@@ -62,7 +62,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   async function pone(txt) {
     const d = typeof txt === 'string' ? JSON.parse(txt) : txt, ids = new Map(d.l.map((q) => [q.id, q])); C4.pon(d.c); for (const c of [...cosas]) { if (!ids.has(c.id) || ids.get(c.id).k !== c.k) borra(c); else c.era = null; } perdidas = [];
     for (const q of d.l) { const c = cosas.find((o) => o.id === q.id && o.k === q.k); if (!c) { if (!crea(q)) { perdidas.push(q); sig = Math.max(sig, (q.id || 0) + 1); } continue; } const v = c.v !== q.v; for (const k of ['s', 'x', 'y', 'z', 'r', 'e', 'v']) c[k] = q[k]; if (v) c.lista = monta(c).catch(() => { c.mal = true; }); }
-    alumbra(); C4.sucio(); await Promise.all(cosas.map((c) => c.lista)); for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v }); borra(c); } acomoda();
+    alumbra(); C4.sucio(); await Promise.race([Promise.all(cosas.map((c) => c.lista)), new Promise((ok) => setTimeout(ok, 12000))]); // si algo tarda mucho, ya aparecerá for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v }); borra(c); } acomoda();
   }
   // Con la tele plana, lo que se quede debajo de ella se aparta al hueco más cercano; al volver la de tubo, cada cosa a su sitio.
   function acomoda() {

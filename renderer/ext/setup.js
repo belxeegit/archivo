@@ -13,11 +13,11 @@
     return (montando = (async () => {
       const base = new URL('setup/', document.baseURI).href, [C, D] = await Promise.all([import(base + 'cuarto.js'), import(base + 'deco.js')]); const { RelicarioSobres: S, RelicarioVitrina: W, RelicarioTusJuegos: J } = window;
       await Promise.all([S && S.ready(), W && W.lista(), J && J.load()].map((p) => Promise.resolve(p).catch(() => null)));
-      const nuevo = new V.T.Group(); nuevo.visible = false; h.mundo.add(nuevo); const C4 = C.cuarto(h.sc, nuevo); await C.listas();
+      const nuevo = new V.T.Group(); nuevo.visible = false; h.mundo.add(nuevo); const C4 = C.cuarto(h.sc, nuevo); for (const l of C4.luces) l.visible = false; await C.listas();
       const X = await D.decora({ B, sc: h.sc, mundo: nuevo, r: V.r, cam: h.cam, tv: h.tubo, C4, guardaEn: (d) => guarda(d), avisa: (t) => B.toast(t), sale: () => { abierto = false; const f = alSalir; alSalir = null; f && f(); },
         suena: (n) => { if (n === 'paso') B.play('move'); else suena({ sube: 'toca', posa: 'posa', clic: 'clic', encaja: 'encaja', abre: 'vuela' }[n] || 'clic'); } });
       const d = B.config.setup || { c: { luz: 'dia', pared: 'gris', mueble: 'nogal', tira: 'no' }, l: [] }; X.cargando = true; await X.pone(d); X.cargando = false; X.mide();
-      return (Y = { X, C4, nuevo, luces: [...C4.luces, ...X.luces] });
+      Y = { X, C4, nuevo, luces: [...C4.luces, ...X.luces] }; viste(false); return Y; // escondido hasta que toque: puede acabar cuando ya se ha entrado con el rincón de siempre
     })().catch((e) => { montando = null; throw e; }));
   }
   // Pone el rincón de siempre o el tuyo. Se llama antes de preparar la gráfica, para que cambiar de luces no dé tirones a la vista.
