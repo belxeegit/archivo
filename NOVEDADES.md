@@ -1,5 +1,19 @@
 # Novedades de relicario
 
+## 3.6.0
+
+- **Mete el juego en su consola:** en tu estantería, con la caja abierta, eliges entre «Jugar», como siempre, y «Meter en la
+  consola». La balda se apaga, aparecen el mueble y la tele, y la misma caja viaja hasta allí: el cartucho o el disco entra en su
+  consola, se enciende y arranca tu emulador. Al cerrarlo vuelves a la tele con el juego metido. Con B lo sacas y vuelve a su balda.
+- **16 consolas en 3D:** NES, Super Nintendo, Nintendo 64, GameCube, Wii, PlayStation 1, 2, 3 y 4, Xbox 360, Dreamcast, Game Boy,
+  Advance, DS, 3DS y Switch. Cada una con su tapa, su bandeja o su ranura. Las portátiles se encienden en su propia pantalla.
+- **El arranque de cada consola en la tele:** pon tu vídeo en `Relicario-datos/sonidos/<consola>/arranque.mp4` (por ejemplo
+  `ps1`) y se ve y se oye al meter el juego. Sin vídeo suena tu `arranque.mp3`, el mismo del Museo. Con A te lo saltas.
+- **Se recuerda lo último que elegiste,** y con A se acelera. Si no quieres verlo: Ajustes → Pantalla y tema → «Meter en la consola».
+- **Consolas sin emulador en relicario** (PS3, PS4, Xbox 360, 3DS y Switch): se mete el juego y se enciende, sin abrir nada.
+- **29 consolas más en el Museo,** de la Magnavox Odyssey de 1972 a la Switch 2, con foto, historia, modelos y juegos clave:
+  Atari 2600, Master System, PC Engine, Neo Geo, Saturn, Virtual Boy, PSP, Xbox, PS5…
+
 ## 3.5.0
 
 - **Tu estantería en 3D:** «Tus juegos» se abre ahora en una balda con todos tus juegos de lomo, con sus lomos de verdad cuando

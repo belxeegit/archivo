@@ -15,3 +15,12 @@ body[data-screen="estanteria3d"] .bg-layer:not(.is-color) { filter: blur(calc(1.
 .e3-baldas[hidden] { display: none; }
 .e3-baldas button { all: unset; flex: none; cursor: pointer; padding: .45em 1.1em; border-radius: 99px; font-size: .85em; font-weight: 700; color: rgba(255, 255, 255, .7); white-space: nowrap; }
 .e3-baldas button.on { background: rgba(255, 255, 255, .16); color: #fff; }
+/* 3.6.0: «Jugar» y «Meter en la consola», con la caja abierta; dentro del cuarto no queda nada escrito encima. */
+.e3-acc { display: flex; flex-direction: column; align-items: flex-start; gap: calc(.5 * var(--vw)); margin-top: calc(1.6 * var(--vw)); opacity: 0; transform: translateY(8px); transition: opacity .25s, transform .25s; }
+.e3-acc.on { opacity: 1; transform: none; pointer-events: auto; }
+.e3-acc:not(.on) button { visibility: hidden; }
+.e3-acc button { all: unset; cursor: pointer; padding: .55em 1.5em; border-radius: 99px; font-weight: 700; color: rgba(255, 255, 255, .78); background: rgba(12, 14, 20, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); text-shadow: none; transition: background .16s, color .16s; }
+.e3-acc button.on { background: #fff; color: #101218; box-shadow: none; }
+.e3-head, .e3-baldas { transition: opacity .3s; }
+.e3-dentro .e3-head, .e3-dentro .e3-baldas { opacity: 0; pointer-events: none; }
+.e3-dentro .e3-acc { pointer-events: none; }

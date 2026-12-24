@@ -1,0 +1,272 @@
+// relicario 3.6.0 — «Meter en la consola»: desde la caja abierta de tu estantería (estanteria3d.js) el juego viaja a su consola,
+// entra, se enciende la tele (o la pantalla de la portátil), suena su arranque y se abre tu emulador de verdad.
+//  · Todo depende de un solo reloj (S.t): por eso se puede acelerar con A y deshacer con B.
+//  · Arranque: Relicario-datos/sonidos/<consola>/arranque.mp4 (o .webm). Sin vídeo, suena su arranque.mp3 con la pantalla de título.
+//  · Ajustes → Pantalla y tema → «Meter en la consola» lo quita. Sin modelo de la consola, solo sale «Jugar».
+// Usa el mismo dibujante (WebGL) que la estantería, así la caja no desaparece en ningún momento.
+(() => {
+  const B = window.Boxshelf, api = window.boxshelf; if (!B) return;
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, tr = (a, b, x) => lim((x - a) / (b - a), 0, 1), ss = (a, b, x) => { x = tr(a, b, x); return x * x * (3 - 2 * x); };
+  const suave = (a, b, x) => { x = tr(a, b, x); return x * x * x * (x * (x * 6 - 15) + 10); };
+  const quieto = () => document.documentElement.classList.contains('reduce-motion');
+  const ui = () => (B.config && B.config.ui) || {};
+  const PLAT = { gbc: 'gb', n3ds: '3ds' }, con = (g) => PLAT[g.platform] || g.platform;
+  const activa = () => ui().meterConsola !== false;
+  const puede = (g) => !!(g && activa() && window.RelicarioConsolas && RelicarioConsolas.hay(g.platform));
+
+  // ---------- Ruiditos hechos aquí mismo (sin archivos): plástico, clics, tapa, disco y la tele ----------
+  let c = null, ruido = null, sal = null;
+  function audio() {
+    if (!c) { c = new AudioContext(); sal = c.createGain(); sal.connect(c.destination); ruido = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (c.state === 'suspended') c.resume(); sal.gain.value = Math.min(1.4, volumen() * 2);
+  }
+  const volumen = () => (ui().volume ?? 0.5) * ((window.Theme && Theme.json && Theme.json.soundVolume) ?? 0.6) * 1.6;
+  function raf(v, f, d, { f2 = f, q = 1, en = 0, sube = 0.002 } = {}) {
+    const t = c.currentTime + en, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = ruido; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + sube); g.gain.exponentialRampToValueAtTime(0.0001, t + d); s.connect(b).connect(g).connect(sal); s.start(t, Math.random()); s.stop(t + d + 0.05);
+  }
+  function tono(v, f, f2, d, en = 0, tipo = 'sine') { const t = c.currentTime + en, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(sal); o.start(t); o.stop(t + d + 0.02); }
+  const RUIDO = {
+    luces() { raf(0.2, 1900, 0.03, { q: 2 }); raf(0.12, 1200, 0.03, { q: 2, en: 0.06 }); },
+    abre() { raf(0.14, 1800, 0.05, { q: 1.5 }); raf(0.06, 900, 0.3, { f2: 500, en: 0.04, sube: 0.05 }); },
+    vuela() { raf(0.05, 500, 0.6, { f2: 1300, q: 0.8, sube: 0.3 }); },
+    toca() { raf(0.18, 1500, 0.045, { q: 1.4 }); tono(0.1, 260, 150, 0.06); },
+    encaja() { raf(0.5, 1100, 0.07, { q: 0.9 }); raf(0.3, 2900, 0.03, { q: 2, en: 0.018 }); tono(0.42, 165, 62, 0.14); },
+    clip() { raf(0.3, 2400, 0.035, { q: 1.6 }); raf(0.2, 3600, 0.02, { q: 2, en: 0.03 }); tono(0.12, 420, 210, 0.05); },
+    posa() { raf(0.12, 3200, 0.03, { q: 3 }); tono(0.08, 420, 240, 0.05); },
+    tapa() { raf(0.36, 1300, 0.06, { q: 1.2 }); raf(0.2, 2600, 0.03, { q: 2, en: 0.025 }); tono(0.25, 190, 85, 0.1); },
+    clic() { raf(0.3, 2300, 0.022, { q: 2 }); raf(0.2, 1500, 0.025, { q: 2, en: 0.05 }); },
+    motor() { raf(0.05, 420, 0.7, { f2: 520, q: 4, sube: 0.06 }); tono(0.03, 118, 132, 0.66, 0, 'triangle'); raf(0.14, 1500, 0.03, { en: 0.68, q: 1.5 }); },
+    traga() { raf(0.05, 520, 0.8, { f2: 340, q: 4, sube: 0.08 }); tono(0.03, 140, 96, 0.76, 0, 'triangle'); raf(0.12, 900, 0.05, { en: 0.78 }); },
+    gira() { raf(0.035, 300, 2.6, { f2: 1500, q: 3, sube: 1.2 }); tono(0.012, 90, 340, 2.4, 0, 'triangle'); },
+    tele() { tono(0.35, 95, 42, 0.28); raf(0.14, 5200, 0.7, { f2: 7500, q: 0.6, sube: 0.03 }); tono(0.008, 7800, 7800, 1.4); },
+    apaga() { tono(0.22, 120, 45, 0.18); raf(0.1, 6000, 0.25, { f2: 900, q: 0.8 }); },
+  };
+  const suena = (n) => { if (ui().sounds === false) return; try { audio(); RUIDO[n](); } catch (e) { /* sin sonido */ } };
+
+  // ---------- El rincón: mueble, pared, lámpara y teles ----------
+  const CX = 90, ANTES = 1.15; // ANTES: lo que tarda en apagarse la estantería y encenderse el cuarto (tiempo negativo del reloj)
+  let T = null, H = null, montando = null, Loader = null;
+  function habitacion(V) {
+    return montando || (montando = (async () => {
+      T = V.T; RelicarioConsolas.usa(T); const base = new URL('vendor/three/', document.baseURI).href; ({ GLTFLoader: Loader } = await import(base + 'GLTFLoader.js'));
+      const dir = new URL('consolas3d/', document.baseURI).href, sc = new T.Scene(), mundo = new T.Group(); sc.add(mundo); sc.environment = V.sc.environment; sc.environmentIntensity = 0.2;
+      const t = (n, col) => new Promise((ok) => { new T.TextureLoader().load(`${dir}mesa-${n}.webp`, (x) => { x.wrapS = x.wrapT = T.RepeatWrapping; x.repeat.set(1 / 900, 1 / 900); x.anisotropy = 8; if (col) x.colorSpace = T.SRGBColorSpace; ok(x); }, undefined, () => ok(null)); });
+      const [d, ru, no] = await Promise.all([t('d', 1), t('r'), t('n')]);
+      const m = new T.MeshStandardMaterial({ map: d, roughnessMap: ru, normalMap: no, normalScale: new T.Vector2(0.5, 0.5), color: 0x6e5444, roughness: 0.9 });
+      // Tablero con el canto redondeado.
+      const s = new T.Shape(); s.moveTo(-620, -34); s.lineTo(268, -34); s.absarc(262, -26, 8, -Math.PI / 2, 0); s.lineTo(270, -8); s.absarc(262, -8, 8, 0, Math.PI / 2); s.lineTo(-620, 0); s.closePath();
+      const g = new T.ExtrudeGeometry(s, { depth: 3600, bevelEnabled: false, curveSegments: 8 }); g.rotateY(-Math.PI / 2); g.translate(1800, 0, 0); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i) + p.getY(i));
+      const mesa = new T.Mesh(g, m); mesa.receiveShadow = true; const bajo = new T.Mesh(new T.BoxGeometry(3600, 500, 640), new T.MeshStandardMaterial({ map: d && d.clone(), color: 0x3a2c24, roughness: 0.7 })); if (d) bajo.material.map.repeat.set(4, 0.55); bajo.position.set(0, -284, -80); mundo.add(mesa, bajo);
+      const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d'), im = x.createImageData(N, N); for (let i = 0; i < N * N; i++) { const v = 120 + Math.random() * 24; im.data.set([v, v, v, 255], i * 4); } x.putImageData(im, 0, 0); x.filter = 'blur(1px)'; x.drawImage(cv, 0, 0);
+      const bm = new T.CanvasTexture(cv); bm.wrapS = bm.wrapT = T.RepeatWrapping; bm.repeat.set(16, 9); const pared = new T.Mesh(new T.PlaneGeometry(5000, 2600), new T.MeshStandardMaterial({ color: 0x3f4a55, roughness: 0.95, bumpMap: bm, bumpScale: 1.2 })); pared.position.set(0, 700, -590); pared.receiveShadow = true; mundo.add(pared);
+      const lamp = new T.SpotLight(0xffdfbf, 8.5, 0, 0.8, 0.95, 0); lamp.position.set(-520, 1250, 820); lamp.target.position.set(130, 20, -20); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.camera.near = 500; lamp.shadow.camera.far = 2600; lamp.shadow.bias = -0.0004; lamp.shadow.normalBias = 0.8; lamp.shadow.radius = 9;
+      const pie = new T.PointLight(0xff9a4a, 260000, 1500, 2); pie.position.set(-700, 480, -440); const frio = new T.DirectionalLight(0xa9bcff, 0.7); frio.position.set(700, 500, 500); const brillo = new T.PointLight(0xffffff, 0, 1600, 1.6); sc.add(lamp, lamp.target, pie, frio, brillo);
+      const tubo = await teleTubo(dir), plana = telePlana(); for (const q of [tubo, plana]) { q.R.position.x = CX; mundo.add(q.R); q.R.updateMatrixWorld(true); q.donde = q.centro.clone().add(q.R.position); q.dir = new T.Vector3(0, 0, 1); }
+      // Cables de vídeo de la tele de tubo.
+      const cables = new T.Group(); mundo.add(cables);
+      [[0xd9a81c, 57], [0xd8d8d6, 75], [0xb3221c, 93]].forEach(([col, cx], i) => {
+        const z = -128, y = 56, v = (a, b, e) => new T.Vector3(a, b, e), cl = new T.Mesh(new T.CylinderGeometry(4.6, 5.2, 20, 24), new T.MeshStandardMaterial({ color: col, roughness: 0.45 })); cl.rotation.x = Math.PI / 2; cl.position.set(CX + cx, y, z + 10);
+        const cu = new T.CatmullRomCurve3([v(CX + cx, y, z + 18), v(CX + cx + 1, y - 6, z + 34), v(CX + cx + 4, 14, z + 42), v(CX + cx - 2 + i * 3, 3, z + 40), v(CX + 48 - i * 5, 3 + i, -86 + i * 3), v(CX + 24 - i * 5, 12, -74), v(CX + 20, 22, -52)]);
+        const ca = new T.Mesh(new T.TubeGeometry(cu, 80, 2, 10), new T.MeshStandardMaterial({ color: 0x141518, roughness: 0.5 })); for (const q of [cl, ca]) { q.castShadow = q.receiveShadow = true; cables.add(q); }
+      });
+      // Velo negro entre el fondo y la caja: la estantería se apaga y el cuarto se enciende alrededor de ella.
+      const velo = new T.Scene(), vm = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), vq = new T.Mesh(new T.PlaneGeometry(2, 2), vm); vq.frustumCulled = false; velo.add(vq);
+      return (H = { sc, mundo, cam: new T.PerspectiveCamera(26, 16 / 9, 20, 6000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
+    })().catch((e) => { montando = null; throw e; }));
+  }
+  async function teleTubo(dir) {
+    const L = new Loader(); L.register((p) => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'RELICARIO_texturas' }; });
+    const sc = (await L.parseAsync(await fetch(dir + 'tele.glb').then((r) => r.arrayBuffer()), '')).scene, R = new T.Group(), M = new T.Group(), e = 1068; M.add(sc); R.add(M); M.scale.setScalar(e); M.rotation.y = Math.PI; M.position.set(0, 0, -36.388 * e); R.updateMatrixWorld(true);
+    let pan; sc.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; if (o.name === 'm3') pan = o; }); const q = RelicarioConsolas.pantalla(pan, 'tubo');
+    const cr = new T.Mesh(pan.geometry, new T.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.16, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); pan.parent.add(cr); cr.position.copy(pan.position); cr.quaternion.copy(pan.quaternion); cr.scale.copy(pan.scale); cr.renderOrder = 2;
+    R.position.z = -335; return { ...q, R, cristal: cr.material, cubre: 0.925 };
+  }
+  function telePlana() {
+    const R = new T.Group(), W = 640, A = 360, neg = new T.MeshStandardMaterial({ color: 0x0b0c0e, roughness: 0.28, metalness: 0.2 }), gris = new T.MeshStandardMaterial({ color: 0x15161a, roughness: 0.5 }), pon = (g, m, x, y, z) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; R.add(o); return o; };
+    pon(new T.BoxGeometry(W + 26, A + 30, 22), neg, 0, 262, -8); pon(new T.BoxGeometry(W * 0.62, A * 0.6, 34), gris, 0, 250, -34); pon(new T.BoxGeometry(90, 70, 16), gris, 0, 40, -16); const b = pon(new T.CylinderGeometry(1, 1, 8, 64), neg, 0, 4, -6); b.scale.set(170, 1, 95);
+    const pan = pon(new T.PlaneGeometry(W, A), neg, 0, 266, 3.4), l = pon(new T.BoxGeometry(5, 1.4, 1), new T.MeshStandardMaterial({ color: 0x220000, emissive: 0xff2a1a, emissiveIntensity: 1 }), W / 2 - 20, 78, 3.4); R.updateMatrixWorld(true); const q = RelicarioConsolas.pantalla(pan, 'plana');
+    R.position.z = -250; return { ...q, R, led: l, cubre: 1 };
+  }
+  async function consola(V, n) {
+    const l = H.cons; let p = l.get(n); if (p) { l.delete(n); l.set(n, p); return p; }
+    p = RelicarioConsolas.carga(T, Loader, n).then(async (C) => { C.R.visible = false; H.mundo.add(C.R); C.K = guion(C); return C; }); l.set(n, p); p.catch(() => l.delete(n));
+    while (l.size > 3) { const [k, v] = l.entries().next().value; l.delete(k); v.then((C) => { H.mundo.remove(C.R); C.R.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const q in m) if (m[q] && m[q].isTexture) m[q].dispose(); m.dispose(); } }); }).catch(() => {}); }
+    return p;
+  }
+  // Los tiempos de cada mecanismo, en segundos desde que el juego sale volando.
+  function guion(C) {
+    const K = { ini: [0, 0.75], vuela: [0.1, 1.15], vuelve: [0.45, 1.75], mete: [1.25, 1.78] };
+    if (C.tipo === 'mano') { K.golpe = K.mete[1] - 0.02; K.cierra = [1.85, 2.1]; K.giro = [2.05, 2.95]; K.abre = [2.6, 3.35]; K.pow = C.concha ? 3.3 : 2.95; }
+    else if (C.tapa) { K.mete = [1.25, 1.95]; K.golpe = 1.92; K.cierra = [2.1, 2.6]; K.pow = 2.95; }
+    else if (C.abre1 === 'bandeja') { K.mete = [1.3, 1.9]; K.golpe = 1.88; K.cierra = [2.05, 2.75]; K.pow = 3.0; }
+    else if (C.traga) { K.mete = [1.3, 2.2]; K.golpe = 2.2; K.pow = 2.65; }
+    else if (C.abre1 === 'puerta') { K.mete = [1.25, 1.8]; K.golpe = 1.78; K.hunde = [1.95, 2.08]; K.cierra = [2.25, 2.65]; K.pow = 2.95; }
+    else { K.golpe = K.mete[1] - 0.02; K.pow = 2.35; }
+    K.tv = K.pow + 0.25; K.cam = [K.pow + 0.1, K.pow + 2.1]; K.fin = K.pow + 2.2; return K;
+  }
+
+  // ---------- Lo que sale en la pantalla ----------
+  const foto = (g) => { const l = B.artOf(g), de = (t) => { const a = l.find((x) => x.type === t && !/\.(mp4|webm)$/i.test(x.src)); return a && a.src; }; return de('title_screen') || de('screenshot') || (g.screenshots || [])[0] || de('fanart') || g.cover || ''; };
+  async function textura(g) {
+    const cv = document.createElement('canvas'); let b = null; try { const u = foto(g); if (u) b = await createImageBitmap(await (await fetch(u)).blob()); } catch (e) { /* sin imagen */ }
+    if (b) { const k = Math.min(1, 1280 / Math.max(b.width, b.height)); cv.width = Math.max(1, Math.round(b.width * k)); cv.height = Math.max(1, Math.round(b.height * k)); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, cv.width, cv.height); b.close(); } else { cv.width = 320; cv.height = 240; }
+    const t = new T.CanvasTexture(cv); t.generateMipmaps = false; t.minFilter = T.LinearFilter;
+    // Color medio, para la luz que echa la pantalla en el cuarto.
+    const m = document.createElement('canvas'); m.width = m.height = 1; const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 1, 1); return { t, ima: cv.width / cv.height, col: [...x.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+  }
+  // DS y 3DS: una captura de las dos pantallas juntas se reparte entre la de arriba y la de abajo.
+  function emite(C, tx) {
+    const P = C.pantallas || [C.plana ? H.plana : H.tubo], dos = P.length === 2 && tx.ima < 1;
+    P.forEach((p, i) => { p.U.map.value = tx.t; p.U.tro.value.set(0, dos ? (i ? 0 : 0.5) : 0, 1, dos ? 0.5 : 1); p.U.ima.value = dos ? tx.ima * 2 : tx.ima; p.vale = dos || !i; });
+  }
+
+  // ---------- La jugada ----------
+  // S: { V, f, g, C, t (reloj, de -ANTES a fin), v (velocidad), fase: 'va' | 'tele' | 'jugando' | 'quieta', … }
+  let S = null, prep = null;
+  // Las texturas del cuarto y de la consola suben a la gráfica de una en una, sin parar la estantería.
+  const subidas = new WeakSet();
+  async function sube(r) {
+    const l = new Set(); H.sc.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image && !subidas.has(m[k])) l.add(m[k]); });
+    for (const t of l) { r.initTexture(t); subidas.add(t); await new Promise((ok) => setTimeout(ok, 8)); }
+  }
+  function prepara(V, g) {
+    if (!puede(g)) return Promise.resolve(null); if (prep && prep.id === g.id) return prep.p;
+    if (prep) prep.p.then((x) => { if (x && (!S || S.tx !== x.tx)) x.tx.t.dispose(); });
+    const id = g.id, p = (async () => {
+      await habitacion(V); const [C, tx, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]);
+      // Todo compilado y en la gráfica antes de empezar, para que la animación no dé ni un tirón.
+      if (V.r.compileAsync) { const de = [H.tubo.R.visible, H.plana.R.visible]; await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); [H.tubo.R.visible, H.plana.R.visible] = de; }
+      V.r.compile(H.velo, H.vc); V.r.initTexture(tx.t); await sube(V.r); return { C, tx, medios };
+    })().catch((e) => { console.error('Meter en la consola:', e); if (prep && prep.id === id) prep = null; return null; });
+    prep = { id, p }; return p;
+  }
+  async function entra(V, f, g, rom, alSalir) { // rom: tienes el juego, así que al final se abre tu emulador
+    if (S) return true; const espera = { V, f, g, fase: 'espera' }; S = espera;
+    const [x] = await Promise.all([prepara(V, g), f.grp && V.r.compileAsync ? habitacion(V).then(() => V.r.compileAsync(f.grp, H.cam, H.sc)).catch(() => null) : null]);
+    if (S !== espera) return true; if (!x) { S = null; return false; }
+    const { C, tx, medios } = x; S = { V, f, g, rom, C, tx, medios, alSalir, t: -ANTES, v: 1, fase: 'va', cuarto: false, sin: 0, col: tx.col, ini: 0, ox: 0, oy: 0 };
+    const mano = C.tipo === 'mano'; H.tubo.R.visible = mano || !C.plana; H.plana.R.visible = !mano && !!C.plana; H.cables.visible = !mano && !C.plana;
+    for (const p of H.cons.values()) p.then((o) => { o.R.visible = S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; emite(C, tx);
+    f.gu.add(f.sop); luces(); suena('luces'); B.hints(); return true;
+  }
+  const luces = () => { if (window.Music) Music.duck(true); };
+
+  let A, B3, qa, qb, sa, E3; const nuevos = () => { A = new T.Vector3(); B3 = new T.Vector3(); sa = new T.Vector3(); qa = new T.Quaternion(); qb = new T.Quaternion(); E3 = new T.Euler(); };
+  const Q = (x, y, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
+  const est = (f) => !f.cajaCarton;
+  const mano0 = (f) => [new T.Vector3(CX + (est(f) ? 40 : -35), 238, 330), Q(0.06, est(f) ? 0.1 : 0.22)];
+  function salida() {
+    if (S.sal) return S.sal; const { f } = S, G = f.grp, p = G.position.clone(), q = G.quaternion.clone(), [a, b] = mano0(f); G.position.copy(a); G.quaternion.copy(b); f.pon(1, 0, 0); G.updateMatrixWorld(true);
+    const o = [new T.Vector3(), new T.Quaternion(), new T.Vector3()]; f.gu.matrixWorld.decompose(...o); G.position.copy(p); G.quaternion.copy(q); return (S.sal = o);
+  }
+  function pose(t, reloj) {
+    const { C, f } = S, K = C.K, mano = C.tipo === 'mano', kt = S.k == null ? 1 : S.k;
+    // El golpe al encajar hunde la consola un pelo y rebota.
+    const dg = t - K.golpe, gol = dg > 0 && dg < 0.6 && !C.traga ? Math.exp(-dg * 9) * Math.sin(dg * 34) : 0, on = ss(K.pow, K.pow + 0.14, t);
+    const cie = K.cierra ? ss(...K.cierra, t) : 0, ini = ss(...K.ini, t), o = { on, hunde: K.hunde ? ss(...K.hunde, t) : 0, abre: K.abre ? ss(...K.abre, t) : 0, puerta: 0, bandeja: 0, tapa: 0, pulsa: 0 };
+    const mt = tr(...K.mete, t), baja = C.disco ? ss(...K.mete, t) : mt < 0.45 ? 0.55 * (mt / 0.45) ** 1.4 : mt < 0.62 ? 0.55 : 0.55 + 0.45 * ((mt - 0.62) / 0.38) ** 2.2; // toca, se para y entra de un empujón
+    if (C.tapa) { o.tapa = ini * (1 - cie ** 1.6); o.pulsa = ss(-0.12, 0, t) * (1 - ss(0.1, 0.3, t)); } else if (C.abre1) o[C.abre1] = ini * (1 - cie); else if (!mano) o.puerta = tr(C.toca, C.toca + 0.35, baja);
+    C.pon(o); C.luz.emissiveIntensity = on * 2.4;
+    if (mano) { // la portátil sube de la mesa, recibe el juego y se da la vuelta hacia ti
+      const s = suave(-0.35, 0.95, t), g = suave(...K.giro, t); A.set(CX - 20, C.radio * 0.3, 90); B3.set(CX, 236, 420); C.R.position.lerpVectors(A, B3, s); C.R.position.y += Math.sin(Math.PI * g) * 14 - Math.abs(gol) * 3; C.R.position.z += Math.sin(Math.PI * g) * 60;
+      C.R.quaternion.copy(C.poseMete).slerp(C.poseJuega, g); E3.set((1 - s) * -1.1, 0, 0); C.R.quaternion.premultiply(qa.setFromEuler(E3));
+    } else { C.R.position.set(CX, -Math.abs(gol) * (C.disco ? 0.5 : 2.4), C.abre1 === 'bandeja' || C.traga ? 12 : 55); C.R.rotation.set(gol * (C.disco ? 0.001 : 0.008), 0, 0); }
+    C.R.updateMatrixWorld(true);
+    // Pantallas.
+    const enc = tr(K.tv, K.tv + (mano || C.plana ? 0.5 : 0.75), t), P = C.pantallas || [C.plana ? H.plana : H.tubo];
+    P.forEach((p) => { p.U.on.value = p.vale === false ? 0 : enc; p.U.t.value = reloj; p.U.nieve.value = mano || C.plana ? 0 : 1 - ss(K.tv + 0.75, K.tv + 1.05, t); }); if (!mano && !C.plana) H.tubo.cristal.specularIntensity = Math.max(0, 1 - enc * 8);
+    const col = S.col, par = quieto() || C.plana || mano ? 1 : 0.95 + 0.05 * Math.sin(reloj * 23) * Math.sin(reloj * 7.3); H.brillo.color.setRGB(0.25 + (col[0] / 255) ** 1.5, 0.27 + (col[1] / 255) ** 1.5, 0.34 + (col[2] / 255) ** 1.5);
+    const cp = mano ? centroMano(C) : P[0].donde; H.brillo.position.copy(cp); H.brillo.position.z += mano ? 90 : 120; H.brillo.intensity = enc * par * (mano ? 5000 : 60000);
+    H.lamp.intensity = lerp(8.5, 6, enc);
+    // Cámara: el conjunto, un acercamiento a la jugada y dentro de la pantalla.
+    const cam = H.cam, as = cam.aspect, lejos = as < 1 ? 0.99 / as : Math.max(1, 1.62 / as), ce = suave(...K.cam, t), jug = ss(K.vuela[0], K.mete[0], t) * (1 - ce), giro = 1 - ce; cam.fov = lerp(24, 26, ss(0, 1, kt));
+    if (mano) { A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos).lerp(sa.set(CX - 40 + S.ox * 90 * giro, 330 + S.oy * 60 * giro, 420 + 560 * lejos), jug); }
+    else A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos).lerp(sa.set(CX - 70 + S.ox * 130, 560 + S.oy * 80, (C.abre1 === 'bandeja' || C.traga ? 965 : 900) * lejos), jug);
+    const tg = Math.tan((26 * Math.PI) / 360); let dz, dir;
+    if (mano) { const n = P.length; dir = n > 1 ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (n > 1 ? 0.84 : 0.8), (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
+    B3.copy(cp).addScaledVector(dir, dz); A.lerp(B3, ce); cam.position.copy(A);
+    B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; cam.lookAt(B3); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    // Caja: de tu mano (como la traías de la estantería) a la mesa, ya cerrada.
+    const G = f.grp, [W, Al] = [f.caras.W, f.caras.H], [p0, q0] = mano0(f), vu = suave(...K.vuelve, t), vida = quieto() ? 0 : Math.sin(reloj * 0.9);
+    A.set(CX + 285 + (C.n === 'x360' || C.n === 'ps4' || C.n === 'ps3' || C.n === 'ps2' ? 20 : 0), Al / 2, 92); G.position.lerpVectors(p0, A, vu); G.position.y += Math.sin(Math.PI * vu) * 25; G.quaternion.copy(q0).slerp(qb.setFromEuler(E3.set(0, -0.42, 0)), vu); G.scale.set(1, 1, 1);
+    if (kt < 1 && S.rel) { // viene de la estantería: mismo sitio en pantalla, y de ahí a la mano
+      const e = suave(0.45, 1, kt); qa.copy(cam.quaternion).multiply(S.rel.q); A.copy(S.rel.p).applyQuaternion(cam.quaternion).add(cam.position); G.position.lerpVectors(A, sa.copy(G.position), e); G.quaternion.copy(qa.slerp(qb.copy(G.quaternion), e)); G.scale.copy(S.rel.s).lerp(sa.set(1, 1, 1), e);
+    }
+    f.pon(1 - tr(K.vuelve[0], K.vuelve[0] + 0.85, t), S.sin, 1 - ss(0, 1, kt));
+    // El juego: con la caja hasta que sale volando.
+    const M = f.sop, fl = suave(...K.vuela, t);
+    if (fl <= 0) { if (M.parent !== f.gu) { f.gu.add(M); M.position.set(0, 0, 0); M.quaternion.identity(); M.scale.setScalar(1); } M.visible = true; } else {
+      const [s0, sq, se] = salida(); if (M.parent !== H.sc) H.sc.add(M);
+      const as2 = C.asiento.clone(); if (C.apoya) as2.y += (f.sop.userData.size[1] * C.escala) / 2; as2.addScaledVector(C.entra, 1 - baja); if (C.sigue) as2.add(C.sigue(o, sa)); C.R.localToWorld(as2);
+      M.position.lerpVectors(s0, as2, fl); const ar = Math.sin(Math.PI * fl); M.position.y += ar * (mano ? 26 : 60); M.position.z += ar * (mano ? 30 : 40);
+      C.R.getWorldQuaternion(qa).multiply(C.giro); M.quaternion.copy(sq).slerp(qa, ss(0.1, 1, fl)); M.scale.copy(se).lerp(sa.setScalar(C.escala), fl);
+      if (C.disco && !C.traga) { const gi = Math.max(0, Math.min(t, K.fin) - K.pow); M.rotateZ(-gi * gi * 3); }
+      M.visible = !(C.disco && ((C.traga && baja >= 1) || (K.cierra && t > K.cierra[1])));
+    }
+  }
+  const cm = []; function centroMano(C) { const v = cm[0] || (cm[0] = new T.Vector3()), a = new T.Vector3(); v.set(0, 0, 0); for (const p of C.pantallas) { p.pan.geometry.boundingBox || p.pan.geometry.computeBoundingBox(); p.pan.geometry.boundingBox.getCenter(a); v.add(p.pan.localToWorld(a)); } return v.multiplyScalar(1 / C.pantallas.length); }
+
+  // ---------- Arranque: tu vídeo, tu sonido, o solo la pantalla de título ----------
+  function arranque() {
+    if (S.boot) return; const s = S, m = s.medios || {}, b = (s.boot = { listo: false }); const fin = () => { if (b.listo) return; b.listo = true; clearTimeout(b.tope); if (S === s && b.tx) { emite(s.C, s.tx); s.col = s.tx.col; } if (b.el) b.el.pause(); if (b.tx) b.tx.dispose(); };
+    b.fin = fin; const vol = ui().sounds === false ? 0 : Math.min(1, volumen());
+    if (m.video) {
+      const v = document.createElement('video'); v.crossOrigin = 'anonymous'; v.playsInline = true; v.volume = vol; v.src = m.video; v.onended = fin; v.onerror = fin; b.el = v; b.tope = setTimeout(fin, 60000); const reloj = setTimeout(() => { if (!b.tx) fin(); }, 4000);
+      v.onplaying = () => { if (b.tx || b.listo || S !== s) return; clearTimeout(reloj); if (!v.videoWidth) { b.tx = null; return; } b.tx = new T.VideoTexture(v); b.tx.generateMipmaps = false; b.tx.minFilter = T.LinearFilter; emite(s.C, { t: b.tx, ima: v.videoWidth / v.videoHeight || 4 / 3 }); };
+      v.play().catch(fin);
+    } else if (m.sound) { const a = new Audio(m.sound); a.volume = vol; a.onended = fin; a.onerror = fin; b.el = a; b.tope = setTimeout(fin, 12000); a.play().catch(fin); } else b.tope = setTimeout(fin, 3400);
+  }
+  const callaBoot = () => { if (S && S.boot) { S.boot.fin(); S.boot = null; } };
+  async function lanza() {
+    const s = S; if (!s.rom) { s.fase = 'quieta'; return B.hints(); } s.fase = 'jugando'; B.hints(); const ok = window.RelicarioRA && RelicarioRA.jugar ? await RelicarioRA.jugar(s.g) : false; if (S !== s) return;
+    if (!ok) { s.fase = 'quieta'; B.hints(); }
+  }
+  if (api && api.onJugarCerrado) api.onJugarCerrado(() => { if (S && S.fase === 'jugando') { S.fase = 'quieta'; luces(); B.hints(); } });
+
+  function hitos() {
+    const { C } = S, K = C.K, l = [[K.vuela[0] + 0.1, 'vuela'], [K.pow, 'clic'], [K.tv, C.tipo === 'mano' || C.plana ? 'nada' : 'tele']];
+    if (C.tapa) l.push([0.02, 'clic'], [K.golpe, 'posa'], [K.cierra[1] - 0.03, 'tapa']); else if (C.abre1 === 'bandeja') l.push([0.02, 'motor'], [K.golpe, 'posa'], [K.cierra[0], 'motor']); else if (C.traga) l.push([K.mete[0] + 0.1, 'traga']);
+    else { l.push([K.mete[0] + (K.mete[1] - K.mete[0]) * 0.45, 'toca'], [K.golpe, C.tipo === 'mano' ? 'clip' : 'encaja']); if (C.abre1) l.push([0.02, 'abre'], [K.cierra[1] - 0.03, 'tapa']); if (K.hunde) l.push([K.hunde[1], 'encaja']); if (C.concha) l.push([K.abre[1] - 0.1, 'clip']); }
+    if (C.disco) l.push([K.pow + 0.1, 'gira']); return l;
+  }
+  // Un fotograma. Devuelve true si se ha encargado de dibujar (la estantería no pinta nada).
+  let baja = 0;
+  function paso(dt, reloj, estanteria) {
+    if (!S || S.fase === 'espera') return false; if (!A) nuevos(); const { V, C, f } = S, r = V.r, K = C.K;
+    if (S.fase === 'jugando' && ++baja % 30) return true; // con el emulador delante, casi parado
+    const antes = S.t; if (S.v) {
+      S.t = lim(S.t + dt * S.v, -ANTES, K.fin); const lo = Math.min(antes, S.t), hi = Math.max(antes, S.t);
+      for (const [h, s] of hitos()) if (h > lo && h <= hi && s !== 'nada' && !(S.v < 0 && /tele|gira|vuela/.test(s))) suena(s);
+      if (S.v > 0 && antes < K.tv && S.t >= K.tv) arranque();
+      if (S.v < 0 && antes > K.golpe && S.t <= K.golpe) S.g3 = 0;
+    }
+    if (S.fase === 'va' && S.v > 0 && S.t >= K.fin && S.boot && S.boot.listo) { S.v = 0; lanza(); }
+    if (S.v < 0 && S.t <= -ANTES) { const s = S; S = null; f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; if (f.grp.parent !== V.cajas) V.cajas.add(f.grp); s.C.R.visible = false; r.autoClear = true; r.setClearColor(0x000000, 0); if (window.Music) Music.duck(false); s.alSalir && s.alSalir(); return false; }
+    S.k = tr(-ANTES, 0, S.t); S.sin = reloj; r.autoClear = false; const k = S.k, cuarto = k >= 0.45;
+    const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4); S.ox += ((st.x || S.mx || 0) - S.ox) * kk; S.oy += (-(st.y || S.my || 0) - S.oy) * kk;
+    if (!cuarto) {
+      if (f.grp.parent !== V.cajas) { V.cajas.add(f.grp); if (f.sop.parent !== f.gu) f.gu.add(f.sop); }
+      estanteria(dt, reloj); f.grp.updateMatrixWorld(true); V.cam.updateMatrixWorld(); const m = new T.Matrix4().copy(V.cam.matrixWorldInverse).multiply(f.grp.matrixWorld), p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); m.decompose(p, q, s); S.rel = { p, q, s };
+      r.setClearColor(0x000000, 0); r.clear(); f.grp.visible = false; r.shadowMap.needsUpdate = true; r.render(V.sc, V.cam); H.vm.opacity = ss(0, 0.4, k); r.render(H.velo, H.vc); r.clearDepth();
+      const v = V.cajas.children.map((x) => x.visible); V.cajas.children.forEach((x) => { x.visible = x === f.grp; }); V.balda.visible = false; r.render(V.sc, V.cam); V.cajas.children.forEach((x, i) => { x.visible = x === f.grp || v[i]; }); V.balda.visible = true;
+    } else {
+      if (f.grp.parent !== H.sc) { H.sc.add(f.grp); } f.grp.visible = true; f.ab.visible = true; f.caja.visible = false; if (H.cam.aspect !== V.cam.aspect) H.cam.aspect = V.cam.aspect; pose(S.t, reloj);
+      r.setClearColor(0x050608, 1); r.clear();
+      const en = ss(0.5, 1, k), quietas = !S.v && !C.tipo; if (!quietas) r.shadowMap.needsUpdate = S.v !== 0 || baja++ % 6 === 0;
+      if (en < 1) { f.grp.visible = false; r.render(H.sc, H.cam); H.vm.opacity = 1 - en; r.render(H.velo, H.vc); r.clearDepth(); f.grp.visible = true; const mv = H.mundo.visible; H.mundo.visible = false; r.shadowMap.needsUpdate = false; r.render(H.sc, H.cam); H.mundo.visible = mv; } else r.render(H.sc, H.cam);
+    }
+    return true;
+  }
+  // A acelera (o se salta el arranque); B lo saca; el resto no hace nada mientras tanto.
+  function accion(a) {
+    if (!S) return false; if (S.fase === 'espera') { if (a === 'back') S = null; return true; }
+    const K = S.C.K;
+    if (a === 'accept') { if (S.fase === 'va' && S.v > 0) { if (S.t >= K.tv + 0.3) { if (S.boot) S.boot.fin(); S.v = 2.5; } else S.v = 3; } else if (S.fase === 'quieta' && S.rom) lanza(); else if (S.v < 0) { /* ya sale */ } B.hints(); return true; }
+    if (a === 'back') { if (S.v < 0) S.v = -4; else { if (S.t > K.tv) suena('apaga'); callaBoot(); S.fase = 'va'; S.v = -2.1; } B.hints(); return true; }
+    return true;
+  }
+  const hints = () => { if (S.fase === 'espera') return [['B', 'Volver']]; if (S.fase === 'jugando') return [['B', 'Sacar el juego']]; if (S.fase === 'quieta') return [...(S.rom ? [['A', 'Jugar otra vez']] : []), ['B', 'Sacar el juego']]; return S.v < 0 ? [['B', 'Más rápido']] : [['A', 'Acelerar'], ['B', 'Sacar el juego']]; };
+  B.registerSetting({ label: 'Meter en la consola', section: 'pantalla', value: () => (activa() ? 'Sí' : 'No'), change: () => { B.config.ui.meterConsola = !activa(); } });
+  window.RelicarioMeter = { puede, prepara, entra, paso, accion, hints, get activo() { return !!S; }, raton(x, y) { if (S) { S.mx = x; S.my = y; } }, corta() { if (!S) return; callaBoot(); if (S.C) { const { V, f } = S; if (f.gu) { f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; } if (f.grp) V.cajas.add(f.grp); S.C.R.visible = false; V.r.autoClear = true; V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } S = null; }, _test: { get S() { return S; }, get H() { return H; } } };
+})();

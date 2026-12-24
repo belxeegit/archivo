@@ -1,4 +1,4 @@
-// relicario 3.5.0 — Tu estantería en 3D: tus juegos de lomo en una balda. El elegido sale, gira y enseña la portada; con A
+// relicario 3.5.0 (3.6.0: jugar desde la caja abierta) — Tu estantería en 3D: tus juegos de lomo en una balda. El elegido sale, gira y enseña la portada; con A
 // se abre y sale su cartucho o su disco. Son las mismas cajas y cartuchos de «Ver en 3D» (visor3d.js, cartuchos3d.js).
 // Se abre desde «Tus juegos» (baldas PlayStation, Nintendo, Cartuchos…) y desde «Mis estanterías» → «Ver en 3D» (una balda por estantería).
 //
@@ -121,6 +121,7 @@
   function mide(b) { if (b.pre) return; b.pre = new Float32Array(b.games.length + 1); b.games.forEach((g, i) => { b.pre[i + 1] = b.pre[i] + medida(g.platform).d + 0.5; }); }
 
   function vacia() {
+    const Me = window.RelicarioMeter; if (Me && Me.activo) { Me.corta(); if (el) el.classList.remove('e3-dentro'); }
     for (const c of luz.values()) quita(c); luz.clear(); vivas.clear();
     for (const id of [...full.keys()]) tira(id);
     H.cola.clear(); subir.length = 0;
@@ -191,7 +192,7 @@
   function pieza(f, sop) {
     const { T } = V, { W, H: Hh, depth: D, land } = f.caras, M = f.mats, p = f.g.platform, est = medida(p).plastico, disco = Visor3D.isDisc(p);
     const claro = /^(wii|nds|3ds|n3ds|switch)$/.test(p), dentro = new T.MeshStandardMaterial({ color: est ? (claro ? 0xd9dadd : 0x17181b) : 0xb3a58f, roughness: est ? 0.4 : 0.9 });
-    const G = new T.Group(), eje = new T.Group(), e = est ? 1.4 : 0.9; G.add(eje, sop);
+    const G = new T.Group(), eje = new T.Group(), gu = new T.Group(), e = est ? 1.4 : 0.9; gu.add(sop); G.add(eje, gu); f.gu = gu; f.cajaCarton = !est; // «gu» lleva el juego; para meterlo en la consola se suelta de aquí
     const pan = (w, h, d, x, y, z, cara, mat, en = G) => { const ms = Array(6).fill(dentro); ms[cara] = mat; const m = new T.Mesh(new T.BoxGeometry(w, h, d), ms); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; en.add(m); };
     const [mw, mh, md] = sop.userData.size, grande = lim(105 / Math.max(mw, mh), 1, 2.1);
     if (est) {
@@ -210,11 +211,11 @@
       else { pan(e, Hh, D, W / 2 - e / 2, 0, 0, 0, M[0]); eje.position.set(0, Hh / 2, -D / 2); pan(W, e, D, 0, 0, D / 2, 2, M[2], eje); }
     }
     f.ancho = est ? W * 1.55 : W + mw * grande + 24;
-    f.pon = (q, t) => {
-      const a = ss(0, 0.5, q), b = ss(0.32, 0.72, q), c = ss(0.62, 1, q), vai = quieto() ? 0 : Math.sin(t * 0.9) * 0.3, s = lerp(1, grande, est ? b : c); sop.scale.setScalar(s);
-      if (est) { eje.rotation.y = -a * 2.55; sop.position.set(W * 0.3 * c, 0, lerp(-D / 2 + e + md / 2 + 0.6, 34 + md, b)); sop.rotation.set(0, b * vai, disco ? -b * 0.35 : 0); }
-      else if (land) { eje.rotation.y = a * 2.1; sop.position.set(lerp(0, W / 2 + (mw * s) / 2 + 14, b), 0, 26 * c); sop.rotation.set(0, c * vai, 0); }
-      else { eje.rotation.x = -a * 1.95; sop.position.set((W / 2 + (mw * grande) / 2 + 10) * c, lerp(0, Hh / 2 + mh / 2 + 8, b) * (1 - c), 30 * c); sop.rotation.set(0, c * vai, 0); }
+    f.pon = (q, t, vivo = 1) => {
+      const a = ss(0, 0.5, q), b = ss(0.32, 0.72, q), c = ss(0.62, 1, q), vai = quieto() ? 0 : Math.sin(t * 0.9) * 0.3 * vivo, s = lerp(1, grande, est ? b : c); gu.scale.setScalar(s);
+      if (est) { eje.rotation.y = -a * 2.55; gu.position.set(W * 0.3 * c, 0, lerp(-D / 2 + e + md / 2 + 0.6, 34 + md, b)); gu.rotation.set(0, b * vai, disco ? -b * 0.35 : 0); }
+      else if (land) { eje.rotation.y = a * 2.1; gu.position.set(lerp(0, W / 2 + (mw * s) / 2 + 14, b), 0, 26 * c); gu.rotation.set(0, c * vai, 0); }
+      else { eje.rotation.x = -a * 1.95; gu.position.set((W / 2 + (mw * grande) / 2 + 10) * c, lerp(0, Hh / 2 + mh / 2 + 8, b) * (1 - c), 30 * c); gu.rotation.set(0, c * vai, 0); }
     };
     return G;
   }
@@ -289,7 +290,10 @@
     const ms = t - (reloj || t), dt = Math.min(0.05, ms / 1000); reloj = t; mira(ms);
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.8, st.y * dt * 1.8);
-    talla(); sube(); coloca(dt, t / 1000);
+    talla(); sube(); const Me = window.RelicarioMeter;
+    if (Me && Me.activo && Me.paso(dt, t / 1000, coloca)) { if (!E.dentro) { E.dentro = true; el.classList.add('e3-dentro'); } return; }
+    if (E.dentro) { E.dentro = false; el.classList.remove('e3-dentro'); }
+    coloca(dt, t / 1000);
     if (E.x !== lastX || vivas.size > 1 || ++sombra % 2) V.r.shadowMap.needsUpdate = true; lastX = E.x;
     V.r.render(V.sc, V.cam);
     if (!listo) { // se enseña cuando ya hay lomos puestos (o al cabo de un segundo)
@@ -303,7 +307,7 @@
   // ---------- Moverse ----------
   function elige(i, balda) {
     const b = bal(); if (!b) return false; i = lim(i, 0, b.games.length - 1); if (i === E.i && !balda) return false;
-    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; E.quiere = null; E.tY = E.tP = 0; cartel(); clearTimeout(abT);
+    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; E.quiere = null; E.tY = E.tP = 0; cartel(); botones(); clearTimeout(abT);
     const rapido = performance.now() - E.ult < 170; E.ult = performance.now();
     // Pasando deprisa no se montan portadas; al parar, la elegida y sus vecinas.
     clearTimeout(E.t); const para = () => {
@@ -336,10 +340,28 @@
     if (E.baldas.length < 2) return; E.k = (E.k + d + E.baldas.length) % E.baldas.length; const N = bal(); let j = 0; if (d < 0) { j = N.games.length - 1; while (j > 0 && N.games[j - 1].platform === N.games[j].platform) j--; }
     E.donde.set(N.id, N.games[j].id); ponBalda(E.k);
   }
+  // 3.6.0: con la caja abierta, si tienes el juego: «Jugar» (tu emulador, directo) o «Meter en la consola» (meter-consola.js).
+  // Si no tienes la ROM, «Ver ficha» en lugar de «Jugar», y la consola solo se enciende (no hay nada que abrir). Se recuerda lo último que elegiste (config.ui.jugarModo).
+  const tengo = (g) => !!(window.RelicarioRA && RelicarioRA.jugar && window.RelicarioTusJuegos && RelicarioTusJuegos.has(g));
+  const mete = (g) => !!(window.RelicarioMeter && RelicarioMeter.puede(g));
+  const modo = (g) => (B.config.ui.jugarModo === 'consola' && mete(g) ? 'consola' : 'directo');
+  function ponModo(m) { if (B.config.ui.jugarModo !== m) { B.config.ui.jugarModo = m; if (window.boxshelf && window.boxshelf.saveConfig) window.boxshelf.saveConfig(B.config); } botones(); B.hints(); }
+  const opciones = (g) => [tengo(g) ? ['directo', 'Jugar'] : ['directo', 'Ver ficha'], ...(mete(g) ? [['consola', 'Meter en la consola']] : [])];
+  const elegibles = (g) => tengo(g) || mete(g);
+  function botones() {
+    const c = el && el.querySelector('.e3-acc'), g = sel(); if (!c || !g) return; const ver = !!E.tO && elegibles(g); c.classList.toggle('on', ver); if (!ver) return;
+    const l = opciones(g), m = modo(g);
+    c.replaceChildren(...l.map(([id, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.classList.toggle('on', id === m); b.onclick = () => { ponModo(id); juega(); b.blur(); }; return b; }));
+  }
+  function juega() {
+    const g = sel(), f = g && full.get(g.id); if (!g) return; if (modo(g) === 'directo') { if (tengo(g)) return RelicarioRA.jugar(g); B.play('accept'); return B.openGame(g); }
+    if (!f || !f.ab) return abre(f).then(() => { if (sel() === g && E.tO) setTimeout(() => { if (f.ab && sel() === g && E.tO) juega(); }, 120); }); // el cartucho aún se está preparando
+    E.tY = E.tP = 0; B.play('accept'); RelicarioMeter.entra(V, f, g, tengo(g), () => { if (sel() === g) { E.tO = 0; botones(); B.hints(); } }).then((ok) => { if (!ok) B.toast('No se pudo preparar la consola'); });
+  }
   function pulsaA() {
     const g = sel(), f = g && full.get(g.id); if (!g) return;
-    if (E.tO) { B.play('accept'); return B.openGame(g); }
-    if (f && f.grp) { E.tO = 1; E.tY = E.tP = 0; clearTimeout(abT); abre(f); B.play('accept'); B.hints(); return; }
+    if (E.tO) return juega();
+    if (f && f.grp) { E.tO = 1; E.tY = E.tP = 0; clearTimeout(abT); abre(f); B.play('accept'); botones(); B.hints(); if (modo(g) === 'consola') setTimeout(() => { if (sel() === g && E.tO) RelicarioMeter.prepara(V, g); }, 700); return; }
     if (!f || !f.falla) E.quiere = g.id; // aún se está preparando: se abre sola en cuanto esté
   }
 
@@ -361,20 +383,20 @@
   function raton(cv) {
     if (cv.dataset.wired) return; cv.dataset.wired = '1'; let d = null, rueda = 0;
     cv.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, m: 0 }; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', (e) => { if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.m += Math.abs(x) + Math.abs(y); d.x = e.clientX; d.y = e.clientY; if (d.m > 6) gira(x * 0.008, y * 0.006); });
+    cv.addEventListener('pointermove', (e) => { if (window.RelicarioMeter && RelicarioMeter.activo) { const q = cv.getBoundingClientRect(); RelicarioMeter.raton(((e.clientX - q.left) / q.width) * 2 - 1, ((e.clientY - q.top) / q.height) * 2 - 1); return; } if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.m += Math.abs(x) + Math.abs(y); d.x = e.clientX; d.y = e.clientY; if (d.m > 6) gira(x * 0.008, y * 0.006); });
     cv.addEventListener('pointercancel', () => { d = null; });
     cv.addEventListener('pointerup', (e) => {
-      const a = d; d = null; if (!a || a.m > 6) return; const q = cv.getBoundingClientRect();
+      const a = d; d = null; if (!a || a.m > 6) return; if (window.RelicarioMeter && RelicarioMeter.activo) { RelicarioMeter.accion('accept'); return; } const q = cv.getBoundingClientRect();
       V.rc.setFromCamera(new V.T.Vector2(((e.clientX - q.left) / q.width) * 2 - 1, 1 - ((e.clientY - q.top) / q.height) * 2), V.cam);
       const h = V.rc.intersectObjects(V.cajas.children, true).find((z) => { for (let o = z.object; o; o = o.parent) if (!o.visible) return false; return true; }); if (!h) return;
       const f = [...full.values()].find((z) => { for (let o = h.object; o; o = o.parent) if (o === z.grp) return true; return false; }), i = f ? f.i : h.object.userData.i;
       if (i === E.i) pulsaA(); else if (elige(i)) B.play('move');
     });
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); const n = performance.now(); if (n - rueda < 60) return; rueda = n; if (elige(E.i + (e.deltaY + e.deltaX > 0 ? 1 : -1))) B.play('move'); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); if (window.RelicarioMeter && RelicarioMeter.activo) return; const n = performance.now(); if (n - rueda < 60) return; rueda = n; if (elige(E.i + (e.deltaY + e.deltaX > 0 ? 1 : -1))) B.play('move'); }, { passive: false });
   }
   function pinta(host) {
     el = host; host.classList.remove('on'); host.classList.add('e3-screen'); listo = 0; cargaT = performance.now();
-    host.innerHTML = '<div class="e3-stage"></div><div class="e3-head"><p class="hero-kicker e3-kick"></p><h1 class="hero-title e3-title"></h1><p class="e3-n"></p></div><div class="e3-baldas"></div>';
+    host.innerHTML = '<div class="e3-stage"></div><div class="e3-head"><p class="hero-kicker e3-kick"></p><h1 class="hero-title e3-title"></h1><p class="e3-n"></p><div class="e3-acc"></div></div><div class="e3-baldas"></div>';
     if (!E.baldas.length) return; cartel();
     escena().then((v) => {
       if (el !== host) return; hilos(); host.querySelector('.e3-stage').appendChild(v.r.domElement); raton(v.r.domElement); tw = th = 0;
@@ -386,18 +408,22 @@
     onShow: () => { fondo(); arranca(); requestAnimationFrame(pintaBaldas); },
     get crumb() { return E.miga; },
     // Pocos botones, para que quepan en una línea también con el acabado de siempre.
-    hints: () => (E.tO ? [['◀ ▶', 'Juego'], ['R', 'Girar'], ['A', 'Ver ficha'], ['B', 'Cerrar la caja']]
+    hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints()
+      : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(mete(sel()) ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ['B', 'Cerrar la caja']]
+      : E.tO ? [['◀ ▶', 'Juego'], ['R', 'Girar'], ['A', 'Ver ficha'], ['B', 'Cerrar la caja']]
       : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().porConsola ? [['LB RB', 'Consola']] : []), ['LT RT', 'Letra'], ['A', 'Abrir'], ['X', 'Ficha'], ['B', 'Volver']]),
     onAction(a) {
       if (!sel()) return false;
+      if (window.RelicarioMeter && RelicarioMeter.activo) return RelicarioMeter.accion(a);
       const d = { left: -1, right: 1 }[a], v = { up: -1, down: 1 }[a];
       if (d) { if (elige(E.i + d)) B.play('move'); return true; }
+      if (v && E.tO && elegibles(sel())) { if (mete(sel())) { const m = v > 0 ? 'consola' : 'directo'; if (m !== modo(sel())) { ponModo(m); B.play('move'); } if (m === 'consola') RelicarioMeter.prepara(V, sel()); } return true; }
       if (v) { if (E.baldas.length > 1) { ponBalda(E.k + v); B.play('move'); } return true; }
       if (a === 'prev' || a === 'next') { saltaConsola(a === 'next' ? 1 : -1); B.play('move'); return true; }
       if (a === 'pagePrev' || a === 'pageNext') { saltaLetra(a === 'pageNext' ? 1 : -1); return true; }
       if (a === 'accept') { pulsaA(); return true; }
       if (a === 'mark') { B.play('accept'); B.openGame(sel()); return true; }
-      if (a === 'back' && E.tO) { E.tO = 0; B.play('back'); B.hints(); return true; }
+      if (a === 'back' && E.tO) { E.tO = 0; botones(); B.play('back'); B.hints(); return true; }
       return false;
     },
   });

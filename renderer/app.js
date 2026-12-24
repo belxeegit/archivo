@@ -2037,6 +2037,8 @@
         <p><b>Iconos de consolas</b>: tema de iconos de RetroArch, de libretro, con licencia CC BY 4.0 (creativecommons.org/licenses/by/4.0).</p>
         <p><b>Logos de consolas</b>: del tema Carbon de EmulationStation (RetroPie). Son marcas de sus dueños. Puedes poner los tuyos en Relicario-datos/logos/ (por ejemplo snes.svg o n64.png).</p>
         ${lib.platforms.filter((p) => p.photoCredit).map((p) => `<p><b>Foto de ${esc(p.name)}</b>: ${esc(p.photoCredit)}.</p>`).join('')}
+        ${(window.RELICARIO_MUSEO_MAS || []).length ? `<p><b>Fotos del Museo</b> (Wikimedia Commons, sin fondo): ${window.RELICARIO_MUSEO_MAS.map((x) => `${esc(x.name)}, de ${esc(x.foto)}`).join('; ')}.</p>` : ''}
+        ${window.RelicarioConsolas ? `<p><b>Consolas y tele en 3D</b> (Sketchfab, licencia CC BY 4.0, aligeradas y adaptadas): ${RelicarioConsolas.creditos.map(([n, a]) => `${esc(n)}, de ${esc(a)}`).join('; ')}. La Dreamcast está modelada para relicario. Madera de la mesa: Poly Haven, CC0. Enlaces a cada modelo en consolas3d/CREDITOS.md.</p>` : ''}
         <p><b>Datos y arte de juegos</b>: según las fuentes que use el importador (libretro-thumbnails, ScreenScraper, IGDB, VGMdb…). Cada imagen indica su fuente en la pestaña Arte.</p>
         <p><b>Fuentes</b>: Unbounded, Manrope y Chakra Petch, con licencia SIL Open Font License 1.1.</p>
         <p><b>Manuales en PDF</b>: pdf.js de Mozilla, con licencia Apache 2.0.</p>
@@ -2889,13 +2891,14 @@
     return true;
   }
   if (api.consoleSounds) api.consoleSounds().then((m) => { conSounds = m || {}; pickEnter(); }).catch(() => {});
+  window.Boxshelf.consoleBootMedia = (id) => { const m = conSoundsOn() ? conSounds[id] || {} : {}; return { video: m.video || '', sound: m.boot || '' }; }; // 3.6.0: ext/meter-consola.js
   const conSoundsOn = () => Theme.json.consoleSounds !== false && config.ui.sounds !== false;
   function activePid() {
     const sc = current();
     if (sc === 'platforms') return railP && railP.sel < railPlats().length ? railPlats()[railP.sel].id : null;
     if (sc === 'games') return currentPlatform && !currentPlatform.games ? currentPlatform.id : null;
     if (sc === 'detail' || sc === 'viewer') return game && game.platform;
-    if (sc === 'museo') return (lib.platforms[museoI] || {}).id;
+    if (sc === 'museo') return (museoL()[museoI] || {}).id;
     return null;
   }
   if (Theme.setSoundResolver) Theme.setSoundResolver((name) => {
@@ -2928,7 +2931,7 @@
   function museoBoot() {
     clearTimeout(museoBootT);
     if (museoBootOn) stopBoot();
-    museoBootT = setTimeout(() => { if (current() === 'museo' && consoleBoot(lib.platforms[museoI])) museoBootOn = true; }, 450);
+    museoBootT = setTimeout(() => { if (current() === 'museo' && consoleBoot(museoL()[museoI])) museoBootOn = true; }, 450);
   }
 
   // ======================================================================================================
@@ -3123,6 +3126,9 @@
   // Una ficha por consola: su historia, cifras, modelos, anuncios y juegos clave (renderer/museo-datos.js) con su foto.
   let museoI = 0;
   const MUSEO = window.RELICARIO_MUSEO || {};
+  // 3.6.0: detrás de las de tu archivo, las consolas que solo están en el Museo (museo-mas.js).
+  const MUSEO_MAS = (window.RELICARIO_MUSEO_MAS || []).map((x) => ({ ...x, extra: true, photo: `museo/${x.id}.webp` }));
+  const museoL = () => { const hay = new Set(lib.platforms.map((p) => p.id)); return [...lib.platforms, ...MUSEO_MAS.filter((x) => !hay.has(x.id))]; };
   function keyGamesOf(p) {
     const gs = gamesOf(p.id), out = [];
     for (const t of (MUSEO[p.id] || {}).keyGames || []) {
@@ -3134,9 +3140,9 @@
     return out;
   }
   function renderMuseo(el) {
-    const p = lib.platforms[museoI] || lib.platforms[0]; if (!p) return;
-    const m = MUSEO[p.id] || {}, n = gamesOf(p.id).length, keys = keyGamesOf(p);
-    const facts = [...(m.facts || []), [n.toLocaleString('es'), 'en tu archivo']];
+    const L = museoL(), p = L[museoI] || L[0]; if (!p) return;
+    const m = p.extra ? p : MUSEO[p.id] || {}, n = gamesOf(p.id).length, keys = p.extra ? [] : keyGamesOf(p);
+    const facts = p.extra ? p.facts : [...(m.facts || []), [n.toLocaleString('es'), 'en tu archivo']];
     el.innerHTML = `<div class="museo" style="--platform-color:${esc(p.color || '#333')}">
       <div class="museo-photo">${p.photo ? `<img class="museo-img" src="${esc(p.photo)}" alt="">` : p.logo ? `<img class="museo-logo-big" src="${esc(p.logo)}" alt="">` : ''}</div>
       <div class="museo-info">
@@ -3147,26 +3153,27 @@
         ${(m.models || []).length ? `<div class="museo-h">Modelos</div><div class="museo-chips">${m.models.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div>` : ''}
       </div>
       ${keys.length ? `<div class="museo-keys"><div class="museo-h">Juegos clave</div><div class="museo-keyrow">${keys.map((g) => `<button type="button" class="museo-key" data-nav data-g="${esc(g.id)}" title="${esc(g.title)}">${g.cover ? `<img src="${esc(miniSrc(g.cover))}" alt="">` : `<span>${esc(g.title)}</span>`}</button>`).join('')}</div></div>` : ''}
-      <div class="museo-pos">${museoI + 1} / ${lib.platforms.length}</div></div>`;
+      ${p.extra ? `<div class="museo-keys museo-keys-txt" data-nav><div class="museo-h">Juegos clave</div><div class="museo-chips">${p.keyGames.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div></div>` : ''}
+      <div class="museo-pos">${museoI + 1} / ${L.length}</div></div>`;
     const img = el.querySelector('.museo-img');
     if (img) cleanPhoto(p.photo).then((u) => { if (u && img.isConnected && u !== img.src) img.src = u; });
     el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => openGame(gameById(b.dataset.g))));
     museoBg();
   }
-  function museoBg() { const p = lib.platforms[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); } }
+  function museoBg() { const p = museoL()[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); } }
   function stepMuseo(d) {
-    museoI = (museoI + d + lib.platforms.length) % lib.platforms.length;
+    const N = museoL().length; museoI = (museoI + d + N) % N;
     const el = screenEl('museo'); renderMuseo(el); renderCrumb(); museoBoot();
     focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); Theme.play('move');
   }
   window.Boxshelf.registerScreen('museo', {
-    get crumb() { const p = lib.platforms[museoI]; return ['Explorar', 'Museo', p && p.name]; },
+    get crumb() { const p = museoL()[museoI]; return ['Explorar', 'Museo', p && p.name]; },
     render: (el) => { renderMuseo(el); museoBoot(); setTimeout(() => { focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); renderHints(); }); },
     onShow: () => museoBg(),
-    hints: () => [['LB RB', 'Consola'], ['A', 'Ver ficha'], ['X', 'Todos sus juegos'], ['B', 'Volver']],
+    hints: () => ((museoL()[museoI] || {}).extra ? [['LB RB', 'Consola'], ['B', 'Volver']] : [['LB RB', 'Consola'], ['A', 'Ver ficha'], ['X', 'Todos sus juegos'], ['B', 'Volver']]),
     onAction(a) {
       if (a === 'prev' || a === 'next' || a === 'pagePrev' || a === 'pageNext') { stepMuseo(a === 'next' || a === 'pageNext' ? 1 : -1); return true; }
-      if (a === 'mark') { const p = lib.platforms[museoI]; Theme.play('accept'); openPlatform(p.id); return true; }
+      if (a === 'mark') { const p = museoL()[museoI]; if (p.extra) return true; Theme.play('accept'); openPlatform(p.id); return true; }
       return false;
     },
   });

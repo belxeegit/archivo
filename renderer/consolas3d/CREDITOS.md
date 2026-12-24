@@ -1,0 +1,28 @@
+# Consolas y tele en 3D
+
+Modelos de Sketchfab con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerados y adaptados para relicario (piezas separadas para abrir tapas y bandejas, materiales y pantallas propios).
+
+| Archivo | Modelo | Autor | Original |
+|---|---|---|---|
+| snes.glb | Super Nintendo | quick_loop | https://sketchfab.com/3d-models/d42c35b117974ade8842f0964f5fd59e |
+| n64.glb | Nintendo 64 | Ethanboor | https://sketchfab.com/3d-models/816d53eca00e4f3192a8d23f62388472 |
+| ps1.glb | PlayStation | ecjhr0awipso | https://sketchfab.com/3d-models/96bed8283f2940d7bb4b1866ab0637a2 |
+| gc.glb | GameCube | Siul | https://sketchfab.com/3d-models/ff244730d22e4581a3f505201e63925e |
+| nes.glb | NES | mjgriffis01 | https://sketchfab.com/3d-models/a0ea940052974d1eaf109c88565c03e3 |
+| ps2.glb | PlayStation 2 | temp0.crazy | https://sketchfab.com/3d-models/99d0c0c7f024430ca1c6179a07d85ffa |
+| wii.glb | Wii | kristenlee | https://sketchfab.com/3d-models/258447f719e84a2ca8b245d3d823c9ec |
+| ps3.glb | PlayStation 3 | SAN71AG0_LC | https://sketchfab.com/3d-models/16c8c981ab544f39a415122f2d3524fd |
+| ps4.glb | PlayStation 4 | impactra | https://sketchfab.com/3d-models/35f5868ea45749b7a6ec865c617742a2 |
+| x360.glb | Xbox 360 | Rob Bryant, Jr | https://sketchfab.com/3d-models/f65ac4721fd34dd8a8b63adfa712f5b8 |
+| switch.glb | Nintendo Switch | gabrieljuan0322 | https://sketchfab.com/3d-models/b94e6a6a8c564fee81c2d794da6c5712 |
+| 3ds.glb | New Nintendo 3DS | Blueblaze97 | https://sketchfab.com/3d-models/1e820d14445d45edbda0434dff8fe037 |
+| nds.glb | Nintendo DS Lite | nigelkarp | https://sketchfab.com/3d-models/f825a2f4cf8c48439a46115e10c01552 |
+| gba.glb | Game Boy Advance | rafaelfrsy | https://sketchfab.com/3d-models/5e3a8a7ba87d4a9b913ae3ac7c491883 |
+| gb.glb | Game Boy | lokeig | https://sketchfab.com/3d-models/ad2f6be906e948f793fe722bbae5d29c |
+| tele.glb | Tele de tubo | Timothy Ahene | https://sketchfab.com/3d-models/9ba4baa106e64319a0b540cf0af5aa9e |
+
+La Dreamcast, la tele plana y el mueble están modelados para relicario (renderer/ext/consolas3d.js y meter-consola.js).
+
+Madera de la mesa: «walnut_veneer_02» de [Poly Haven](https://polyhaven.com/a/walnut_veneer_02), CC0.
+
+Los nombres y logotipos de las consolas son marcas de sus dueños.

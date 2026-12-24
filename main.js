@@ -1774,6 +1774,8 @@ Pon aquí, en la carpeta de cada consola, los sonidos que quieras. Nombres:
   aceptar    al elegir
   atras      al volver
 En .mp3, .wav, .ogg, .m4a o .flac (por ejemplo ps1/arranque.mp3). El que falte usa el sonido normal de relicario.
+También puedes poner el VÍDEO de arranque: arranque.mp4 (o .webm). Se ve en la tele al meter un juego en su consola
+(Tus juegos, en la estantería 3D) y, si no hay arranque.mp3, su sonido se usa también en el menú y en el Museo.
 Se activan o se quitan en Ajustes > Editor de tema > Sonido > «Sonidos de cada consola».
 
 Carpeta «entrar»: los sonidos que pongas ahí (con cualquier nombre) suenan al pulsar en la pantalla de inicio,
@@ -1785,7 +1787,7 @@ ipcMain.handle('console-sounds', () => {
   try {
     fs.mkdirSync(root, { recursive: true });
     const leeme = path.join(root, 'LEEME.txt');
-    if (!fs.existsSync(leeme)) fs.writeFileSync(leeme, SOUND_LEEME);
+    if (!fs.existsSync(leeme) || (/^Sonidos originales/.test(fs.readFileSync(leeme, 'utf8')) && fs.readFileSync(leeme, 'utf8') !== SOUND_LEEME)) fs.writeFileSync(leeme, SOUND_LEEME);
     if (!platformDefaults) platformDefault('snes');
     for (const id of Object.keys(platformDefaults || {})) { const d = path.join(root, id); if (!fs.existsSync(d)) fs.mkdirSync(d); }
     // 1.1.1: sonidos al entrar (pantalla de inicio): los de Relicario-datos/sonidos/entrar/ y los que trae la app.
@@ -1803,7 +1805,11 @@ ipcMain.handle('console-sounds', () => {
         const m = /^(.+)\.(mp3|wav|ogg|m4a|flac|opus|webm)$/i.exec(f);
         const k = m && SOUND_NAMES[m[1].toLowerCase().normalize('NFC')];
         if (k) (out[id] = out[id] || {})[k] = fileUrl(d, f);
+        // 3.6.0: vídeo de arranque de la consola, para la tele de «Meter en la consola».
+        const v = /^(.+)\.(mp4|webm|m4v)$/i.exec(f);
+        if (v && SOUND_NAMES[v[1].toLowerCase().normalize('NFC')] === 'boot') (out[id] = out[id] || {}).video = fileUrl(d, f);
       }
+      if (out[id] && out[id].video && !out[id].boot) out[id].boot = out[id].video;
     }
   } catch (e) { logLine('Sonidos de consola:', e.message); }
   return out;

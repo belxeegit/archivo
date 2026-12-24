@@ -211,6 +211,7 @@ los sonidos que quieras, con estos nombres (en .mp3, .wav, .ogg, .m4a o .flac):
 - `mover`: al moverte por sus juegos.
 - `aceptar`: al elegir.
 - `atras`: al volver.
+- `arranque.mp4` (o `.webm`): su vídeo de arranque. Se ve y se oye en la tele al usar «Meter en la consola» en tu estantería.
 
 Por ejemplo `sonidos/ps1/arranque.mp3`. Suenan mientras estás en esa consola: en el menú sobre ella, en su lista, en la
 ficha de sus juegos y en su Museo. En el Museo, además, suena su arranque al verla. El que falte usa el sonido normal. Se ven al volver a abrir relicario y se quitan en

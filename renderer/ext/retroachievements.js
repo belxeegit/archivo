@@ -121,16 +121,17 @@
   };
   let playing = null; // { g, before }
   async function play(g) {
-    if (playing) { B.toast('Ya hay un juego abierto. Ciérralo para abrir otro.'); return; }
+    if (playing) { B.toast('Ya hay un juego abierto. Ciérralo para abrir otro.'); return false; }
     B.play('accept');
     const r = await R('launch', gameArg(g));
-    if (!r || !r.ok) { B.toast((r && (r.error || WHY[r.why])) || 'No se pudo abrir el juego'); return; }
+    if (!r || !r.ok) { B.toast((r && (r.error || WHY[r.why])) || 'No se pudo abrir el juego'); return false; }
     const ra = raOf(g);
     playing = { g, before: ra && progress.get(ra.id) ? progress.get(ra.id).got : null };
     if (window.Music) Music.duck(true);
     if (window.Ambient) Ambient.duck(true);
     document.querySelectorAll('video').forEach((v) => { if (!v.paused) { v.dataset.raPaused = '1'; v.pause(); } });
     B.toast(`Abriendo ${g.title} en ${r.emu.name}${r.emu.sub ? ' · ' + r.emu.sub : ''}…`);
+    return true;
   }
   if (api.onJugarCerrado) api.onJugarCerrado(async (res) => {
     const p = playing; playing = null;
@@ -201,6 +202,7 @@
     if (B.screen === 'perfil') B.refresh();
   }
   window.RelicarioRA = {
+    jugar: (g) => play(g), // 3.6.0: desde la estantería 3D; devuelve true si el emulador se ha abierto
     statHtml() {
       if (!prof || !prof.user) return '';
       return `<div class="pf-stat ra-pf"><img src="${esc(prof.pic)}" alt=""><span class="ra-pf-u"><small>RetroAchievements</small>${esc(prof.user)}</span>
