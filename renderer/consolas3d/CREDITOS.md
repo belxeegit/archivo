@@ -25,4 +25,6 @@ La Dreamcast, la tele plana y el mueble están modelados para relicario (rendere
 
 Madera de la mesa: «walnut_veneer_02» de [Poly Haven](https://polyhaven.com/a/walnut_veneer_02), CC0.
 
+«Tu setup» (renderer/setup/arte/), todo de [Poly Haven](https://polyhaven.com), CC0, aligerado: flexo (desk_lamp_arm_01), lámpara de tubería (industrial_pipe_lamp), plantas (potted_plant_02 y potted_plant_04), radiocasete (boombox), walkman (portable_cassette_player), patito (rubber_duck_toy), roble, suelo y pared. La lámpara de lava, los marcos, las baldas y el mueble están modelados para relicario.
+
 Los nombres y logotipos de las consolas son marcas de sus dueños.

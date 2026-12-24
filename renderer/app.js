@@ -2038,7 +2038,7 @@
         <p><b>Logos de consolas</b>: del tema Carbon de EmulationStation (RetroPie). Son marcas de sus dueños. Puedes poner los tuyos en Relicario-datos/logos/ (por ejemplo snes.svg o n64.png).</p>
         ${lib.platforms.filter((p) => p.photoCredit).map((p) => `<p><b>Foto de ${esc(p.name)}</b>: ${esc(p.photoCredit)}.</p>`).join('')}
         ${(window.RELICARIO_MUSEO_MAS || []).length ? `<p><b>Fotos del Museo</b> (Wikimedia Commons, sin fondo): ${window.RELICARIO_MUSEO_MAS.map((x) => `${esc(x.name)}, de ${esc(x.foto)}`).join('; ')}.</p>` : ''}
-        ${window.RelicarioConsolas ? `<p><b>Consolas y tele en 3D</b> (Sketchfab, licencia CC BY 4.0, aligeradas y adaptadas): ${RelicarioConsolas.creditos.map(([n, a]) => `${esc(n)}, de ${esc(a)}`).join('; ')}. La Dreamcast está modelada para relicario. Madera de la mesa: Poly Haven, CC0. Enlaces a cada modelo en consolas3d/CREDITOS.md.</p>` : ''}
+        ${window.RelicarioConsolas ? `<p><b>Consolas y tele en 3D</b> (Sketchfab, licencia CC BY 4.0, aligeradas y adaptadas): ${RelicarioConsolas.creditos.map(([n, a]) => `${esc(n)}, de ${esc(a)}`).join('; ')}. La Dreamcast está modelada para relicario. Maderas, suelo, lámparas, plantas, radiocasete, walkman y patito: Poly Haven, CC0. Enlaces a cada modelo en consolas3d/CREDITOS.md.</p>` : ''}
         <p><b>Datos y arte de juegos</b>: según las fuentes que use el importador (libretro-thumbnails, ScreenScraper, IGDB, VGMdb…). Cada imagen indica su fuente en la pestaña Arte.</p>
         <p><b>Fuentes</b>: Unbounded, Manrope y Chakra Petch, con licencia SIL Open Font License 1.1.</p>
         <p><b>Manuales en PDF</b>: pdf.js de Mozilla, con licencia Apache 2.0.</p>

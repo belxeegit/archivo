@@ -74,7 +74,7 @@
         u: { cover: f('box_front') || g.cover || '', back: f('box_back'), spine: f('box_spine'), full: f('box_full') }, ancho: mejor.ancho, alto: mejor.alto });
     }
   }
-  function pide(tipo, g, prio, fin, extra) { const clave = tipo + g.id; H.cola.set(clave, { clave, tipo, g, prio, fin, ...extra }); reparte(); }
+  function pide(tipo, g, prio, fin, extra) { const clave = (extra && extra.clave) || tipo + g.id; H.cola.set(clave, { clave, tipo, g, prio, fin, ...extra }); reparte(); }
 
   // ---------- Escena ----------
   let V = null;
@@ -124,7 +124,7 @@
     const Me = window.RelicarioMeter; if (Me && Me.activo) { Me.corta(); if (el) el.classList.remove('e3-dentro'); }
     for (const c of luz.values()) quita(c); luz.clear(); vivas.clear();
     for (const id of [...full.keys()]) tira(id);
-    H.cola.clear(); subir.length = 0;
+    for (const j of [...H.cola.values()]) if (!j.fija) H.cola.delete(j.clave); subir.length = 0;
   }
   const quita = (c) => { V.cajas.remove(c.m); if (c.mat) c.mat.dispose(); };
   function tira(id) { const f = full.get(id); if (!f) return; full.delete(id); f.muerta = true; if (f.grp) { V.cajas.remove(f.grp); suelta(f.caja); suelta(f.ab); if (f.sop) suelta(f.sop, true); } if (f.tex) f.tex.forEach((t) => t.dispose()); if (f.caras) f.caras.im.forEach((x) => x.close()); }
@@ -342,6 +342,8 @@
   }
   // 3.6.0: con la caja abierta, si tienes el juego: «Jugar» (tu emulador, directo) o «Meter en la consola» (meter-consola.js).
   // Si no tienes la ROM, «Ver ficha» en lugar de «Jugar», y la consola solo se enciende (no hay nada que abrir). Se recuerda lo último que elegiste (config.ui.jugarModo).
+  // 3.8.0: con la caja abierta, Y lleva a decorar el rincón de la consola (setup.js).
+  const puedeDeco = () => !!(window.RelicarioSetup && window.RelicarioMeter && RelicarioMeter.puedeDecorar());
   const tengo = (g) => !!(window.RelicarioRA && RelicarioRA.jugar && window.RelicarioTusJuegos && RelicarioTusJuegos.has(g));
   const mete = (g) => !!(window.RelicarioMeter && RelicarioMeter.puede(g));
   const modo = (g) => (B.config.ui.jugarModo === 'consola' && mete(g) ? 'consola' : 'directo');
@@ -409,7 +411,7 @@
     get crumb() { return E.miga; },
     // Pocos botones, para que quepan en una línea también con el acabado de siempre.
     hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints()
-      : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(mete(sel()) ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ['B', 'Cerrar la caja']]
+      : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(mete(sel()) ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ...(puedeDeco() ? [['Y', 'Decorar el setup']] : []), ['B', 'Cerrar la caja']]
       : E.tO ? [['◀ ▶', 'Juego'], ['R', 'Girar'], ['A', 'Ver ficha'], ['B', 'Cerrar la caja']]
       : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().porConsola ? [['LB RB', 'Consola']] : []), ['LT RT', 'Letra'], ['A', 'Abrir'], ['X', 'Ficha'], ['B', 'Volver']]),
     onAction(a) {
@@ -423,6 +425,7 @@
       if (a === 'pagePrev' || a === 'pageNext') { saltaLetra(a === 'pageNext' ? 1 : -1); return true; }
       if (a === 'accept') { pulsaA(); return true; }
       if (a === 'mark') { B.play('accept'); B.openGame(sel()); return true; }
+      if (a === 'music' && E.tO && puedeDeco()) { E.tY = E.tP = 0; B.play('accept'); RelicarioMeter.decora(V, sel(), () => { botones(); B.hints(); }).then((ok) => { if (!ok) B.toast('No se pudo preparar el setup'); }); return true; }
       if (a === 'back' && E.tO) { E.tO = 0; botones(); B.play('back'); B.hints(); return true; }
       return false;
     },
@@ -437,6 +440,8 @@
       return true;
     },
     get deTusJuegos() { return E.tus; },
+    // 3.8.0: las caras de la caja de un juego, hechas en los mismos hilos, para «Tu setup».
+    caras: (g) => new Promise((ok) => { hilos(); pide('caras', g, () => 0.5, (d) => ok(d.caras || null), { clave: 'setup' + g.id + '#' + ++H.n, fija: true }); }),
     _test: { E, luz, lomos, full, vivas, subir, H, get V() { return V; }, get nivel() { return nivel; } },
   };
 })();

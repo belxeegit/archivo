@@ -73,7 +73,7 @@
       });
       // Velo negro entre el fondo y la caja: la estantería se apaga y el cuarto se enciende alrededor de ella.
       const velo = new T.Scene(), vm = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), vq = new T.Mesh(new T.PlaneGeometry(2, 2), vm); vq.frustumCulled = false; velo.add(vq);
-      return (H = { sc, mundo, cam: new T.PerspectiveCamera(26, 16 / 9, 20, 6000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
+      return (H = { sc, mundo, fijo: [mesa, bajo, pared], cam: new T.PerspectiveCamera(26, 16 / 9, 20, 6000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
     })().catch((e) => { montando = null; throw e; }));
   }
   async function teleTubo(dir) {
@@ -131,11 +131,16 @@
     const l = new Set(); H.sc.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image && !subidas.has(m[k])) l.add(m[k]); });
     for (const t of l) { r.initTexture(t); subidas.add(t); await new Promise((ok) => setTimeout(ok, 8)); }
   }
+  // 3.8.0: tu setup (setup.js) en lugar del rincón de siempre. Si algo falla, el de siempre.
+  const ST = () => window.RelicarioSetup, puedeDecorar = () => !!(ST() && activa() && window.RelicarioConsolas);
+  async function cuarto(V, C, si) {
+    const s = ST(); if (!s) return; if (si) { try { await s.monta(H, V, { suena }); } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, si && C.plana && C.tipo !== 'mano'); H.cam.far = si ? 9000 : 6000;
+  }
   function prepara(V, g) {
     if (!puede(g)) return Promise.resolve(null); if (prep && prep.id === g.id) return prep.p;
     if (prep) prep.p.then((x) => { if (x && (!S || S.tx !== x.tx)) x.tx.t.dispose(); });
     const id = g.id, p = (async () => {
-      await habitacion(V); const [C, tx, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]);
+      await habitacion(V); const [C, tx, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]); await cuarto(V, C, !!ST() && ST().activo());
       // Todo compilado y en la gráfica antes de empezar, para que la animación no dé ni un tirón.
       if (V.r.compileAsync) { const de = [H.tubo.R.visible, H.plana.R.visible]; await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); [H.tubo.R.visible, H.plana.R.visible] = de; }
       V.r.compile(H.velo, H.vc); V.r.initTexture(tx.t); await sube(V.r); return { C, tx, medios };
@@ -146,15 +151,38 @@
     if (S) return true; const espera = { V, f, g, fase: 'espera' }; S = espera;
     const [x] = await Promise.all([prepara(V, g), f.grp && V.r.compileAsync ? habitacion(V).then(() => V.r.compileAsync(f.grp, H.cam, H.sc)).catch(() => null) : null]);
     if (S !== espera) return true; if (!x) { S = null; return false; }
-    const { C, tx, medios } = x; S = { V, f, g, rom, C, tx, medios, alSalir, t: -ANTES, v: 1, fase: 'va', cuarto: false, sin: 0, col: tx.col, ini: 0, ox: 0, oy: 0 };
-    const mano = C.tipo === 'mano'; H.tubo.R.visible = mano || !C.plana; H.plana.R.visible = !mano && !!C.plana; H.cables.visible = !mano && !C.plana;
+    const { C, tx, medios } = x; if (ST() && !!H.setup !== ST().activo()) await cuarto(V, C, ST().activo()); if (S !== espera) return true; // por si has cambiado el ajuste con la caja abierta
+    S = { V, f, g, rom, C, tx, medios, alSalir, t: -ANTES, v: 1, fase: 'va', cuarto: false, sin: 0, col: tx.col, ini: 0, ox: 0, oy: 0 };
+    teles(C);
     for (const p of H.cons.values()) p.then((o) => { o.R.visible = S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; emite(C, tx);
     if (rom && window.RelicarioRA && RelicarioRA.plan) RelicarioRA.plan(g).then((p) => { const s = S; if (s && s.g === g) { s.ra = !!(p && p.emu && /^ra:/.test(p.emu.id)); if (s.fase === 'quieta') elegir(); } });
     f.gu.add(f.sop); luces(); suena('luces'); B.hints(); return true;
   }
+  // 3.8.0: decorar. Desde la estantería (sin meter nada) o con el juego ya metido, desde la pantalla de elegir.
+  async function decora(V, g, alSalir) {
+    if (S) return true; const espera = { V, g, fase: 'espera' }; S = espera; const n = puede(g) ? con(g) : 'snes'; let C;
+    try { await habitacion(V); C = await consola(V, n); await cuarto(V, C, true); if (!H.setup) throw new Error('sin cuarto'); teles(C); if (V.r.compileAsync) await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); V.r.compile(H.velo, H.vc); await sube(V.r); } catch (e) { console.error('Decorar el setup:', e); if (S === espera) S = null; return false; }
+    if (S !== espera) return true; ST().enciende(); S = { V, g, C, solo: true, alSalir, t: -ANTES, v: 1, fase: 'va', sin: 0, col: [0, 0, 0], ox: 0, oy: 0, dk: 1 }; prep = null; // la próxima vez, preparado con lo que pongas
+    for (const p of H.cons.values()) p.then((o) => { o.R.visible = !!S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; luces(); suena('luces'); B.hints(); return true;
+  }
+  const abreDeco = () => { const s = S; s.fase = 'deco'; elegir(); ST().abre(s.V.r.domElement.closest('.e3-screen'), () => { if (S !== s) return; if (s.solo) { s.fase = 'va'; s.v = -1.6; B.hints(); } else reposo(); }); B.hints(); };
+  async function decoraDentro() { // el cuarto se cambia mientras la cámara está metida en la pantalla
+    const s = S; s.fase = 'viste'; elegir(); B.hints(); if (!H.setup) { await cuarto(s.V, s.C, true); if (S !== s) return; if (!H.setup) { reposo(); B.toast('No se pudo preparar el setup'); return; } if (s.V.r.compileAsync) await s.V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); await sube(s.V.r); if (S !== s) return; }
+    ST().enciende(); H.setup.C4.sucio(); abreDeco();
+  }
+  function teles(C) { const mano = C.tipo === 'mano'; H.tubo.R.visible = mano || !C.plana; H.plana.R.visible = !mano && !!C.plana; H.cables.visible = !mano && !C.plana; }
+  // Un fotograma decorando desde la estantería: se apaga la balda, se enciende el cuarto, y al revés al salir.
+  function soloCuarto(dt, reloj, estanteria) {
+    const { V, C } = S, r = V.r; if (S.v) { S.t = lim(S.t + dt * S.v, -ANTES, 0); if (S.v > 0 && S.t >= 0) { S.v = 0; abreDeco(); } else if (S.v < 0 && S.t <= -ANTES) { const s = S; S = null; C.R.visible = false; r.autoClear = true; r.setClearColor(0x000000, 0); if (window.Music) Music.duck(false); s.alSalir && s.alSalir(); return false; } }
+    const k = (S.k = tr(-ANTES, 0, S.t)); r.autoClear = false; ST().paso(dt, reloj); mira2(dt);
+    if (k < 0.45) { estanteria(dt, reloj); r.setClearColor(0x000000, 0); r.clear(); r.shadowMap.needsUpdate = true; r.render(V.sc, V.cam); H.vm.opacity = ss(0, 0.4, k); r.render(H.velo, H.vc); return true; }
+    if (H.cam.aspect !== V.cam.aspect) H.cam.aspect = V.cam.aspect; pose(0, reloj); r.setClearColor(0x050608, 1); r.clear(); r.shadowMap.needsUpdate = true; r.render(H.sc, H.cam); const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
+  }
+  // Mirar alrededor con el stick derecho o el ratón (no mientras llevas algo).
+  function mira2(dt) { const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4), m = H.setup && ST().abierto && H.setup.X.modo !== 'bandeja' ? 0 : 1; S.ox += ((st.x || (S.mx || 0) * m) - S.ox) * kk; S.oy += (-(st.y || (S.my || 0) * m) - S.oy) * kk; }
   const luces = () => { if (window.Music) Music.duck(true); };
 
-  let A, B3, qa, qb, sa, E3; const nuevos = () => { A = new T.Vector3(); B3 = new T.Vector3(); sa = new T.Vector3(); qa = new T.Quaternion(); qb = new T.Quaternion(); E3 = new T.Euler(); };
+  let A, B3, qa, qb, sa, E3, PA, PB; const nuevos = () => { A = new T.Vector3(); PA = new T.Vector3(); PB = new T.Vector3(); B3 = new T.Vector3(); sa = new T.Vector3(); qa = new T.Quaternion(); qb = new T.Quaternion(); E3 = new T.Euler(); };
   const Q = (x, y, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));
   const est = (f) => !f.cajaCarton;
   const mano0 = (f) => [new T.Vector3(CX + (est(f) ? 40 : -35), 238, 330), Q(0.06, est(f) ? 0.1 : 0.22)];
@@ -171,7 +199,7 @@
     if (C.tapa) { o.tapa = ini * (1 - cie ** 1.6); o.pulsa = ss(-0.12, 0, t) * (1 - ss(0.1, 0.3, t)); } else if (C.abre1) o[C.abre1] = ini * (1 - cie); else if (!mano) o.puerta = tr(C.toca, C.toca + 0.35, baja);
     C.pon(o); C.luz.emissiveIntensity = on * 2.4;
     if (mano) { // la portátil sube de la mesa, recibe el juego y se da la vuelta hacia ti
-      const s = suave(-0.35, 0.95, t), g = suave(...K.giro, t); A.set(CX - 20, C.radio * 0.3, 90); B3.set(CX, 236, 420); C.R.position.lerpVectors(A, B3, s); C.R.position.y += Math.sin(Math.PI * g) * 14 - Math.abs(gol) * 3; C.R.position.z += Math.sin(Math.PI * g) * 60;
+      const de = 1 - (S.dk || 0), s = suave(-0.35, 0.95, t) * de, g = suave(...K.giro, t) * lerp(0.35, 1, de); A.set(CX - 20, C.radio * 0.3, 90); B3.set(CX, 236, 420); C.R.position.lerpVectors(A, B3, s); C.R.position.y += Math.sin(Math.PI * g) * 14 - Math.abs(gol) * 3; C.R.position.z += Math.sin(Math.PI * g) * 60;
       C.R.quaternion.copy(C.poseMete).slerp(C.poseJuega, g); E3.set((1 - s) * -1.1, 0, 0); C.R.quaternion.premultiply(qa.setFromEuler(E3));
     } else { C.R.position.set(CX, -Math.abs(gol) * (C.disco ? 0.5 : 2.4), C.abre1 === 'bandeja' || C.traga ? 12 : 55); C.R.rotation.set(gol * (C.disco ? 0.001 : 0.008), 0, 0); }
     C.R.updateMatrixWorld(true);
@@ -180,17 +208,20 @@
     P.forEach((p) => { p.U.on.value = p.vale === false ? 0 : enc; p.U.t.value = reloj; p.U.nieve.value = mano || C.plana ? 0 : 1 - ss(K.tv + 0.75, K.tv + 1.05, t); }); if (!mano && !C.plana) H.tubo.cristal.specularIntensity = Math.max(0, 1 - enc * 8);
     const col = S.col, par = quieto() || C.plana || mano ? 1 : 0.95 + 0.05 * Math.sin(reloj * 23) * Math.sin(reloj * 7.3); H.brillo.color.setRGB(0.25 + (col[0] / 255) ** 1.5, 0.27 + (col[1] / 255) ** 1.5, 0.34 + (col[2] / 255) ** 1.5);
     const cp = mano ? centroMano(C) : P[0].donde; H.brillo.position.copy(cp); H.brillo.position.z += mano ? 90 : 120; H.brillo.intensity = enc * par * (mano ? 5000 : 60000);
-    H.lamp.intensity = lerp(8.5, 6, enc);
+    H.lamp.intensity = lerp(8.5, 6, enc); const Y = H.setup, dk = S.dk || 0; if (Y) Y.C4.brillo(lerp(1, 0.72, enc * (1 - dk)));
     // Cámara: el conjunto, un acercamiento a la jugada y dentro de la pantalla.
     const cam = H.cam, as = cam.aspect, lejos = as < 1 ? 0.99 / as : Math.max(1, 1.62 / as), ce = suave(...K.cam, t), jug = ss(K.vuela[0], K.mete[0], t) * (1 - ce), giro = 1 - ce; cam.fov = lerp(24, 26, ss(0, 1, kt));
-    if (mano) { A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos).lerp(sa.set(CX - 40 + S.ox * 90 * giro, 330 + S.oy * 60 * giro, 420 + 560 * lejos), jug); }
-    else A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos).lerp(sa.set(CX - 70 + S.ox * 130, 560 + S.oy * 80, (C.abre1 === 'bandeja' || C.traga ? 965 : 900) * lejos), jug);
+    if (Y) Y.X.camara(PA, PB, as, S.ox * giro, S.oy * giro, true); // con tu setup se empieza viéndolo entero
+    if (mano) { (Y ? A.copy(PA) : A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos)).lerp(sa.set(CX - 40 + S.ox * 90 * giro, 330 + S.oy * 60 * giro, 420 + 560 * lejos), jug); }
+    else (Y ? A.copy(PA) : A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos)).lerp(sa.set(CX - 70 + S.ox * 130, 560 + S.oy * 80, (C.abre1 === 'bandeja' || C.traga ? 965 : 900) * lejos), jug);
     // Al elegir, la cámara se echa atrás lo justo para que los botones y la barra de ayudas queden debajo de la pantalla, sin taparla.
     const alto = S.V.r.domElement.clientHeight || 720, el = S.el || 0, pie = Math.min(0.34, 152 / alto) * el, hueco = 1 / (1 - pie - 0.03 * el);
     const tg = Math.tan((26 * Math.PI) / 360); let dz, dir;
     if (mano) { const n = P.length, larga = C.n === 'gb' ? el : 0; if (larga) cp.lerp(C.R.position, larga); dir = n > 1 ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (n > 1 ? lerp(0.84, 0.9, el) : lerp(0.8, 0.98, larga)) * hueco, (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02 * hueco, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
     B3.copy(cp).addScaledVector(dir, dz); A.lerp(B3, ce); cam.position.copy(A);
-    B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; cam.lookAt(B3); if (pie) cam.setViewOffset(1000 * as, 1000, 0, 500 * (pie - 0.03 * el) * ce, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    (Y ? B3.copy(PB) : B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0)).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; if (dk) { Y.X.camara(PA, PB, as, S.ox, S.oy); cam.position.lerp(PA, dk); B3.lerp(PB, dk); } cam.lookAt(B3);
+    const vy = 500 * (pie - 0.03 * el) * ce * (1 - dk) + (dk ? 1000 * Y.X.sube() * dk : 0); if (pie || vy) cam.setViewOffset(1000 * as, 1000, 0, vy, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    if (S.solo) return;
     // Caja: de tu mano (como la traías de la estantería) a la mesa, ya cerrada.
     const G = f.grp, [W, Al] = [f.caras.W, f.caras.H], [p0, q0] = mano0(f), vu = suave(...K.vuelve, t), vida = quieto() ? 0 : Math.sin(reloj * 0.9);
     A.set(CX + 285 + (C.n === 'x360' || C.n === 'ps4' || C.n === 'ps3' || C.n === 'ps2' ? 20 : 0), Al / 2, 92); G.position.lerpVectors(p0, A, vu); G.position.y += Math.sin(Math.PI * vu) * 25; G.quaternion.copy(q0).slerp(qb.setFromEuler(E3.set(0, -0.42, 0)), vu); G.scale.set(1, 1, 1);
@@ -291,9 +322,9 @@
     if (C.disco) l.push([K.pow + 0.1, 'gira']); return l;
   }
   // Un fotograma. Devuelve true si se ha encargado de dibujar (la estantería no pinta nada).
-  let baja = 0;
+  let baja = 0, nS = 0;
   function paso(dt, reloj, estanteria) {
-    if (!S || S.fase === 'espera') return false; if (!A) nuevos(); const { V, C, f } = S, r = V.r, K = C.K;
+    if (!S || S.fase === 'espera') return false; if (!A) nuevos(); if (S.solo) return soloCuarto(dt, reloj, estanteria); const { V, C, f } = S, r = V.r, K = C.K;
     if (S.juego) { combo(); ambiente(dt); } else if (S.fase === 'jugando' && ++baja % 30) return true; // con el emulador delante, casi parado
     const antes = S.t; if (S.v) {
       S.t = lim(S.t + dt * S.v, -ANTES, K.fin); const lo = Math.min(antes, S.t), hi = Math.max(antes, S.t);
@@ -304,8 +335,9 @@
     if (S.fase === 'va' && S.v > 0 && S.t >= K.fin && S.boot && S.boot.listo) { S.v = 0; reposo(); }
     if (S.v < 0 && S.t <= -ANTES) { const s = S; S = null; f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; if (f.grp.parent !== V.cajas) V.cajas.add(f.grp); s.C.R.visible = false; r.autoClear = true; r.setClearColor(0x000000, 0); if (window.Music) Music.duck(false); s.alSalir && s.alSalir(); return false; }
     { const a = S.fase === 'va' || (S.juego && S.juego.tx) ? 0 : 1, e = S.e0 = lim((S.e0 || 0) + (a ? dt : -dt) / 0.7, 0, 1); S.el = suave(0, 1, e); }
+    if (H.setup) { const a = S.fase === 'deco' ? 1 : -1; S.d0 = lim((S.d0 || 0) + (dt * a) / 1.1, 0, 1); S.dk = suave(0, 1, S.d0); if (S.v && !(++nS % 2)) H.setup.C4.sucio(); if (!S.juego) ST().paso(dt, reloj); }
     S.k = tr(-ANTES, 0, S.t); S.sin = reloj; r.autoClear = false; const k = S.k, cuarto = k >= 0.45;
-    const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4); S.ox += ((st.x || S.mx || 0) - S.ox) * kk; S.oy += (-(st.y || S.my || 0) - S.oy) * kk;
+    mira2(dt);
     if (!cuarto) {
       if (f.grp.parent !== V.cajas) { V.cajas.add(f.grp); if (f.sop.parent !== f.gu) f.gu.add(f.sop); }
       estanteria(dt, reloj); f.grp.updateMatrixWorld(true); V.cam.updateMatrixWorld(); const m = new T.Matrix4().copy(V.cam.matrixWorldInverse).multiply(f.grp.matrixWorld), p = new T.Vector3(), q = new T.Quaternion(), s = new T.Vector3(); m.decompose(p, q, s); S.rel = { p, q, s };
@@ -314,7 +346,7 @@
     } else {
       if (f.grp.parent !== H.sc) { H.sc.add(f.grp); } f.grp.visible = true; f.ab.visible = true; f.caja.visible = false; if (H.cam.aspect !== V.cam.aspect) H.cam.aspect = V.cam.aspect; pose(S.t, reloj);
       r.setClearColor(0x050608, 1); r.clear();
-      const en = ss(0.5, 1, k), quietas = !S.v && !C.tipo; if (!quietas) r.shadowMap.needsUpdate = S.v !== 0 || baja++ % 6 === 0;
+      const en = ss(0.5, 1, k), quietas = !S.v && !C.tipo; if (H.setup) r.shadowMap.needsUpdate = true; else if (!quietas) r.shadowMap.needsUpdate = S.v !== 0 || baja++ % 6 === 0; // con tu setup, cada luz dice cuándo repite su sombra
       if (en < 1) { f.grp.visible = false; r.render(H.sc, H.cam); H.vm.opacity = 1 - en; r.render(H.velo, H.vc); r.clearDepth(); f.grp.visible = true; const mv = H.mundo.visible; H.mundo.visible = false; r.shadowMap.needsUpdate = false; r.render(H.sc, H.cam); H.mundo.visible = mv; } else r.render(H.sc, H.cam);
     }
     return true;
@@ -322,6 +354,8 @@
   // A acelera (o se salta el arranque); B lo saca; el resto no hace nada mientras tanto.
   function accion(a) {
     if (!S) return false; if (S.fase === 'espera') { if (a === 'back') S = null; return true; }
+    if (S.fase === 'deco') return ST().accion(a); if (S.fase === 'viste') return true; if (S.solo) { if (a === 'back' && S.v > 0) { S.v = -1.6; B.play('back'); } return true; }
+    if (a === 'mark' && S.fase === 'quieta' && puedeDecorar()) { B.play('accept'); decoraDentro(); return true; }
     const K = S.C.K;
     if (eligiendo() && /^(left|right|up|down)$/.test(a)) { const l = modos().map(([x]) => x), id = l[lim(l.indexOf(pantalla()) + (a === 'left' || a === 'up' ? -1 : 1), 0, l.length - 1)]; if (id !== pantalla()) { ponPantalla(id); B.play('move'); } return true; }
     if (a === 'accept') { if (S.fase === 'va' && S.v > 0) { if (S.t >= K.tv + 0.3) { if (S.boot) S.boot.fin(); S.v = 2.5; } else S.v = 3; } else if (S.fase === 'quieta' && S.rom) lanza(); else if (S.v < 0) { /* ya sale */ } B.hints(); return true; }
@@ -329,7 +363,7 @@
     if (a === 'back') { if (S.v < 0) S.v = -4; else { if (S.t > K.tv) suena('apaga'); callaBoot(); S.fase = 'va'; S.v = -2.1; elegir(); } B.hints(); return true; }
     return true;
   }
-  const hints = () => { if (S.fase === 'espera') return [['B', 'Volver']]; if (S.fase === 'jugando') return [['B', 'Sacar el juego']]; if (S.fase === 'quieta') return [...(S.rom ? [['◀ ▶', 'Elegir'], ['A', 'Jugar']] : []), ['B', 'Sacar el juego']]; return S.v < 0 ? [['B', 'Más rápido']] : [['A', 'Acelerar'], ['B', 'Sacar el juego']]; };
+  const hints = () => { if (S.fase === 'deco') return ST().hints(); if (S.fase === 'espera' || S.fase === 'viste' || S.solo) return [['B', 'Volver']]; if (S.fase === 'jugando') return [['B', 'Sacar el juego']]; if (S.fase === 'quieta') return [...(S.rom ? [['◀ ▶', 'Elegir'], ['A', 'Jugar']] : []), ...(puedeDecorar() ? [['X', 'Decorar']] : []), ['B', 'Sacar el juego']]; return S.v < 0 ? [['B', 'Más rápido']] : [['A', 'Acelerar'], ['B', 'Sacar el juego']]; };
   B.registerSetting({ label: 'Meter en la consola', section: 'pantalla', value: () => (activa() ? 'Sí' : 'No'), change: () => { B.config.ui.meterConsola = !activa(); } });
-  window.RelicarioMeter = { puede, prepara, entra, paso, accion, hints, get activo() { return !!S; }, get eligiendo() { return eligiendo(); }, get dentro() { return !!(S && S.fase === 'jugando' && S.esc); }, raton(x, y) { if (S) { S.mx = x; S.my = y; } }, corta() { if (!S) return; callaBoot(); if (S.C) { const { V, f } = S; if (S.juego) sale(S); if (f.gu) { f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; } if (f.grp) V.cajas.add(f.grp); S.C.R.visible = false; V.r.autoClear = true; V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } S = null; elegir(); }, _test: { get S() { return S; }, get H() { return H; } } };
+  window.RelicarioMeter = { puede, prepara, entra, decora, puedeDecorar, paso, accion, hints, get activo() { return !!S; }, get eligiendo() { return eligiendo(); }, get dentro() { return !!(S && S.fase === 'jugando' && S.esc); }, raton(x, y) { if (S) { S.mx = x; S.my = y; } }, corta() { if (!S) return; if (ST()) ST().corta(); callaBoot(); if (S.solo) { S.C.R.visible = false; S.V.r.autoClear = true; S.V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } else if (S.C) { const { V, f } = S; if (S.juego) sale(S); if (f.gu) { f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; } if (f.grp) V.cajas.add(f.grp); S.C.R.visible = false; V.r.autoClear = true; V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } S = null; elegir(); }, _test: { get S() { return S; }, get H() { return H; } } };
 })();
