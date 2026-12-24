@@ -22,3 +22,11 @@
 [data-screen="descargar-ss"] .ssdl-tipos[hidden] { display: none; }
 /* 2.22.4: debajo de cada consola, qué le falta */
 [data-screen="descargar-ss"] .ssdl-falta { display: block; text-align: right; font-size: .75em; opacity: .6; margin-top: .25em; white-space: normal; }
+/* 3.4.3: el recuento y la casilla, siempre a la derecha y dentro de la fila; si no caben en una línea, pasan a dos */
+[data-screen="descargar-ss"] .setting-value { text-align: right; }
+[data-screen="descargar-ss"] .ssdl-consolas .setting-label { flex: none; }
+[data-screen="descargar-ss"] .ssdl-consolas .setting .setting-value { flex: 1; min-width: 0; max-width: none; white-space: normal; }
+[data-screen="descargar-ss"] .ssdl-fila { display: flex; align-items: center; justify-content: flex-end; }
+[data-screen="descargar-ss"] .ssdl-fila > span:first-child { min-width: 0; }
+[data-screen="descargar-ss"] .ssdl-fila .ssdl-check { flex: none; }
+[data-screen="descargar-ss"] .ssdl-falta { max-width: 62em; margin-left: auto; text-wrap: pretty; }

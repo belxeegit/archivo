@@ -64,7 +64,7 @@
     // 2.22.4: qué es lo que falta (lo que más, primero), para ver de dónde sale el «por bajar».
     const miss = c && c.pending && c.miss ? Object.entries(c.miss).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `${SHORT[k] || k} ${n(v)}`).join(' · ') : '';
-    return `${esc(nums)}<span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span>${miss ? `<small class="ssdl-falta">falta: ${esc(miss)}</small>` : ''}`;
+    return `<span class="ssdl-fila"><span>${esc(nums)}</span><span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span></span>${miss ? `<small class="ssdl-falta">falta: ${esc(miss)}</small>` : ''}`;
   }
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Descargar de ScreenScraper</h1>

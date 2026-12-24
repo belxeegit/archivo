@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 3.4.3
+
+- **Descargar de ScreenScraper, ordenado:** en la lista de consolas, el recuento y la casilla quedan siempre a la derecha y
+  dentro de su fila, también con «portadas mejoradas» o con una lista larga de lo que falta.
+
 ## 3.4.2
 
 - **Dos acabados nuevos, a elegir:** Ajustes → Pantalla y tema → «Acabado». **Fino** guarda los títulos de siempre, con marcos
