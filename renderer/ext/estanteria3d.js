@@ -171,6 +171,7 @@
     f.caja = new T.Mesh(new T.BoxGeometry(c.W, c.H, c.depth), f.mats); f.caja.castShadow = f.caja.receiveShadow = true;
     f.grp = new T.Group(); f.grp.add(f.caja); f.grp.visible = false; f.fondo = c.land ? c.H : c.W; f.caja.userData.i = f.i; f.t = medida(f.g.platform).d / c.depth;
     V.cajas.add(f.grp);
+    if (E.quiere === f.g.id && sel() === f.g && B.screen === SCR) { E.quiere = null; pulsaA(); }
   }
   // El cartucho o el disco se prepara cuando llevas un momento en el juego (o al pulsar A).
   function abre(f) {
@@ -302,7 +303,7 @@
   // ---------- Moverse ----------
   function elige(i, balda) {
     const b = bal(); if (!b) return false; i = lim(i, 0, b.games.length - 1); if (i === E.i && !balda) return false;
-    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; E.tY = E.tP = 0; cartel(); clearTimeout(abT);
+    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; E.quiere = null; E.tY = E.tP = 0; cartel(); clearTimeout(abT);
     const rapido = performance.now() - E.ult < 170; E.ult = performance.now();
     // Pasando deprisa no se montan portadas; al parar, la elegida y sus vecinas.
     clearTimeout(E.t); const para = () => {
@@ -338,7 +339,8 @@
   function pulsaA() {
     const g = sel(), f = g && full.get(g.id); if (!g) return;
     if (E.tO) { B.play('accept'); return B.openGame(g); }
-    if (f && f.grp) { E.tO = 1; E.tY = E.tP = 0; clearTimeout(abT); abre(f); B.play('accept'); B.hints(); }
+    if (f && f.grp) { E.tO = 1; E.tY = E.tP = 0; clearTimeout(abT); abre(f); B.play('accept'); B.hints(); return; }
+    if (!f || !f.falla) E.quiere = g.id; // aún se está preparando: se abre sola en cuanto esté
   }
 
   // ---------- Pantalla ----------
