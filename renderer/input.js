@@ -27,6 +27,9 @@
     emit(a, 'keyboard');
   });
 
+  // 3.6.1: con un emulador abierto y delante, el mando es suyo: relicario no hace nada con esos botones (lo que siga pulsado al
+  // volver tampoco cuenta hasta soltarlo).
+  const ajeno = () => !!(window.RelicarioRA && window.RelicarioRA.abierto && !document.hasFocus());
   const held = {}; // acción -> { since, last }
   function poll(now) {
     const pressed = new Set();
@@ -39,6 +42,7 @@
       if (y < -DEADZONE) pressed.add('up');
       if (y > DEADZONE) pressed.add('down');
     }
+    if (ajeno()) for (const a of pressed) held[a] = { since: Infinity, last: Infinity, fired: true };
     for (const a of pressed) {
       const h = held[a];
       // 1.3: Y («Otra canción») suena al soltar; si se mantiene, abre la pantalla Música (acción musicHold).
@@ -64,7 +68,7 @@
 
   // Stick derecho (ejes 2 y 3), para girar cosas: {x, y} entre -1 y 1, con zona muerta.
   function rightStick() {
-    let x = 0, y = 0;
+    let x = 0, y = 0; if (ajeno()) return { x, y };
     for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
       if (!gp || gp.axes.length < 4) continue;
       if (Math.abs(gp.axes[2]) > Math.abs(x)) x = gp.axes[2];

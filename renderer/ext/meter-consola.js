@@ -1,5 +1,6 @@
 // relicario 3.6.0 — «Meter en la consola»: desde la caja abierta de tu estantería (estanteria3d.js) el juego viaja a su consola,
-// entra, se enciende la tele (o la pantalla de la portátil), suena su arranque y se abre tu emulador de verdad.
+// entra, se enciende la tele (o la pantalla de la portátil), suena su arranque y se abre tu emulador de verdad,
+// a pantalla completa o en su ventana (3.6.1).
 //  · Todo depende de un solo reloj (S.t): por eso se puede acelerar con A y deshacer con B.
 //  · Arranque: Relicario-datos/sonidos/<consola>/arranque.mp4 (o .webm). Sin vídeo, suena su arranque.mp3 con la pantalla de título.
 //  · Ajustes → Pantalla y tema → «Meter en la consola» lo quita. Sin modelo de la consola, solo sale «Jugar».
@@ -183,10 +184,12 @@
     const cam = H.cam, as = cam.aspect, lejos = as < 1 ? 0.99 / as : Math.max(1, 1.62 / as), ce = suave(...K.cam, t), jug = ss(K.vuela[0], K.mete[0], t) * (1 - ce), giro = 1 - ce; cam.fov = lerp(24, 26, ss(0, 1, kt));
     if (mano) { A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos).lerp(sa.set(CX - 40 + S.ox * 90 * giro, 330 + S.oy * 60 * giro, 420 + 560 * lejos), jug); }
     else A.set(CX - 70 + S.ox * 130 * giro, 575 + S.oy * 80 * giro, 1600 * lejos).lerp(sa.set(CX - 70 + S.ox * 130, 560 + S.oy * 80, (C.abre1 === 'bandeja' || C.traga ? 965 : 900) * lejos), jug);
+    // Al elegir, la cámara se echa atrás lo justo para que los botones y la barra de ayudas queden debajo de la pantalla, sin taparla.
+    const alto = S.V.r.domElement.clientHeight || 720, el = S.el || 0, pie = Math.min(0.34, 152 / alto) * el, hueco = 1 / (1 - pie - 0.03 * el);
     const tg = Math.tan((26 * Math.PI) / 360); let dz, dir;
-    if (mano) { const n = P.length; dir = n > 1 ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (n > 1 ? 0.84 : 0.8), (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
+    if (mano) { const n = P.length, larga = C.n === 'gb' ? el : 0; if (larga) cp.lerp(C.R.position, larga); dir = n > 1 ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (n > 1 ? lerp(0.84, 0.9, el) : lerp(0.8, 0.98, larga)) * hueco, (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02 * hueco, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
     B3.copy(cp).addScaledVector(dir, dz); A.lerp(B3, ce); cam.position.copy(A);
-    B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; cam.lookAt(B3); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; cam.lookAt(B3); if (pie) cam.setViewOffset(1000 * as, 1000, 0, 500 * (pie - 0.03 * el) * ce, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     // Caja: de tu mano (como la traías de la estantería) a la mesa, ya cerrada.
     const G = f.grp, [W, Al] = [f.caras.W, f.caras.H], [p0, q0] = mano0(f), vu = suave(...K.vuelve, t), vida = quieto() ? 0 : Math.sin(reloj * 0.9);
     A.set(CX + 285 + (C.n === 'x360' || C.n === 'ps4' || C.n === 'ps3' || C.n === 'ps2' ? 20 : 0), Al / 2, 92); G.position.lerpVectors(p0, A, vu); G.position.y += Math.sin(Math.PI * vu) * 25; G.quaternion.copy(q0).slerp(qb.setFromEuler(E3.set(0, -0.42, 0)), vu); G.scale.set(1, 1, 1);
@@ -218,11 +221,27 @@
     } else if (m.sound) { const a = new Audio(m.sound); a.volume = vol; a.onended = fin; a.onerror = fin; b.el = a; b.tope = setTimeout(fin, 12000); a.play().catch(fin); } else b.tope = setTimeout(fin, 3400);
   }
   const callaBoot = () => { if (S && S.boot) { S.boot.fin(); S.boot = null; } };
-  async function lanza() {
-    const s = S; if (!s.rom) { s.fase = 'quieta'; return B.hints(); } s.fase = 'jugando'; B.hints(); const ok = window.RelicarioRA && RelicarioRA.jugar ? await RelicarioRA.jugar(s.g) : false; if (S !== s) return;
-    if (!ok) { s.fase = 'quieta'; B.hints(); }
+  // 3.6.1: con la consola encendida eliges si el emulador se abre a pantalla completa o en su ventana. Se recuerda (config.ui.jugarPantalla).
+  const PANTALLA = [['completa', 'Pantalla completa'], ['ventana', 'En ventana']], pantalla = () => (ui().jugarPantalla === 'ventana' ? 'ventana' : 'completa');
+  const eligiendo = () => !!(S && S.fase === 'quieta' && S.rom);
+  let caja = null;
+  function elegir() {
+    const ver = eligiendo(), host = ver && S.V.r.domElement.closest('.e3-screen');
+    if (!host) { if (caja) caja.classList.remove('on'); return; }
+    if (!caja || caja.parentNode !== host) {
+      if (caja) caja.remove(); caja = document.createElement('div'); caja.className = 'e3-emu';
+      for (const [id, t] of PANTALLA) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.textContent = t; b.onclick = () => { b.blur(); if (!eligiendo()) return; ponPantalla(id); lanza(); }; caja.append(b); }
+      host.append(caja); caja.getBoundingClientRect(); // que entre con su fundido
+    }
+    for (const b of caja.children) b.classList.toggle('on', b.dataset.id === pantalla()); caja.classList.add('on');
   }
-  if (api && api.onJugarCerrado) api.onJugarCerrado(() => { if (S && S.fase === 'jugando') { S.fase = 'quieta'; luces(); B.hints(); } });
+  function ponPantalla(id) { if (id === pantalla()) return; B.config.ui.jugarPantalla = id; if (api && api.saveConfig) api.saveConfig(B.config); elegir(); }
+  function reposo() { S.fase = 'quieta'; elegir(); B.hints(); }
+  async function lanza() {
+    const s = S; s.fase = 'jugando'; elegir(); B.hints(); const ok = window.RelicarioRA && RelicarioRA.jugar ? await RelicarioRA.jugar(s.g, pantalla()) : false; if (S !== s) return;
+    if (!ok && s.fase === 'jugando') reposo();
+  }
+  if (api && api.onJugarCerrado) api.onJugarCerrado(() => { if (S && S.fase === 'jugando') { luces(); reposo(); } });
 
   function hitos() {
     const { C } = S, K = C.K, l = [[K.vuela[0] + 0.1, 'vuela'], [K.pow, 'clic'], [K.tv, C.tipo === 'mano' || C.plana ? 'nada' : 'tele']];
@@ -241,8 +260,9 @@
       if (S.v > 0 && antes < K.tv && S.t >= K.tv) arranque();
       if (S.v < 0 && antes > K.golpe && S.t <= K.golpe) S.g3 = 0;
     }
-    if (S.fase === 'va' && S.v > 0 && S.t >= K.fin && S.boot && S.boot.listo) { S.v = 0; lanza(); }
+    if (S.fase === 'va' && S.v > 0 && S.t >= K.fin && S.boot && S.boot.listo) { S.v = 0; reposo(); }
     if (S.v < 0 && S.t <= -ANTES) { const s = S; S = null; f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; if (f.grp.parent !== V.cajas) V.cajas.add(f.grp); s.C.R.visible = false; r.autoClear = true; r.setClearColor(0x000000, 0); if (window.Music) Music.duck(false); s.alSalir && s.alSalir(); return false; }
+    { const a = S.fase === 'va' ? 0 : 1, e = S.e0 = lim((S.e0 || 0) + (a ? dt : -dt) / 0.7, 0, 1); S.el = suave(0, 1, e); }
     S.k = tr(-ANTES, 0, S.t); S.sin = reloj; r.autoClear = false; const k = S.k, cuarto = k >= 0.45;
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4); S.ox += ((st.x || S.mx || 0) - S.ox) * kk; S.oy += (-(st.y || S.my || 0) - S.oy) * kk;
     if (!cuarto) {
@@ -262,11 +282,12 @@
   function accion(a) {
     if (!S) return false; if (S.fase === 'espera') { if (a === 'back') S = null; return true; }
     const K = S.C.K;
+    if (eligiendo() && /^(left|right|up|down)$/.test(a)) { const id = a === 'left' || a === 'up' ? 'completa' : 'ventana'; if (id !== pantalla()) { ponPantalla(id); B.play('move'); } return true; }
     if (a === 'accept') { if (S.fase === 'va' && S.v > 0) { if (S.t >= K.tv + 0.3) { if (S.boot) S.boot.fin(); S.v = 2.5; } else S.v = 3; } else if (S.fase === 'quieta' && S.rom) lanza(); else if (S.v < 0) { /* ya sale */ } B.hints(); return true; }
-    if (a === 'back') { if (S.v < 0) S.v = -4; else { if (S.t > K.tv) suena('apaga'); callaBoot(); S.fase = 'va'; S.v = -2.1; } B.hints(); return true; }
+    if (a === 'back') { if (S.v < 0) S.v = -4; else { if (S.t > K.tv) suena('apaga'); callaBoot(); S.fase = 'va'; S.v = -2.1; elegir(); } B.hints(); return true; }
     return true;
   }
-  const hints = () => { if (S.fase === 'espera') return [['B', 'Volver']]; if (S.fase === 'jugando') return [['B', 'Sacar el juego']]; if (S.fase === 'quieta') return [...(S.rom ? [['A', 'Jugar otra vez']] : []), ['B', 'Sacar el juego']]; return S.v < 0 ? [['B', 'Más rápido']] : [['A', 'Acelerar'], ['B', 'Sacar el juego']]; };
+  const hints = () => { if (S.fase === 'espera') return [['B', 'Volver']]; if (S.fase === 'jugando') return [['B', 'Sacar el juego']]; if (S.fase === 'quieta') return [...(S.rom ? [['◀ ▶', 'Elegir'], ['A', 'Jugar']] : []), ['B', 'Sacar el juego']]; return S.v < 0 ? [['B', 'Más rápido']] : [['A', 'Acelerar'], ['B', 'Sacar el juego']]; };
   B.registerSetting({ label: 'Meter en la consola', section: 'pantalla', value: () => (activa() ? 'Sí' : 'No'), change: () => { B.config.ui.meterConsola = !activa(); } });
-  window.RelicarioMeter = { puede, prepara, entra, paso, accion, hints, get activo() { return !!S; }, raton(x, y) { if (S) { S.mx = x; S.my = y; } }, corta() { if (!S) return; callaBoot(); if (S.C) { const { V, f } = S; if (f.gu) { f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; } if (f.grp) V.cajas.add(f.grp); S.C.R.visible = false; V.r.autoClear = true; V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } S = null; }, _test: { get S() { return S; }, get H() { return H; } } };
+  window.RelicarioMeter = { puede, prepara, entra, paso, accion, hints, get activo() { return !!S; }, get eligiendo() { return eligiendo(); }, raton(x, y) { if (S) { S.mx = x; S.my = y; } }, corta() { if (!S) return; callaBoot(); if (S.C) { const { V, f } = S; if (f.gu) { f.gu.add(f.sop); f.sop.position.set(0, 0, 0); f.sop.quaternion.identity(); f.sop.scale.setScalar(1); f.sop.visible = true; } if (f.grp) V.cajas.add(f.grp); S.C.R.visible = false; V.r.autoClear = true; V.r.setClearColor(0, 0); if (window.Music) Music.duck(false); } S = null; elegir(); }, _test: { get S() { return S; }, get H() { return H; } } };
 })();

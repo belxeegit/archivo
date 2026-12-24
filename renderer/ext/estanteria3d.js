@@ -378,7 +378,7 @@
     const c = el && el.querySelector('.e3-baldas'); if (!c) return; c.hidden = E.baldas.length < 2;
     if (c.children.length !== E.baldas.length) c.replaceChildren(...E.baldas.map((b, i) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = b.name; x.onclick = () => { if (i !== E.k) { ponBalda(i); B.play('move'); } x.blur(); }; return x; }));
     [...c.children].forEach((x, i) => x.classList.toggle('on', i === E.k));
-    const on = c.children[E.k]; if (on) c.scrollTo({ left: on.offsetLeft - (c.clientWidth - on.offsetWidth) / 2, behavior: quieto() ? 'auto' : 'smooth' });
+    const on = c.children[E.k]; if (on) { const x = on.offsetLeft - (c.clientWidth - on.offsetWidth) / 2; c.classList.toggle('mas', Math.max(0, x) + c.clientWidth < c.scrollWidth - 4); c.scrollTo({ left: x, behavior: quieto() ? 'auto' : 'smooth' }); }
   }
   function raton(cv) {
     if (cv.dataset.wired) return; cv.dataset.wired = '1'; let d = null, rueda = 0;
@@ -386,7 +386,7 @@
     cv.addEventListener('pointermove', (e) => { if (window.RelicarioMeter && RelicarioMeter.activo) { const q = cv.getBoundingClientRect(); RelicarioMeter.raton(((e.clientX - q.left) / q.width) * 2 - 1, ((e.clientY - q.top) / q.height) * 2 - 1); return; } if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.m += Math.abs(x) + Math.abs(y); d.x = e.clientX; d.y = e.clientY; if (d.m > 6) gira(x * 0.008, y * 0.006); });
     cv.addEventListener('pointercancel', () => { d = null; });
     cv.addEventListener('pointerup', (e) => {
-      const a = d; d = null; if (!a || a.m > 6) return; if (window.RelicarioMeter && RelicarioMeter.activo) { RelicarioMeter.accion('accept'); return; } const q = cv.getBoundingClientRect();
+      const a = d; d = null; if (!a || a.m > 6) return; if (window.RelicarioMeter && RelicarioMeter.activo) { if (!RelicarioMeter.eligiendo) RelicarioMeter.accion('accept'); return; } const q = cv.getBoundingClientRect();
       V.rc.setFromCamera(new V.T.Vector2(((e.clientX - q.left) / q.width) * 2 - 1, 1 - ((e.clientY - q.top) / q.height) * 2), V.cam);
       const h = V.rc.intersectObjects(V.cajas.children, true).find((z) => { for (let o = z.object; o; o = o.parent) if (!o.visible) return false; return true; }); if (!h) return;
       const f = [...full.values()].find((z) => { for (let o = h.object; o; o = o.parent) if (o === z.grp) return true; return false; }), i = f ? f.i : h.object.userData.i;

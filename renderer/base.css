@@ -1018,6 +1018,8 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .museo-key span { display: flex; align-items: center; height: 100%; width: 12vh; padding: .5em; box-sizing: border-box; background: rgba(255, 255, 255, .08); font-size: .8em; }
 .museo-key.focused { transform: translateY(-.8vh); }
 .museo-key.focused img { box-shadow: 0 0 0 calc(.25 * var(--vw)) var(--bs-color-accent, #8af), 0 1.5vh 3vh rgba(0, 0, 0, .65); }
+/* 3.6.1: en una ventana baja, todo un poco más pequeño para que quepan los modelos y la foto no pise los juegos clave. */
+@media (max-height: 660px) { .museo { font-size: .8em; } .museo-photo { height: 50%; } .museo-text { line-height: 1.45; margin-bottom: 1.1em; } .museo-facts { margin-bottom: 1.2em; } }
 .museo-pos { position: absolute; right: 0; top: -1vh; opacity: .5; font-size: .85em; letter-spacing: .1em; }
 
 /* Ruleta */

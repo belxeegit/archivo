@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 3.6.1
+
+- **Pantalla completa o en ventana:** al meter el juego en la consola, cuando termina el arranque eliges cómo se abre tu emulador.
+  Se recuerda lo último, y al cerrar el juego puedes volver a elegir. «Jugar» a secas sigue igual que siempre.
+- **El mando, solo para el juego:** con el emulador abierto, relicario ya no hace caso a los botones que pulsas jugando.
+- **Nada se pisa:** al elegir, la cámara se aparta un poco para que los botones no tapen la pantalla del juego; dentro del cuarto
+  desaparece la barra de arriba, y en ventanas bajas el Museo ya no corta los modelos ni monta la foto sobre los juegos clave.
+- Si tu RetroArch está puesto a pantalla completa y eliges la ventana, lo que cambies en sus ajustes esa vez no se guarda.
+
 ## 3.6.0
 
 - **Mete el juego en su consola:** en tu estantería, con la caja abierta, eliges entre «Jugar», como siempre, y «Meter en la
