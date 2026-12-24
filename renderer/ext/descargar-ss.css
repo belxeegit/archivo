@@ -8,6 +8,7 @@
 [data-screen="descargar-ss"] .ssdl-estado.parado .ssdl-punto { background: #c33; }
 [data-screen="descargar-ss"] .ssdl-barra { height: 6px; margin: .9em 0 .5em; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
 [data-screen="descargar-ss"] .ssdl-barra i { display: block; height: 100%; background: var(--accent, #e0484f); transition: width .4s; }
+[data-screen="descargar-ss"] .ssdl-avance { margin-bottom: .35em; font-variant-numeric: tabular-nums; } /* 3.4.4 */
 [data-screen="descargar-ss"] .ssdl-cupo { font-size: .85em; opacity: .65; }
 [data-screen="descargar-ss"] .ssdl-sub { display: block; font-size: .72em; opacity: .6; margin-top: .2em; text-align: right; }
 [data-screen="descargar-ss"] .ssdl-check { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em;
@@ -22,3 +23,11 @@
 [data-screen="descargar-ss"] .ssdl-tipos[hidden] { display: none; }
 /* 2.22.4: debajo de cada consola, qué le falta */
 [data-screen="descargar-ss"] .ssdl-falta { display: block; text-align: right; font-size: .75em; opacity: .6; margin-top: .25em; white-space: normal; }
+/* 3.4.3: el recuento y la casilla, siempre a la derecha y dentro de la fila; si no caben en una línea, pasan a dos */
+[data-screen="descargar-ss"] .setting-value { text-align: right; }
+[data-screen="descargar-ss"] .ssdl-consolas .setting-label { flex: none; }
+[data-screen="descargar-ss"] .ssdl-consolas .setting .setting-value { flex: 1; min-width: 0; max-width: none; white-space: normal; }
+[data-screen="descargar-ss"] .ssdl-fila { display: flex; align-items: center; justify-content: flex-end; }
+[data-screen="descargar-ss"] .ssdl-fila > span:first-child { min-width: 0; }
+[data-screen="descargar-ss"] .ssdl-fila .ssdl-check { flex: none; }
+[data-screen="descargar-ss"] .ssdl-falta { max-width: 62em; margin-left: auto; text-wrap: pretty; }

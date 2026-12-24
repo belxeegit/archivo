@@ -9,6 +9,8 @@ fs.cpSync(path.join(__dirname, 'escaner'), OUT, { recursive: true });
 // 1.5: para la copia ligera, el móvil reconoce cajas él solo (huella.js, la misma del PC) y enseña las curiosidades de serie
 fs.copyFileSync(path.join(R, 'huella.js'), path.join(OUT, 'huella.js'));
 fs.copyFileSync(path.join(R, 'renderer', 'ext', 'curiosidades-datos.js'), path.join(OUT, 'curiosidades-datos.js'));
+// 3.4.4: el porcentaje y el tiempo restante se calculan igual que en el PC
+fs.copyFileSync(path.join(R, 'renderer', 'tiempo.js'), path.join(OUT, 'tiempo.js'));
 // 2.29.0: la app de GitHub con la que se entra es la misma que en el PC
 const nubeJs = path.join(OUT, 'nube.js');
 fs.writeFileSync(nubeJs, fs.readFileSync(nubeJs, 'utf8').replace('__CLIENT_ID__', require('../entrar').CLIENT_ID));

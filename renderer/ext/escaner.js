@@ -29,7 +29,7 @@
   function indexText(ix) {
     if (!ix) return '';
     const l = ix.local || {};
-    if (l.total && l.done < l.total) return `Preparando tus carátulas: ${fmt(l.done)} de ${fmt(l.total)} · ya reconoce ${fmt(ix.count)}`;
+    if (l.total && l.done < l.total) return `Preparando tus carátulas: ${fmt(l.done)} de ${fmt(l.total)}${l.avance ? ' · ' + l.avance : ''} · ya reconoce ${fmt(ix.count)}`;
     return ix.count ? `${fmt(ix.count)} carátulas listas para reconocer` : 'Preparando las carátulas…';
   }
 
@@ -37,7 +37,7 @@
   function copiaText(c) {
     if (!c || !c.job) return '';
     const q = c.queued && c.queued.length ? ` · faltan ${c.queued.length}` : '';
-    return `Preparando la copia del móvil: ${c.job.name} ${fmt(c.job.done)} de ${fmt(c.job.total)}${q}`;
+    return `Preparando la copia del móvil: ${c.job.name} ${fmt(c.job.done)} de ${fmt(c.job.total)}${q}${c.avance ? ' · ' + c.avance : ''}`;
   }
 
   function render(el) {

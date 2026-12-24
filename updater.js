@@ -1,6 +1,7 @@
 // Archivo — actualizaciones. La versión instalada (NSIS) se actualiza sola desde GitHub Releases con electron-updater:
 // baja la nueva en segundo plano y la instala al cerrar (o al pulsar «Instalar ahora»). La portable no puede
 // cambiarse a sí misma: solo avisa de que hay una versión nueva.
+const { creaTiempo, dura } = require('./renderer/tiempo'); // 3.4.4
 const { app, net } = require('electron');
 const REPO = 'belxeegit/archivo';
 
@@ -8,7 +9,7 @@ function setup({ send, log }) {
   const portable = !!process.env.PORTABLE_EXECUTABLE_DIR;
   const state = { status: 'idle', version: '', portable, error: '' };
   const emit = () => send('update-state', { ...state, current: app.getVersion() });
-  let au = null;
+  let au = null, tiempo = creaTiempo();
   if (app.isPackaged && !portable) {
     try {
       au = require('electron-updater').autoUpdater;
@@ -17,8 +18,8 @@ function setup({ send, log }) {
       au.logger = { info: () => {}, warn: (m) => log('Actualizador:', m), error: (m) => log('Actualizador:', m), debug: () => {} };
       au.on('checking-for-update', () => { state.status = 'checking'; emit(); });
       au.on('update-not-available', () => { state.status = 'latest'; emit(); });
-      au.on('update-available', (i) => { state.status = 'downloading'; state.version = i.version; emit(); });
-      au.on('download-progress', (p) => { state.status = 'downloading'; state.percent = Math.round(p.percent); emit(); });
+      au.on('update-available', (i) => { state.status = 'downloading'; state.version = i.version; tiempo = creaTiempo(); emit(); });
+      au.on('download-progress', (p) => { state.status = 'downloading'; state.percent = Math.round(p.percent); state.falta = dura(tiempo.queda(p.transferred, p.total)); emit(); });
       au.on('update-downloaded', (i) => { state.status = 'ready'; state.version = i.version; emit(); });
       au.on('error', (e) => { state.status = 'error'; state.error = String(e && e.message || e).slice(0, 200); emit(); });
     } catch (e) { log('Sin actualizador:', e.message); }

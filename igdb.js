@@ -6,6 +6,7 @@
 // Las imágenes no se descargan: se enlazan a images.igdb.com y Chromium las guarda en su caché.
 const fs = require('fs');
 const path = require('path');
+const { creaTiempo, junta } = require('./renderer/tiempo'); // 3.4.4
 
 const PLATFORMS = { nes: 18, famicom: 18, snes: 19, sfc: 19, n64: 4, gb: 33, gbc: 22, gba: 24, md: 29, megadrive: 29, genesis: 29,
   ps1: 7, psx: 7, ps2: 8, sms: 64, mastersystem: 64, gg: 35, pce: 86, saturn: 32, dc: 23, dreamcast: 23, gc: 21, gamecube: 21, wii: 5, nds: 20,
@@ -61,6 +62,8 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return res.json();
   }
 
+  // 3.4.4: cuántos juegos tiene una consola en IGDB, para el porcentaje (0 si no lo dice).
+  const howMany = async (pid) => { try { return +(await query('games/count', `where platforms = (${pid});`)).count || 0; } catch (e) { return 0; } };
   async function catalog(pid, progress) {
     const out = [];
     let fields = FIELDS;
@@ -111,14 +114,20 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     const plats = [...new Set(lib.games.map((g) => g.platform))];
     let matched = 0, total = 0;
     const done = [];
+    // 3.4.4: el porcentaje es el de todas las consolas juntas.
+    const tiempo = creaTiempo(), leer = new Map();
+    for (const plat of plats) if (PLATFORMS[plat] && lib.games.some((g) => g.platform === plat && !String(g.id).startsWith('igdb-'))) leer.set(plat, await howMany(PLATFORMS[plat]));
+    const todos = [...leer.values()].every(Boolean) ? [...leer.values()].reduce((a, b) => a + b, 0) : 0; // si falta alguno, sin porcentaje
+    let antes = 0;
     for (const plat of plats) {
       const pid = PLATFORMS[plat];
       const games = lib.games.filter((g) => g.platform === plat && !String(g.id).startsWith('igdb-'));
       if (!games.length) continue; // catálogos hechos desde IGDB: ya traen todo
       if (!pid) { log('IGDB: consola sin id conocido', plat); continue; }
       const name = (lib.platforms.find((p) => p.id === plat) || {}).name || plat;
-      progress(`IGDB: bajando el catálogo de ${name}…`);
-      const cat = await catalog(pid, (n) => progress(`IGDB: ${name}, ${n} juegos leídos…`));
+      progress(junta(`IGDB: bajando el catálogo de ${name}…`, tiempo.texto(antes, todos)));
+      const cat = await catalog(pid, (n) => progress(junta(`IGDB: ${name}, ${n.toLocaleString('es')} juegos leídos…`, tiempo.texto(antes + Math.min(n, leer.get(plat)), todos))));
+      antes += leer.get(plat);
       // Índices: nombre exacto normalizado y versión "suelta".
       const exact = new Map(), lz = new Map();
       for (const x of cat) for (const n of [x.name, ...(x.alternative_names || []).map((a) => a.name)]) {
@@ -189,7 +198,9 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     if (!o) throw new Error('IGDB: consola no prevista ' + id);
     progress(`IGDB: bajando el catálogo de ${o.name}…`);
     // 2.21.0: fuera las fichas vacías (sin carátula ni fecha de salida: suelen ser anuncios o juegos que no llegaron a salir).
-    const cat = (await catalog(o.pid, (n) => progress(`IGDB: ${o.name}, ${n} juegos leídos…`))).filter(isMainGame)
+    const total = await howMany(o.pid), tiempo = creaTiempo();
+    tiempo.texto(0, total);
+    const cat = (await catalog(o.pid, (n) => progress(junta(`IGDB: ${o.name}, ${n.toLocaleString('es')} juegos leídos…`, tiempo.texto(n, total))))).filter(isMainGame)
       .filter((x) => (x.cover && x.cover.image_id) || x.first_release_date);
     const media = (iid, kind, size, img) => ({ src: `media/${kind}/${iid}-${img}.jpg`, url: IMG(size, img) });
     const games = cat.map((x) => {

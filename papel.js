@@ -5,6 +5,7 @@
 // · Enlaces: búsquedas del juego en Retromags, Out of Print Archive y Retro CDN, y revistas de su consola en Internet Archive.
 // · Manuales: con las claves de desarrollador de ScreenScraper, busca el juego (jeuRecherche) y baja su manual
 //   (medias de tipo «manuel») a Relicario-datos/manuales/<id>.pdf; desde ahí sale en la pestaña Manual.
+const { creaTiempo, dura } = require('./renderer/tiempo'); // 3.4.4
 const fs = require('fs');
 const path = require('path');
 
@@ -52,13 +53,14 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
       fs.mkdirSync(path.dirname(file), { recursive: true });
       const tmp = file + '.part', out = fs.createWriteStream(tmp);
       let got = 0, last = 0;
+      const tiempo = creaTiempo();
       const reader = r.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
         got += value.length;
         if (!out.write(Buffer.from(value))) await new Promise((res) => out.once('drain', res));
-        if (Date.now() - last > 500) { last = Date.now(); progress({ label, got, total }); }
+        if (Date.now() - last > 500) { last = Date.now(); progress({ label, got, total, falta: dura(tiempo.queda(got, total)) }); }
       }
       await new Promise((res, rej) => out.end((e) => (e ? rej(e) : res())));
       progress({ label, got, total: total || got, done: true });

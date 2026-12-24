@@ -118,7 +118,7 @@
     if (!D.auto || bajada || red() === 'nada' || (red() === 'datos' && !conDatos)) return;
     const fv = new Set(favs()), cola = faltan().filter((s) => cerca() || D.b[s.i]).sort((a, b) => fv.has(b) - fv.has(a));
     if (!cola.length) return;
-    const yo = bajada = { hechas: 0, total: cola.length, bytes: 0, de: cola.reduce((n, s) => n + s.s, 0) }, va = new Map();
+    const yo = bajada = { tiempo: window.RelTiempo.creaTiempo(), hechas: 0, total: cola.length, bytes: 0, de: cola.reduce((n, s) => n + s.s, 0) }, va = new Map();
     if (J.freeSpace() < yo.de * 1.05) { bajada = null; D.auto = false; guarda(); U.aviso('No hay sitio en el móvil para toda tu música'); return pintaBajada(); }
     pantalla(); pintaBajada();
     let mal = 0;
@@ -279,7 +279,7 @@
     const f = faltan(), b = bajada;
     if (b) {
       const p = Math.min(100, Math.round(((b.bytes + (b.ahora || 0)) / b.de) * 100));
-      el.innerHTML = `<div class="mu-aviso"><b>Bajando tu música</b><span>${Math.min(b.hechas + 1, b.total)} de ${b.total} · puedes ir escuchando las que ya están</span><div class="bar"><i style="width:${p}%"></i></div><button class="link" id="mu-para">Parar</button></div>`;
+      el.innerHTML = `<div class="mu-aviso"><b>Bajando tu música</b><span>${b.tiempo.texto(b.bytes + (b.ahora || 0), b.de)}</span><span>${Math.min(b.hechas + 1, b.total)} de ${b.total} · puedes ir escuchando las que ya están</span><div class="bar"><i style="width:${p}%"></i></div><button class="link" id="mu-para">Parar</button></div>`;
       $('#mu-para').onclick = para; return;
     }
     const pueden = f.filter((s) => cerca() || D.b[s.i]);

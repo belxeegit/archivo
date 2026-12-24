@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { creaTiempo, porciento, dura, junta } = require('./renderer/tiempo'); // 3.4.4
 
 const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/';
 const SOFT = 'Relicario';
@@ -455,10 +456,34 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
   let pump = null, hold = null, fails = 0, rounds = 0, lastFlush = 0;
   let again = false, done = 0, running = false, stopAsked = false, sleepUntil = 0, wake = null, lastError = '', current = null, counts = null;
+  // 3.4.4: cuánto va de las consolas elegidas y cuánto falta. El porcentaje es de juegos; el tiempo va por lo que hay que
+  // pedir (cada cosa que falta de cada juego), con un reloj que se para en las esperas. Si lo que queda no cabe en las
+  // peticiones de hoy, se cuentan los días que hacen falta.
+  let tiempo = null, parado = 0, pedido = 0, desde = 0; // pedido: cosas ya miradas en esta marcha; desde: st.total al empezar
+  const reloj = () => Date.now() - parado;
+  function empiezaTiempo() { parado = 0; pedido = 0; desde = st.total; tiempo = creaTiempo({ ahora: reloj }); }
+  function avance() {
+    let games = 0, pending = 0, quedan = 0;
+    for (const p of st.platforms) {
+      const c = counts && counts[p]; if (!c) continue;
+      games += c.games; pending += c.pending; for (const k in c.miss) quedan += Math.max(0, c.miss[k]);
+    }
+    if (!games) return null;
+    const hechos = games - pending;
+    let ms = null;
+    if (running && tiempo && pending && !stopAsked) {
+      ms = tiempo.queda(pedido, pedido + quedan);
+      if (ms !== null) {
+        const faltan = ((st.total - desde) / pedido) * quedan, hoy = Math.max(0, limit() - 30 - st.today);
+        if (faltan > hoy) { const otros = faltan - hoy, dias = Math.floor(otros / limit()); ms = msToTomorrow() + dias * 864e5 + ms * ((otros - dias * limit()) / faltan); }
+      }
+    }
+    return { games, hechos, pct: pending ? Math.min(99, Math.floor((hechos / games) * 100)) : 100, texto: junta(porciento(hechos, games), dura(ms)) };
+  }
   function status() {
     if (st.day !== today()) { st.day = today(); st.today = 0; }
     return { on: !!st.on, running, mode: st.mode, kinds: st.kinds || ESSENTIAL, platforms: st.platforms, today: st.today, limit: limit(), total: st.total,
-      sleepUntil, error: lastError, current, counts, threads: threads(), noUser: !creds().user, user: !badUser };
+      sleepUntil, error: lastError, current, counts, threads: threads(), avance: avance(), noUser: !creds().user, user: !badUser };
   }
   const push = () => send(status());
   // Una sola espera para todos los hilos: si fallan varios a la vez no se suman.
@@ -468,7 +493,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     sleepUntil = t0 + ms; lastError = why || '';
     log('ScreenScraper (descargas): espero', Math.round(ms / 1000), 's ·', why || '');
     hold = new Promise((r) => { wake = r; timer = setTimeout(r, ms); }).then(() => {
-      clearTimeout(timer); wake = null; hold = null; sleepUntil = 0; speed.wait += Date.now() - t0;
+      clearTimeout(timer); wake = null; hold = null; sleepUntil = 0; speed.wait += Date.now() - t0; parado += Date.now() - t0;
     });
     push();
     return hold;
@@ -529,7 +554,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       const r = await doGame(g, need);
       const c = counts && counts[p];
       if (c && r.better) c.better += r.better;
-      if (c && !r.left) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; }
+      if (c && !r.left) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; pedido += need.length; }
       okCount++; fails = 0; rounds = 0;
       if (!hold) lastError = '';
       if (Date.now() - lastFlush > 15e3) { lastFlush = Date.now(); save(); }
@@ -563,7 +588,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       await wait(0);
       const games = rawGames();
       counts = await tally(games);
-      push();
+      empiezaTiempo(); push();
       for (const p of [...st.platforms]) {
         if (stopAsked) break;
         const list = games.filter((g) => g.platform === p && ssSystems[p]);

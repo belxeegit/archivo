@@ -9,7 +9,7 @@
   let info = null, all = [], dirtyLib = false, live = false;
 
   B.registerSetting({ label: 'Descargar de ScreenScraper', section: 'biblioteca',
-    value: () => (info && info.on ? (info.current ? 'descargando…' : 'en marcha') : 'sin Skraper, todas las consolas'),
+    value: () => (info && info.on ? (info.current ? 'descargando…' : 'en marcha') + (info.avance ? ' ' + info.avance.texto : '') : 'sin Skraper, todas las consolas'),
     accept: () => B.openScreen('descargar-ss') });
 
   const MODES = { esencial: ['Lo esencial', 'caja por delante y por detrás, lomo, logo, cartucho o disco, manual y mejores portadas'],
@@ -43,10 +43,11 @@
     const s = info; if (!s) return;
     const box = el.querySelector('.ssdl-estado'); if (!box) return;
     const [cls, text] = stateLine(s);
-    const pct = s.limit ? Math.min(100, Math.round((s.today / s.limit) * 100)) : 0;
+    const av = s.avance; // 3.4.4: la barra es lo que va de las consolas elegidas (antes, las peticiones de hoy)
     box.className = 'ssdl-estado ' + cls;
     box.innerHTML = `<div class="ssdl-linea"><span class="ssdl-punto"></span><span class="ssdl-texto">${esc(text)}</span></div>
-      <div class="ssdl-barra"><i style="width:${pct}%"></i></div>
+      ${av ? `<div class="ssdl-barra"><i style="width:${av.pct}%"></i></div>
+      <div class="ssdl-avance"><b>${esc(av.texto)}</b> · ${n(av.hechos)} de ${n(av.games)} juegos</div>` : ''}
       <div class="ssdl-cupo">${n(s.today)} de ${n(s.limit)} peticiones hoy · ${n(s.total)} en total${s.on && s.threads > 1 ? ` · ${n(s.threads)} juegos a la vez` : ''}</div>
       ${s.noUser || !s.user ? `<div class="ssdl-cupo">${s.noUser ? 'Sin tu usuario de ScreenScraper' : 'ScreenScraper no acepta tu usuario o tu contraseña'}: baja de uno en uno. Tus hilos van con tu usuario (Ajustes → Cuentas).</div>` : ''}`;
     const go = el.querySelector('[data-ssdl="go"] .setting-value');
@@ -64,7 +65,7 @@
     // 2.22.4: qué es lo que falta (lo que más, primero), para ver de dónde sale el «por bajar».
     const miss = c && c.pending && c.miss ? Object.entries(c.miss).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `${SHORT[k] || k} ${n(v)}`).join(' · ') : '';
-    return `${esc(nums)}<span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span>${miss ? `<small class="ssdl-falta">falta: ${esc(miss)}</small>` : ''}`;
+    return `<span class="ssdl-fila"><span>${esc(nums)}</span><span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span></span>${miss ? `<small class="ssdl-falta">falta: ${esc(miss)}</small>` : ''}`;
   }
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Descargar de ScreenScraper</h1>

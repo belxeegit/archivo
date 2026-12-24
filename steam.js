@@ -6,6 +6,7 @@
 // Se escribe Relicario-datos/steam/Archivo-biblioteca-steam/games.json, que se carga como cualquier otra biblioteca.
 // Las imágenes NO se bajan aquí: llevan su URL de origen (coverUrl, art[].url) y main.js las baja la primera vez
 // que se ven y las deja en la carpeta (arte bajo demanda). Así sincronizar tarda segundos y no llena el disco.
+const { creaTiempo, junta } = require('./renderer/tiempo'); // 3.4.4
 const fs = require('fs');
 const path = require('path');
 
@@ -52,9 +53,9 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
 
   // Ficha de tienda de muchos juegos a la vez (sin clave). Devuelve Map appid → StoreItem.
   async function storeItems(appids, progress) {
-    const out = new Map();
+    const out = new Map(), tiempo = creaTiempo();
     for (let i = 0; i < appids.length; i += 50) {
-      progress(`Steam: fichas ${Math.min(i + 50, appids.length)} de ${appids.length}…`);
+      progress(junta(`Steam: fichas ${i} de ${appids.length}…`, tiempo.texto(i, appids.length)));
       const input = { ids: appids.slice(i, i + 50).map((appid) => ({ appid })), context: { language: 'spanish', country_code: 'ES' },
         data_request: { include_assets: true, include_basic_info: true, include_release: true, include_tag_count: 6, include_trailers: true } };
       try {
@@ -152,6 +153,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
       const got = await storeItems(stale, progress);
       for (const id of stale) if (got.has(id)) cache[id] = { at: Date.now(), v: CACHE_V, it: got.get(id) };
       let n = 0;
+      const tiempo = creaTiempo(); tiempo.texto(0, stale.length);
       await pool(stale, 8, async (id) => {
         const c = cache[id] || (cache[id] = { at: 0 }), a = (c.it && c.it.assets) || {};
         const lg = await exists(legacy(id, 'logo.png'));
@@ -161,7 +163,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
         let vidUnsure = false;
         for (const u of videoCandidates(c.it)) { const r = await exists(u); if (r) { c.lg.video = u; break; } if (r === null) vidUnsure = true; }
         if (unsure || (vidUnsure && !c.lg.video)) c.at = 0; // algo no se pudo comprobar: se repite en la próxima sincronización
-        if (++n % 25 === 0) progress(`Steam: arte ${n} de ${stale.length}…`);
+        if (++n % 25 === 0) progress(junta(`Steam: arte ${n} de ${stale.length}…`, tiempo.texto(n, stale.length)));
       });
       fs.mkdirSync(path.dirname(cacheF), { recursive: true });
       fs.writeFileSync(cacheF, JSON.stringify(cache));

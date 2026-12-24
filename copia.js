@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const { creaTiempo } = require('./renderer/tiempo'); // 3.4.4
 
 const COVER_W = 360, ART_W = 280, COVER_Q = 74, ART_Q = 64;
 const EST_PER_GAME = 40 * 1024; // estimación para enseñar en el móvil antes de preparar nada
@@ -66,7 +67,14 @@ function createCopia(opts) {
         queued: queue.includes(p.id) || !!(job && job.platform === p.id), error: errors.get(p.id) || '' };
     });
   }
-  const status = () => ({ job: job ? { ...job } : null, queued: [...queue] });
+  // 3.4.4: avance = porcentaje y tiempo de todas las consolas pedidas, no solo de la que está en marcha.
+  let tiempo = null, hechos = 0;
+  function avance() {
+    if (!job || !tiempo) return '';
+    const { count } = counts(), n = hechos + job.done;
+    return tiempo.texto(n, n + job.total - job.done + queue.reduce((a, id) => a + (count.get(id) || 0), 0));
+  }
+  const status = () => ({ job: job ? { ...job } : null, queued: [...queue], avance: avance() });
 
   function prepare(ids) {
     // Solo consolas que existen en el archivo (y nombres sin rutas raras)
@@ -80,9 +88,11 @@ function createCopia(opts) {
     return status();
   }
   async function run() {
+    tiempo = creaTiempo(); hechos = 0;
     while (queue.length) {
       const id = queue.shift();
       try { await build(id); } catch (e) { errors.set(id, e.message || 'error'); log('Copia del móvil:', id, e.message); }
+      if (job && job.platform === id) { hechos += job.total; job = null; }
     }
     job = null; changed();
   }

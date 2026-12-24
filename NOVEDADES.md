@@ -1,5 +1,22 @@
 # Novedades de relicario
 
+## 3.4.4
+
+- **Cuánto lleva y cuánto falta:** los procesos largos dicen el porcentaje y el tiempo que queda, más o menos: «43 % · quedan
+  unos 5 min». El tiempo sale a los pocos segundos de empezar y se corrige solo si la cosa va más deprisa o más despacio.
+- **En el PC:** descargar de ScreenScraper, importar de Skraper, buscar y borrar imágenes verdes, copia de seguridad y
+  restaurarla, catálogos, IGDB, Steam, mover o traer tus datos, manuales y guías, la actualización de relicario, lo que se
+  sube a tu nube (cartas, música, diario y retos) y lo que se prepara para el móvil.
+- **En ScreenScraper,** la barra es ahora lo que llevas de las consolas elegidas; antes eran las peticiones de hoy, que siguen
+  debajo en número. Si lo que falta no cabe en el límite de hoy, el tiempo ya cuenta los días de espera.
+- **En el móvil (a17):** al bajar las cartas, la música y la copia de tus consolas.
+- «Traer mis datos de la versión portable» ya no deja relicario parado mientras copia.
+
+## 3.4.3
+
+- **Descargar de ScreenScraper, ordenado:** en la lista de consolas, el recuento y la casilla quedan siempre a la derecha y
+  dentro de su fila, también con «portadas mejoradas» o con una lista larga de lo que falta.
+
 ## 3.4.2
 
 - **Dos acabados nuevos, a elegir:** Ajustes → Pantalla y tema → «Acabado». **Fino** guarda los títulos de siempre, con marcos

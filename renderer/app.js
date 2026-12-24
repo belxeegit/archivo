@@ -634,8 +634,8 @@
     railP.set(sel);
   }
 
-  if (api.onSkraperProgress) api.onSkraperProgress((t) => toast(t));
-  if (api.onIgdbProgress) api.onIgdbProgress((t) => toast(t));
+  if (api.onSkraperProgress) api.onSkraperProgress(toastAvance);
+  if (api.onIgdbProgress) api.onIgdbProgress(toastAvance);
   // Sin biblioteca propia: indicar dónde bajar los catálogos.
   if (api.catalogsList && /[\\/]library$/.test(state.libraryDir || '')) setTimeout(() => toast('Estás viendo la biblioteca de ejemplo. Baja las consolas en Ajustes → Catálogos de consolas'), 4000);
   // Actualizaciones: la instalada se baja sola y se instala al cerrar; la portable solo avisa.
@@ -877,7 +877,7 @@
     if (!el) { el = document.createElement('span'); el.id = 'dl-chip'; const st = document.getElementById('status'); st.insertBefore(el, st.firstChild); }
     clearTimeout(dlHide);
     const pct = p.total ? Math.min(100, Math.floor(p.got * 100 / p.total)) : 0;
-    el.innerHTML = `<i style="--p:${pct}%"></i><span>${p.done ? 'Listo' : '↓ ' + (p.total ? pct + ' % · ' : '')}${dlMb(p.got)}${p.total ? ' / ' + dlMb(p.total) : ''} MB</span>`;
+    el.innerHTML = `<i style="--p:${pct}%"></i><span>${p.done ? 'Listo' : '↓ ' + (p.total ? pct + ' % · ' : '')}${dlMb(p.got)}${p.total ? ' / ' + dlMb(p.total) : ''} MB${!p.done && p.falta ? ' · ' + esc(p.falta) : ''}</span>`;
     el.title = p.label || '';
     el.hidden = false;
     if (p.done) dlHide = setTimeout(() => { el.hidden = true; }, 2500);
@@ -1501,14 +1501,14 @@
   if (api.steamInfo) {
     const upd = () => api.steamInfo().then((i) => Object.assign(steamState, i || {})).catch(() => {});
     upd(); setInterval(() => { if (current() === 'settings') upd(); }, 4000);
-    if (api.onSteamProgress) api.onSteamProgress((t) => { if (steamState.busy) { steamState.busy = t.replace(/^Steam: /, ''); toast(t); } });
+    if (api.onSteamProgress) api.onSteamProgress((t) => { if (steamState.busy) { steamState.busy = t.replace(/^Steam: /, ''); toastAvance(t); } });
     if (api.onSteamSynced) api.onSteamSynced((r) => toast(r.first ? `Tus ${r.games.toLocaleString('es')} juegos de Steam ya están: saldrán la próxima vez que abras relicario.` : 'Steam al día: los cambios se verán la próxima vez que abras relicario.'));
   }
   // ---------- Ajustes ----------
   // 1.12: carpeta de datos elegible (disco externo). Aviso en pantalla mientras se mueven.
   let dataDirInfo = null;
   if (api.dataDirInfo) api.dataDirInfo().then((i) => { dataDirInfo = i; if (i && i.fallback) setTimeout(() => toast('Tu disco de datos no estaba: esta vez se usa la carpeta de este PC'), 3000); });
-  if (api.onDataDirProgress) api.onDataDirProgress((t) => toast(t));
+  if (api.onDataDirProgress) api.onDataDirProgress(toastAvance);
   const settingsItems = [
     { label: 'Tema', value: () => config.theme, change: async (d) => {
         const i = state.themes.indexOf(config.theme);
@@ -1678,7 +1678,7 @@
     ...(api.updateCheck ? [{ label: 'Actualizaciones', value: () => {
         const u = updState, cur = 'versión ' + (state.version || '');
         if (u.status === 'checking') return 'buscando…';
-        if (u.status === 'downloading') return `bajando ${u.version || ''}${u.percent != null ? ' (' + u.percent + ' %)' : ''}…`;
+        if (u.status === 'downloading') return `bajando ${u.version || ''}${u.percent != null ? ' (' + u.percent + ' %' + (u.falta ? ' · ' + u.falta : '') + ')' : ''}…`;
         if (u.status === 'ready') return `Instalar ahora la ${u.version}`;
         if (u.status === 'available') return `Descargar la ${u.version} (portable)`;
         if (u.status === 'latest') return cur + ', la última';
@@ -1976,11 +1976,16 @@
     if (rail && rail.mode === 'rail') rail.step(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1);
   }, { passive: true });
 
-  function toast(text) {
+  // 3.4.4: sigue = el avance de un proceso largo: si ya está en pantalla cambia el texto sin volver a aparecer (parpadeaba).
+  let toastFin = 0;
+  function toast(text, { sigue = false } = {}) {
     const el = $('#toast');
     el.textContent = text;
+    el.classList.toggle('sigue', sigue && Date.now() < toastFin); toastFin = sigue ? Date.now() + 2000 : 0;
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   }
+
+  function toastAvance(t) { toast(t, { sigue: true }); }
 
   // ---------- Barra de estado: hora, mando conectado y batería ----------
   // Los navegadores no dan la batería del mando; la batería que se ve es la del equipo (portátil o móvil).
@@ -2236,9 +2241,12 @@
       toast(`${c.name} quitado`); return renderCatalogs(el, id);
     }
     catConfirm = '';
+    const peso = (k) => { const c = catList.find((y) => y.id === k); return (c && c.bytes) || 0; }, total = ids.reduce((n, k) => n + peso(k), 0);
+    let antes = 0; // 3.4.4: el porcentaje de «Descargar todos» es el de todas
     for (const x of ids) {
       catBusy = x; const cx = catList.find((k) => k.id === x); renderCatRow(el, cx);
-      const r = cx && cx.igdb ? await api.igdbCatalog(x) : await api.catalogInstall(x);
+      const r = cx && cx.igdb ? await api.igdbCatalog(x) : await api.catalogInstall(x, { antes, total });
+      antes += peso(x);
       catBusy = false;
       if (!r || !r.ok) { toast((r && r.error) || 'No se pudo bajar'); break; }
       catChanged = true; toast(`${r.name}: ${r.games.toLocaleString('es')} juegos añadidos`);
@@ -2260,7 +2268,7 @@
         return false;
       },
     });
-    if (api.onCatalogProgress) api.onCatalogProgress((t) => toast(t));
+    if (api.onCatalogProgress) api.onCatalogProgress(toastAvance);
     if (api.onCatalogsUpdated) api.onCatalogsUpdated((n) => toast(`Catálogos actualizados: ${n.join(', ')}. Se verán la próxima vez que abras relicario.`));
     // Consolas nuevas publicadas: instaladas solas (si tenías todas) o aviso para bajarlas en Catálogos.
     if (api.onCatalogsNew) api.onCatalogsNew((r) => {
