@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 3.5.0
+
+- **Tu estantería en 3D:** «Tus juegos» se abre ahora en una balda con todos tus juegos de lomo, con sus lomos de verdad cuando
+  los hay. El elegido sale, gira y enseña la portada. Con A se abre la caja y sale su cartucho o su disco; con A otra vez, su
+  ficha. Con el stick derecho o arrastrando con el ratón se gira.
+- **Por baldas:** PlayStation, Nintendo, Xbox, Sega en disco y Cartuchos, con ▲ y ▼. LB y RB saltan de consola, LT y RT de letra.
+- **Tus propias estanterías también:** en Mis estanterías hay un botón «Ver en 3D», con una balda por estantería.
+- **Pensada para miles de juegos:** solo existen las cajas que se ven, y las portadas se preparan aparte para no dar tirones.
+- **La lista de siempre sigue ahí:** Ajustes → Pantalla y tema → «Tus juegos se ven en».
+- «Ver en 3D»: algunas cajas de PlayStation salían tumbadas, con el lomo arriba. Ya salen de pie y a su tamaño.
+
 ## 3.4.4
 
 - **Cuánto lleva y cuánto falta:** los procesos largos dicen el porcentaje y el tiempo que queda, más o menos: «43 % · quedan

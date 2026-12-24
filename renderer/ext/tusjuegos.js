@@ -5,6 +5,7 @@
 //      'fila'      tarjeta en la fila, justo detrás de las consolas
 //      'coleccion' panel dentro del apartado «Mi colección»
 //      'no'        sin tarjeta
+//    3.5.0: se abren en la estantería 3D (estanteria3d.js) o en la lista de siempre (config.ui.tusJuegosVista: '3d' | 'lista'),
 //    y aparte «Marca en tus juegos» (config.ui.tusJuegosMarca): un ▶ sobre la carátula de los que tienes, en todas las listas.
 // No toca nada de lo que ya había: si no tienes carpeta de ROMs, la tarjeta te lleva a elegirla.
 (() => {
@@ -15,6 +16,7 @@
   const MODES = [['fila', 'Junto a las consolas'], ['coleccion', 'En Mi colección'], ['no', 'No']];
   const mode = () => (MODES.some(([id]) => id === ui().tusJuegos) ? ui().tusJuegos : 'fila');
   const marca = () => ui().tusJuegosMarca !== false;
+  const en3d = () => ui().tusJuegosVista !== 'lista' && !!window.RelicarioEstanteria;
   const nf = (n) => Number(n || 0).toLocaleString('es');
   const plural = (n, a, b) => `${nf(n)} ${n === 1 ? a : b}`;
   const platOf = (id) => (B.library.platforms || []).find((p) => p.id === id) || { id, name: id };
@@ -25,6 +27,7 @@
     const pref = vs.find((v) => v.preferred) || vs[0] || {};
     return { id: g.id, platform: g.platform, title: g.title, prefer: pref.name || '', versions: vs.map((v) => v.name).filter(Boolean) };
   };
+  const abc = new Intl.Collator('es', { sensitivity: 'base' }); // con miles de juegos, mucho más rápido que localeCompare
   function load(force) {
     if (loaded && !force) return loaded;
     loaded = (async () => {
@@ -32,7 +35,7 @@
       const r = await R('owned', all.map(argOf));
       const ids = new Set((r && r.ids) || []);
       hasDir = !!(r && r.files && Object.values(r.files).some((n) => n > 0));
-      mine = all.filter((g) => ids.has(g.id)).sort((a, b) => String(a.title).localeCompare(String(b.title), 'es', { sensitivity: 'base' }));
+      mine = all.filter((g) => ids.has(g.id)).sort((a, b) => abc.compare(String(a.title), String(b.title)));
       mineIds = ids;
       return mine;
     })();
@@ -52,11 +55,32 @@
     sib.forEach((c, i) => { c.crumb = () => (i ? [...head(), c.name] : head()); });
     return sib;
   }
+  // Baldas de la estantería 3D: cajas parecidas juntas y, dentro, por consola y por título.
+  const FAMILIAS = [['PlayStation', /^(ps\d|psx|psp|psvita|vita)$/], ['Nintendo', /^(gc|wii|wiiu|switch|nds|3ds|n3ds)$/], ['Xbox', /^(xbox|x360|xone|xboxone)$/],
+    ['Sega en disco', /^(dc|saturn|segacd|megacd)$/], ['Cartuchos', /./]];
+  function baldas() {
+    const de = new Map(FAMILIAS.map(([n]) => [n, []])), orden = new Map((B.library.platforms || []).map((p, i) => [p.id, i])), pos = (g) => (orden.has(g.platform) ? orden.get(g.platform) : 999);
+    for (const g of mine) de.get(FAMILIAS.find(([, re]) => re.test(g.platform))[0]).push(g);
+    return [...de].map(([name, games]) => ({ id: 'tj-' + name, name, porConsola: true, games: games.sort((a, b) => pos(a) - pos(b)) })); // «mine» ya viene por título
+  }
   async function open() {
-    await load(true); // por si has cambiado la carpeta de ROMs
+    // Se abre al momento con lo que ya se sabe; por si has cambiado la carpeta de ROMs, se vuelve a mirar por detrás.
+    if (loaded && mine.length && en3d()) {
+      const antes = mineIds; muestra();
+      return load(true).then(() => { if (B.screen === 'estanteria3d' && window.RelicarioEstanteria.deTusJuegos && (antes.size !== mineIds.size || [...antes].some((id) => !mineIds.has(id)))) muestra(true); });
+    }
+    await load(true);
+    return muestra();
+  }
+  function muestra(otraVez) {
+    const E3 = window.RelicarioEstanteria;
+    if (otraVez && !mine.length) return;
     try { B.refresh(); } catch (e) { /* nada */ }
     if (!mine.length) { B.toast(hasDir ? 'Ningún juego del archivo casa con tus ROMs todavía' : 'Elige la carpeta de tus ROMs'); return B.openScreen('jugar'); }
-    B.openCollection(collections()[0]);
+    const cs = collections(), lista = () => B.openCollection(cs[0]);
+    // 3.5.0: de serie, en la estantería 3D, con una balda por familia de consolas (Ajustes → «Tus juegos se ven en»).
+    if (en3d()) return E3.open(baldas(), { miga: cs[0].crumb(), lista, tusJuegos: true });
+    lista();
   }
   const meta = () => {
     if (!loaded) return 'Los juegos de los que tienes la ROM';
@@ -82,10 +106,12 @@
   B.registerSetting({ label: 'Tus juegos', section: 'pantalla',
     value: () => MODES.find(([id]) => id === mode())[1],
     change: (d) => { const i = MODES.findIndex(([id]) => id === mode()); B.config.ui.tusJuegos = MODES[(i + d + MODES.length) % MODES.length][0]; B.refresh(); } });
+  B.registerSetting({ label: 'Tus juegos se ven en', section: 'pantalla',
+    value: () => (en3d() ? 'Estantería 3D' : 'Lista'), change: () => { B.config.ui.tusJuegosVista = en3d() ? 'lista' : '3d'; } });
   B.registerSetting({ label: 'Marca ▶ en los juegos que tienes', section: 'pantalla',
     value: () => (marca() ? 'Sí' : 'No'), change: () => { B.config.ui.tusJuegosMarca = !marca(); B.refresh(); } });
 
   // Al arrancar (sin prisa) y cuando cambias la carpeta de ROMs.
   setTimeout(() => { load(true).then(() => { try { if (B.screen === 'platforms') B.refresh(); } catch (e) { /* nada */ } }); }, 1200);
-  window.RelicarioTusJuegos = { load, get games() { return mine; }, has: (g) => !!g && mineIds.has(g.id) };
+  window.RelicarioTusJuegos = { load, abre: open, get games() { return mine; }, has: (g) => !!g && mineIds.has(g.id) };
 })();

@@ -130,24 +130,27 @@
   }
   // 2.15.7: cajas de plástico de tamaño fijo (ancho × alto × grueso, mm), con el lomo siempre al lado. La caja de DS es
   // algo más ancha que alta y su portada pasaba de 1,1: se montaba como las apaisadas de N64, con el lomo arriba y gruesa.
-  const BOX_FIXED = { nds: [137, 125, 14], '3ds': [137, 125, 14] };
+  // 3.5.0: las de PlayStation también (la portada con su tira negra pasaba de 1,1 y salía apaisada, con el lomo arriba).
+  const BOX_FIXED = { ps1: [142, 125, 11], psx: [142, 125, 11], nds: [137, 125, 14], '3ds': [137, 125, 14] };
 
-  async function makeBox(THREE, g, F) {
-    let [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
+  // 3.5.0: las caras de la caja (recortes, colores y medidas), aparte del montaje. No usa nada de la ventana salvo
+  // canvas, para que la estantería (estanteria3d.js) pueda hacerlas en segundo plano con el mismo resultado.
+  // o = { cov, back, spine, full } ya cargadas; g = { platform, title }; M = medidas de la consola; max = lado mayor.
+  function boxFaces(o, g, M, max = 2048) {
+    let { cov, back, spine, full } = o;
     if (cov && isChroma(cov)) cov = null;
     if (!cov) return null;
     if (back && isChroma(back)) back = null;
     if (spine && isChroma(spine)) spine = null;
     if (full && isChroma(full)) full = null;
-    const fixed = BOX_FIXED[g.platform];
+    const { fixed, long, plastic } = M;
     const cr = cov.naturalWidth / cov.naturalHeight, land = !fixed && cr > 1.1; // caja apaisada (N64 europea…): el lomo va arriba
-    const long = BOX_MM[g.platform] || 190;
     const W = fixed ? fixed[0] : land ? long : long * cr, H = fixed ? fixed[1] : land ? long / cr : long;
-    let backC = back ? canvasOf(back) : null, spineC = null, depth = fixed ? fixed[2] : (BOX_DEPTH[g.platform] || 0.09) * long;
+    let backC = back ? canvasOf(back, null, 0, max) : null, spineC = null, depth = fixed ? fixed[2] : M.depth * long;
     if (spine) {
       const sl = spine.naturalWidth > spine.naturalHeight;
       // De lado (caja vertical) el lomo va de pie; arriba (caja apaisada) va tumbado.
-      spineC = canvasOf(spine, null, land ? (sl ? 0 : -90) : (sl ? 90 : 0)); // como en la ficha: el lomo tumbado se gira a la derecha
+      spineC = canvasOf(spine, null, land ? (sl ? 0 : -90) : (sl ? 90 : 0), max); // como en la ficha: el lomo tumbado se gira a la derecha
       const a = Math.min(spine.naturalWidth, spine.naturalHeight) / Math.max(spine.naturalWidth, spine.naturalHeight);
       if (!fixed && a > 0.03 && a < 0.5) depth = a * (land ? W : H);
     }
@@ -156,20 +159,15 @@
       const FW = full.naturalWidth, FH = full.naturalHeight;
       const rw = FH / cr, rs = FW - 2 * rw, fw = FH * cr, sw = FW - 2 * fw;
       if (land && FW > FH && rs > rw * 0.02 && rs < rw * 0.5) {
-        if (!backC) backC = canvasOf(full, [0, 0, rw, FH], 90);
-        if (!spineC) { spineC = canvasOf(full, [rw, 0, rs, FH], -90); depth = (rs / FH) * W; }
+        if (!backC) backC = canvasOf(full, [0, 0, rw, FH], 90, max);
+        if (!spineC) { spineC = canvasOf(full, [rw, 0, rs, FH], -90, max); depth = (rs / FH) * W; }
       } else if (FW > FH && sw > fw * 0.02 && sw < fw * 0.5) {
-        if (!backC) backC = canvasOf(full, [0, 0, fw, FH]);
-        if (!spineC) { spineC = canvasOf(full, [fw, 0, sw, FH]); if (!fixed) depth = (sw / FH) * H; }
+        if (!backC) backC = canvasOf(full, [0, 0, fw, FH], 0, max);
+        if (!spineC) { spineC = canvasOf(full, [fw, 0, sw, FH], 0, max); if (!fixed) depth = (sw / FH) * H; }
       }
     }
-    // Cantos: plástico del color de la consola, o el cartón del color del borde de la portada.
-    const plastic = PLASTIC[g.platform];
-    const N = 48, edge = (r) => avgColor(cov, r) || '#111';
-    const tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    const mat = (o) => new THREE.MeshStandardMaterial({ roughness: plastic ? 0.32 : 0.62, metalness: 0, ...o });
-    const plain = (c) => mat({ color: new THREE.Color(c) });
     // Sin contraportada: la portada oscurecida con el título; sin lomo: color del canto con el título.
+    const N = 48, edge = (r) => avgColor(cov, r) || '#111';
     const title = String(g.title || '').replace(/ - /g, ': ');
     if (!backC) {
       backC = document.createElement('canvas'); backC.width = 900; backC.height = Math.round(900 / cr);
@@ -177,8 +175,8 @@
       x.fillStyle = 'rgba(8,9,14,.78)'; x.fillRect(0, 0, backC.width, backC.height);
       x.fillStyle = '#fff'; x.font = `700 ${Math.round(backC.width / 18)}px sans-serif`; x.textAlign = 'center'; x.fillText(title.slice(0, 34), backC.width / 2, backC.height * 0.18);
     }
-    // 2.22.6: el lomo que se dibuja (sin foto) va del mismo color que los cantos.
-    // Un solo color para todos los cantos de la caja (Juanjo no quiere dos distintos): el que domina en todo el contorno.
+    // 2.22.6: un solo color para todos los cantos de la caja, y para el lomo que se dibuja (Juanjo no quiere dos distintos):
+    // plástico del color de la consola, o el cartón del color que domina en todo el contorno de la portada (si falla, la media de cada borde).
     const boxEdge = plastic ? null : edgeColor(cov, 'all');
     const sideCol = plastic || boxEdge || edge([0, 0, 3, N]);
     if (!spineC) {
@@ -194,21 +192,28 @@
       x.font = `700 ${fs}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
       if (land) x.fillText(title, L / 2, S / 2); else { x.translate(S / 2, L / 2); x.rotate(Math.PI / 2); x.fillText(title, 0, 0); }
     }
-    const geo = new THREE.BoxGeometry(W, H, depth);
-    const frontT = tex(canvasOf(cov)), backT = tex(backC), spineT = tex(spineC);
+    const solid = plastic || boxEdge;
+    return { W, H, depth, land, front: canvasOf(cov, null, 0, max), back: backC, spine: spineC,
+      right: solid || edge([N - 3, 0, N, N]), left: solid || edge([0, 0, 3, N]), top: solid || edge([0, 0, N, 3]), bottom: solid || edge([0, N - 3, N, N]) };
+  }
+  const boxMeasures = (p) => ({ fixed: BOX_FIXED[p], long: BOX_MM[p] || 190, depth: BOX_DEPTH[p] || 0.09, plastic: PLASTIC[p] });
+
+  async function makeBox(THREE, g, F) {
+    const [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
+    const c = boxFaces({ cov, back, spine, full }, g, boxMeasures(g.platform));
+    if (!c) return null;
+    const tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const mat = (o) => new THREE.MeshStandardMaterial({ roughness: PLASTIC[g.platform] ? 0.32 : 0.62, metalness: 0, ...o });
+    const plain = (col) => mat({ color: new THREE.Color(col) });
+    const spineM = mat({ map: tex(c.spine) }), frontM = mat({ map: tex(c.front) }), backM = mat({ map: tex(c.back) });
     // Orden de caras de BoxGeometry: +x, -x, +y, -y, +z (frente), -z (dorso).
-    // 2.22.6: todos los cantos de cartón del mismo color, el que domina en el contorno de la portada (si falla, la media de antes).
-    const card = (side, r) => plain(boxEdge || edge(r));
-    const right = () => card('r', [N - 3, 0, N, N]), left = () => card('l', [0, 0, 3, N]);
-    const top = () => card('t', [0, 0, N, 3]), bottom = () => card('b', [0, N - 3, N, N]);
-    const side = (f) => (plastic ? plain(plastic) : f());
-    const mats = land
-      ? [side(right), side(left), mat({ map: spineT }), side(bottom), mat({ map: frontT }), mat({ map: backT })]
-      : [side(right), mat({ map: spineT }), side(top), side(bottom), mat({ map: frontT }), mat({ map: backT })];
-    const mesh = new THREE.Mesh(geo, mats);
+    const mats = c.land
+      ? [plain(c.right), plain(c.left), spineM, plain(c.bottom), frontM, backM]
+      : [plain(c.right), spineM, plain(c.top), plain(c.bottom), frontM, backM];
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(c.W, c.H, c.depth), mats);
     mesh.castShadow = true;
     const grp = new THREE.Group(); grp.add(mesh);
-    grp.userData = { size: [W, H, depth], land };
+    grp.userData = { size: [c.W, c.H, c.depth], land: c.land };
     return grp;
   }
 
@@ -346,7 +351,10 @@
     g0 = g; faces = facesFromFicha(g); mode = 'caja';
     B.openScreen('visor3d');
   }
-  window.Visor3D = { open, view };
+  window.Visor3D = { open, view,
+    // 3.5.0: piezas para la estantería en 3D (estanteria3d.js).
+    three, makeCart, findArt, boxMeasures, isDisc: (p) => !CART_OF[p],
+    facesCode: () => [canvasOf, avgColor, edgeColor, isChroma, boxFaces].map(String).join('\n') + `\nconst isLight = ${isLight};\nconst coverFit = ${coverFit};` };
 
   function paint(host) {
     el = host; host.classList.add('v3-screen');
