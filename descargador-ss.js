@@ -48,16 +48,14 @@ const countryCodes = (region) => [...new Set(String(region || '').split(/\s*[/,]
 // 3.11.1: edición de la caja. Portada, trasera, lomo y caja desplegada tienen que ser de la misma: ScreenScraper daba el lomo
 // americano para la portada japonesa. '' = no se sabe o vale para cualquiera.
 const FACES = ['box_back', 'box_spine', 'box_full'];
-const CARTRIDGE = /^(nes|famicom|snes|sfc|n64|gb|gbc|gba|nds|3ds|n3ds|switch)$/;
 const editionOf = (ss) => (ss === 'jp' ? 'jp' : /^(us|ca)$/.test(ss || '') ? 'us' : /^(kr|tw|cn|asi)$/.test(ss || '') ? 'asia' : /^(wor|ss|)$/.test(ss || '') ? '' : 'eu');
 // La de la portada del juego. Una japonesa nunca se mezcla con las demás; entre la europea y la americana se prefiere la suya.
 // Las portadas de Skraper no dicen su región (la de su versión es la de la ROM): no se sabe.
 function coverEdition(g) {
-  if (!CARTRIDGE.test(g.platform)) return '';
   const c = g.cover || g.coverUrl || '', v = (g.versions || []).find((x) => x && c && (x.cover || x.coverUrl) === c) || g;
   if (!c || /_sk_/.test(c)) return '';
   const e = [...new Set(countryCodes(v.region).map(editionOf))];
-  return e.includes('jp') ? 'jp' : e.length === 1 ? e[0] : '';
+  return e.length === 1 ? e[0] : e.includes('jp') && !e.includes('us') && !e.includes('eu') ? 'jp' : '';
 }
 const sameBox = (ed, art) => !ed || (ed === 'jp' ? art === 'jp' : art !== 'jp' && art !== 'asia');
 // Reediciones con otra caja (Virtual Console, recopilatorios, ediciones limitadas…): ScreenScraper no las distingue, así

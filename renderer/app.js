@@ -982,13 +982,12 @@
     ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075,
     nds: 0.11, '3ds': 0.11, switch: 0.065 };
   // 3.11.1: trasera, lomo y caja desplegada de la misma edición que la portada. ScreenScraper da primero las occidentales, y una
-  // portada japonesa salía con el lomo americano («46 Okunen Monogatari» con el de «E.V.O.»). Solo en consolas de cartucho.
+  // portada japonesa salía con el lomo americano («46 Okunen Monogatari» con el de «E.V.O.»).
   // «ed» de cada imagen: jp, us, eu…, puesto al bajarla; sin él no se sabe, y con una portada japonesa no se usa.
-  const CARTRIDGE = /^(nes|famicom|snes|sfc|n64|gb|gbc|gba|nds|3ds|n3ds|switch)$/, deSkraper = (s) => /_sk_/.test(s || '');
-  const editionOf = (r) => { r = String(r || ''); return /japan/i.test(r) ? 'jp' : !r || /world|korea|taiwan|china|asia/i.test(r) ? '' : /usa|canada/i.test(r) ? (/[,/]/.test(r) ? '' : 'us') : 'eu'; };
+  const deSkraper = (s) => /_sk_/.test(s || '');
+  const editionOf = (r) => { r = String(r || ''); return /japan/i.test(r) ? (/usa|europe/i.test(r) ? '' : 'jp') : !r || /world|korea|taiwan|china|asia/i.test(r) ? '' : /usa|canada/i.test(r) ? (/[,/]/.test(r) ? '' : 'us') : 'eu'; };
   function boxArt(g, v, av, cover) {
-    const art = [...((av && av.art) || []), ...(g.art || [])], first = (t) => art.find((a) => a.type === t);
-    if (!CARTRIDGE.test(g.platform)) { const s = (t) => (first(t) || {}).src || ''; return { back: s('box_back'), spine: s('box_spine'), full: s('box_full'), ed: '', eds: {} }; }
+    const art = [...((av && av.art) || []), ...(g.art || [])];
     // Skraper elige portada, trasera y lomo con el mismo orden de regiones: entre ellas van a juego, aunque no se sepa cuál es.
     const sk = deSkraper(cover), own = (av && av.cover === cover && av) || (g.versions || []).find((x) => x.cover === cover) || g, ed = sk ? '' : editionOf(own.region);
     const ok = (a) => !ed || (ed === 'jp' ? a.ed === 'jp' : a.ed !== 'jp' && a.ed !== 'asia'), out = { ed, eds: {} };
