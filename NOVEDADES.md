@@ -6,7 +6,8 @@
   «no están» aunque ScreenScraper los tiene. Ahora también los busca por el título sin signos, con II o 2, y por las otras
   versiones del juego.
 - Los que ya estaban marcados como «no están» se vuelven a buscar solos en la siguiente descarga de esa consola.
-- Un juego que no está ya no puede quedarse con el arte de otro número de la saga (el de Dead Space 3 en Dead Space 2).
+- Un juego ya no puede quedarse con el arte de otro número de la saga (el de Dead Space 3 en Dead Space 2). Los que se
+  bajaron así se detectan y se vuelven a pedir solos en la siguiente descarga de esa consola.
 
 ## 3.8.1
 
