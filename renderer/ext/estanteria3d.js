@@ -104,7 +104,7 @@
   }
   const textura = (im, an = 8) => { const t = new V.T.Texture(im); t.flipY = false; t.colorSpace = V.T.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t; };
   function lado(col, plastico) { const k = col + plastico; let m = V.lados.get(k); if (!m) V.lados.set(k, (m = new V.T.MeshStandardMaterial({ color: new V.T.Color(col), roughness: plastico ? 0.4 : 0.6 }))); return m; }
-  const suelta = (o, tex) => o && o.traverse((x) => { if (x.geometry && x.geometry !== V.geo) x.geometry.dispose(); for (const m of [x.material || []].flat()) { if (tex && m.map) m.map.dispose(); m.dispose(); } });
+  const suelta = (o, tex) => o && o.traverse((x) => { if (x.geometry && x.geometry !== V.geo) x.geometry.dispose(); for (const m of [x.material || []].flat()) { if (tex && m.map) m.map.dispose(); if (tex && m.normalMap) m.normalMap.dispose(); m.dispose(); } });
 
   // ---------- Estado ----------
   // baldas: [{ id, name, games, pre (dónde empieza cada caja, mm) }]. «vivas»: las que están saliendo o entrando.

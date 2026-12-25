@@ -242,7 +242,7 @@
     const M = f.sop, fl = suave(...K.vuela, t);
     if (fl <= 0) { if (M.parent !== f.gu) { f.gu.add(M); M.position.set(0, 0, 0); M.quaternion.identity(); M.scale.setScalar(1); } M.visible = true; } else {
       const [s0, sq, se] = salida(); if (M.parent !== H.sc) H.sc.add(M);
-      const as2 = C.asiento.clone(); if (C.apoya) as2.y += (f.sop.userData.size[1] * C.escala) / 2; as2.addScaledVector(C.entra, 1 - baja); if (C.sigue) as2.add(C.sigue(o, sa)); C.R.localToWorld(as2);
+      const as2 = C.asiento.clone(); if (C.apoya) as2.y += (f.sop.userData.size[1] * C.escala) / 2; if (M.userData.alto) as2.y += (M.userData.alto * C.escala) / 2; as2.addScaledVector(C.entra, 1 - baja); if (C.sigue) as2.add(C.sigue(o, sa)); C.R.localToWorld(as2);
       M.position.lerpVectors(s0, as2, fl); const ar = Math.sin(Math.PI * fl); M.position.y += ar * (mano ? 26 : 60); M.position.z += ar * (mano ? 30 : 40);
       C.R.getWorldQuaternion(qa).multiply(C.giro); M.quaternion.copy(sq).slerp(qa, ss(0.1, 1, fl)); M.scale.copy(se).lerp(sa.setScalar(C.escala), fl);
       if (C.disco && !C.traga) { const gi = Math.max(0, Math.min(t, K.fin) - K.pow); M.rotateZ(-gi * gi * 3); }
