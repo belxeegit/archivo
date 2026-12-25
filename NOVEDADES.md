@@ -1,5 +1,17 @@
 # Novedades de relicario
 
+## 3.15.0
+
+- **La tienda.** Una tienda de juegos de los 90 por la que te paseas, de noche y con la lluvia en la ventana, con tu archivo entero en los
+  estantes: un mueble por consola. Está en Descubrir.
+- Coge cualquier caja (A, o un clic), dale la vuelta para leer la trasera, acércala, y con B vuelve a su sitio. X abre su ficha, y al volver
+  sigues donde estabas.
+- Cada mueble empieza por los juegos más conocidos, y LT/RT pasa al resto, por orden alfabético. LB/RB te lleva a otra consola e Y enseña
+  todos los estantes. Con teclado y ratón: W A S D para andar, arrastrar para mirar, Q/E, Z/C e Y.
+- Los juegos sin portada van en una caja lisa con la pegatina de la tienda. Las portadas que falten se bajan solas la primera vez, y las
+  siguientes veces salen al momento.
+- Si no la quieres, Ajustes → Pantalla y tema → «La tienda».
+
 ## 3.14.0
 
 - **El manual, en la mano.** Con la caja abierta en la estantería, «Hojear el manual» lo saca de la tapa (o de dentro, en las de cartón) y
