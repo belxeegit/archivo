@@ -432,14 +432,15 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
   const showOrb = () => { placeOrb(); if (orb) orb.hidden = !enabled() || !hasApi; };
   function orbFocus(on) {
     orbOn = on; if (!orb) return;
-    if (on) B.focus(orb); else { orb.classList.remove('focused'); if (B.focused === orb) B.focus(null); }
+    if (on) B.focus(orb); else { orb.classList.remove('focused'); if (B.focused === orb) { B.focus(null); if (B.mosaico) B.mosaico.vuelve(); } }
     if (B.hints) B.hints();
   }
   function openRelic() { orbFocus(false); B.play('accept'); B.openScreen('relic'); }
   B.on('action', (a, scr) => {
     if (scr !== 'platforms' || !enabled() || !hasApi) return false;
     showOrb();
-    if (!orbOn) { if (a === 'up') { B.play('move'); orbFocus(true); return true; } return false; }
+    if (orbOn && B.focused !== orb) orbOn = false; // 3.18.0: el ratón se llevó el foco a otro sitio
+    if (!orbOn) { if (a === 'up' && !(B.mosaico && B.mosaico.on && B.mosaico.puedeSubir())) { B.play('move'); orbFocus(true); return true; } return false; }
     if (a === 'accept') { openRelic(); return true; }
     if (a === 'down' || a === 'back') { B.play('move'); orbFocus(false); return true; }
     if (a === 'left' || a === 'right') { orbFocus(false); return false; }
