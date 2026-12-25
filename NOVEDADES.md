@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 3.13.0
+## 3.14.0
 
 - **El manual, en la mano.** Con la caja abierta en la estantería, «Hojear el manual» lo saca de la tapa (o de dentro, en las de cartón) y
   pasas sus páginas como en un librito. ◀ ▶ pasa página, LT/RT salta varias, A acerca y B lo guarda. También con el ratón. El librito de la

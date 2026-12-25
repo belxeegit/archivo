@@ -1,4 +1,4 @@
-// relicario 3.13.0 — El manual en la mano: con la caja abierta en la estantería (estanteria3d.js), el manual sale de su sitio (de la
+// relicario 3.14.0 — El manual en la mano: con la caja abierta en la estantería (estanteria3d.js), el manual sale de su sitio (de la
 // tapa en las de plástico, de dentro en las de cartón), viene hacia ti y se pasan sus páginas como en un librito.
 //
 //  · Es el mismo manual de la pestaña «Manual» de la ficha: PDF de ScreenScraper o imágenes de tu biblioteca.

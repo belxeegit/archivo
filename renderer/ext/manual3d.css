@@ -1,4 +1,4 @@
-/* relicario 3.13.0 — El manual en la mano (manual3d.js): mientras lees no queda nada escrito alrededor, salvo la página. */
+/* relicario 3.14.0 — El manual en la mano (manual3d.js): mientras lees no queda nada escrito alrededor, salvo la página. */
 .e3-leyendo .e3-head, .e3-leyendo .e3-baldas { opacity: 0; pointer-events: none; }
 .e3-leyendo .e3-acc { pointer-events: none; }
 body:has(.screen.active.e3-leyendo) #topbar { opacity: 0; pointer-events: none; }

@@ -17,7 +17,7 @@
   const platOf = (g) => (B.library.platforms || []).find((p) => p.id === g.platform) || { id: g.platform, name: g.platform };
   const titleOf = (g) => String(g.title || '').replace(/ - /g, ': ');
 
-  // 3.13.0: el manual, fuera de la caja (manual3d.js).
+  // 3.14.0: el manual, fuera de la caja (manual3d.js).
   const ML = () => window.RelicarioManual, leyendo = () => !!(ML() && ML().activo);
 
   // ---------- Hilos aparte: de los archivos a las caras ya hechas ----------
@@ -391,7 +391,7 @@
   const mete = (g) => !!(window.RelicarioMeter && RelicarioMeter.puede(g));
   // 3.12.0: con la estantería traída desde tu cuarto se vuelve a él, y de primeras se mete en la consola, que a eso se viene (no cambia lo que tengas elegido).
   const enCuarto = () => !!(window.RelicarioMeter && RelicarioMeter.detras), alCuarto = (aqui) => { E.modoC = 'consola'; if (aqui) { E.tO = 0; E.tY = E.tP = 0; } botones(); B.hints(); };
-  // 3.13.0: el manual se elige cada vez (no se recuerda). Si no lo tienes y hay claves de ScreenScraper, se busca ahí.
+  // 3.14.0: el manual se elige cada vez (no se recuerda). Si no lo tienes y hay claves de ScreenScraper, se busca ahí.
   const conManual = (g) => !!(ML() && (ML().tiene(g) || ML().puedeBuscar(g)));
   const modo = (g) => (E.man === g.id && conManual(g) ? 'manual' : (enCuarto() ? E.modoC || 'consola' : B.config.ui.jugarModo) === 'consola' && mete(g) ? 'consola' : 'directo');
   function ponModo(m) { E.man = m === 'manual' ? sel().id : null; if (E.man) { if (ML().tiene(sel())) alaVista(full.get(E.man)); } else if (enCuarto()) E.modoC = m; else if (B.config.ui.jugarModo !== m) { B.config.ui.jugarModo = m; if (window.boxshelf && window.boxshelf.saveConfig) window.boxshelf.saveConfig(B.config); } botones(); B.hints(); }

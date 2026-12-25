@@ -83,7 +83,7 @@
     } catch (e) { /* sin audio */ }
   }
   setTimeout(warmAudio, 0);
-  // 3.13.0: pasar una hoja de papel: un soplido corto de ruido que sube y se apaga.
+  // 3.14.0: pasar una hoja de papel: un soplido corto de ruido que sube y se apaga.
   function papel() {
     try {
       ctx = ctx || new AudioContext({ latencyHint: 'interactive' }); if (ctx.state === 'suspended') ctx.resume();
