@@ -335,7 +335,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   function pasoLibro(dt) {
     if (!K || !K.C || !enLibro()) return; const k = K, { r, cam, sc, T } = G, el = r.domElement, W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
     const ya = quieto(), dpr = Math.min(2, window.devicePixelRatio || 1), alto = altoPagina(k.asp); let mueve = k.toca; k.toca = false;
-    if (G.w !== W || G.h !== H || G.dpr !== dpr) { r.setPixelRatio(dpr * FINO); r.setSize(W, H, false); Object.assign(G, { w: W, h: H, dpr }); mueve = true; }
+    if (G.w !== W || G.h !== H || G.dpr !== dpr) { r.setPixelRatio(Math.min(2.5, dpr * FINO)); r.setSize(W, H, false); Object.assign(G, { w: W, h: H, dpr }); mueve = true; }
     if (!k.F.sube()) k.F.pide(k.C.pos, R.zoom > 1 ? Math.min(3400, alto * dpr * R.zoom * 1.25) : 0, k.C.vuelos);
     if (k.C.paso(dt, ya)) mueve = true;
     const kk = ya ? 1 : 1 - Math.exp(-dt * 16);
