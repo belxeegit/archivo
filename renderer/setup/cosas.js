@@ -10,7 +10,7 @@ const url = (n) => new URL('./arte/' + n, import.meta.url).href;
 const glb = (n) => una(n, async () => { const L = new GLTFLoader(); L.register((p) => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'RELICARIO_texturas' }; }); return (await L.parseAsync(await fetch(url(n + '.glb')).then((r) => r.arrayBuffer()), '')).scene; });
 const std = (o) => new T.MeshStandardMaterial(o), pon = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
 // Una carta, encogida al leerla: las originales pesan varios megas.
-async function foto(u, max = 1024) {
+async function foto(u, max = 1536) {
   const b = await (await fetch(u)).blob(), i = await createImageBitmap(b), k = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(i.width * k)); c.height = Math.max(1, Math.round(i.height * k));
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height); i.close(); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return { t, a: c.width / c.height };
 }

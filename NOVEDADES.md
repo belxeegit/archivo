@@ -1,5 +1,18 @@
 # Novedades de relicario
 
+## 3.16.2
+
+- **Tu setup se ve en alta definición.** La escena se dibujaba a menos resolución que tu pantalla: los tirones de preparar el cuarto hacían
+  creer que el equipo iba justo, y se quedaba así hasta cerrar relicario. Ahora solo baja si de verdad hace falta, y vuelve a subir.
+- Con el cuarto quieto se dibuja al doble de detalle que tu pantalla: se leen los pósters y las cajas, y los bordes salen lisos. Aunque
+  gire un disco o se mueva la lámpara de lava, lo demás sigue nítido, y la gráfica trabaja bastante menos.
+- La estantería y la tienda tampoco bajan ya la resolución por un tirón suelto.
+- El reflejo en el cristal de la tele de tubo ya no puede salir a cuadros.
+
+## 3.16.1
+
+- El tocadiscos ya no se queda girando en silencio si haces clic dos veces en una canción o en la que ya está sonando: esa empieza de nuevo.
+
 ## 3.16.0
 
 - **Entrada directa a tu setup.** En Descubrir, «Tu setup» te lleva a tu cuarto sin pasar por la caja de un juego. Desde ahí eliges:

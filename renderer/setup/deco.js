@@ -232,12 +232,24 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
     aro.material.opacity = quieto() ? 0.95 : 0.8 + 0.2 * Math.sin(t * 4); aro.rotation.z = p ? c.r : 0; if (p) { aro.position.copy(c.g.position); aro.position.z += c.def.balda ? 192 : 20; } else aro.position.set(x0, y0, z0);
   }
 
+  // 3.16.2: dónde se mueve algo con el cuarto quieto, en puntos del dibujo: [x, y desde abajo, ancho, alto]. null: hay que dibujarlo todo.
+  X.vivos = (w, h) => {
+    if (X.trae || X.modo === 'mano') return null; const l = [], V8 = [];
+    const cabe = () => { let a = 1, b = -1, d = 1, u = -1; for (const v of V8) { v.project(cam); a = Math.min(a, v.x); b = Math.max(b, v.x); d = Math.min(d, v.y); u = Math.max(u, v.y); } V8.length = 0; const x0 = Math.max(0, Math.floor(((a + 1) / 2) * w) - 6), x1 = Math.min(w, Math.ceil(((b + 1) / 2) * w) + 6), y0 = Math.max(0, Math.floor(((d + 1) / 2) * h) - 6), y1 = Math.min(h, Math.ceil(((u + 1) / 2) * h) + 6); if (x1 > x0 && y1 > y0) l.push([x0, y0, x1 - x0, y1 - y0]); };
+    for (const c of cosas) {
+      if (!c.g || !c.g.visible || !(c.M.vivo ? c.M.vivo() : c.M.anima || (c.k === 'lava' && !quieto()))) continue; const { w: W1, h: H1, d: D1 } = c.M, p = c.def.pared, m = 0.56;
+      for (let i = 0; i < 8; i++) V8.push(V3(i & 1 ? W1 * m : -W1 * m, p ? (i & 2 ? H1 * m : -H1 * m) : i & 2 ? H1 * 1.1 : -4, p ? (i & 4 ? D1 : 0) : i & 4 ? D1 * m : -D1 * m).applyMatrix4(c.g.matrixWorld)); cabe();
+    }
+    if (aro.visible && !quieto()) { aro.updateMatrixWorld(); aro.geometry.computeBoundingBox(); const b = aro.geometry.boundingBox; for (let i = 0; i < 4; i++) V8.push(V3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y).applyMatrix4(aro.matrixWorld)); cabe(); } // el marco de lo elegido, que late
+    return l;
+  };
+
   let min = -1;
   X.paso = (dt, t, ejes) => {
     relojLava.value = quieto() ? 40 : t; if (X.modo === 'mano' && ejes) empuja(ejes[0], ejes[1], dt); const k = 1 - Math.exp(-dt * 16);
     for (const c of cosas) { if (!c.g) continue; if (c.M.anima) c.M.anima(dt); const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
     cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
-    if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; C4.luz(); alumbra(); } }
+    if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };
   X.entra = (vacio, sinBandeja) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; if (!sinBandeja) va('bandeja'); };
   X.corta = () => { MUS.cierra(); solo = false; if (X.modo === 'mano') cancela(); toque = null; raton = false; lienzo.style.cursor = ''; va('ver'); };

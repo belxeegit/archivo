@@ -106,7 +106,7 @@
     const Q = (x, y) => new T.Quaternion().setFromEuler(new T.Euler(x, y, 0));
     V = { T, r, sc, cam: new T.PerspectiveCamera(24, 16 / 9, 50, 6000), key, rim, rimT, balda, geo, cajas, Q, rc: new T.Raycaster(),
       deLado: Q(0, Math.PI / 2), dePie: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new T.Vector3(0, -1, 0), new T.Vector3(0, 0, 1), new T.Vector3(-1, 0, 0))), q: new T.Quaternion(), e: new T.Euler(),
-      lados: new Map(), nitidez: Math.min(2, window.devicePixelRatio || 1) };
+      lados: new Map(), nitidez: Math.min(2, window.devicePixelRatio || 1), hd: false, talla: () => talla(true) }; // hd: el cuarto quieto, a toda la resolución de la pantalla (nitidez.js)
     return V;
   }
   const textura = (im, an = 8) => { const t = new V.T.Texture(im); t.flipY = false; t.colorSpace = V.T.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t; };
@@ -312,16 +312,18 @@
   }
   // Texturas: pocas por fotograma, para que subir una portada no dé un tirón.
   function sube() { let p = 1; while (subir.length && p > 0) { const s = subir.shift(); if (s.de && s.de.muerta) continue; V.r.initTexture(s.t); if (s.fin) s.fin(); p -= s.peso; } }
-  let lento = 0, cuenta = 0, nivel = 0;
+  // 3.16.2: la balda, tu cuarto y jugar dentro de la consola se miden cada uno por su lado, y no cuenta lo que tarda en cargarse.
+  // Antes, los tirones de preparar tu cuarto bajaban la resolución y se quedaba baja hasta cerrar relicario.
+  const M3 = {}; let medido = '', desde0 = 0;
   function mira(ms) {
-    if (ms > 250 || listo + 1500 > reloj) return; lento += ms; if (++cuenta < 50) return;
-    const media = lento / cuenta; lento = cuenta = 0;
-    if (media > 23 && nivel < 2) { nivel++; V.nitidez = nivel === 1 ? Math.min(1, V.nitidez) : 0.8; talla(true); }
+    const Me = window.RelicarioMeter, q = Me && Me.donde ? Me.donde : 'balda', m = M3[q] || (M3[q] = RelicarioNitidez.medidor()); if (q !== medido) { medido = q; desde0 = reloj; m.abre(); }
+    if (E.carga || q === 'espera' || V.hd || !listo || listo + 1500 > reloj || desde0 + 1200 > reloj) m.limpia(); else m.mide(ms);
+    if (q !== 'espera' && V.nitidez !== m.valor) { V.nitidez = m.valor; if (!V.hd) talla(true); }
   }
   let tw = 0, th = 0;
   function talla(ya) {
     const st = el && el.querySelector('.e3-stage'), w = st ? st.clientWidth : 0, h = st ? st.clientHeight : 0; if (!w || !h || (!ya && w === tw && h === th)) return;
-    tw = w; th = h; V.r.setPixelRatio(V.nitidez); V.r.setSize(w, h, false); V.cam.aspect = w / h; V.cam.updateProjectionMatrix();
+    tw = w; th = h; V.r.setPixelRatio(V.hd ? RelicarioNitidez.llena() : V.nitidez); V.r.setSize(w, h, false); V.cam.aspect = w / h; V.cam.updateProjectionMatrix();
   }
   let zoomT = 0;
   function loop(t) {
@@ -330,7 +332,7 @@
     const ms = t - (reloj || t), dt = Math.min(0.05, ms / 1000); reloj = t; mira(ms);
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.8, st.y * dt * 1.8);
-    talla(); sube(); const Me = window.RelicarioMeter;
+    const Me = window.RelicarioMeter; if (V.hd && !(Me && Me.parado)) { V.hd = false; talla(true); } talla(); sube();
     if (Me && Me.activo && Me.paso(dt, t / 1000, coloca)) { if (!E.dentro) { E.dentro = true; el.classList.add('e3-dentro'); } return; }
     if (E.carga) return; // 3.16.0: preparando tu cuarto, aún no hay nada que enseñar
     if (E.dentro) { E.dentro = false; el.classList.remove('e3-dentro'); }
