@@ -103,7 +103,7 @@
     return V;
   }
   const textura = (im, an = 8) => { const t = new V.T.Texture(im); t.flipY = false; t.colorSpace = V.T.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t; };
-  function lado(col, plastico) { const k = col + plastico; let m = V.lados.get(k); if (!m) V.lados.set(k, (m = new V.T.MeshStandardMaterial({ color: new V.T.Color(col), roughness: plastico ? 0.4 : 0.6 }))); return m; }
+  function lado(col, plastico, p) { const RC = window.RelicarioCajas, k = p && RC && RC.has(p) ? p : col + plastico; if (k === p && !V.lados.has(k)) { const e = RC.canto(V.T, p); if (e) V.lados.set(k, e); } let m = V.lados.get(k); if (!m) V.lados.set(k, (m = new V.T.MeshStandardMaterial({ color: new V.T.Color(col), roughness: plastico ? 0.4 : 0.6 }))); return m; }
   const suelta = (o, tex) => o && o.traverse((x) => { if (x.geometry && x.geometry !== V.geo && !x.geometry.userData.comun) x.geometry.dispose(); for (const m of [x.material || []].flat()) { if (tex && m.map) m.map.dispose(); if (tex && m.normalMap) m.normalMap.dispose(); m.dispose(); } });
 
   // ---------- Estado ----------
@@ -133,12 +133,12 @@
   function ponLomo(c) {
     const l = lomos.get(c.g.id); if (!l || !l.tex || c.mat) return;
     lomos.delete(c.g.id); lomos.set(c.g.id, l); // la más reciente, al final
-    c.mat = new V.T.MeshStandardMaterial({ map: l.tex, roughness: c.md.plastico ? 0.34 : 0.6 }); c.m.material = [lado(l.col, c.md.plastico), c.mat]; c.t0 = reloj; c.mat.color.setScalar(0.6);
+    c.mat = new V.T.MeshStandardMaterial({ map: l.tex, roughness: c.md.plastico ? 0.34 : 0.6 }); c.m.material = [lado(l.col, c.md.plastico, c.g.platform), c.mat]; c.t0 = reloj; c.mat.color.setScalar(0.6);
   }
   function lomoDe(i, b) {
     const g = b.games[i], md = medida(g.platform); let c = { g, i, md };
     const RC = window.RelicarioCajas, real = RC && RC.balda(V.T, g.platform); // caja con su forma de verdad (cajas3d.js): ya viene a su tamaño
-    c.m = new V.T.Mesh(real || V.geo, [lado(md.col, md.plastico), lado(md.col, md.plastico)]); if (!real) c.m.scale.set(md.d, md.alto, md.fondo); c.m.castShadow = c.m.receiveShadow = true; c.m.userData.i = i; V.cajas.add(c.m);
+    c.m = new V.T.Mesh(real || V.geo, [lado(md.col, md.plastico, g.platform), lado(md.col, md.plastico, g.platform)]); if (!real) c.m.scale.set(md.d, md.alto, md.fondo); c.m.castShadow = c.m.receiveShadow = true; c.m.userData.i = i; V.cajas.add(c.m);
     if (lomos.has(g.id)) { ponLomo(c); if (c.mat) { c.mat.color.setScalar(1); c.t0 = 0; } } else pideLomo(g, i, b);
     return c;
   }
