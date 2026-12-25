@@ -1,5 +1,20 @@
 # Novedades de relicario
 
+## 3.17.0
+
+- **Cartuchos y tarjetas con todo el detalle.** NES, Super Nintendo, Nintendo 64, DS, 3DS y Switch están rehechos a partir de fotos de los
+  de verdad, como los de Game Boy y Advance: el hueco del dedo, las estrías, las juntas, los tornillos y los cantos.
+- **Famicom estrena cartucho.** Los juegos japoneses de NES salen con el suyo, con la pegatina del tamaño que le puso cada compañía. Los
+  cartuchos altos salen con su altura.
+- La Super Nintendo americana tiene su propio cartucho, con los lados en bloques y el hueco del dedo.
+- También por detrás: pegatinas de avisos, el sello del molde y, en las tarjetas, los contactos con su placa.
+- Cada cartucho lleva el color de su foto. Sin foto, los de color más conocidos (como Donkey Kong 64, en amarillo) salen con el suyo.
+
+## 3.16.3
+
+- **Al pasar una hoja ya no parpadea ni se ve otra página.** La de debajo atravesaba la hoja al empezar a levantarla, sobre todo en las
+  primeras y las últimas páginas y al pasar varias seguidas. Arreglado en el manual que sale de la caja y en las revistas.
+
 ## 3.16.2
 
 - **Tu setup se ve en alta definición.** La escena se dibujaba a menos resolución que tu pantalla: los tirones de preparar el cuarto hacían
