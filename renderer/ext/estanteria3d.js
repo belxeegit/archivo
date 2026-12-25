@@ -44,7 +44,7 @@
           return self.postMessage({ id, lomo: im, col: M.plastic || edgeColor(sp, 'all') }, [im]);
         }
         const [cov, back, full] = await Promise.all([lee(u.cover), tipo === 'lomo' ? null : lee(u.back), !sp || !u.back ? lee(u.full) : null]);
-        const c = boxFaces({ cov, back, spine: sp, full }, g, M, 1024) || boxFaces({ cov: sinPortada(String(g.title), M.plastic), back, spine: sp, full }, g, M, 1024);
+        const c = boxFaces({ cov, back, spine: sp, full, ed: u.ed, eds: u.eds }, g, M, 1024) || boxFaces({ cov: sinPortada(String(g.title), M.plastic), back, spine: sp, full }, g, M, 1024);
         if (tipo === 'lomo') {
           const s = c.spine; s.naturalWidth = s.width; s.naturalHeight = s.height;
           const im = da(c.land ? canvasOf(s, null, 90, 1400) : s, ancho, alto);
@@ -73,9 +73,9 @@
       if (w.job || !H.cola.size) continue;
       let mejor = null; for (const j of H.cola.values()) if (!mejor || j.prio() < mejor.prio()) mejor = j;
       H.cola.delete(mejor.clave); w.job = mejor;
-      const g = mejor.g, f = (t) => Visor3D.findArt(g, t);
+      const g = mejor.g, cover = Visor3D.findArt(g, 'box_front') || g.cover || '', bx = B.boxArt(g, cover); // 3.11.1: caras de la misma edición que la portada
       w.postMessage({ id: ++H.n, tipo: mejor.tipo, g: { title: g.title, platform: g.platform }, M: Visor3D.boxMeasures(g.platform),
-        u: { cover: f('box_front') || g.cover || '', back: f('box_back'), spine: f('box_spine'), full: f('box_full') }, ancho: mejor.ancho, alto: mejor.alto });
+        u: { cover, back: bx.back, spine: bx.spine, full: bx.full, ed: bx.ed, eds: bx.eds }, ancho: mejor.ancho, alto: mejor.alto });
     }
   }
   function pide(tipo, g, prio, fin, extra) { const clave = (extra && extra.clave) || tipo + g.id; H.cola.set(clave, { clave, tipo, g, prio, fin, ...extra }); reparte(); }

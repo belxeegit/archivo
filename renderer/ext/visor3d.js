@@ -103,15 +103,17 @@
   function facesFromFicha(g) {
     const q = (s) => document.querySelector('#detail-cover ' + s);
     const src = (el) => (el && el.getAttribute('src')) || '';
-    const box = q('.box3d');
+    const box = q('.box3d'), cover = src(q('.b3-front img')) || src(q('img.dc-cover:not(.dc-render3d)')) || findArt(g, 'box_front') || g.cover || '';
+    const bx = B.boxArt(g, cover); // 3.11.1: lo que no enseña la ficha, solo si es de la misma edición
     return {
+      ed: bx.ed, eds: bx.eds,
       // 2.15.7: si la ficha enseña la foto de la caja 3D ya hecha (.dc-render3d), esa foto no vale de portada.
-      cover: src(q('.b3-front img')) || src(q('img.dc-cover:not(.dc-render3d)')) || findArt(g, 'box_front') || g.cover || '',
+      cover,
       // 2.21.3: si la ficha no los enseña (otro estilo de ficha), del arte del juego.
-      back: src(q('.b3-back > img:not(.b3-back-logo)')) || findArt(g, 'box_back'),
+      back: src(q('.b3-back > img:not(.b3-back-logo)')) || bx.back,
       // En las cajas apaisadas (N64…) la ficha pasa el lomo a la cara de arriba (.b3-top).
-      spine: src(q('.b3-spine > img')) || src(q('.b3-top > img.b3-topimg')) || findArt(g, 'box_spine'),
-      full: (box && box.dataset.full) || findArt(g, 'box_full'),
+      spine: src(q('.b3-spine > img')) || src(q('.b3-top > img.b3-topimg')) || bx.spine,
+      full: (box && box.dataset.full) || bx.full,
     };
   }
   // Primero el arte de la versión elegida; luego el del juego (la foto del cartucho puede estar solo ahí).
@@ -181,6 +183,8 @@
     const { fixed, long, plastic } = M;
     const cr = cov.naturalWidth / cov.naturalHeight, land = !fixed && cr > 1.1; // caja apaisada (N64 europea…): el lomo va arriba
     let ed = null; for (const x of M.carton || []) if (!ed || Math.abs(Math.log(x[0] / x[1] / cr)) < Math.abs(Math.log(ed[0] / ed[1] / cr))) ed = x;
+    // 3.11.1: si no se sabe la edición de la portada, su forma dice si es japonesa: entonces solo valen el lomo y la trasera que lo sean (y al revés).
+    if (ed && o.eds && !o.ed) { const jp = ed[3] === 'jp', no = (k) => { const e = o.eds[k]; return e !== 'juego' && (jp ? e !== 'jp' : e === 'jp'); }; if (no('back')) back = null; if (no('spine')) spine = null; if (no('full')) full = null; }
     const lar = ed ? Math.max(ed[0], ed[1]) : long, W = fixed ? fixed[0] : cr > 1 ? lar : lar * cr, H = fixed ? fixed[1] : cr > 1 ? lar / cr : lar;
     let backC = back ? canvasOf(back, null, 0, max) : null, spineC = null, depth = fixed ? fixed[2] : ed ? ed[2] : M.depth * long, end = null;
     if (spine) {
@@ -240,7 +244,7 @@
     }
     spineC = lomoJusto(spineC, M.justo);
     const solid = plastic || boxEdge;
-    return { W, H, depth, land, end, dos: !!(end && !ed[3]), front: canvasOf(cov, null, 0, max), back: backC, spine: spineC,
+    return { W, H, depth, land, jp: !!(ed && ed[3]), propias: !!((back && spine) || full), end, dos: !!(end && !ed[3]), front: canvasOf(cov, null, 0, max), back: backC, spine: spineC,
       right: solid || edge([N - 3, 0, N, N]), left: solid || edge([0, 0, 3, N]), top: solid || edge([0, 0, N, 3]), bottom: solid || edge([0, N - 3, N, N]) };
   }
   // Las que tienen su forma de verdad (cajas3d.js) miden siempre lo mismo.
@@ -249,7 +253,7 @@
 
   async function makeBox(THREE, g, F) {
     const [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
-    const c = boxFaces({ cov, back, spine, full }, g, boxMeasures(g.platform));
+    const c = boxFaces({ cov, back, spine, full, ed: F.ed, eds: F.eds }, g, boxMeasures(g.platform));
     if (!c) return null;
     const tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
     const RC = window.RelicarioCajas;
@@ -257,7 +261,7 @@
       const o = RC.cerrada(THREE, g.platform, RC.materiales(THREE, g.platform, [tex(c.front), tex(c.back), tex(c.spine)]));
       o.userData = { size: [c.W, c.H, c.depth], land: false }; return o;
     }
-    if (RC && !PLASTIC[g.platform]) { const o = new THREE.Group(); o.add(RC.carton(THREE, c, RC.cartonMats(THREE, c, [c.front, c.back, c.spine, c.end].filter(Boolean).map(tex)))); o.userData = { size: [c.W, c.H, c.depth], land: c.land }; return o; }
+    if (RC && !PLASTIC[g.platform]) { const o = new THREE.Group(); o.add(RC.carton(THREE, c, RC.cartonMats(THREE, c, [c.front, c.back, c.spine, c.end].filter(Boolean).map(tex)))); o.userData = { size: [c.W, c.H, c.depth], land: c.land, jp: c.jp, faltan: !c.propias }; return o; }
     const mat = (o) => new THREE.MeshStandardMaterial({ roughness: PLASTIC[g.platform] ? 0.32 : 0.62, metalness: 0, ...o });
     const plain = (col) => mat({ color: new THREE.Color(col) });
     const spineM = mat({ map: tex(c.spine) }), frontM = mat({ map: tex(c.front) }), backM = mat({ map: tex(c.back) });
@@ -444,13 +448,15 @@
     // 2.21.3/2.21.4: sin contraportada o sin lomo, se piden a ScreenScraper (claves de desarrollador) SIN hacer esperar:
     // la caja sale ya y, si llegan, se vuelve a montar con las caras de verdad. Lo que falla no se repite en la sesión.
     const bx = window.boxshelf;
-    if (caja && (!faces.back || !faces.spine) && !faces.full && bx && bx.ssBox && !ssTried.has(g.id)) {
-      ssTried.add(g.id);
+    const ed = faces.ed || (caja && caja.userData.jp ? 'jp' : ''), key = g.id + (ed === 'jp' ? '-jp' : '');
+    if (caja && (((!faces.back || !faces.spine) && !faces.full) || caja.userData.faltan) && bx && bx.ssBox && !ssTried.has(key)) {
+      ssTried.add(key);
       (async () => {
         if (bx.ssReady && !(await bx.ssReady())) return;
-        const r = await bx.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId });
+        const r = await bx.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId, ed });
         if (!r || !r.ok || (!r.back && !r.spine) || my !== tok || !objs.caja) return;
-        faces.back = faces.back || r.back || ''; faces.spine = faces.spine || r.spine || '';
+        if (ed === 'jp') { for (const k of ['back', 'spine']) if (r[k]) { faces[k] = r[k]; faces.eds[k] = 'jp'; } }
+        else { faces.back = faces.back || r.back || ''; faces.spine = faces.spine || r.spine || ''; }
         const nb = await makeBox(v.THREE, g, faces).catch(() => null);
         if (!nb || my !== tok || !objs.caja) { dispose(nb); return; }
         nb.position.copy(objs.caja.position); nb.rotation.copy(objs.caja.rotation); nb.scale.copy(objs.caja.scale); nb.visible = objs.caja.visible;
