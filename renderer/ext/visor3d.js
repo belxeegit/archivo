@@ -133,6 +133,14 @@
   // 3.5.0: las de PlayStation también (la portada con su tira negra pasaba de 1,1 y salía apaisada, con el lomo arriba).
   const BOX_FIXED = { ps1: [142, 125, 11], psx: [142, 125, 11], nds: [137, 125, 14], '3ds': [137, 125, 14] };
 
+  // Un lomo mucho más estrecho que el de la caja (el americano en una caja europea) no se estira: se queda a su tamaño, en
+  // medio, y a los lados sigue el color de su borde.
+  function lomoJusto(cv, r) {
+    if (!r || cv.width / cv.height > r * 0.75) return cv;
+    const o = document.createElement('canvas'); o.height = cv.height; o.width = Math.round(cv.height * r); const x = o.getContext('2d'), a = Math.round((o.width - cv.width) / 2), b = Math.max(1, Math.round(cv.width * 0.04));
+    x.drawImage(cv, b, 0, 1, cv.height, 0, 0, a + 1, cv.height); x.drawImage(cv, cv.width - 1 - b, 0, 1, cv.height, a + cv.width - 1, 0, o.width - a - cv.width + 1, cv.height); x.drawImage(cv, b, 0, cv.width - 2 * b, cv.height, a + b, 0, cv.width - 2 * b, cv.height); return o;
+  }
+
   // 3.5.0: las caras de la caja (recortes, colores y medidas), aparte del montaje. No usa nada de la ventana salvo
   // canvas, para que la estantería (estanteria3d.js) pueda hacerlas en segundo plano con el mismo resultado.
   // o = { cov, back, spine, full } ya cargadas; g = { platform, title }; M = medidas de la consola; max = lado mayor.
@@ -192,12 +200,14 @@
       x.font = `700 ${fs}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
       if (land) x.fillText(title, L / 2, S / 2); else { x.translate(S / 2, L / 2); x.rotate(Math.PI / 2); x.fillText(title, 0, 0); }
     }
+    spineC = lomoJusto(spineC, M.justo);
     const solid = plastic || boxEdge;
     return { W, H, depth, land, front: canvasOf(cov, null, 0, max), back: backC, spine: spineC,
       right: solid || edge([N - 3, 0, N, N]), left: solid || edge([0, 0, 3, N]), top: solid || edge([0, 0, N, 3]), bottom: solid || edge([0, N - 3, N, N]) };
   }
   // Las que tienen su forma de verdad (cajas3d.js) miden siempre lo mismo.
-  const boxMeasures = (p) => ({ fixed: BOX_FIXED[p] || (window.RelicarioCajas && RelicarioCajas.mide(p)) || undefined, long: BOX_MM[p] || 190, depth: BOX_DEPTH[p] || 0.09, plastic: PLASTIC[p] });
+  const boxMeasures = (p) => ({ fixed: (window.RelicarioCajas && RelicarioCajas.mide(p)) || BOX_FIXED[p], long: BOX_MM[p] || 190, depth: BOX_DEPTH[p] || 0.09, plastic: PLASTIC[p],
+    ...(window.RelicarioCajas && RelicarioCajas.has(p) ? { plastic: RelicarioCajas.lomo(p), canto: RelicarioCajas.color(p), justo: RelicarioCajas.justo(p) } : {}) });
 
   async function makeBox(THREE, g, F) {
     const [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
@@ -240,7 +250,7 @@
     const RC = window.RelicarioCartuchos, k3 = /^(3ds|n3ds)$/.test(g.platform) ? '3ds' : kind;
     if (RC && RC.has(k3) && !(window.Theme && Theme.json && Theme.json.cart3d === false)) {
       const [lab, cov] = await Promise.all([loadImg(findArt(g, 'media_label')), loadImg(F.cover)]);
-      const grp = RC.build(THREE, k3, { photo, label: lab, cover: cov });
+      const grp = RC.build(THREE, k3, { photo, label: lab, cover: cov, titulo: g.title, consola: g.platform });
       if (grp) return grp;
     }
     const c = { ...CARTS[kind] };
@@ -336,7 +346,7 @@
     obj.traverse((o) => {
       if (o.geometry && !o.geometry.userData.comun) o.geometry.dispose();
       const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-      for (const mt of ms) { if (mt.map) mt.map.dispose(); mt.dispose(); }
+      for (const mt of ms) { if (mt.map) mt.map.dispose(); if (mt.normalMap) mt.normalMap.dispose(); mt.dispose(); }
     });
   }
 
@@ -360,7 +370,7 @@
   window.Visor3D = { open, view,
     // 3.5.0: piezas para la estantería en 3D (estanteria3d.js).
     three, makeCart, findArt, boxMeasures, isDisc: (p) => !CART_OF[p],
-    facesCode: () => [canvasOf, avgColor, edgeColor, isChroma, boxFaces].map(String).join('\n') + `\nconst isLight = ${isLight};\nconst coverFit = ${coverFit};` };
+    facesCode: () => [canvasOf, avgColor, edgeColor, isChroma, lomoJusto, boxFaces].map(String).join('\n') + `\nconst isLight = ${isLight};\nconst coverFit = ${coverFit};` };
 
   function paint(host) {
     el = host; host.classList.add('v3-screen');

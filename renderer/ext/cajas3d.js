@@ -6,10 +6,19 @@
 // La forma se calcula una vez por consola y la comparten todas sus cajas (geometry.userData.comun: no se tira con cada una).
 (() => {
   // Medidas en mm. R: redondeo de los cantos del lomo · canto: el de los demás · esquina: las de fuera, vistas de frente ·
-  // raja: dónde se juntan tapa y fondo (0 = mitad del grueso) · papel: [alto, margen por el lado que se abre].
+  // raja: dónde se juntan tapa y fondo (0 = mitad del grueso) · papel: [alto, margen por el lado que se abre,
+  // cuánto sube].
+  // cx: centro del disco · lomo: color del lomo que se dibuja cuando no hay foto · luz: lo que deja pasar el plástico de color.
+  // tipo 'cd': la de CD, con tapa transparente, bisagra a la vista (barra: su ancho y su color) y lomo a los dos lados.
+  const DVD = { W: 135, H: 190, D: 14, R: 2, canto: 0.9, esquina: 3.2, raja: 1, papel: [183, 4.6, 0], disco: 60, cx: 0 }, BLU = { ...DVD, H: 171, esquina: 5 };
+  const CD = { tipo: 'cd', W: 142, H: 125, D: 11, R: 0.5, canto: 0.7, esquina: 1.6, papel: [119, 2.6, 0], disco: 60, cx: 4.4 };
   const FORMAS = {
-    wii: { W: 135, H: 190, D: 14, R: 2, canto: 0.9, esquina: 3.2, raja: 1, papel: [183, 4.6], color: '#e1e3e5', disco: 60 },
+    wii: { ...DVD, color: '#e1e3e5' }, gc: { ...DVD, color: '#292b2f', disco: 40 }, ps2: { ...DVD, color: '#292b2f' },
+    x360: { ...DVD, color: '#7fc241', luz: 0.12, lomo: '#e9ebea' }, xbox: { ...DVD, color: '#6fb53a', luz: 0.12 },
+    ps3: { ...BLU, color: '#d3d8dc', luz: 0.06, papel: [148.5, 4.2, -6.2], lomo: '#111214' }, ps4: { ...BLU, color: '#1766d6', luz: 0.16, papel: [160.5, 4.2, -1.2] },
+    ps1: { ...CD, color: '#26272b', barra: [13.5, '#37393e'] }, dc: { ...CD, D: 14, color: '#c3ccd6', barra: [14.5, '#2f62a5'], lomo: '#2f62a5' },
   };
+  FORMAS.psx = FORMAS.ps1;
   const E = 1.3; // grueso del plástico
   const hechas = new Map();
 
@@ -51,24 +60,24 @@
   // Junta varias piezas en una sola, para que la gráfica dibuje de una vez todo el plástico.
   function junta(T, piezas) {
     const pos = [], nor = [], col = [], idx = [];
-    for (const g of piezas) { const b = pos.length / 3, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); const k = c ? c.getX(i) : 1; col.push(k, k, k); } if (g.index) for (const i of g.index.array) idx.push(b + i); else for (let i = 0; i < p.count; i++) idx.push(b + i); g.dispose(); }
+    for (const g of piezas) { const b = pos.length / 3, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); c ? col.push(c.getX(i), c.getY(i), c.getZ(i)) : col.push(1, 1, 1); } if (g.index) for (const i of g.index.array) idx.push(b + i); else for (let i = 0; i < p.count; i++) idx.push(b + i); g.dispose(); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(idx); return g;
   }
   // El papel del lomo, que dobla los dos cantos: de la trasera (izquierda de la foto) a la portada.
-  function papelLomo(T, F, z0 = 0) {
-    const s = 0.12, R = F.R + s, x = -F.W / 2 + F.R, z = F.D / 2 - F.R, L = [], alto = F.papel[0] / 2, n = 6;
+  function papelLomo(T, F) {
+    const s = 0.12, R = F.R + s, x = -F.W / 2 + F.R, z = F.D / 2 - F.R, L = [], alto = F.papel[0] / 2, sube = F.papel[2], n = 6;
     for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI / 2; L.push([x - Math.sin(a) * R, -z - Math.cos(a) * R, -Math.sin(a), -Math.cos(a)]); }
     for (let i = n; i >= 0; i--) { const a = (i / n) * Math.PI / 2; L.push([x - Math.sin(a) * R, z + Math.cos(a) * R, -Math.sin(a), Math.cos(a)]); }
     const pos = [], nor = [], uv = [], idx = [], d = [0]; for (let i = 1; i < L.length; i++) d.push(d[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
-    L.forEach(([a, b, nx, nz], i) => { const u = d[i] / d[d.length - 1]; pos.push(a, -alto, b + z0, a, alto, b + z0); nor.push(nx, 0, nz, nx, 0, nz); uv.push(u, 0, u, 1); if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } });
+    L.forEach(([a, b, nx, nz], i) => { const u = d[i] / d[d.length - 1]; pos.push(a, sube - alto, b, a, sube + alto, b); nor.push(nx, 0, nz, nx, 0, nz); uv.push(u, 0, u, 1); if (i) { const k = i * 2; idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
   }
   // Fondo del disco: una meseta con el hueco redondo y cuatro entradas para los dedos, el escalón donde apoya y el botón que lo sujeta.
   function bandeja(T, F, suelo) {
-    const r = F.disco, m = F.canto + E - 0.05, x0 = -F.W / 2 + F.R * 0.6 + m, x1 = F.W / 2 - m - 1.9, y = F.H / 2 - m, s = new T.Shape(), hu = [], N = 144;
+    const cd = F.tipo === 'cd', r = F.disco, m = cd ? 0.5 : F.canto + E - 0.05, x0 = -F.W / 2 + (cd ? 1.6 : F.R * 0.6 + m) - F.cx, x1 = F.W / 2 - (cd ? 1.6 : m + 1.9) - F.cx, y = F.H / 2 - m, hol = cd ? 0.9 : 1.4, s = new T.Shape(), hu = [], N = 144;
     s.moveTo(x0, -y); s.lineTo(x1, -y); s.lineTo(x1, y); s.lineTo(x0, y); s.closePath();
-    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, d = Math.abs(((a / (Math.PI / 2)) % 1) - 0.5) * 90, k = Math.min(1, Math.max(0, (19 - d) / 6)); const q = r + 1.4 + 6 * k * k * (3 - 2 * k); hu.push(new T.Vector2(Math.cos(a) * q, Math.sin(a) * q)); }
-    s.holes.push(new T.Path(hu)); const pl = [], ex = (sh, d, z, b = 0.4, cs = 24) => { const g = new T.ExtrudeGeometry(sh, { depth: d - b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: cs }); g.translate(0, 0, z); pl.push(g); };
+    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, d = Math.abs(((a / (Math.PI / 2)) % 1) - 0.5) * 90, k = Math.min(1, Math.max(0, (19 - d) / 6)); const q = r + hol + 6 * k * k * (3 - 2 * k); hu.push(new T.Vector2(Math.cos(a) * q, Math.sin(a) * q)); }
+    s.holes.push(new T.Path(hu)); const pl = [], ex = (sh, d, z, b = 0.4, cs = 24) => { const g = new T.ExtrudeGeometry(sh, { depth: d - b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: cs }); g.translate(F.cx, 0, z); pl.push(g); };
     ex(s, 4.4, suelo, 0.5);
     const aro = (a, b) => { const q = new T.Shape(); q.absarc(0, 0, a, 0, Math.PI * 2); const w = new T.Path(); w.absarc(0, 0, b, 0, Math.PI * 2, true); q.holes.push(w); return q; };
     ex(aro(17, 9.6), 2, suelo, 0.4, 40); ex(aro(r - 2, r - 3.4), 0.7, suelo, 0.25, 60);
@@ -76,19 +85,55 @@
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, w = Math.PI / 8 - 0.09, q = new T.Shape(); q.absarc(0, 0, 7, a - w, a + w); q.absarc(0, 0, 2.6, a + w, a - w, true); ex(q, 5, suelo, 0.5, 5); }
     return pl;
   }
-  function forma(T, p) {
-    let G = hechas.get(p); if (G) return G; const F = FORMAS[p]; if (!F) return null;
+  function forma(T, p, ancha = false) {
+    const k = p + (ancha ? '+' : ''); let G = hechas.get(k); if (G) return G; const F = FORMAS[p]; if (!F) return null; if (F.tipo === 'cd') { hechas.set(k, (G = formaCd(T, F, ancha))); return G; }
     const { W, H, D, R } = F, z = D / 2, g = 0.45, comun = (x) => { x.userData.comun = true; return x; }, P = contorno(F, -W / 2, false);
     // Cerrada: una sola pieza con la raja marcada alrededor (menos en el lomo).
     const os = (p) => 1 - 0.5 * p[5], raja = [(p) => [0, F.raja + g * p[5], 1, 0], (p) => [0, F.raja + g * p[5], 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, 0]];
     const cuerpo = comun(levanta(T, P, [...delante(z), ...raja, ...detras(-z)])), lomo = comun(papelLomo(T, F));
     // Portada y trasera van del lomo hasta el margen del lado que se abre.
     const [ph, mg] = F.papel, pw = W - R - mg, cara = comun(new T.PlaneGeometry(pw, ph)), cx = R - W / 2 + pw / 2;
-    G = { F, cuerpo, lomo, cara, pw, ph, cx };
+    G = { F, cuerpo, lomo, cara, pw, ph, cx, cy: F.papel[2] };
     // De lomo en la balda: lo mismo, de lado y apoyada, con el papel del lomo como segundo material.
     const n = cuerpo.attributes.position.count, b = junta(T, [cuerpo.clone(), lomo.clone()]), uv = new Float32Array(b.attributes.position.count * 2); uv.set(lomo.attributes.uv.array, n * 2);
     b.setAttribute('uv', new T.BufferAttribute(uv, 2)); b.addGroup(0, cuerpo.index.count, 0); b.addGroup(cuerpo.index.count, lomo.index.count, 1); b.rotateY(Math.PI / 2); b.translate(0, H / 2, -W / 2); G.balda = comun(b);
-    hechas.set(p, G); return G;
+    hechas.set(k, G); return G;
+  }
+  // ---------- Caja de CD ----------
+  // Rectángulo de esquinas redondas, para levantarlo por capas.
+  function liso(W, H, r, c) {
+    const P = [], x = W / 2 - r, y = H / 2 - r; for (const [sx, sy, a0] of [[1, -1, -1], [1, 1, 0], [-1, 1, 1], [-1, -1, 2]]) for (let i = 0; i <= 4; i++) { const a = (a0 + i / 4) * Math.PI / 2; P.push([sx * x + Math.cos(a) * r, sy * y + Math.sin(a) * r, Math.cos(a), Math.sin(a), c, 1]); } return P;
+  }
+  const bloque = (T, W, H, z0, z1, r = 1, c = 0.4) => levanta(T, liso(W, H, r, c), [...delante(z1), ...detras(z0)]);
+  const tinta = (T, g, color) => { const c = new T.Color(color), n = g.attributes.position.count, a = g.attributes.color, o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const s = a ? a.getX(i) : 1; o[i * 3] = c.r * s; o[i * 3 + 1] = c.g * s; o[i * 3 + 2] = c.b * s; } g.setAttribute('color', new T.BufferAttribute(o, 3)); return g; };
+  // Plástico transparente: casi invisible de frente, con los cantos y el marco marcados. La sombra de cada capa es aquí cuánto se ve.
+  function cristal(T, W, H, z0, z1, raja) {
+    const c = 0.7, L = [() => [2.6, z1, 0, 1, 0.05], () => [2.1, z1, 0, 1, 0.34], () => [1.7, z1, 0, 1, 0.1], ...delante(z1).map((f, i) => (p) => [...f(p), 0.6 - i * 0.09])];
+    if (raja != null) L.push(() => [0, raja + 0.35, 1, 0, 0.16], () => [0, raja, 1, 0, 0.6], () => [0, raja - 0.35, 1, 0, 0.16]);
+    L.push(...detras(z0).map((f, i) => (p) => [...f(p), 0.24 + i * 0.09]), () => [1.7, z0, 0, -1, 0.1], () => [2.1, z0, 0, -1, 0.34], () => [2.6, z0, 0, -1, 0.05]);
+    const g = levanta(T, liso(W, H, 1.6, c), L), a = g.attributes.color, o = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) { o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = 1; o[i * 4 + 3] = a.getX(i); } g.setAttribute('color', new T.BufferAttribute(o, 4)); return g;
+  }
+  // La bisagra que se ve por delante, con sus estrías.
+  function barra(T, F, z) {
+    const [w, col] = F.barra, x = -F.W / 2 + 1.8 + w / 2, l = [bloque(T, w - 0.8, F.H - 4, z - 1, z + 0.25, 0.6, 0.25)]; for (const d of [-0.33, 0.33]) l.push(bloque(T, 0.9, F.H - 9, z, z + 0.65, 0.4, 0.3).translate(w * d, 0, 0)); l.push(bloque(T, w * 0.42, F.H * 0.3, z, z + 0.65, 1.2, 0.3));
+    return tinta(T, junta(T, l).translate(x, 0, 0), col);
+  }
+  // ancha: la portada trae ya la tira de la izquierda (las de más de un disco y las americanas) y ocupa todo el frente.
+  function formaCd(T, F, ancha) {
+    const { W, H, D } = F, z = D / 2, zi = z - 1.1, wi = W - 1.8, comun = (x) => { x.userData.comun = true; return x; }, [ph, mg, cy] = F.papel, pw = ancha ? W - 2 * mg : W - mg - 2 - F.barra[0], cx = W / 2 - mg - pw / 2;
+    const nucleo = tinta(T, bloque(T, wi, H - 1.8, -zi, zi), F.color), cuerpo = comun(ancha ? nucleo : junta(T, [nucleo, barra(T, F, zi)])), lomo = comun(new T.PlaneGeometry(D - 2.4, ph));
+    const G = { F, ancha, cuerpo, lomo, cara: comun(new T.PlaneGeometry(pw, ph)), dorso: comun(new T.PlaneGeometry(W - 4, ph)), vidrio: comun(cristal(T, W, H, -z, z, z * 0.35)), pw, ph, cx, cy, zi, wi };
+    const a = levanta(T, liso(W, H, 1.6, 0.7), [...delante(z), ...detras(-z)]), l = new T.PlaneGeometry(D - 1.2, ph).rotateY(-Math.PI / 2).translate(-W / 2 - 0.1, 0, 0), n = a.attributes.position.count, b = junta(T, [a.clone(), l.clone()]), uv = new Float32Array(b.attributes.position.count * 2); uv.set(l.attributes.uv.array, n * 2);
+    b.setAttribute('uv', new T.BufferAttribute(uv, 2)); b.addGroup(0, a.index.count, 0); b.addGroup(a.index.count, l.index.count, 1); b.rotateY(Math.PI / 2); b.translate(0, H / 2, -W / 2); G.balda = comun(b); return G;
+  }
+  function abiertaCd(T, G) {
+    if (G.fondo) return G; const { F } = G, { W, H, D } = F, z = D / 2, suelo = -z + 2.4, comun = (x) => { x.userData.comun = true; return x; }, l = [bloque(T, W - 0.8, H - 0.8, -z + 0.4, suelo, 1.4), ...bandeja(T, F, suelo)];
+    for (const s of [-1, 1]) l.push(bloque(T, 1, H - 3, -z + 0.6, z - 1.4, 0.4, 0.3).translate(s * (W / 2 - 0.9), 0, 0));
+    G.suelo = suelo; G.fondo = comun(tinta(T, junta(T, l), F.color));
+    // La tapa: la placa y sus dos alas, todo transparente. En una sola pieza.
+    const t = cristal(T, W, H, z - 1.3, z), un = [t, ...[-1, 1].map((s) => { const g = cristal(T, W - 16, 1.2, -1.2, z - 1.3); return g.translate(4, s * (H / 2 - 0.6), 0); })], pos = [], nor = [], col = [], idx = [];
+    for (const g of un) { const b = pos.length / 3; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); col.push(...g.attributes.color.array); for (const i of g.index.array) idx.push(b + i); }
+    const v = new T.BufferGeometry(); v.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); v.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); v.setAttribute('color', new T.Float32BufferAttribute(col, 4)); v.setIndex(idx); G.tapa = comun(v); return G;
   }
   // Abierta: solo se calcula la primera vez que se abre una caja de esa consola.
   function abierta(T, G) {
@@ -109,32 +154,48 @@
   // La foto llena el papel; si no tiene sus proporciones, se recorta por el centro en vez de estirarse.
   function encaja(t, w, h) { const im = t.image; if (!im || !im.width) return; const k = (im.width / im.height) / (w / h); if (k > 1.06) { t.repeat.x = 1 / k; t.offset.x = (1 - 1 / k) / 2; } else if (k < 0.94) { t.repeat.y = k; t.offset.y = (1 - k) / 2; } }
   const pieza = (T, g, m, en, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; en.add(o); return o; };
-  const plastico = (T, F) => new T.MeshStandardMaterial({ color: new T.Color(F.color), roughness: 0.36, vertexColors: true });
+  const plastico = (T, F) => new T.MeshStandardMaterial(F.tipo === 'cd' ? { roughness: 0.4, vertexColors: true } : { color: new T.Color(F.color), roughness: F.luz ? 0.24 : 0.36, vertexColors: true, ...(F.luz ? { emissive: new T.Color(F.color), emissiveIntensity: F.luz } : {}) });
+  const vidrio = (T) => new T.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.08, vertexColors: true, transparent: true, depthWrite: false, envMapIntensity: 1.6 });
+  const ponVidrio = (T, G, g, m, en) => { const o = pieza(T, g, m.cr, en); o.castShadow = o.receiveShadow = false; o.renderOrder = 2; return o; };
+  const lomosCd = (T, G, m, en) => { const x = G.F.W / 2 - 0.2; pieza(T, G.lomo, m.lo, en, -x, G.cy, 0).rotation.y = -Math.PI / 2; pieza(T, G.lomo, m.lo, en, x, G.cy, 0).rotation.y = Math.PI / 2; };
 
   window.RelicarioCajas = {
     has: (p) => !!FORMAS[p],
     // Para visor3d.js: [ancho, alto, grueso].
     mide: (p) => { const F = FORMAS[p]; return F && [F.W, F.H, F.D]; },
-    comun: (g) => !!(g && g.userData && g.userData.comun),
+    color: (p) => FORMAS[p].color,
+    // Para dibujar el lomo cuando no hay foto, y las proporciones del papel del lomo (ancho entre alto).
+    lomo: (p) => FORMAS[p].lomo || FORMAS[p].color,
+    justo: (p) => { const F = FORMAS[p]; return (F.tipo === 'cd' ? F.D - 1.2 : F.D - 2 * F.R + Math.PI * F.R) / F.papel[0]; },
+    // El disco de GameCube es de 8 cm: tamaño respecto a uno de 12.
+    disco: (p) => FORMAS[p].disco / 60,
     balda: (T, p) => { const G = forma(T, p); return G && G.balda; },
     // m = { fr, ba, lo }: portada, trasera y lomo, ya como materiales.
     materiales(T, p, tex) {
-      const G = forma(T, p), m = (map) => new T.MeshStandardMaterial({ map, roughness: 0.2 }); encaja(tex[0], G.pw, G.ph); encaja(tex[1], G.pw, G.ph);
-      return { fr: m(tex[0]), ba: m(tex[1]), lo: m(tex[2]), pl: plastico(T, G.F) };
+      const im = tex[0].image, G = forma(T, p, FORMAS[p].tipo === 'cd' && !!im && im.width / im.height > 1.08), m = (map) => new T.MeshStandardMaterial({ map, roughness: 0.2 }); encaja(tex[0], G.pw, G.ph); encaja(tex[1], G.dorso ? G.F.W - 4 : G.pw, G.ph);
+      return { G, fr: m(tex[0]), ba: m(tex[1]), lo: m(tex[2]), pl: plastico(T, G.F), ...(G.vidrio ? { cr: vidrio(T) } : {}) };
     },
     cerrada(T, p, m) {
-      const G = forma(T, p), o = new T.Group(), z = G.F.D / 2 + 0.12; pieza(T, G.cuerpo, m.pl, o);
-      pieza(T, G.cara, m.fr, o, G.cx, 0, z); pieza(T, G.cara, m.ba, o, G.cx, 0, -z).rotation.y = Math.PI; pieza(T, G.lomo, m.lo, o);
+      const G = m.G, o = new T.Group(), z = G.F.D / 2 + 0.12; pieza(T, G.cuerpo, m.pl, o);
+      if (G.vidrio) { pieza(T, G.cara, m.fr, o, G.cx, G.cy, G.zi + 0.1); pieza(T, G.dorso, m.ba, o, 0, G.cy, -G.zi - 0.1).rotation.y = Math.PI; lomosCd(T, G, m, o); ponVidrio(T, G, G.vidrio, m, o); return o; }
+      pieza(T, G.cara, m.fr, o, G.cx, G.cy, z); pieza(T, G.cara, m.ba, o, G.cx, G.cy, -z).rotation.y = Math.PI; pieza(T, G.lomo, m.lo, o);
       return o;
     },
     // Devuelve { o, abre(0-1), suelo (z donde apoya el disco) }. El lomo gira sobre el fondo y la tapa sobre el lomo.
     abierta(T, p, m) {
-      const G = abierta(T, forma(T, p)), { W, H, D } = G.F, z = D / 2, px = -W / 2 + 0.7, pz = z - 0.7, o = new T.Group(), a = new T.Group(), b = new T.Group();
-      pieza(T, G.fondo, m.pl, o); pieza(T, G.cara, m.ba, o, G.cx, 0, -z - 0.12).rotation.y = Math.PI;
+      if (m.G.vidrio) {
+        const G = abiertaCd(T, m.G), { W, D } = G.F, z = D / 2, o = new T.Group(), b = new T.Group(), px = -W / 2 + 1, pz = z - 1, papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 });
+        pieza(T, G.fondo, m.pl, o); pieza(T, G.dorso, m.ba, o, 0, G.cy, -z + 0.3).rotation.y = Math.PI; lomosCd(T, G, m, o); b.position.set(px, 0, pz); o.add(b);
+        ponVidrio(T, G, G.tapa, m, b).position.set(-px, 0, -pz); pieza(T, new T.BoxGeometry(G.pw, G.ph, 1.4), [papel, papel, papel, papel, m.fr, papel], b, G.cx - px, G.cy, z - 2.2 - pz);
+        const dentro = pieza(T, G.cara, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), b, G.cx - px, G.cy, z - 3 - pz); dentro.rotation.y = Math.PI;
+        return { o, abre: (k) => { b.rotation.y = -k * 2.55; }, suelo: G.suelo + 2, cx: G.F.cx };
+      }
+      const G = abierta(T, m.G), { W, H, D } = G.F, z = D / 2, px = -W / 2 + 0.7, pz = z - 0.7, o = new T.Group(), a = new T.Group(), b = new T.Group();
+      pieza(T, G.fondo, m.pl, o); pieza(T, G.cara, m.ba, o, G.cx, G.cy, -z - 0.12).rotation.y = Math.PI;
       a.position.set(px, 0, -pz); o.add(a); pieza(T, G.tira, m.pl, a, -px, 0, pz); pieza(T, G.lomo, m.lo, a, -px, 0, pz);
-      b.position.set(0, 0, 2 * pz); a.add(b); pieza(T, G.tapa, m.pl, b, -px, 0, -pz); pieza(T, G.cara, m.fr, b, G.cx - px, 0, z + 0.12 - pz);
-      const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), mw = W * 0.88, mh = H * 0.93, man = pieza(T, new T.BoxGeometry(mw, mh, 1.6), [papel, papel, papel, papel, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), papel], b, W / 2 - 4.6 - mw / 2 - px, 0, z - E - 1 - pz); man.rotation.y = Math.PI;
-      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + 2 };
+      b.position.set(0, 0, 2 * pz); a.add(b); pieza(T, G.tapa, m.pl, b, -px, 0, -pz); pieza(T, G.cara, m.fr, b, G.cx - px, G.cy, z + 0.12 - pz);
+      const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), mw = W * 0.88, mh = Math.min(H * 0.93, G.ph), man = pieza(T, new T.BoxGeometry(mw, mh, 1.6), [papel, papel, papel, papel, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), papel], b, W / 2 - 4.6 - mw / 2 - px, 0, z - E - 1 - pz); man.rotation.y = Math.PI;
+      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + 2, cx: 0 };
     },
   };
 })();

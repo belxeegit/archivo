@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 3.9.0
+
+- **Cartuchos de Game Boy con todo el detalle:** el hueco del dedo con el nombre en relieve, las estrías, la muesca, la flecha
+  hundida, el escalón de los lados, el tornillo y las letras de detrás. Los de los juegos solo para Game Boy Color son los
+  transparentes, con su placa y su pila dentro.
+- **Cartuchos de Game Boy Advance rehechos:** con su labio, el arco del dedo y la pegatina en su sitio. Los especiales tienen su
+  forma: Drill Dozer con sus rayas, WarioWare Twisted con su cúpula, Boktai y Yoshi más altos.
+- **Cada uno con su color:** sale de la foto del cartucho. Los más conocidos (los Pokémon, Donkey Kong Land, Famicom Mini…) lo
+  llevan aunque aún no tengas su arte, y Rubí, Zafiro, Esmeralda y Cristal son transparentes, y Oro y Plata llevan brillantina.
+- Se ven así en «Ver en 3D», en tu estantería, en tu setup y al meterlos en la consola.
+
 ## 3.8.1
 
 - **«Meter en la consola» siempre responde:** si pulsabas antes de que el cartucho o el disco estuviera listo, la pulsación se
