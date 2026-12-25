@@ -357,7 +357,11 @@
   }
   function juega() {
     const g = sel(), f = g && full.get(g.id); if (!g) return; if (modo(g) === 'directo') { if (tengo(g)) return RelicarioRA.jugar(g); B.play('accept'); return B.openGame(g); }
-    if (!f || !f.ab) return abre(f).then(() => { if (sel() === g && E.tO) setTimeout(() => { if (f.ab && sel() === g && E.tO) juega(); }, 120); }); // el cartucho aún se está preparando
+    if (!f || !f.ab) { // el cartucho aún se está preparando: la pulsación espera a que esté (3.8.1), que antes se perdía si el equipo iba cargado
+      if (E.espera === g.id) return; E.espera = g.id; abre(f); const fin = performance.now() + 20000;
+      const mira = () => { const sigue = E.espera === g.id && sel() === g && E.tO && B.screen === SCR && modo(g) === 'consola'; if (sigue && !f.ab && performance.now() < fin) return setTimeout(mira, 80); if (E.espera === g.id) E.espera = null; if (sigue && f.ab) juega(); else if (sigue) B.toast('No se pudo preparar el juego'); };
+      return mira();
+    }
     E.tY = E.tP = 0; B.play('accept'); RelicarioMeter.entra(V, f, g, tengo(g), () => { if (sel() === g) { E.tO = 0; botones(); B.hints(); } }).then((ok) => { if (!ok) B.toast('No se pudo preparar la consola'); });
   }
   function pulsaA() {
