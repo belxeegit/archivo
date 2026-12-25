@@ -73,6 +73,19 @@ function similar(a, b) {
   for (const [k, n] of A) inter += Math.min(n, B.get(k) || 0);
   return (2 * inter) / (a.length - 1 + b.length - 1);
 }
+// 3.8.2: ¿es el mismo juego? Mismo nombre, sin contar signos ni espacios y con II = 2; o casi igual, pero entonces con los
+// mismos números (antes «Dead Space 2» podía quedarse con el arte de «Dead Space 3»). V y X sueltas se dejan como están:
+// Mega Man X no es Mega Man 10.
+const ROMAN = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15 };
+const words = (s) => norm(s).split(' ').filter(Boolean).map((w) => String(Object.hasOwn(ROMAN, w) ? ROMAN[w] : w));
+const numbers = (w) => w.filter((x) => /\d/.test(x) || x.length === 1).join(' ');
+function sameName(a, b) {
+  const A = words(a), B = words(b);
+  if (!A.length || !B.length) return 0;
+  if (A.join('') === B.join('')) return 2;
+  return numbers(A) === numbers(B) && similar(A.join(' '), B.join(' ')) >= 0.9 ? 1 : 0;
+}
+const NF = 2; // «no está» buscado como en la 3.8.2; los de antes (nf: 1) se vuelven a buscar
 const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1, 4) === 'PNG' || h.toString('latin1', 8, 12) === 'WEBP' || h.toString('latin1', 0, 3) === 'GIF';
 const PDF_OK = (h) => h.toString('latin1', 0, 4) === '%PDF';
 const MP4_OK = (h) => h.toString('latin1', 4, 8) === 'ftyp' || (h[0] === 0x1a && h[1] === 0x45);
@@ -257,7 +270,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   const askedOf = (x) => new Set(x.asked || (x.m === TODO ? EVERYTHING : x.m === 'todo' ? EVERYTHING.slice(0, 13) : x.m === 'esencial' ? ESSENTIAL : []));
   function needs(g) {
     const pd = platData(g.platform), x = pd.games[g.id];
-    if (x && x.nf) return [];
+    if (x && x.nf === NF) return [];
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
     const asked = x ? askedOf(x) : new Set();
@@ -383,16 +396,33 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       const j = await byRomName(g, v.name);
       if (j) { j.byRom = v.title || g.title; return j; }
     }
-    const want = norm(g.title);
-    if (want.length < 2) return null;
-    const r = await ss('jeuRecherche.php', { ...base, recherche: query(g.title) });
-    const jeux = ((r && r.response && r.response.jeux) || []).filter((j) => j && j.id);
-    const names = (j) => (j.noms || []).map((n) => norm(n.text));
-    const best = jeux.find((j) => names(j).includes(want)) || jeux.find((j) => names(j).some((n) => similar(n, want) >= 0.9));
-    if (!best) return null;
-    if (best.medias && best.medias.length) return best;
-    const info = await ss('jeuInfos.php', { ...base, gameid: String(best.id) });
-    return (info && info.response && info.response.jeu) || best;
+    // 3.8.2: en Xbox 360 ScreenScraper conoce pocos nombres de ROM y casi 4 de cada 10 juegos salían como «no están»
+    // teniéndolos. Ahora se insiste: por título, por la parte de antes del guion, por el título como si fuera el archivo
+    // y por las otras versiones (USA, Japón…). Solo vale si el nombre coincide.
+    const titles = [...new Set([g.title, ...vs.map((x) => x.title)].filter((t) => words(t).length))];
+    const isIt = (j) => Math.max(0, ...(j.noms || []).flatMap((n) => titles.map((t) => sameName(n.text, t))));
+    const seen = [];
+    const main = query(String(g.title).split(/ - |: /)[0]);
+    for (const q of new Set([query(g.title), query(String(g.title).replace(/[^\p{L}\p{N}]+/gu, ' ')), main])) {
+      if (q.replace(/\bthe\b/gi, '').trim().length < 4) continue; // ScreenScraper no busca nombres tan cortos
+      const r = await ss('jeuRecherche.php', { ...base, recherche: q });
+      const jeux = ((r && r.response && r.response.jeux) || []).filter((j) => j && j.id);
+      seen.push(`«${q}» ${jeux.length}`);
+      const best = jeux.find((j) => isIt(j) === 2) || jeux.find((j) => isIt(j));
+      if (!best) continue;
+      if (best.medias && best.medias.length) return best;
+      const info = await ss('jeuInfos.php', { ...base, gameid: String(best.id) });
+      return (info && info.response && info.response.jeu) || best;
+    }
+    // Sin nombres de ROM (PS4 y Switch) no se prueba: miles de fallos seguidos agotan el cupo diario de «no encontrados».
+    const plain = v ? await byRomName(g, query(g.title)) : null;
+    if (plain && isIt(plain)) return plain;
+    for (const x of vs.filter((y) => y !== v).slice(0, 4)) {
+      const j = await byRomName(g, x.name);
+      if (j) { j.byRom = x.title || g.title; return j; }
+    }
+    log('ScreenScraper (descargas): no está', g.platform, '·', g.title, '· búsquedas:', seen.join(', ') || 'ninguna');
+    return null;
   }
   const regionRank = (m) => (REGIONS.indexOf(m.region || '') + 1) || (m.region ? 50 : 40);
   const textOf = (list, prefer = ['es', 'sp', 'en']) => {
@@ -411,7 +441,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const j = await findGame(g);
     // Desde aquí lo que se vaya bajando queda apuntado: si se corta a medias, no se vuelve a bajar.
     if (j && !pd.games[g.id]) pd.games[g.id] = x;
-    if (!j) { pd.games[g.id] = { ...x, nf: 1 }; dirty.add(g.platform); return { nf: true }; }
+    if (!j) { pd.games[g.id] = { ...x, nf: NF }; dirty.add(g.platform); return { nf: true }; }
     x.ss = String(j.id);
     // Datos: los que vienen en la misma respuesta (no gastan peticiones).
     const d = x.d || {};
@@ -512,7 +542,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         better: Object.values(platData(g.platform).covers || {}).filter((x) => x.f).length }); // 2.26.5: portadas cambiadas
       c.games++;
       const x = platData(g.platform).games[g.id];
-      if (x && x.nf) { c.nf++; continue; }
+      if (x && x.nf === NF) { c.nf++; continue; }
       const ns = needs(g);
       if (!ns.length) { c.done++; continue; }
       c.pending++;
@@ -663,7 +693,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return n;
   }
   const dir = () => root();
-  return { forget, dir, save, merge, betterCovers, resetMemo, start, pause, configure, info, resume, status, _test: { needs, findGame, doGame, present, pendingCovers, countryCodes, plainEdition, worthIt } };
+  return { forget, dir, save, merge, betterCovers, resetMemo, start, pause, configure, info, resume, status, _test: { sameName, needs, findGame, doGame, present, pendingCovers, countryCodes, plainEdition, worthIt } };
 }
 
 module.exports = { createDescargador, ESSENTIAL, EVERYTHING };
