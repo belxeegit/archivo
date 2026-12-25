@@ -137,10 +137,11 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
 
   // ---------- 3.13.0: el tocadiscos ----------
   // Se usa de cerca: la cámara se acerca a él (cerca.k) y a la derecha sale tu música.
-  const cerca = { c: null, k: 0 }; usaDiscos({ suena, sucio: () => C4.sucio() });
-  const MUS = panel({ B, ui, paso: () => suena('paso'), cierra: () => { MUS.cierra(); va('escena'); } });
-  function abreDisco(c) { if (!c || !c.M || !c.M.foco) return; cerca.c = c; suena('clic'); va('disco'); MUS.abre(c.M); }
-  X.tieneDisco = () => cosas.some((c) => c.def.usa && c.g); X.abreDisco = abreDisco;
+  // solo: se ha venido nada más que a poner música (3.16.0), así que al cerrar se sale en vez de quedarse decorando.
+  let solo = false; const cerca = { c: null, k: 0 }; usaDiscos({ suena, sucio: () => C4.sucio() });
+  const MUS = panel({ B, ui, paso: () => suena('paso'), cierra: () => { MUS.cierra(); if (!solo) return va('escena'); solo = false; va('ver'); sale(); } });
+  function abreDisco(c, nadaMas) { if (!c || !c.M || !c.M.foco) return; solo = !!nadaMas; cerca.c = c; suena('clic'); va('disco'); MUS.abre(c.M); }
+  X.tieneDisco = () => cosas.some((c) => c.def.usa && c.g); X.abreDisco = abreDisco; X.disco = () => cosas.find((c) => c.def.usa && c.g && c.g.visible && c.M && c.M.foco) || null; X.encima = encima; X.coge = (k, conRaton) => toma(de({ k }), conRaton);
   const cp = V3(), cm = V3(); function deCerca(p, m, as) {
     const c = cerca.c, k = cerca.k * cerca.k * (3 - 2 * cerca.k); if (!k || !c || !c.g || !c.M.foco) return; const h = /^h/.test(c.s), el = (h ? 17 : 38) * GR, a = lim(Math.atan2(Math.sin(c.r), Math.cos(c.r)), -1, 1) * 0.6, d = 1330 * Math.max(0.8, c.e) * Math.max(1, 1.62 / as), lado = d * 0.2309 * as * 0.33;
     cm.set(...c.M.foco).multiplyScalar(c.e).applyAxisAngle(V3(0, 1, 0), c.r).add(c.g.position); cm.x += Math.cos(a) * lado; cm.z -= Math.sin(a) * lado; cm.y -= d * 0.02; cp.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).multiplyScalar(d).add(cm); p.lerp(cp, k); m.lerp(cm, k);
@@ -238,8 +239,8 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
     cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; C4.luz(); alumbra(); } }
   };
-  X.entra = (vacio) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; va('bandeja'); };
-  X.corta = () => { MUS.cierra(); if (X.modo === 'mano') cancela(); toque = null; raton = false; lienzo.style.cursor = ''; va('ver'); };
+  X.entra = (vacio, sinBandeja) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; if (!sinBandeja) va('bandeja'); };
+  X.corta = () => { MUS.cierra(); solo = false; if (X.modo === 'mano') cancela(); toque = null; raton = false; lienzo.style.cursor = ''; va('ver'); };
   X.libre = (c) => libre(c, sup(c.s) || FIJAS[0], c.x, c.def.pared ? c.y : c.z); X.va = va; X.pone = pone; X.toma = toma; X.asienta = asienta; X.foto2 = foto2; X.empuja = empuja; X.caja = caja; X.mide = () => { mide(); Object.assign(W, K); }; X.lista = () => LISTA; X.cambia = (g) => { for (const c of cosas) if (c.def.g === g && !c.agarrada) c.lista = monta(c).then(() => { const s = sup(c.s); if (c.era || c.def.pared || !c.M || !s || libre(c, s, c.x, c.z)) return; const h = hueco(c, s, c.x, c.z); if (h) { [c.x, c.z] = h; sitio(c, 1); guarda(); } }).catch(() => {}); }; // 3.12.1: otra portada
   X.refresca = () => { ({ L: LISTA, de } = catalogo(B)); if (perdidas.length) return pone(foto2()); return null; };
   return X;

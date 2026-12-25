@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 3.16.0
+
+- **Entrada directa a tu setup.** En Descubrir, «Tu setup» te lleva a tu cuarto sin pasar por la caja de un juego. Desde ahí eliges:
+  «Jugar» trae tu estantería por delante y el juego que cojas va a su consola; «Poner música» se acerca al tocadiscos, y «Decorar» lo de
+  siempre. Al terminar vuelves al cuarto, y con B sales. Con el stick derecho o el ratón miras alrededor.
+- Con el ratón vale un clic en las cosas: en la tele o la consola para jugar, en el tocadiscos para poner un disco, y en cualquier otra para
+  moverla. Si aún no tienes tocadiscos, «Poner música» te da uno para que lo coloques.
+- Te encuentras puesta la última consola a la que jugaste, y la tarjeta enseña tu cuarto como lo dejaste.
+- Las portátiles descansan encima del mueble; antes quedaban medio hundidas en él.
+- Si no la quieres, Ajustes → Pantalla y tema → «Tu setup».
+
 ## 3.15.1
 
 - **Leyendo una revista, la barra de progreso ya no pisa los botones de abajo.** Va en una fila propia, entre el nombre y el número de

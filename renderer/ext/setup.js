@@ -6,6 +6,7 @@
   const B = window.Boxshelf, api = window.boxshelf; if (!B) return;
   const ui = () => (B.config && B.config.ui) || {}, hay = () => !!(B.config && B.config.setup), activo = () => hay() && ui().setup !== false;
   const guarda = (d) => { B.config.setup = d; if (api && api.saveConfig) api.saveConfig(B.config); };
+  const FOTO = 'relicario.setup.foto'; // 3.16.0: tu cuarto, como lo dejaste, para la tarjeta de Descubrir
   let Y = null, montando = null, H = null, abierto = false, alSalir = null, irA = null;
   // Monta el cuarto una vez, dentro de la escena de meter-consola.js.
   function monta(h, V, { suena }) {
@@ -28,7 +29,9 @@
 
   // ---------- Decorando ----------
   const ACC = { left: 'izq', right: 'der', up: 'arr', down: 'aba', accept: 'ok', back: 'no', mark: 'x', music: 'y', prev: 'lb', next: 'rb', pagePrev: 'lt', pageNext: 'rt', menu: 'st' }, ejes = [0, 0], tec = {};
-  function abre(host, fin, ir) { if (!Y) return; irA = ir; if (!Y.escucha) Y.escucha = new WeakSet(); if (!Y.escucha.has(host)) { Y.escucha.add(host); Y.X.escucha(host); } else host.append(Y.X.ui); abierto = true; alSalir = fin; for (const k in tec) delete tec[k]; Y.X.disp = 'mando'; Y.X.entra(!hay()); if (!hay()) guarda({ v: 1, c: { ...Y.C4.est }, l: [] }); }
+  function abre(host, fin, ir, sinBandeja) { if (!Y) return; irA = ir; if (!Y.escucha) Y.escucha = new WeakSet(); if (!Y.escucha.has(host)) { Y.escucha.add(host); Y.X.escucha(host); } else host.append(Y.X.ui); abierto = true; alSalir = fin; for (const k in tec) delete tec[k]; Y.X.disp = 'mando'; Y.X.entra(!hay(), sinBandeja); if (!hay()) guarda({ v: 1, c: { ...Y.C4.est }, l: [] }); }
+  // 3.16.0: a poner música desde el cuarto. Con un tocadiscos puesto (c, o el primero que haya) se abre; si no hay, sale uno en la mano para colocarlo.
+  function musica(host, fin, ir, c, raton) { const X = Y.X; c = c || X.disco(); abre(host, fin, ir, !!c); if (c) return X.abreDisco(c, true); B.toast('Coloca el tocadiscos donde quieras'); X.coge('tocadiscos', raton); }
   function accion(a) {
     const X = Y.X; if (a === 'left' || a === 'right' || a === 'up' || a === 'down') { if (X.modo === 'mano') { X.disp = 'mando'; return true; } X.disp = 'mando'; }
     if (ACC[a]) { X.accion(ACC[a]); if (abierto) B.hints(); } return true;
@@ -46,6 +49,17 @@
     for (const g of navigator.getGamepads()) { if (!g) continue; const b = (i) => g.buttons[i] && g.buttons[i].pressed, x = z(g.axes[0] || 0) || (b(15) ? 0.6 : 0) - (b(14) ? 0.6 : 0), y = z(g.axes[1] || 0) || (b(13) ? 0.6 : 0) - (b(12) ? 0.6 : 0); if (x || y) { ejes[0] = x; ejes[1] = y; } } return ejes;
   }
   B.on('caja', (g) => { if (Y) Y.X.cambia(g); }); // 3.12.1: cambió su portada o llegó su lomo
-  B.registerSetting({ label: 'Tu setup', section: 'pantalla', value: () => (!hay() ? 'Sin decorar' : activo() ? 'Sí' : 'No'), change: () => { if (hay()) B.config.ui.setup = !activo(); } });
-  window.RelicarioSetup = { activo, hay, monta, viste, refresca, abre, accion, corta, hints: () => Y.X.pistas(), get abierto() { return abierto; }, paso: (dt, t) => Y.X.paso(dt, t, abierto ? lee() : null), get Y() { return Y; }, enciende() { B.config.ui.setup = true; } };
+  B.registerSetting({ label: 'Tu setup', section: 'pantalla', value: () => (ui().setup === false ? 'No' : hay() ? 'Sí' : 'Sin decorar'), change: () => { B.config.ui.setup = ui().setup === false; } });
+  // ---------- 3.16.0: entrada directa ----------
+  // La tarjeta de Descubrir lleva a tu cuarto: ahí se juega, se pone música y se decora. La estantería es la de «Tus juegos»; si aún no tienes ROMs, la del archivo.
+  const conConsola = (g) => !!(window.RelicarioConsolas && RelicarioConsolas.hay(g.platform)), E3 = () => window.RelicarioEstanteria, J = () => window.RelicarioTusJuegos;
+  function archivo() {
+    const de = new Map((B.library.platforms || []).map((p) => [p.id, { id: 'su-' + p.id, name: p.name, games: [] }])), abc = new Intl.Collator('es', { sensitivity: 'base' });
+    for (const g of B.library.games) if (conConsola(g) && de.has(g.platform)) de.get(g.platform).games.push(g); const l = [...de.values()].filter((b) => b.games.length); for (const b of l) b.games.sort((p, q) => abc.compare(String(p.title), String(q.title))); return l;
+  }
+  async function entra() { const t = J(); if (t && !t.games.length) await t.load(true); if (!E3().open(t && t.games.length ? t.baldas() : archivo(), { miga: ['Tu setup'], cuarto: true })) B.toast('Descarga antes el catálogo de alguna consola'); }
+  B.registerExplore({ id: 'setup', icon: '▣', name: 'Tu setup', color: '#4a3a2c', open: entra, hide: () => ui().setup === false || !E3() || !(window.RelicarioMeter && RelicarioMeter.puedeDecorar()) || !B.library.games.some(conConsola),
+    meta: () => 'Juega, pon música y decóralo', text: () => 'Tu rincón: mete tus juegos en la consola, pon un disco en el tocadiscos y decóralo a tu gusto.',
+    art: () => `<div class="su-panel" style="background-image:url('${localStorage.getItem(FOTO) || 'setup/arte/ej-2.webp'}')"></div>` });
+  window.RelicarioSetup = { activo, hay, monta, viste, refresca, abre, musica, retrato: (u) => localStorage.setItem(FOTO, u), accion, corta, hints: () => Y.X.pistas(), get abierto() { return abierto; }, paso: (dt, t) => Y.X.paso(dt, t, abierto ? lee() : null), get Y() { return Y; }, enciende() { B.config.ui.setup = true; } };
 })();

@@ -332,6 +332,7 @@
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.8, st.y * dt * 1.8);
     talla(); sube(); const Me = window.RelicarioMeter;
     if (Me && Me.activo && Me.paso(dt, t / 1000, coloca)) { if (!E.dentro) { E.dentro = true; el.classList.add('e3-dentro'); } return; }
+    if (E.carga) return; // 3.16.0: preparando tu cuarto, aún no hay nada que enseñar
     if (E.dentro) { E.dentro = false; el.classList.remove('e3-dentro'); }
     if (Me && Me.detras) { if (Me.fondo(dt, t / 1000, coloca, V)) { E.dentro = true; el.classList.add('e3-dentro'); } } // 3.12.0: con tu cuarto detrás
     else {
@@ -390,7 +391,7 @@
   const tengo = (g) => !!(window.RelicarioRA && RelicarioRA.jugar && window.RelicarioTusJuegos && RelicarioTusJuegos.has(g));
   const mete = (g) => !!(window.RelicarioMeter && RelicarioMeter.puede(g));
   // 3.12.0: con la estantería traída desde tu cuarto se vuelve a él, y de primeras se mete en la consola, que a eso se viene (no cambia lo que tengas elegido).
-  const enCuarto = () => !!(window.RelicarioMeter && RelicarioMeter.detras), alCuarto = (aqui) => { E.modoC = 'consola'; if (aqui) { E.tO = 0; E.tY = E.tP = 0; } botones(); B.hints(); };
+  const enCuarto = () => !!(window.RelicarioMeter && RelicarioMeter.detras), alCuarto = (aqui) => { if (!aqui && E.cuarto) { E.cuarto = E.carga = false; if (B.screen === SCR) B.back(); return; } E.modoC = 'consola'; if (aqui) { E.tO = 0; E.tY = E.tP = 0; } botones(); B.hints(); };
   // 3.14.0: el manual se elige cada vez (no se recuerda). Si no lo tienes y hay claves de ScreenScraper, se busca ahí.
   const conManual = (g) => !!(ML() && (ML().tiene(g) || ML().puedeBuscar(g)));
   const modo = (g) => (E.man === g.id && conManual(g) ? 'manual' : (enCuarto() ? E.modoC || 'consola' : B.config.ui.jugarModo) === 'consola' && mete(g) ? 'consola' : 'directo');
@@ -451,10 +452,10 @@
   function raton(cv) {
     if (cv.dataset.wired) return; cv.dataset.wired = '1'; let d = null, rueda = 0;
     cv.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, m: 0 }; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', (e) => { if (window.RelicarioMeter && RelicarioMeter.activo) { const q = cv.getBoundingClientRect(); RelicarioMeter.raton(((e.clientX - q.left) / q.width) * 2 - 1, ((e.clientY - q.top) / q.height) * 2 - 1); return; } if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.m += Math.abs(x) + Math.abs(y); d.x = e.clientX; d.y = e.clientY; if (d.m > 6) { if (leyendo()) ML().raton.arrastra(x, y); else gira(x * 0.008, y * 0.006); } });
+    cv.addEventListener('pointermove', (e) => { if (window.RelicarioMeter && RelicarioMeter.activo) { const q = cv.getBoundingClientRect(); RelicarioMeter.apunta(e.clientX, e.clientY); RelicarioMeter.raton(((e.clientX - q.left) / q.width) * 2 - 1, ((e.clientY - q.top) / q.height) * 2 - 1); return; } if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.m += Math.abs(x) + Math.abs(y); d.x = e.clientX; d.y = e.clientY; if (d.m > 6) { if (leyendo()) ML().raton.arrastra(x, y); else gira(x * 0.008, y * 0.006); } });
     cv.addEventListener('pointercancel', () => { d = null; if (leyendo()) ML().raton.suelta(); });
     cv.addEventListener('pointerup', (e) => {
-      const a = d; d = null; if (leyendo()) ML().raton.suelta(); if (!a || a.m > 6) return; if (leyendo()) { const q = cv.getBoundingClientRect(); return ML().raton.clic((e.clientX - q.left) / q.width); } if (window.RelicarioMeter && RelicarioMeter.activo) { if (!RelicarioMeter.eligiendo) RelicarioMeter.accion('accept'); return; } const q = cv.getBoundingClientRect();
+      const a = d; d = null; if (leyendo()) ML().raton.suelta(); if (!a || a.m > 6) return; if (leyendo()) { const q = cv.getBoundingClientRect(); return ML().raton.clic((e.clientX - q.left) / q.width); } if (window.RelicarioMeter && RelicarioMeter.activo) { if (RelicarioMeter.clic(e.clientX, e.clientY)) return; if (!RelicarioMeter.eligiendo) RelicarioMeter.accion('accept'); return; } const q = cv.getBoundingClientRect();
       V.rc.setFromCamera(new V.T.Vector2(((e.clientX - q.left) / q.width) * 2 - 1, 1 - ((e.clientY - q.top) / q.height) * 2), V.cam);
       const h = V.rc.intersectObjects(V.cajas.children, true).find((z) => { for (let o = z.object; o; o = o.parent) if (!o.visible) return false; return true; }); if (!h) return;
       const f = [...full.values()].find((z) => { for (let o = h.object; o; o = o.parent) if (o === z.grp) return true; return false; }), i = f ? f.i : h.object.userData.i;
@@ -462,27 +463,33 @@
     });
     cv.addEventListener('wheel', (e) => { e.preventDefault(); if (window.RelicarioMeter && RelicarioMeter.activo) return; const n = performance.now(); if (n - rueda < 60) return; rueda = n; if (leyendo()) return ML().raton.rueda(e.deltaY + e.deltaX); if (elige(E.i + (e.deltaY + e.deltaX > 0 ? 1 : -1))) B.play('move'); }, { passive: false });
   }
+  // 3.16.0: directo a tu cuarto (setup.js), con la estantería esperando detrás.
+  function entraCuarto(host) {
+    RelicarioMeter.deja(); listo = performance.now(); host.classList.add('on');
+    RelicarioMeter.decora(V, sel(), alCuarto, true).then((ok) => { if (el !== host || !E.cuarto) return; E.carga = false; if (!ok) { B.toast('No se pudo preparar el setup'); alCuarto(); } });
+  }
   function pinta(host) {
-    el = host; host.classList.remove('on'); host.classList.add('e3-screen'); listo = 0; cargaT = performance.now();
+    el = host; E.carga = E.dentro = !!E.cuarto; host.classList.toggle('e3-dentro', E.dentro); host.classList.toggle('e3-cuarto', E.dentro); host.classList.remove('on'); host.classList.add('e3-screen'); listo = 0; cargaT = performance.now();
     host.innerHTML = '<div class="e3-stage"></div><div class="e3-head"><p class="hero-kicker e3-kick"></p><h1 class="hero-title e3-title"></h1><p class="e3-n"></p><div class="e3-acc"></div></div><div class="e3-baldas"></div>';
     if (!E.baldas.length) return; cartel();
     escena().then((v) => {
       if (el !== host) return; hilos(); host.querySelector('.e3-stage').appendChild(v.r.domElement); raton(v.r.domElement); tw = th = 0;
-      ponBalda(E.k); arranca();
-    }).catch((e) => { console.error(e); B.toast('Este equipo no puede dibujar en 3D'); if (E.lista) { const l = E.lista; B.back(); l(); } });
+      ponBalda(E.k); arranca(); if (E.cuarto) entraCuarto(host);
+    }).catch((e) => { console.error(e); B.toast('Este equipo no puede dibujar en 3D'); if (E.cuarto) alCuarto(); else if (E.lista) { const l = E.lista; B.back(); l(); } });
   }
   B.registerScreen(SCR, {
     render: pinta,
     onShow: () => { if (viejas.size && V && sel()) { E.tO = 0; if (renueva()) elige(E.i, true); } fondo(); arranca(); requestAnimationFrame(pintaBaldas); },
     get crumb() { return E.miga; },
     // Pocos botones, para que quepan en una línea también con el acabado de siempre.
-    hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints() : leyendo() ? ML().hints()
+    hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints() : E.carga ? [['B', 'Volver']] : leyendo() ? ML().hints()
       : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(opciones(sel()).length > 1 ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ...(puedeDeco() ? [['Y', enCuarto() ? 'Volver al setup' : 'Decorar el setup']] : []), ['B', 'Cerrar la caja']]
       : E.tO ? [['◀ ▶', 'Juego'], ['R', 'Girar'], ['A', 'Ver ficha'], ['B', 'Cerrar la caja']]
       : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().porConsola ? [['LB RB', 'Consola']] : []), ['LT RT', 'Letra'], ['A', 'Abrir'], ['X', 'Ficha'], ['B', enCuarto() ? 'Volver al setup' : 'Volver']]),
     onAction(a) {
       if (!sel()) return false;
       if (window.RelicarioMeter && RelicarioMeter.activo) return RelicarioMeter.accion(a);
+      if (E.carga) { if (a === 'back') { E.cuarto = E.carga = false; return false; } return true; }
       if (leyendo()) return ML().accion(a);
       const d = { left: -1, right: 1 }[a], v = { up: -1, down: 1 }[a];
       if (d) { if (elige(E.i + d)) B.play('move'); return true; }
@@ -503,8 +510,8 @@
     open(baldas, o = {}) {
       if (V) vacia(); if (window.RelicarioMeter) RelicarioMeter.deja(); E.baldas = baldas.filter((b) => b.games && b.games.length).map((b) => ({ id: b.id, name: b.name, games: b.games, porConsola: b.porConsola && new Set(b.games.map((g) => g.platform)).size > 1 })); if (!E.baldas.length) return false;
       E.miga = o.miga || ['Tus juegos']; E.lista = o.lista || null; const k = E.baldas.findIndex((b) => b.id === (o.balda || E.ultima)); E.k = Math.max(0, k); E.i = Math.max(0, bal().games.findIndex((g) => g.id === E.donde.get(bal().id))); E.tO = 0;
-      E.tus = !!o.tusJuegos;
-      if (B.screen === SCR && el && V) ponBalda(E.k); else B.openScreen(SCR);
+      E.tus = !!o.tusJuegos; E.cuarto = !!o.cuarto; E.carga = false; // cuarto: se entra a «Tu setup», y la estantería se trae desde ahí
+      if (B.screen === SCR && el && V && !E.cuarto) ponBalda(E.k); else B.openScreen(SCR);
       return true;
     },
     get deTusJuegos() { return E.tus; },

@@ -25,6 +25,7 @@ body[data-screen="estanteria3d"] .bg-layer:not(.is-color) { filter: blur(calc(1.
 .e3-acc button { all: unset; cursor: pointer; padding: .55em 1.5em; border-radius: 99px; font-weight: 700; color: rgba(255, 255, 255, .78); background: rgba(12, 14, 20, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); text-shadow: none; transition: background .16s, color .16s; }
 .e3-acc button.on { background: #fff; color: #101218; box-shadow: none; }
 .e3-head, .e3-baldas { transition: opacity .3s; }
+.e3-cuarto .e3-stage { background: #050608; }
 .e3-dentro .e3-head, .e3-dentro .e3-baldas { opacity: 0; pointer-events: none; }
 .e3-dentro .e3-acc { pointer-events: none; }
 /* 3.6.1: dentro del cuarto, sin la barra de arriba y con un poco de sombra abajo, para que las ayudas se lean sobre la tele. */

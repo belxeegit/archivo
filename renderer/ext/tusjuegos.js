@@ -113,5 +113,5 @@
 
   // Al arrancar (sin prisa) y cuando cambias la carpeta de ROMs.
   setTimeout(() => { load(true).then(() => { try { if (B.screen === 'platforms') B.refresh(); } catch (e) { /* nada */ } }); }, 1200);
-  window.RelicarioTusJuegos = { load, abre: open, get games() { return mine; }, has: (g) => !!g && mineIds.has(g.id) };
+  window.RelicarioTusJuegos = { load, abre: open, baldas, get games() { return mine; }, has: (g) => !!g && mineIds.has(g.id) };
 })();
