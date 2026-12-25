@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 3.8.2
+
+- **Descargar de ScreenScraper encuentra muchos más juegos**, sobre todo de Xbox 360, donde casi 4 de cada 10 salían como
+  «no están» aunque ScreenScraper los tiene. Ahora también los busca por el título sin signos, con II o 2, y por las otras
+  versiones del juego.
+- Los que ya estaban marcados como «no están» se vuelven a buscar solos en la siguiente descarga de esa consola.
+- Un juego que no está ya no puede quedarse con el arte de otro número de la saga (el de Dead Space 3 en Dead Space 2).
+
 ## 3.8.1
 
 - **«Meter en la consola» siempre responde:** si pulsabas antes de que el cartucho o el disco estuviera listo, la pulsación se
