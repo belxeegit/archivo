@@ -153,6 +153,8 @@
       if (on && !isPaused()) { ducked = true; fadeTo(0, 300).then(() => { if (ducked) chipOn ? window.Chip.pause() : audio.pause(); }); }
       else if (!on && ducked) { ducked = false; (chipOn ? window.Chip.resume() : audio.play()).then(() => fadeTo(vol(), 600)).catch(() => {}); }
     },
+    // 3.13.0: el tocadiscos toma el mando; lo que estuviera en pausa por un juego ya no vuelve solo.
+    suelta() { ducked = false; },
     // Al cambiar de pantalla, la música baja un poco y vuelve (fundido corto). level = cuánto baja (0..1).
     dip(level = 0.45) {
       if (isPaused() || ducked || !enabled) return;

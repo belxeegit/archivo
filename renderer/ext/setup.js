@@ -15,7 +15,7 @@
       await Promise.all([S && S.ready(), W && W.lista(), J && J.load()].map((p) => Promise.resolve(p).catch(() => null)));
       const nuevo = new V.T.Group(); nuevo.visible = false; h.mundo.add(nuevo); const C4 = C.cuarto(h.sc, nuevo); for (const l of C4.luces) l.visible = false; await C.listas();
       const X = await D.decora({ B, sc: h.sc, mundo: nuevo, r: V.r, cam: h.cam, tv: h.tubo, C4, guardaEn: (d) => guarda(d), avisa: (t) => B.toast(t), sale: () => { abierto = false; const f = alSalir; alSalir = null; f && f(); }, estante: () => { const f = irA; if (!abierto || !f) return; corta(); f(); }, // 3.12.0: Start, a por un juego a la estantería
-        suena: (n) => { if (n === 'paso') B.play('move'); else suena({ sube: 'toca', posa: 'posa', clic: 'clic', encaja: 'encaja', abre: 'vuela' }[n] || 'clic'); } });
+        suena: (n) => { if (n === 'paso') B.play('move'); else suena({ sube: 'toca', posa: 'posa', clic: 'clic', encaja: 'encaja', abre: 'vuela', aguja: 'aguja' }[n] || 'clic'); } });
       const d = B.config.setup || { c: { luz: 'dia', pared: 'gris', mueble: 'nogal', tira: 'no' }, l: [] }; X.cargando = true; await X.pone(d); X.cargando = false; X.mide();
       Y = { X, C4, nuevo, luces: [...C4.luces, ...X.luces] }; viste(false); return Y; // escondido hasta que toque: puede acabar cuando ya se ha entrado con el rincón de siempre
     })().catch((e) => { montando = null; throw e; }));

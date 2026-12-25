@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 3.13.0
+
+- **Un tocadiscos para tu setup.** Está en «Lámparas y más». Al usarlo (A, o un clic) la cámara se acerca y sale tu música al lado: eliges
+  una canción y la carátula de su juego es el disco. El brazo se aparta, el disco cambia, baja la aguja y suena.
+- La aguja avanza con la canción y la funda se queda a la vista en tu cuarto. Lo que pones sigue sonando al salir, como en Música.
+- Dos modelos: uno naranja con sus altavoces y uno de maleta (X mientras lo mueves).
+- Si tienes un tocadiscos en tu setup, la música ya no se calla al entrar a decorarlo. Al meter un juego en la consola sí, como siempre.
+
 ## 3.12.1
 
 - **La portada que eliges se recuerda.** La versión que dejas puesta en la ficha (europea, americana, japonesa…) sigue ahí al volver, y su

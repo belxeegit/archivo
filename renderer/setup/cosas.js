@@ -4,6 +4,7 @@
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { tabla } from './cuarto.js';
+import { tocadiscos } from './tocadiscos.js';
 const memo = {}, una = (k, f) => memo[k] || (memo[k] = f().catch((e) => { delete memo[k]; throw e; }));
 const url = (n) => new URL('./arte/' + n, import.meta.url).href;
 const glb = (n) => una(n, async () => { const L = new GLTFLoader(); L.register((p) => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'RELICARIO_texturas' }; }); return (await L.parseAsync(await fetch(url(n + '.glb')).then((r) => r.arrayBuffer()), '')).scene; });
@@ -108,6 +109,7 @@ export function catalogo(B) {
   for (const c of (S && S.mias && S.mias()) || []) { const b = { t: c.title, s: c.game, url: c.url, img: c.url }; L.posters.push(alta({ ...b, k: 'p:' + c.key, cat: 'posters', a: 5 / 7, pared: 1, va: MARCOS, haz: (v) => poster(c, v) })); L.cartas.push(alta({ ...b, k: 'c:' + c.key, cat: 'cartas', a: 5 / 7, haz: () => carta(c) })); }
   for (const m of (W && W.mios && W.mios()) || []) L.figuras.push(alta({ k: 'v:' + m.name, cat: 'figuras', t: m.title, s: m.gameName || 'De tu Vitrina', img: m.thumb, a: 1, va: ['Con peana', 'Sin peana'], haz: (v) => figura(m.name, v) }));
   for (const n in NOMBRE) if (window.RelicarioConsolas.hay(n)) L.consolas.push(alta({ k: 'x-' + n, cat: 'consolas', t: NOMBRE[n], s: 'Consola', haz: () => consola(n) }));
+  if (window.MusicaPantalla) L.luces.push(alta({ k: 'tocadiscos', cat: 'luces', t: 'Tocadiscos', s: 'Pon tu música', va: ['Con altavoces', 'De maleta'], usa: 'Poner música', haz: (v) => tocadiscos(v, glb) })); // 3.13.0
   for (const d of [{ k: 'lava', t: 'Lámpara de lava', s: 'Se mueve y da luz', va: LAVAS, haz: async (v) => lava(v) },
     { k: 'flexo', t: 'Flexo naranja', s: 'Da luz', haz: () => flexo('flexo', 620, -Math.PI / 2, 0xffb066, 190000) },
     { k: 'tubo', t: 'Lámpara de tubería', s: 'Da luz', haz: () => flexo('tubo', 1000, 0, 0xffa04a, 170000, 'bulb') },

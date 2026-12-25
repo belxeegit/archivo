@@ -27,4 +27,11 @@ Madera de la mesa: «walnut_veneer_02» de [Poly Haven](https://polyhaven.com/a/
 
 «Tu setup» (renderer/setup/arte/), todo de [Poly Haven](https://polyhaven.com), CC0, aligerado: flexo (desk_lamp_arm_01), lámpara de tubería (industrial_pipe_lamp), plantas (potted_plant_02 y potted_plant_04), radiocasete (boombox), walkman (portable_cassette_player), patito (rubber_duck_toy), roble, suelo y pared. La lámpara de lava, los marcos, las baldas y el mueble están modelados para relicario.
 
+Tocadiscos de «Tu setup» (renderer/setup/arte/), de Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerados y separados por piezas:
+
+| Archivo | Modelo | Autor | Original |
+|---|---|---|---|
+| toca-altavoces.glb | Record Player (Philips GF-623) | AleixoAlonso | https://sketchfab.com/3d-models/d8c332152d8841e8b0122bc483682434 |
+| toca-maleta.glb | Victrola record player (sin el nombre de la tapa) | synthieart | https://sketchfab.com/3d-models/bcd322567e4447b383773e4465004786 |
+
 Los nombres y logotipos de las consolas son marcas de sus dueños.
