@@ -1,5 +1,25 @@
 # Novedades de relicario
 
+## 4.0.0
+
+**relicario 4.0: tus juegos se tocan.** Desde la 3.0, relicario ha dejado de ser solo pantallas: hay un cuarto, una tienda y cajas que se
+abren. Lo grande que ha llegado por el camino:
+
+- **Tu setup:** tu cuarto, decorado a tu gusto, con las consolas donde metes el juego y un **tocadiscos** para tu música.
+- **La tienda** de los 90, con tu archivo entero en los estantes.
+- **La estantería 3D**, con cajas de cada consola como las de verdad, que se abren y enseñan su **manual** para hojearlo.
+- **Cartuchos y tarjetas** rehechos con todo el detalle y el color de cada uno (abajo, en la 3.17.0).
+- Y ahora, un **inicio nuevo**.
+
+### Inicio
+
+- **Inicio nuevo, con «Biblioteca».** Al abrir relicario ya no sale la fila con todas las consolas, sino Biblioteca, Tus juegos, Tu setup,
+  Descubrir, Leer y escuchar y Mi colección.
+- Dentro de **Biblioteca** están todas las consolas a la vista, sin pasar una a una, y también la tienda. Se acuerda de la última consola
+  en la que estabas, y al salir de sus juegos con B vuelves a ella.
+- En Ajustes → Pantalla y tema → **Inicio** eliges cómo se ve: «Fila con Biblioteca», «Mosaico» (lo mismo en paneles grandes) o
+  «Consolas en fila (como antes)», que lo deja todo tal cual estaba.
+
 ## 3.17.0
 
 - **Cartuchos y tarjetas con todo el detalle.** NES, Super Nintendo, Nintendo 64, DS, 3DS y Switch están rehechos a partir de fotos de los

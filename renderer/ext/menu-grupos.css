@@ -122,3 +122,54 @@
 .mg-cards, .mg-fit { z-index: 1; }
 .mg-timer.mg-tall { height: 100%; }
 .mg-panel.mg-side .mg-tx { right: 56%; }
+
+/* ---------- 4.0.0: Biblioteca (todas las consolas a la vista) ---------- */
+.screen.bib-screen { padding: max(84px, calc(5.6 * var(--vw))) calc(6 * var(--vw)) max(76px, calc(4.6 * var(--vw))); overflow: hidden; flex-direction: column; }
+.bib-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: calc(1.5 * var(--vw)); }
+.bib-head .hero-kicker { margin-bottom: calc(.3 * var(--vw)); }
+.bib-head .mg-h1 { font-size: calc(3 * var(--vw)); }
+.bib-head p { margin: 0; text-align: right; font-size: calc(1 * var(--vw)); color: var(--bs-color-textDim, #aab2c8); }
+.bib-head p b { display: block; font-family: var(--bs-font-title); font-size: calc(1.5 * var(--vw)); color: var(--bs-color-text, #fff); margin-bottom: calc(.25 * var(--vw)); }
+.bib-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); gap: calc(1.1 * var(--vw)); }
+.bib-c { all: unset; box-sizing: border-box; position: relative; cursor: pointer; overflow: hidden; border-radius: calc(.8 * var(--vw)); min-width: 0; min-height: 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--platform-color) 34%, #101014), #08080b 78%); border: 1px solid rgba(255, 255, 255, .09); transition: transform .22s; }
+.bib-c.focused { transform: scale(1.05); z-index: 2; box-shadow: 0 0 0 calc(.2 * var(--vw)) var(--bs-color-focus, #fff), 0 calc(1.2 * var(--vw)) calc(2.6 * var(--vw)) rgba(0, 0, 0, .7); }
+.bib-l { position: absolute; left: 9%; bottom: 9%; height: 19%; width: 82%; object-fit: contain; object-position: left bottom; filter: brightness(0) invert(1); }
+.bib-f { position: absolute; left: 12%; width: 76%; top: 8%; height: 57%; object-fit: contain; }
+.bib-c > b { position: absolute; left: 9%; right: 9%; bottom: 9%; z-index: 2; font-family: var(--bs-font-title); font-size: calc(1.15 * var(--vw)); }
+.bib-c.bib-t > b { left: calc(1.2 * var(--vw)); }
+.bib-t::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(5, 4, 8, .9)); }
+img[data-photo]:not([src]) { visibility: hidden; }
+.reduce-motion .bib-c { transition: none; }
+
+/* ---------- 4.0.0: inicio en fila con Biblioteca ---------- */
+.platform-card.mg-card .bib-trio { position: absolute; right: 4%; top: 8%; width: 60%; height: 50%; display: flex; align-items: center; z-index: 3; }
+.bib-trio img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; margin: 0 -2%; }
+.platform-card.bib-foto .explore-icon { visibility: hidden; }
+
+/* ---------- 4.0.0: inicio en mosaico ---------- */
+.con-mosaico > .hero, .con-mosaico > .rail { display: none !important; }
+#mosaico { position: absolute; left: calc(6 * var(--vw)); right: calc(6 * var(--vw)); top: max(84px, calc(6 * var(--vw))); bottom: max(76px, calc(5 * var(--vw))); display: grid;
+  grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); gap: calc(1.3 * var(--vw)); }
+.mo-fila { display: grid; gap: calc(1.3 * var(--vw)); min-height: 0; grid-template-columns: repeat(var(--abajo), minmax(0, 1fr)); }
+.mo-fila:first-child { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+.mo-solo .mo-fila:first-child { grid-template-columns: minmax(0, 1fr); }
+#mosaico .mg-panel { backdrop-filter: none; background: rgba(12, 10, 18, .84); }
+#mosaico .mg-tx h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(1.45 * var(--vw)); margin-bottom: calc(.25 * var(--vw)); }
+#mosaico .mg-tx { left: calc(1.2 * var(--vw)); right: calc(1.2 * var(--vw)); bottom: calc(1 * var(--vw)); }
+#mosaico .mo-fila:first-child .mg-tx { left: calc(1.6 * var(--vw)); right: calc(1.6 * var(--vw)); bottom: calc(1.3 * var(--vw)); }
+#mosaico .mo-biblioteca { background: linear-gradient(150deg, #26345a, #0c0f1a 75%); }
+#mosaico .mo-biblioteca h2 { font-size: calc(2.9 * var(--vw)); }
+#mosaico .mo-setup h2 { font-size: calc(2.1 * var(--vw)); }
+#mosaico .mo-biblioteca::after { background: linear-gradient(180deg, transparent 62%, rgba(7, 6, 12, .85) 88%); }
+#mosaico .mo-setup::after { background: linear-gradient(180deg, transparent 50%, rgba(7, 6, 12, .92) 84%); }
+.mo-cons { position: absolute; left: 3%; right: 3%; top: 13%; height: 54%; display: flex; align-items: center; justify-content: center; }
+.mo-cons img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; margin: 0 -1.5%; filter: drop-shadow(0 calc(.8 * var(--vw)) calc(1 * var(--vw)) rgba(0, 0, 0, .6)); }
+#mosaico .mg-fanp { height: 50%; top: 5%; }
+/* En «Limpio» el panel elegido solo crece: aquí, con tanta imagen, no se distinguía */
+html.acabado-limpio #mosaico .mg-panel.focused { box-shadow: 0 0 0 2px rgba(255, 255, 255, .8), 0 calc(1.6 * var(--vw)) calc(3.4 * var(--vw)) rgba(0, 0, 0, .8); }
+/* Relic, junto al nombre, y sin el rótulo del fondo: ahí arriba empiezan los paneles */
+.con-mosaico .rl-orb { top: calc(2.35 * var(--vw)); right: auto; left: max(210px, calc(20.2 * var(--vw))); }
+.con-mosaico .rl-orb img { width: calc(2.4 * var(--vw)); height: calc(2.4 * var(--vw)); }
+.con-mosaico .rl-orb span { display: none; }
+body:has(.con-mosaico.active) #bg-caption, body[data-screen="biblioteca"] #bg-caption { display: none; }
