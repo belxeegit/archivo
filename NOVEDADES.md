@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 3.15.1
+
+- **Leyendo una revista, la barra de progreso ya no pisa los botones de abajo.** Va en una fila propia, entre el nombre y el número de
+  página, y la revista se ajusta al hueco en cualquier tamaño de ventana.
+
 ## 3.15.0
 
 - **La tienda.** Una tienda de juegos de los 90 por la que te paseas, de noche y con la lluvia en la ventana, con tu archivo entero en los

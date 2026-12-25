@@ -37,9 +37,11 @@
 /* ---------- Lector ---------- */
 .screen.rv-reader-screen { padding: 0; background: radial-gradient(ellipse at 50% 40%, #1d1a17, #070605 75%); }
 body[data-screen="revista"] #topbar { opacity: 0; pointer-events: none; }
-.rv-reader { position: absolute; inset: 0; display: flex; flex-direction: column; }
-.rv-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; perspective: 2200px; touch-action: none; padding: 2vh 0 9vh; }
-.rv-spread { display: flex; height: 86vh; align-items: stretch; transition: transform 220ms ease; transform-origin: center center; will-change: transform;
+.rv-reader { position: absolute; inset: 0; display: flex; flex-direction: column;
+  /* De abajo arriba: las ayudas, la fila de la barra de progreso y la revista. Nada se pisa, mida lo que mida la ventana. */
+  --rv-letra: max(12px, calc(.95 * var(--vw))); --rv-barra: calc(58px + var(--hints-lift)); --rv-pie: calc(var(--rv-barra) + 1.4 * var(--rv-letra) + 9px); --rv-techo: 1.6vh; }
+.rv-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; perspective: 2200px; touch-action: none; padding: var(--rv-techo) 0 var(--rv-pie); }
+.rv-spread { display: flex; height: calc(100vh - var(--rv-techo) - var(--rv-pie)); align-items: stretch; transition: transform 220ms ease; transform-origin: center center; will-change: transform;
   box-shadow: 0 30px 80px rgba(0, 0, 0, .7); }
 .rv-page { height: 100%; display: flex; position: relative; background: #f1ece2; }
 .rv-page img, .rv-page canvas { height: 100%; width: auto; max-width: calc(46 * var(--vw)); object-fit: contain; display: block; user-select: none; }
@@ -57,10 +59,11 @@ body[data-screen="revista"] #topbar { opacity: 0; pointer-events: none; }
 .rv-spread:not(.one) .rv-page:first-child::after { right: 0; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .28)); }
 .rv-spread:not(.one) .rv-page:last-child::after { left: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .3), transparent); }
 .rv-miss { margin: auto; padding: calc(2 * var(--vw)); color: #444; font-size: calc(1 * var(--vw)); width: calc(20 * var(--vw)); text-align: center; }
-.rv-bar { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 calc(2 * var(--vw)) calc(4.2 * var(--vw)); display: flex; justify-content: space-between; font-size: calc(.95 * var(--vw));
+.rv-bar { position: absolute; left: 0; right: 0; bottom: var(--rv-barra); padding: 0 calc(2 * var(--vw)); display: flex; align-items: center; gap: calc(1.4 * var(--vw)); font-size: var(--rv-letra); line-height: 1.4; white-space: nowrap;
   transition: opacity .3s; pointer-events: none; }
-.rv-bar-pos { opacity: .75; font-variant-numeric: tabular-nums; }
-.rv-bar-prog { position: absolute; left: calc(2 * var(--vw)); right: calc(2 * var(--vw)); bottom: calc(3.6 * var(--vw)); height: 3px; background: rgba(255, 255, 255, .15); border-radius: 2px; }
+.rv-bar-title { overflow: hidden; text-overflow: ellipsis; }
+.rv-bar-pos { order: 2; opacity: .75; font-variant-numeric: tabular-nums; }
+.rv-bar-prog { order: 1; position: relative; flex: 1 0 20%; height: 3px; background: rgba(255, 255, 255, .15); border-radius: 2px; }
 .rv-bar-prog::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 100%); background: var(--bs-color-accent, #e8b04a); border-radius: 2px; transition: width .3s; }
 .rv-screen.zoomed .rv-bar { opacity: 0; }
 .rv-screen.zoomed .rv-spread { transition: none; cursor: grab; }

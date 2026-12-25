@@ -93,7 +93,7 @@
     c.matrixWorld.decompose(s.A, s.qa, s.Z); s.A.copy(s.v.applyMatrix4(c.matrixWorld)); if (s.rollo) s.qa.multiply(s.qz.setFromEuler(s.e.set(0, 0, s.rollo)));
     if (s.f.gu && s.de.land) s.f.gu.position.z -= 110 * suave(s.k / 0.3); // el cartucho se echa atrás: el manual sale por delante
     // Dónde se lee: que quepa abierto entre el borde de arriba y las ayudas de abajo.
-    const H = s.pantalla.clientHeight || 720, bajo = 118 / H, alto = 1 - bajo - 0.035, tan = Math.tan((cam.fov * Math.PI) / 360), vis = Math.max(ALTO / alto, (2 * pw) / (0.93 * cam.aspect));
+    const H = s.pantalla.clientHeight || 720, bajo = (94 + 2 * lim(0.009 * window.innerWidth, 12, 28)) / H, alto = 1 - bajo - 0.035, tan = Math.tan((cam.fov * Math.PI) / 360), vis = Math.max(ALTO / alto, (2 * pw) / (0.93 * cam.aspect));
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, max = lim((0.94 * vis * cam.aspect) / pw, 1, 2);
     if (s.tz) { s.tx = lim(s.tx + st.x * dt * 220, -1.02 * pw, 1.02 * pw); s.ty = lim(s.ty - st.y * dt * 190, -ALTO * 0.3, ALTO * 0.3); if (s.pos === 0) s.tx = lim(s.tx, pw * 0.2, pw * 0.8); if (s.pos === s.L) s.tx = lim(s.tx, -pw * 0.8, -pw * 0.2); } else if (!s.arrastra) { s.gx = lerp(s.gx, st.x * 0.5, kk); s.gy = lerp(s.gy, st.y * 0.4, kk); }
     s.z += (s.tz - s.z) * kk; s.px += (s.tx - s.px) * kk; s.py += (s.ty - s.py) * kk;
