@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 3.16.3
+
+- **Al pasar una hoja ya no parpadea ni se ve otra página.** La de debajo atravesaba la hoja al empezar a levantarla, sobre todo en las
+  primeras y las últimas páginas y al pasar varias seguidas. Arreglado en el manual que sale de la caja y en las revistas.
+
 ## 3.16.2
 
 - **Tu setup se ve en alta definición.** La escena se dibujaba a menos resolución que tu pantalla: los tirones de preparar el cuarto hacían

@@ -115,8 +115,9 @@
     const cara = (l, a, b, c, d) => (lado > 0 ? l.push(a, b, c, b, d, c) : l.push(a, c, b, b, c, d)); // a arriba-dentro, b abajo-dentro, c arriba-fuera, d abajo-fuera
     for (let i = 0; i < N; i++) { cara(idx, i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 3); const k = n * 2 + i * 4; can.push(k, k + 4, k + 1, k + 1, k + 4, k + 5, k + 2, k + 3, k + 6, k + 3, k + 7, k + 6); }
     const e = n * 6; can.push(e, e + 1, e + 2, e + 1, e + 3, e + 2);
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex([...idx, ...can]); g.addGroup(0, idx.length, 0); g.addGroup(idx.length, can.length, 1);
-    const m = new T.Mesh(g, [papel(T), papel(T, pinturas(T).cantos)]); m.material[1].side = T.DoubleSide; m.frustumCulled = false; m.renderOrder = 61; return Object.assign(m, { lado, pw });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(col, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); g.setIndex([...can, ...idx]); g.addGroup(0, can.length, 1); g.addGroup(can.length, idx.length, 0); // los cantos, debajo
+    const m = new T.Mesh(g, [papel(T), papel(T, pinturas(T).cantos)]); m.material[1].side = T.DoubleSide; for (const x of m.material) x.depthWrite = false; // las hojas que se pasan van siempre por encima
+    m.frustumCulled = false; m.renderOrder = 61; return Object.assign(m, { lado, pw });
   }
   // «transparent» solo para que se dibujen después de la sombra que oscurece lo de detrás.
   const papel = (T, map) => new T.MeshBasicMaterial({ map: map || pinturas(T).blanco, vertexColors: true, toneMapped: false, transparent: true });
@@ -150,15 +151,19 @@
     p.needsUpdate = c.needsUpdate = true;
   }
   // p: 0 = a la derecha, 1 = a la izquierda. El borde de fuera va por delante del centro, y la esquina de abajo un poco antes.
-  function pintaHoja(o, p, hi, hd, ab, pw) {
+  // Cada trozo de la hoja se apoya en el montón que tiene debajo (el derecho mientras no se ha levantado, el izquierdo al caer): si toda la
+  // hoja cambiara de altura a la vez, el montón la atravesaría y se vería otra página. sobre: [derecha, izquierda], cuántas hojas de las que
+  // se están pasando lleva debajo, para que dos casi planas no caigan a la misma altura y parpadeen.
+  const HOLGURA = 0.35;
+  function pintaHoja(o, p, hi, hd, ab, pw, sobre = [0, 0]) {
     const ds = pw / N, pos = o.pos, [c1, c2] = o.caras.map((m) => m.geometry.attributes.color); let punta = 0;
     for (let j = 0; j <= FILAS; j++) {
       let x = 0, z = 0; const y = ALTO / 2 - (j / FILAS) * ALTO, atras = 0.1 * (1 - j / FILAS), fila = lim(p * (1 + 0.1) - atras, 0, 1);
       for (let i = 0; i <= N; i++) {
         const u = i / N, a = Math.PI * suave(fila * 1.45 - 0.45 * (1 - u)), k = j * (N + 1) + i; if (i) { x += Math.cos(a) * ds; z += Math.sin(a) * ds; }
-        const w = Math.abs(x), q = p, e = lerp(reposo(w, hd, ab, pw), reposo(w, hi, ab, pw), q), d = 1, der = reposo(w + d, hd, ab, pw) - reposo(w, hd, ab, pw), izq = reposo(w + d, hi, ab, pw) - reposo(w, hi, ab, pw);
+        const w = Math.abs(x), q = (1 - Math.cos(a)) / 2, ed = reposo(w, hd, ab, pw) + HOLGURA * sobre[0], ei = reposo(w, hi, ab, pw) + HOLGURA * sobre[1], d = 1, der = reposo(w + d, hd, ab, pw) - reposo(w, hd, ab, pw), izq = reposo(w + d, hi, ab, pw) - reposo(w, hi, ab, pw);
         const b = a + lerp(der, -izq, q) * (1 - Math.sin(a)), nx = -Math.sin(b), nz = Math.cos(b), oc = 1 - 0.34 * ab * Math.exp(-w / 9) * (1 - Math.sin(a) * 0.6);
-        pos.setXYZ(k, x, y, z + e + 0.06); const f = luz(nx, nz) * oc, t = luz(-nx, -nz) * oc; c1.setXYZ(k, f, f, f); c2.setXYZ(k, t, t, t);
+        pos.setXYZ(k, x, y, Math.max(z + lerp(ed, ei, q), x < 0 ? ei : ed) + 0.06); const f = luz(nx, nz) * oc, t = luz(-nx, -nz) * oc; c1.setXYZ(k, f, f, f); c2.setXYZ(k, t, t, t);
       }
       if (j === FILAS >> 1) punta = x;
     }
@@ -197,7 +202,7 @@
         ab += (abA - ab) * kk; if (Math.abs(abA - ab) < 0.001) ab = abA; C.off += (offA - C.off) * (ya ? 1 : 1 - Math.exp(-dt * 6.5)); if (Math.abs(offA - C.off) < 0.02) C.off = offA; g.position.x = C.off;
         while (hojas.length < v.length) { const h = hoja(T); g.add(h); hojas.push(h); }
         let si = 0, sd = 0, ti = 1, td = 1, nuevo = false;
-        hojas.forEach((h, i) => { const w = v[i]; h.visible = !!w; if (!w) return; mapa(h.caras[0].material, 2 * w.a); mapa(h.caras[1].material, 2 * w.b + 1); const x = pintaHoja(h, suave(w.q), hi, hd, ab, pw), f = Math.sin(Math.PI * w.q) * 0.42; if (x >= 0) { if (f > sd) { sd = f; td = x; } } else if (f > si) { si = f; ti = -x; } });
+        hojas.forEach((h, i) => { const w = v[i]; h.visible = !!w; if (!w) return; mapa(h.caras[0].material, 2 * w.a); mapa(h.caras[1].material, 2 * w.b + 1); const x = pintaHoja(h, suave(w.q), hi, hd, ab, pw, [v.length - 1 - i, i]), f = Math.sin(Math.PI * w.q) * 0.42; if (x >= 0) { if (f > sd) { sd = f; td = x; } } else if (f > si) { si = f; ti = -x; } });
         const sombra = (f, t) => (u) => (f ? f * (1 - suave((u - t * 0.55) / (t * 0.75 + 14))) : 0);
         if (mapa(izq.material[0], 2 * a - 1)) nuevo = true; if (mapa(der.material[0], 2 * b)) nuevo = true;
         const mueve = antes > 0 || ab !== ab0 || C.off !== off0 || nuevo || !C.hecho; C.hecho = true;
