@@ -44,3 +44,13 @@ body:has(.screen.active.e3-jugando) #hints { opacity: 0; }
 .e3-emu button { all: unset; cursor: pointer; padding: .6em 1.7em; border-radius: 99px; font-weight: 700; color: rgba(255, 255, 255, .85); background: rgba(12, 14, 20, .78); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); transition: background .16s, color .16s; }
 .e3-emu.on button { pointer-events: auto; }
 .e3-emu button.on { background: #fff; color: #101218; box-shadow: none; }
+/* 4.1.0: moviéndote por tu cuarto. Al rato sin tocar nada se quitan las ayudas; el nombre del juego de la tele sale un momento arriba. */
+.e3-como { bottom: calc(76px + var(--hints-lift)); }
+.e3-como b { color: #fff; }
+.e3-solo::after { opacity: 0; }
+#hints { transition: opacity .5s; }
+body:has(.screen.active.e3-solo) #hints { opacity: 0; }
+.e3-tele { position: absolute; left: var(--pad); top: calc(2.4 * var(--vw)); z-index: 3; max-width: 60%; color: rgba(255, 255, 255, .75); text-shadow: 0 1px 10px rgba(0, 0, 0, .8); opacity: 0; transition: opacity .5s; pointer-events: none; }
+.e3-tele b { display: block; font-size: 1.2em; color: #fff; }
+.e3-tele.on { opacity: 1; }
+.reduce-motion .e3-tele, .reduce-motion #hints { transition: none; }
