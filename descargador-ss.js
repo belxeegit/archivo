@@ -85,6 +85,10 @@ function sameName(a, b) {
   if (A.join('') === B.join('')) return 2;
   return numbers(A) === numbers(B) && similar(A.join(' '), B.join(' ')) >= 0.9 ? 1 : 0;
 }
+// 3.8.2: arte de la saga por revisar. Los títulos que solo cambian en el número («Dead Space 2» y «Dead Space 3») podían
+// quedarse uno con el arte del otro; los bajados antes se comprueban una vez y, si está mal, se vuelven a pedir.
+const SAGA = 'saga';
+const sagaKey = (t) => words(t).filter((w) => w.length > 1 && !/\d/.test(w)).join(' ');
 const NF = 2; // «no está» buscado como en la 3.8.2; los de antes (nf: 1) se vuelven a buscar
 const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1, 4) === 'PNG' || h.toString('latin1', 8, 12) === 'WEBP' || h.toString('latin1', 0, 3) === 'GIF';
 const PDF_OK = (h) => h.toString('latin1', 0, 4) === '%PDF';
@@ -268,13 +272,32 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   // Lo que ya se le pidió a ScreenScraper para este juego (si no lo bajó, es que no lo tiene). Las fichas de la 2.22.0/1
   // guardaban solo el modo.
   const askedOf = (x) => new Set(x.asked || (x.m === TODO ? EVERYTHING : x.m === 'todo' ? EVERYTHING.slice(0, 13) : x.m === 'esencial' ? ESSENTIAL : []));
+  let sagas = new Map(); // juego → títulos de su consola que se podían confundir con él (se rellena al recontar)
+  async function findSagas(games) {
+    const by = new Map(), out = new Map();
+    for (const g of games) {
+      await breathe();
+      const k = ssSystems[g.platform] && sagaKey(g.title); if (!k) continue;
+      const id = g.platform + '|' + k; if (by.has(id)) by.get(id).push(g); else by.set(id, [g]);
+    }
+    for (const list of by.values()) for (const g of list.length > 1 ? list : []) {
+      await breathe();
+      const x = platData(g.platform).games[g.id];
+      if (!x || !x.ss || x.sg) continue; // solo los bajados antes y sin revisar
+      const near = list.filter((o) => !sameName(o.title, g.title) && similar(norm(o.title), norm(g.title)) >= 0.8).map((o) => o.title);
+      if (near.length) out.set(g.platform + '|' + g.id, near);
+    }
+    sagas = out;
+  }
+  const doubtful = (g, x) => !!(x && !x.sg && Object.keys(x.got || {}).length && sagas.has(g.platform + '|' + g.id));
   function needs(g) {
     const pd = platData(g.platform), x = pd.games[g.id];
     if (x && x.nf === NF) return [];
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
     const asked = x ? askedOf(x) : new Set();
-    return wanted().filter((k) => (k === HD ? pendingCovers(g).length > 0 : !have.has(k) && !asked.has(k)));
+    const list = wanted().filter((k) => (k === HD ? pendingCovers(g).length > 0 : !have.has(k) && !asked.has(k)));
+    return doubtful(g, x) ? [...list, SAGA] : list;
   }
 
   // ---------- Peticiones ----------
@@ -387,6 +410,21 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const j = r && r.response && r.response.jeu;
     return j && j.id ? j : null;
   }
+  const titlesOf = (g) => [...new Set([g.title, ...(g.versions || []).filter((v) => v && v.name).map((v) => v.title)].filter((t) => words(t).length))];
+  const matches = (j, titles) => Math.max(0, ...(j.noms || []).flatMap((n) => titles.map((t) => sameName(n.text, t))));
+  // 3.8.2: ¿lo bajado es de otro de la saga? Solo si ScreenScraper dice que ese juego se llama como el otro y no como este.
+  // Entonces se borra lo que se bajó de él (solo lo de esta carpeta) y el juego queda como nuevo.
+  async function checkSaga(g) {
+    const pd = platData(g.platform), x = pd.games[g.id];
+    const r = await ss('jeuInfos.php', { systemeid: String(ssSystems[g.platform]), gameid: x.ss });
+    const j = r && r.response && r.response.jeu;
+    if (j && !matches(j, titlesOf(g)) && matches(j, sagas.get(g.platform + '|' + g.id) || []) === 2) {
+      log('ScreenScraper (descargas): arte de otro juego, lo vuelvo a pedir ·', g.platform, '·', g.title, '← era', textOf(j.noms));
+      for (const rel of Object.values(x.got || {})) try { fs.unlinkSync(path.join(root(), rel)); } catch (e) { /* no estaba */ }
+      delete pd.games[g.id];
+    } else x.sg = 1;
+    dirty.add(g.platform);
+  }
   async function findGame(g) {
     const sys = ssSystems[g.platform];
     const base = sys ? { systemeid: String(sys) } : {};
@@ -399,8 +437,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     // 3.8.2: en Xbox 360 ScreenScraper conoce pocos nombres de ROM y casi 4 de cada 10 juegos salían como «no están»
     // teniéndolos. Ahora se insiste: por título, por la parte de antes del guion, por el título como si fuera el archivo
     // y por las otras versiones (USA, Japón…). Solo vale si el nombre coincide.
-    const titles = [...new Set([g.title, ...vs.map((x) => x.title)].filter((t) => words(t).length))];
-    const isIt = (j) => Math.max(0, ...(j.noms || []).flatMap((n) => titles.map((t) => sameName(n.text, t))));
+    const isIt = (j) => matches(j, titlesOf(g));
     const seen = [];
     const main = query(String(g.title).split(/ - |: /)[0]);
     for (const q of new Set([query(g.title), query(String(g.title).replace(/[^\p{L}\p{N}]+/gu, ' ')), main])) {
@@ -432,6 +469,11 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   };
 
   async function doGame(g, wants) {
+    if (wants.includes(SAGA)) {
+      await checkSaga(g);
+      wants = needs(g);
+      if (!wants.length) return { files: 0 };
+    }
     // 2.26.5: primero se miden las portadas; si ninguna es pequeña y no falta nada más, no se pregunta a ScreenScraper.
     const need = wants.filter((k) => k !== HD);
     const small = wants.includes(HD) ? await smallCovers(g) : { list: [], left: false };
@@ -442,7 +484,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     // Desde aquí lo que se vaya bajando queda apuntado: si se corta a medias, no se vuelve a bajar.
     if (j && !pd.games[g.id]) pd.games[g.id] = x;
     if (!j) { pd.games[g.id] = { ...x, nf: NF }; dirty.add(g.platform); return { nf: true }; }
-    x.ss = String(j.id);
+    x.ss = String(j.id); x.sg = 1;
     // Datos: los que vienen en la misma respuesta (no gastan peticiones).
     const d = x.d || {};
     const syn = textOf(j.synopsis); if (syn) d.description = syn;
@@ -535,6 +577,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   const breathe = async () => { if (Date.now() - lastBreath > 12) { await new Promise((r) => setImmediate(r)); lastBreath = Date.now(); } };
   async function tally(games) {
     const out = {};
+    await findSagas(games);
     for (const g of games) {
       await breathe();
       if (!ssSystems[g.platform]) continue;
@@ -693,7 +736,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return n;
   }
   const dir = () => root();
-  return { forget, dir, save, merge, betterCovers, resetMemo, start, pause, configure, info, resume, status, _test: { sameName, needs, findGame, doGame, present, pendingCovers, countryCodes, plainEdition, worthIt } };
+  return { forget, dir, save, merge, betterCovers, resetMemo, start, pause, configure, info, resume, status, _test: { sameName, findSagas, needs, findGame, doGame, present, pendingCovers, countryCodes, plainEdition, worthIt } };
 }
 
 module.exports = { createDescargador, ESSENTIAL, EVERYTHING };
