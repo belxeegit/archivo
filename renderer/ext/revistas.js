@@ -3,6 +3,7 @@
 // en Relicario-datos/revistas/<Revista>/ (ver revistas.js). Lo leído se guarda en usuario/revistas.json.
 // Lector: ◀ ▶ o LT RT pasan página · LB RB otro número · A zoom (x2, x3) y con zoom las flechas o el stick mueven ·
 // X una o dos páginas · B quita el zoom o vuelve. Animación del paso de página: Editor de tema > Animaciones.
+// 3.14.0: con dos páginas, la revista es un librito 3D (librito.js) salvo que ahí se elija otra animación.
 (() => {
   const B = window.Boxshelf, api = window.boxshelf;
   if (!B || !api || !api.revistasList) return;
@@ -171,8 +172,8 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   });
 
   // ---------- Lector ----------
-  const R = { it: null, list: [], pages: null, pdf: '', count: 0, page: 0, spread: true, zoom: 1, x: 0, y: 0, tok: 0, blobs: new Map(), el: null };
-  const turnStyle = () => (window.Theme && Theme.json && Theme.json.magazineTurn) || 'hoja';
+  const R = { it: null, list: [], pages: null, pdf: '', count: 0, page: 0, sizes: null, spread: true, zoom: 1, x: 0, y: 0, tok: 0, blobs: new Map(), el: null };
+  const turnStyle = () => (window.Theme && Theme.json && Theme.json.magazineTurn) || 'libro';
   async function pageSrc(it, i, R2) {
     const pages = R2 ? R2.pages : (await api.revistaPages(it.id)).pages;
     const p = pages && pages[i];
@@ -186,9 +187,10 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     return url;
   }
   function closeIssue() {
+    cierraLibro();
     R.blobs.forEach((u) => URL.revokeObjectURL(u)); R.blobs.clear();
     if (R.pdf) pdfClose(R.pdf);
-    R.pdf = ''; R.pages = null;
+    R.pdf = ''; R.pages = null; R.sizes = null;
   }
   async function openIssue(it, keepScreen) {
     if (!it) return;
@@ -201,10 +203,10 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     const r = await api.revistaPages(it.id);
     if (!r || !r.ok) { B.toast((r && r.error) || 'No se ha podido abrir'); return; }
     if (r.pages && r.pages.pdf) { R.pdf = r.pages.pdf; R.pages = null; R.count = (await pdfDoc(R.pdf)).numPages; }
-    else { R.pages = r.pages; R.count = r.pages.length; }
+    else { R.pages = r.pages; R.sizes = r.sizes; R.count = r.pages.length; }
     const saved = read[keyOf(it)];
     R.page = saved && saved.page < R.count ? saved.page : 0;
-    R.page = firstOf(R.page);
+    if (!enLibro()) R.page = firstOf(R.page);
     if (keepScreen && B.screen === 'revista') paintReader(0); else B.openScreen('revista');
   }
   // Con dos páginas: la portada va sola y luego 2-3, 4-5… (como una revista abierta). Con una, de una en una.
@@ -216,6 +218,8 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   }
   function paintReader(dir) {
     const el = R.el; if (!el || !R.it) return;
+    el.querySelector('.rv-stage').classList.toggle('libro', enLibro());
+    if (enLibro()) return pintaLibro();
     const tok = ++R.tok, pp = shown();
     const st = el.querySelector('.rv-spread');
     st.className = 'rv-spread' + (pp.length === 1 ? ' one' : '') + (pp[0] === 0 && R.spread ? ' cover' : '');
@@ -238,15 +242,19 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     if (R.pages) shownAfter().forEach((p) => pageSrc(R.it, p, R).then((u) => { const im = new Image(); im.src = u; }).catch(() => {}));
     const style = turnStyle();
     if (dir && style !== 'none') { st.classList.add('turn-' + style, dir > 0 ? 'fwd' : 'bwd'); }
-    const it = R.it;
-    el.querySelector('.rv-bar-title').innerHTML = `<b>${esc(it.series)}</b> · ${esc(label(it))}${it.year ? ' · ' + esc(when(it, true)) : ''}`;
-    el.querySelector('.rv-bar-pos').textContent = `${pp.length === 2 ? 'Páginas' : 'Página'} ${pp.map((p) => p + 1).join('-')} de ${R.count}`;
-    el.querySelector('.rv-bar-prog').style.setProperty('--p', ((pp[pp.length - 1] + 1) / R.count).toFixed(4));
+    barra(pp.map((p) => p + 1), R.count, (pp[pp.length - 1] + 1) / R.count);
     applyZoom();
     saveRead();
   }
+  function barra(pp, total, hecho) {
+    const it = R.it, el = R.el;
+    el.querySelector('.rv-bar-title').innerHTML = `<b>${esc(it.series)}</b> · ${esc(label(it))}${it.year ? ' · ' + esc(when(it, true)) : ''}`;
+    el.querySelector('.rv-bar-pos').textContent = `${pp.length === 2 ? 'Páginas' : 'Página'} ${pp.join('-')} de ${total}`;
+    el.querySelector('.rv-bar-prog').style.setProperty('--p', hecho.toFixed(4));
+  }
   function shownAfter() { const last = shown().slice(-1)[0]; return [last + 1, last + 2].filter((p) => p < R.count); }
   function turn(d) {
+    if (enLibro()) return pasaLibro(d);
     let np;
     if (d > 0) { np = shown().slice(-1)[0] + 1; if (np >= R.count) { B.toast('Última página'); return; } }
     else { if (R.page === 0) { B.toast('Es la portada'); return; } np = firstOf(R.page - 1); }
@@ -260,29 +268,102 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   }
   function applyZoom() {
     const st = R.el && R.el.querySelector('.rv-spread'); if (!st) return;
-    const w = st.offsetWidth, h = st.offsetHeight;
+    const [w, h] = enLibro() ? medidaLibro() : [st.offsetWidth, st.offsetHeight];
     const mx = Math.max(0, (w * R.zoom - window.innerWidth) / 2 + 40), my = Math.max(0, (h * R.zoom - window.innerHeight) / 2 + 40);
     R.x = Math.max(-mx, Math.min(mx, R.x)); R.y = Math.max(-my, Math.min(my, R.y));
     st.style.transform = R.zoom > 1 ? `translate(${R.x}px, ${R.y}px) scale(${R.zoom})` : '';
     R.el.classList.toggle('zoomed', R.zoom > 1);
   }
   function setZoom(z) { const k = z / R.zoom; R.x *= k; R.y *= k; R.zoom = z; if (z === 1) R.x = R.y = 0; applyZoom(); }
+
+  // ---------- Como un librito (3.14.0) ----------
+  // K: la revista abierta en 3D. Lleva por dónde va en «caras» (páginas del librito); R.page sigue siendo la página del escaneo, que
+  // es lo que se guarda y lo que usan los otros modos. El zoom y el arrastre son los de siempre (R.zoom, R.x, R.y), llevados a la cámara.
+  const FINO = 1.5; // se dibuja más grande de lo que se ve: la letra pequeña sale igual de nítida que en los otros modos
+  let G = null, K = null, sinLibro = false; // G: lienzo y dibujante, uno para todas
+  const enLibro = () => R.spread && !sinLibro && turnStyle() === 'libro' && !!window.RelicarioLibrito && !!window.Visor3D && !!Visor3D.three;
+  const quieto = () => document.documentElement.classList.contains('reduce-motion');
+  const lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  async function dibujante() {
+    if (G) return G; const { THREE: T } = await Visor3D.three();
+    const r = new T.WebGLRenderer({ antialias: true, alpha: true }), cam = new T.PerspectiveCamera(20, 1, 20, 4000), sc = new T.Scene();
+    r.domElement.className = 'rv-libro'; r.domElement.style.display = ''; return (G = { T, r, cam, sc, w: 0, h: 0, dpr: 0 });
+  }
+  function cierraLibro() { const k = K; K = null; if (!k) return; k.muerto = true; if (k.C) { G.sc.remove(k.C.g); k.C.tira(); } if (k.F) k.F.tira(); if (G) G.r.clear(); }
+  // Lo que ocupa una página en la pantalla, en píxeles.
+  function altoPagina(asp) { return Math.min(window.innerHeight * 0.86, (window.innerWidth * 0.94) / (2 * asp)); }
+  function medidaLibro() { if (!K || !K.C) return [0, 0]; const h = altoPagina(K.asp), c = K.C.pos === 0 || K.C.pos === K.C.L; return [h * K.asp * (c ? 1 : 2), h]; }
+  async function hojasDe() {
+    const L = window.RelicarioLibrito; if (R.pdf) return L.dePdf(await pdfDoc(R.pdf)); const it = R.it, pages = R.pages;
+    return L.deImagenes(R.count, async (i) => {
+      if (!String(pages[i]).startsWith('cbz:')) return (await fetch(pages[i])).blob();
+      const r = await api.revistaPage(it.id, i); if (!r || !r.ok) throw new Error((r && r.error) || 'no se pudo leer'); return new Blob([r.data], { type: r.mime });
+    }, R.sizes);
+  }
+  async function pintaLibro() {
+    const stage = R.el.querySelector('.rv-stage');
+    if (K) { if (K.C) { K.C.abre(sitio(R.page)); K.toca = true; if (G.r.domElement.parentNode !== stage) stage.append(G.r.domElement); marca(); } return; }
+    const k = (K = { muerto: false, z: 1, x: 0, y: 0, toca: true }); stage.classList.add('abriendo'); barra([R.page + 1], R.count, (R.page + 1) / R.count);
+    try {
+      const g = await dibujante(), L = window.RelicarioLibrito, doc = L.conUltima(await hojasDe()); if (k.muerto) return;
+      Object.assign(k, await L.reparte(doc, '', '', 900, true)); if (k.muerto) return;
+      const dpr = Math.min(2, window.devicePixelRatio || 1), alto = Math.round(lim(altoPagina(k.asp) * dpr * FINO * 1.05, 700, 1900));
+      k.F = L.fuente(g.T, g.r, { doc, caras: k.caras, asp: k.asp, alto }); let n = 0; k.num = k.caras.map((c) => (c.h >= 0 ? ++n : n)); k.total = n;
+      const pos = sitioDe(k, R.page); await k.F.dibuja(0, alto).catch(() => null); for (const i of pos ? [2 * pos - 1, 2 * pos] : []) if (k.caras[i] && !k.F.imagen(i)) await k.F.dibuja(i, alto).catch(() => null); if (k.muerto) return;
+      k.C = L.cuerpo(g.T, k, k.F, 7); g.sc.add(k.C.g); k.tope = k.caras[k.caras.length - 1].h < 0 ? k.C.L - 1 : k.C.L; while (k.F.sube());
+      // Se abre por donde la dejaste: primero se ve la portada.
+      k.C.abre(0); if (pos) { if (quieto()) k.C.abre(pos); else setTimeout(() => { if (!k.muerto && k.C.pos === 0) { k.C.pasa(pos); B.play('papel'); marca(); } }, 450); }
+      stage.append(g.r.domElement); marca(pos);
+    } catch (e) { // sin 3D (o el archivo no se deja leer así): la hoja de siempre
+      if (k.muerto) return; console.warn('Revista en 3D:', e); cierraLibro(); sinLibro = true; R.page = firstOf(R.page); paintReader(0);
+    } finally { if (!K || K === k) stage.classList.remove('abriendo'); }
+  }
+  // Página del escaneo → por dónde hay que abrir.
+  const sitioDe = (k, page) => { const i = k.caras.findIndex((c) => c.h === page); return i < 1 ? 0 : (i + 1) >> 1; };
+  const sitio = (page) => sitioDe(K, page);
+  // Apunta por dónde va: en la barra y en lo que se guarda.
+  function marca(donde) {
+    const pos = donde === undefined ? K.C.pos : donde, vis = [2 * pos - 1, 2 * pos].filter((i) => K.caras[i] && K.caras[i].h >= 0), u = vis[vis.length - 1];
+    R.page = pos >= K.C.L ? R.count - 1 : K.caras[vis[0]].h; barra(vis.map((i) => K.num[i]), K.total, K.num[u] / K.total); applyZoom(); saveRead();
+  }
+  function pasaLibro(d) {
+    if (!K || !K.C) return; const C = K.C, antes = C.pos;
+    if (d > 0 && antes >= K.tope) { B.toast('Última página'); return; } if (d < 0 && antes === 0) { B.toast('Es la portada'); return; }
+    C.pasa(d); if (C.pos === antes) return; R.zoom = 1; R.x = R.y = 0; B.play('papel'); marca();
+  }
+  // Un fotograma. Solo se dibuja si algo se ha movido.
+  function pasoLibro(dt) {
+    if (!K || !K.C || !enLibro()) return; const k = K, { r, cam, sc, T } = G, el = r.domElement, W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+    const ya = quieto(), dpr = Math.min(2, window.devicePixelRatio || 1), alto = altoPagina(k.asp); let mueve = k.toca; k.toca = false;
+    if (G.w !== W || G.h !== H || G.dpr !== dpr) { r.setPixelRatio(dpr * FINO); r.setSize(W, H, false); Object.assign(G, { w: W, h: H, dpr }); mueve = true; }
+    if (!k.F.sube()) k.F.pide(k.C.pos, R.zoom > 1 ? Math.min(3400, alto * dpr * R.zoom * 1.25) : 0, k.C.vuelos);
+    if (k.C.paso(dt, ya)) mueve = true;
+    const kk = ya ? 1 : 1 - Math.exp(-dt * 16);
+    for (const [a, b, e] of [['z', R.zoom, 0.001], ['x', R.x, 0.2], ['y', R.y, 0.2]]) if (k[a] !== b) { k[a] += (b - k[a]) * kk; if (Math.abs(b - k[a]) < e) k[a] = b; mueve = true; }
+    if (!mueve) return;
+    // A zoom 1, una página mide «alto» píxeles; el centro queda un poco subido, por la barra de abajo.
+    cam.aspect = W / H; cam.zoom = k.z; cam.position.z = ((window.RelicarioLibrito.ALTO * H) / alto) / 2 / Math.tan(T.MathUtils.degToRad(cam.fov / 2));
+    cam.setViewOffset(W, H, -k.x, window.innerHeight * 0.035 - k.y, W, H); r.render(sc, cam);
+  }
+
   // Stick derecho (o izquierdo con zoom): mover la página ampliada sin soltar el botón.
-  let stickRaf = 0;
-  function stickLoop() {
+  let stickRaf = 0, tAntes = 0;
+  function stickLoop(t) {
     stickRaf = 0;
     if (B.screen !== 'revista') return;
+    const dt = Math.min(0.05, Math.max(0, ((t || 0) - tAntes) / 1000)); tAntes = t || 0;
     if (R.zoom > 1 && window.Input && Input.rightStick) {
       const s = Input.rightStick();
       if (s.x || s.y) { R.x -= s.x * 22; R.y -= s.y * 22; applyZoom(); }
     }
+    pasoLibro(dt);
     stickRaf = requestAnimationFrame(stickLoop);
   }
 
   B.registerScreen('revista', {
     render: (el) => {
       R.el = el; el.classList.add('rv-screen', 'rv-reader-screen');
-      el.innerHTML = `<div class="rv-reader"><div class="rv-stage"><div class="rv-spread"></div></div>
+      el.innerHTML = `<div class="rv-reader"><div class="rv-stage"><div class="rv-spread"></div><div class="rv-abre">Abriendo la revista…</div></div>
         <div class="rv-bar"><span class="rv-bar-title"></span><span class="rv-bar-pos"></span><i class="rv-bar-prog"></i></div></div>`;
       const st = el.querySelector('.rv-stage');
       st.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(Math.max(1, Math.min(4, +(R.zoom * (e.deltaY < 0 ? 1.25 : 0.8)).toFixed(2)))); }, { passive: false });
@@ -297,7 +378,10 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
       el.querySelector('.rv-spread').addEventListener('animationend', (e) => e.currentTarget.classList.remove('turn-hoja', 'turn-slide', 'fwd', 'bwd'));
       setTimeout(() => { paintReader(0); if (!stickRaf) stickRaf = requestAnimationFrame(stickLoop); });
     },
-    onShow: () => { if (!stickRaf) stickRaf = requestAnimationFrame(stickLoop); },
+    onShow: () => {
+      if (!stickRaf) stickRaf = requestAnimationFrame(stickLoop); if (!R.it || !R.count) return;
+      if (R.el.querySelector('.rv-stage').classList.contains('libro') !== enLibro()) { if (!enLibro()) R.page = firstOf(R.page); paintReader(0); } // has cambiado la animación en el Editor de tema
+    },
     get crumb() { return R.it ? ['Revistas', R.it.series, label(R.it)] : ['Revistas']; },
     hints: () => (R.zoom > 1 ? [['✥', 'Mover'], ['A', 'Más zoom'], ['B', 'Quitar zoom']]
       : [['◀ ▶', 'Pasar página'], ['LB RB', 'Otro número'], ['A', 'Zoom'], ['X', R.spread ? 'Una página' : 'Dos páginas'], ['B', 'Volver']]),
@@ -315,14 +399,14 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
       if (a === 'left' || a === 'pagePrev') { turn(-1); return true; }
       if (a === 'up' || a === 'down') return true;
       if (a === 'prev' || a === 'next') { otherIssue(a === 'next' ? 1 : -1); return true; }
-      if (a === 'mark') { R.spread = !R.spread; R.page = firstOf(R.page); B.play('move'); paintReader(0); return true; }
+      if (a === 'mark') { R.spread = !R.spread; R.zoom = 1; R.x = R.y = 0; if (!enLibro()) R.page = firstOf(R.page); B.play('move'); paintReader(0); return true; }
       if (a === 'back') { closeIssue(); cancelAnimationFrame(stickRaf); stickRaf = 0; return false; }
       return false;
     },
   });
 
   // 2.1.0: portadas de tus revistas (las que ya están dibujadas), para el panel de Revistas de los apartados (ext/paneles.js)
-  window.RelicarioRevistas = { covers: (n) => allIssues().filter((i) => i.cover).slice(-n).map((i) => i.cover) };
+  window.RelicarioRevistas = { _test: { R, get K() { return K; }, get G() { return G; }, pasoLibro, openIssue, allIssues }, covers: (n) => allIssues().filter((i) => i.cover).slice(-n).map((i) => i.cover) };
 
   // ---------- Tarjeta de Explorar ----------
   B.registerExplore({ id: 'revistas', icon: '▥', name: 'Revistas de la época', color: '#7a5a2e', open: () => B.openScreen('revistas'),

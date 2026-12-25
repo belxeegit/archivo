@@ -5,6 +5,9 @@
 - **El manual, en la mano.** Con la caja abierta en la estantería, «Hojear el manual» lo saca de la tapa (o de dentro, en las de cartón) y
   pasas sus páginas como en un librito. ◀ ▶ pasa página, LT/RT salta varias, A acerca y B lo guarda. También con el ratón. El librito de la
   tapa enseña su portada de verdad.
+- **Tus revistas, igual.** Las del kiosko se abren por donde las dejaste y sus hojas se doblan y se pasan como las de una de verdad, con su
+  sonido de papel. Si una hoja del escaneo trae dos páginas, cae con el centro en el doblez. El zoom, LB/RB y «Una página» siguen como
+  estaban, y en Editor de tema → «Revistas: paso de página» puedes volver a las animaciones de antes.
 - Si no tienes el manual y están puestas las claves de ScreenScraper, «Buscar el manual» lo baja ahí mismo.
 - Los escaneos con las páginas de dos en dos se separan solos. Si alguno se equivoca, X lo cambia y se queda así para ese juego.
 - Algunos manuales y revistas escaneados (en JPEG 2000 o JBIG2) salían con las páginas en blanco, también en la ficha. Ya no.

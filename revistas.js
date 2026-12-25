@@ -84,6 +84,42 @@ function zipRead(file, entry) {
     throw new Error('compresión no admitida');
   } finally { fs.closeSync(fd); }
 }
+// Ancho entre alto de una imagen mirando solo su principio (0 = no se sabe). Las fotos giradas por EXIF cuentan ya giradas.
+function ratioOf(b) {
+  try {
+    if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return b.readUInt32BE(16) / b.readUInt32BE(20);
+    if (b.length > 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+      const t = b.toString('latin1', 12, 16);
+      if (t === 'VP8X') return (b.readUIntLE(24, 3) + 1) / (b.readUIntLE(27, 3) + 1);
+      if (t === 'VP8 ') return (b.readUInt16LE(26) & 0x3fff) / (b.readUInt16LE(28) & 0x3fff);
+      if (t === 'VP8L') { const v = b.readUInt32LE(21); return ((v & 0x3fff) + 1) / (((v >>> 14) & 0x3fff) + 1); }
+    }
+    if (b.length > 4 && b.readUInt16BE(0) === 0xffd8) {
+      let giro = false;
+      for (let p = 2; p + 9 < b.length;) {
+        if (b[p] !== 0xff) { p++; continue; }
+        const m = b[p + 1]; if (m === 0xff) { p++; continue; }
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) { const r = b.readUInt16BE(p + 7) / b.readUInt16BE(p + 5); return giro ? 1 / r : r; }
+        if (m === 0xe1 && b.toString('latin1', p + 4, p + 8) === 'Exif') giro = exifGiro(b, p + 10) > 4;
+        p += 2 + b.readUInt16BE(p + 2);
+      }
+    }
+  } catch (e) { /* imagen rara o cortada: se mide al abrirla */ }
+  return 0;
+}
+function exifGiro(b, t) {
+  try {
+    const le = b.toString('latin1', t, t + 2) === 'II', u16 = (p) => (le ? b.readUInt16LE(p) : b.readUInt16BE(p)), d = t + (le ? b.readUInt32LE(t + 4) : b.readUInt32BE(t + 4));
+    for (let i = 0, n = u16(d); i < n; i++) if (u16(d + 2 + i * 12) === 0x0112) return u16(d + 2 + i * 12 + 8);
+  } catch (e) { /* sin orientación */ }
+  return 1;
+}
+const CABEZA = 65536; // con esto casi siempre basta para saber lo que mide una página
+function zipHead(fd, entry) {
+  const h = Buffer.alloc(30); fs.readSync(fd, h, 0, 30, entry.lho);
+  const data = Buffer.alloc(Math.min(entry.csize, CABEZA)); fs.readSync(fd, data, 0, data.length, entry.lho + 30 + h.readUInt16LE(26) + h.readUInt16LE(28));
+  return entry.method === 8 ? zlib.inflateRawSync(data, { finishFlush: zlib.constants.Z_SYNC_FLUSH }) : data;
+}
 const isZip = (file) => { try { const fd = fs.openSync(file, 'r'); const b = Buffer.alloc(4); fs.readSync(fd, b, 0, 4, 0); fs.closeSync(fd); return b.readUInt32LE(0) === 0x04034b50; } catch (e) { return false; } };
 const mimeOf = (n) => ({ png: 'image/png', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif' })[(n.match(/\.(\w+)$/) || [])[1]?.toLowerCase()] || 'image/jpeg';
 
@@ -161,6 +197,18 @@ function createRevistas({ dataDir, fileUrl, folders = () => [], log = () => {} }
     if (k.kind === 'pdf') return { pdf: fileUrl('', k.file) };
     throw new Error('Los .cbr en formato RAR no se pueden abrir. Conviértelo a .cbz (por ejemplo con CBR to CBZ o 7-Zip).');
   }
+  // Ancho entre alto de cada página (0 = no se sabe), para el librito: saber de antemano cuáles son dobles. De los PDF lo dice pdf.js.
+  function sizes(id) {
+    const k = known.get(id); if (!k || k.kind === 'pdf') return null;
+    try {
+      if (k.kind === 'images') return fs.readdirSync(k.file).filter((f) => IMG.test(f)).sort(collator.compare).map((f) => {
+        const fd = fs.openSync(path.join(k.file, f), 'r');
+        try { const b = Buffer.alloc(CABEZA); return ratioOf(b.subarray(0, fs.readSync(fd, b, 0, CABEZA, 0))); } finally { fs.closeSync(fd); }
+      });
+      const fd = fs.openSync(k.file, 'r');
+      try { return zipEntries(k.file).map((e) => { try { return ratioOf(zipHead(fd, e)); } catch (err) { return 0; } }); } finally { fs.closeSync(fd); }
+    } catch (e) { return null; }
+  }
   function page(id, i) {
     const k = known.get(id); if (!k || k.kind !== 'cbz') throw new Error('revista desconocida');
     const e = zipEntries(k.file)[i]; if (!e) throw new Error('no hay página ' + (i + 1));
@@ -175,7 +223,7 @@ function createRevistas({ dataDir, fileUrl, folders = () => [], log = () => {} }
     fs.writeFileSync(f, Buffer.from(m[1], 'base64'));
     return fileUrl('', f);
   }
-  return { list, pages, page, saveCover, root };
+  return { list, pages, sizes, page, saveCover, root };
 }
 
 module.exports = { createRevistas, parseName, seriesOf };
