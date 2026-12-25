@@ -83,7 +83,19 @@
     } catch (e) { /* sin audio */ }
   }
   setTimeout(warmAudio, 0);
+  // 3.13.0: pasar una hoja de papel: un soplido corto de ruido que sube y se apaga.
+  function papel() {
+    try {
+      ctx = ctx || new AudioContext({ latencyHint: 'interactive' }); if (ctx.state === 'suspended') ctx.resume();
+      const t0 = ctx.currentTime, dur = 0.3 + Math.random() * 0.08, n = Math.round(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) { const q = i / n; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * q ** 0.6) ** 2 * (0.7 + 0.3 * Math.random()); }
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.Q.value = 0.7;
+      f.frequency.setValueAtTime(1500, t0); f.frequency.exponentialRampToValueAtTime(4200 + Math.random() * 900, t0 + dur * 0.6); g.gain.value = prefs.volume * (j.soundVolume ?? 0.6) * 0.16;
+      s.connect(f).connect(g).connect(ctx.destination); s.start(t0);
+    } catch (e) { /* sin audio */ }
+  }
   function synth(name) {
+    if (name === 'papel') return papel();
     const notes = SYNTH[name];
     if (!notes) return;
     try {

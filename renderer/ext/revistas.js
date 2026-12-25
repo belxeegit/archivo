@@ -28,7 +28,7 @@
   const pdfDocs = new Map(); // solo el número abierto y las portadas en curso; se cierran al salir
   async function pdfDoc(url) {
     if (!pdfjs) { pdfjs = await import(new URL('vendor/pdf.min.mjs', document.baseURI).href); pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', document.baseURI).href; }
-    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url }).promise);
+    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url, wasmUrl: new URL('./vendor/pdfjs-wasm/', location.href).href }).promise);
     return pdfDocs.get(url);
   }
   function pdfClose(url) { const p = pdfDocs.get(url); pdfDocs.delete(url); if (p) p.then((d) => d.destroy()).catch(() => {}); }

@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 3.13.0
+
+- **El manual, en la mano.** Con la caja abierta en la estantería, «Hojear el manual» lo saca de la tapa (o de dentro, en las de cartón) y
+  pasas sus páginas como en un librito. ◀ ▶ pasa página, LT/RT salta varias, A acerca y B lo guarda. También con el ratón. El librito de la
+  tapa enseña su portada de verdad.
+- Si no tienes el manual y están puestas las claves de ScreenScraper, «Buscar el manual» lo baja ahí mismo.
+- Los escaneos con las páginas de dos en dos se separan solos. Si alguno se equivoca, X lo cambia y se queda así para ese juego.
+- Algunos manuales y revistas escaneados (en JPEG 2000 o JBIG2) salían con las páginas en blanco, también en la ficha. Ya no.
+- Con la estantería abierta desde tu cuarto, las cajas salían ensanchadas. Ya no.
+
 ## 3.12.1
 
 - **La portada que eliges se recuerda.** La versión que dejas puesta en la ficha (europea, americana, japonesa…) sigue ahí al volver, y su

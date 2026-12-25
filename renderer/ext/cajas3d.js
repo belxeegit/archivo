@@ -277,14 +277,14 @@
       pieza(T, G.cara, m.fr, o, G.cx, G.cy, z); pieza(T, G.cara, m.ba, o, G.cx, G.cy, -z).rotation.y = Math.PI; pieza(T, G.lomo, m.lo, o);
       return o;
     },
-    // Devuelve { o, abre(0-1), suelo (z donde apoya el disco) }. El lomo gira sobre el fondo y la tapa sobre el lomo.
+    // Devuelve { o, abre(0-1), suelo (z donde apoya el disco), manual ({ malla, mas, w, h }: el de la tapa, para sacarlo) }. El lomo gira sobre el fondo y la tapa sobre el lomo.
     abierta(T, p, m) {
       if (m.G.vidrio) {
         const G = abiertaCd(T, m.G), { W, D } = G.F, z = D / 2, o = new T.Group(), b = new T.Group(), px = -W / 2 + 1, pz = z - 1, papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 });
         pieza(T, G.fondo, m.pl, o); pieza(T, G.dorso, m.ba, o, 0, G.cy, -z + 0.3).rotation.y = Math.PI; lomosCd(T, G, m, o); if (!G.ancha) ponBisagra(T, G.F, o, z - 1.8); b.position.set(px, 0, pz); o.add(b);
-        ponVidrio(T, G, G.tapa, m, b).position.set(-px, 0, -pz); pieza(T, new T.BoxGeometry(G.pw, G.ph, 1.4), [papel, papel, papel, papel, m.fr, papel], b, G.cx - px, G.cy, z - 2.2 - pz);
+        ponVidrio(T, G, G.tapa, m, b).position.set(-px, 0, -pz); const libreto = pieza(T, new T.BoxGeometry(G.pw, G.ph, 1.4), [papel, papel, papel, papel, m.fr, papel], b, G.cx - px, G.cy, z - 2.2 - pz);
         const dentro = pieza(T, G.cara, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), b, G.cx - px, G.cy, z - 3 - pz); dentro.rotation.y = Math.PI;
-        return { o, abre: (k) => { b.rotation.y = -k * 2.55; }, suelo: G.suelo + 2, cx: G.F.cx };
+        return { o, abre: (k) => { b.rotation.y = -k * 2.55; }, suelo: G.suelo + 2, cx: G.F.cx, manual: { malla: dentro, mas: [libreto], w: G.pw, h: G.ph } }; // en las de CD la portada es el propio manual
       }
       const G = abierta(T, m.G), { W, H, D } = G.F, z = D / 2, px = -W / 2 + 0.7, pz = z - 0.7, o = new T.Group(), a = new T.Group(), b = new T.Group();
       pieza(T, G.fondo, m.pl, o); pieza(T, G.cara, m.ba, o, G.cx, G.cy, -z - 0.12).rotation.y = Math.PI;
@@ -292,7 +292,7 @@
       if (G.F.letras) { const r = relieve(T, G.F); ponLetras(T, r, b, -px, r.y, z + 0.06 - pz, true); }
       b.position.set(0, 0, 2 * pz); a.add(b); pieza(T, G.tapa, m.pl, b, -px, 0, -pz); pieza(T, G.cara, m.fr, b, G.cx - px, G.cy, z + 0.12 - pz);
       const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), mw = W * 0.88, mh = Math.min(H * 0.93, G.ph), man = pieza(T, new T.BoxGeometry(mw, mh, 1.6), [papel, papel, papel, papel, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), papel], b, W / 2 - 4.6 - mw / 2 - px, G.cy, z - E - 1 - pz); man.rotation.y = Math.PI;
-      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + (G.F.ranura ? 0.4 : 2), cx: G.F.ranura ? G.F.ranura[2] : 0, cy: G.F.ranura ? G.F.ranura[3] : 0 };
+      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + (G.F.ranura ? 0.4 : 2), cx: G.F.ranura ? G.F.ranura[2] : 0, cy: G.F.ranura ? G.F.ranura[3] : 0, manual: { malla: man, w: mw, h: mh } };
     },
   };
 })();
