@@ -123,7 +123,7 @@
 .mg-timer.mg-tall { height: 100%; }
 .mg-panel.mg-side .mg-tx { right: 56%; }
 
-/* ---------- 3.18.0: Biblioteca (todas las consolas a la vista) ---------- */
+/* ---------- 4.0.0: Biblioteca (todas las consolas a la vista) ---------- */
 .screen.bib-screen { padding: max(84px, calc(5.6 * var(--vw))) calc(6 * var(--vw)) max(76px, calc(4.6 * var(--vw))); overflow: hidden; flex-direction: column; }
 .bib-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: calc(1.5 * var(--vw)); }
 .bib-head .hero-kicker { margin-bottom: calc(.3 * var(--vw)); }
@@ -142,7 +142,12 @@
 img[data-photo]:not([src]) { visibility: hidden; }
 .reduce-motion .bib-c { transition: none; }
 
-/* ---------- 3.18.0: inicio en mosaico ---------- */
+/* ---------- 4.0.0: inicio en fila con Biblioteca ---------- */
+.platform-card.mg-card .bib-trio { position: absolute; right: 4%; top: 8%; width: 60%; height: 50%; display: flex; align-items: center; z-index: 3; }
+.bib-trio img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; margin: 0 -2%; }
+.platform-card.bib-foto .explore-icon { visibility: hidden; }
+
+/* ---------- 4.0.0: inicio en mosaico ---------- */
 .con-mosaico > .hero, .con-mosaico > .rail { display: none !important; }
 #mosaico { position: absolute; left: calc(6 * var(--vw)); right: calc(6 * var(--vw)); top: max(84px, calc(6 * var(--vw))); bottom: max(76px, calc(5 * var(--vw))); display: grid;
   grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); gap: calc(1.3 * var(--vw)); }

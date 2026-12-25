@@ -591,7 +591,7 @@
   const railPlats = () => (menu ? menu.plats : lib.platforms);
   function buildPlatformRail(sel = 0) {
     menu = menuView();
-    const PL = menu.plats, XS = enMosaico() ? [] : menu.items; // 3.18.0: con el inicio en mosaico la fila va vacía
+    const PL = menu.plats, XS = enMosaico() ? [] : menu.items; // 4.0.0: con el inicio en mosaico la fila va vacía
     paintMenuTabs();
     railP = new Rail($('#platform-rail'), PL.length + XS.length, (k) => {
       if (k >= PL.length) {
@@ -1819,7 +1819,7 @@
   function renderCrumb() {
     const s = current();
     const parts = s === 'platforms' ? ['relicario']
-      : s === 'games' ? (currentPlatform && currentPlatform.games ? (typeof currentPlatform.crumb === 'function' ? currentPlatform.crumb() : ['Explorar', currentPlatform.kicker, currentPlatform.name]) : [enMosaico() ? 'Biblioteca' : 'relicario', currentPlatform && currentPlatform.name])
+      : s === 'games' ? (currentPlatform && currentPlatform.games ? (typeof currentPlatform.crumb === 'function' ? currentPlatform.crumb() : ['Explorar', currentPlatform.kicker, currentPlatform.name]) : [enBiblioteca() ? 'Biblioteca' : 'relicario', currentPlatform && currentPlatform.name])
       : s === 'search' ? ['Explorar', 'Buscar']
       : s === 'timeline' ? ['Explorar', 'Línea del tiempo']
       : s === 'sagas' ? ['Explorar', 'Sagas']
@@ -1828,7 +1828,7 @@
       : ext.screens[s] ? ext.screens[s].crumb || [s]
       : ['Ajustes', settingsSection && (SECTIONS.find(([id]) => id === settingsSection) || [])[1]];
     // 1.14.0: con el menú agrupado, «Explorar» pasa a ser el apartado (Descubrir, Leer y escuchar, Mi colección).
-    if (parts[0] === 'Explorar' && (menuMode() !== 'no' || inicioMosaico())) { const x = EXPLORE.find((y) => y.name === parts[1]); parts[0] = (x && sitioMosaico(x.id)) || (MENU_GROUPS.find((g) => g.id === (x ? groupIdOf(x) : 'descubrir')) || {}).name || parts[0]; }
+    if (parts[0] === 'Explorar' && (menuMode() !== 'no' || conBiblioteca())) { const x = EXPLORE.find((y) => y.name === parts[1]); parts[0] = (x && sitioInicio(x.id)) || (MENU_GROUPS.find((g) => g.id === (x ? groupIdOf(x) : 'descubrir')) || {}).name || parts[0]; }
     $('#crumb').innerHTML = parts.filter(Boolean).map((p) => `<span${p === 'relicario' ? ' class="brand"' : ''}>${esc(p)}</span>`).join('<i>›</i>');
   }
   function extTabHints() {
@@ -1940,7 +1940,7 @@
       verAnuncio(railP && railPlats()[railP.sel]);
       return;
     }
-    if (scr === 'platforms' && enMosaico()) { // 3.18.0
+    if (scr === 'platforms' && enMosaico()) { // 4.0.0
       if (['up', 'down', 'left', 'right'].includes(action)) move(action);
       else if (action === 'accept' && focused) { Theme.play('accept'); focused.click(); }
       return;
@@ -1961,7 +1961,7 @@
         if (!currentPlatform.games) {
           const i = lib.platforms.indexOf(currentPlatform);
           const n = lib.platforms[(i + (action === 'next' ? 1 : -1) + lib.platforms.length) % lib.platforms.length];
-          if (enMosaico()) bibSel = lib.platforms.indexOf(n); else if (railPlats() !== lib.platforms) { menuTab = 0; buildPlatformRail(lib.platforms.indexOf(n)); } else railP.set(lib.platforms.indexOf(n));
+          if (enBiblioteca()) bibSel = lib.platforms.indexOf(n); else if (railPlats() !== lib.platforms) { menuTab = 0; buildPlatformRail(lib.platforms.indexOf(n)); } else railP.set(lib.platforms.indexOf(n));
           Theme.play('move'); return openPlatform(n.id, true);
         }
         return;
@@ -3533,7 +3533,9 @@
   // Una tarjeta nueva de una extensión que no esté en ningún apartado va a Descubrir.
   const MENU_MODES = [['apartados', 'Apartados'], ['pestanas', 'Pestañas arriba'], ['rotulos', 'Fila con rótulos'], ['no', 'Sin agrupar (como antes)']];
   const menuMode = () => { const v = config.ui && config.ui.menuGroups; return MENU_MODES.some(([id]) => id === v) ? v : 'apartados'; };
+  const INICIOS = [['biblioteca', 'Fila con Biblioteca'], ['mosaico', 'Mosaico'], ['consolas', 'Consolas en fila (como antes)']]; // 4.0.0
   const MG_ICON = {
+    biblioteca: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="7" y="8" width="8" height="32" rx="1.5"/><rect x="19" y="8" width="8" height="32" rx="1.5"/><path d="M32 10l7.5-2 6 30-7.5 2z"/></svg>',
     descubrir: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><path d="M30 18l-4 10-8 4 4-10z"/></svg>',
     leer: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M8 12c6-2 11-2 16 2v24c-5-4-10-4-16-2zM40 12c-6-2-11-2-16 2v24c5-4 10-4 16-2z"/></svg>',
     mio: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="7" y="11" width="18" height="26" rx="3" transform="rotate(-10 16 24)"/><rect x="22" y="9" width="18" height="26" rx="3" transform="rotate(9 31 22)"/></svg>',
@@ -3551,7 +3553,7 @@
   const pinnedExplore = () => EXPLORE.filter((x) => x.place === 'consolas' && !(x.hide && x.hide()));
   function menuGroups() {
     return MENU_GROUPS.map((g) => ({ ...g, icon: MG_ICON[g.id],
-      items: EXPLORE.filter((x) => x.place !== 'consolas' && !(x.hide && x.hide()) && groupIdOf(x) === g.id && !sitioMosaico(x.id)).sort((a, b) => (g.ids.indexOf(a.id) + 1 || 99) - (g.ids.indexOf(b.id) + 1 || 99)) }))
+      items: EXPLORE.filter((x) => x.place !== 'consolas' && !(x.hide && x.hide()) && groupIdOf(x) === g.id && !sitioInicio(x.id)).sort((a, b) => (g.ids.indexOf(a.id) + 1 || 99) - (g.ids.indexOf(b.id) + 1 || 99)) }))
       .filter((g) => g.items.length);
   }
   // Dentro de la pantalla de Mi colección, «Mi colección» (álbum, avatares y vitrina) se abre en sus tres partes.
@@ -3570,17 +3572,20 @@
     }
     return out;
   }
+  function tarjetaGrupo(g) {
+    return { id: 'grupo-' + g.id, icon: g.icon, name: g.name, color: g.color, kicker: 'Apartado', group: g, open: () => openHub(g.id),
+      meta: () => { const l = hubItems(g); return l.slice(0, 3).map((x) => x.name).join(', ') + (l.length > 3 ? '…' : ''); },
+      text: () => `${g.sub}: ${hubItems(g).map((x, i) => (i ? x.name.toLowerCase() : x.name)).join(', ')}.` };
+  }
   let menuTab = 0; const menuTabSel = {};
   function menuView() {
     const m = menuMode();
-    if (inicioMosaico()) return { mode: 'mosaico', plats: [], items: [], groupAt: [], groups: menuGroups() };
+    if (inicio() === 'mosaico') return { mode: 'mosaico', plats: [], items: [], groupAt: [], groups: menuGroups() };
+    if (inicio() === 'biblioteca') { const gs = menuGroups(), items = filaInicio(gs); return { mode: 'biblioteca', plats: [], items, groupAt: items.map(() => ({ name: 'Inicio' })), groups: gs }; }
     if (m === 'no') return { mode: m, plats: lib.platforms, items: [...pinnedExplore(), ...EXPLORE.filter((x) => x.place !== 'consolas' && !(x.hide && x.hide()))], groupAt: [] };
     const gs = menuGroups();
     if (m === 'apartados') {
-      const items = gs.map((g) => ({ id: 'grupo-' + g.id, icon: g.icon, name: g.name, color: g.color, kicker: 'Apartado', group: g,
-        open: () => openHub(g.id),
-        meta: () => { const l = hubItems(g); return l.slice(0, 3).map((x) => x.name).join(', ') + (l.length > 3 ? '…' : ''); },
-        text: () => `${g.sub}: ${hubItems(g).map((x, i) => (i ? x.name.toLowerCase() : x.name)).join(', ')}.` }));
+      const items = gs.map(tarjetaGrupo);
       const pin = pinnedExplore();
       return { mode: m, plats: lib.platforms, items: [...pin, ...items], groupAt: [...pin.map(() => null), ...items.map(() => undefined)], groups: gs };
     }
@@ -3639,9 +3644,9 @@
   }
   // Para avisos como «Tienes un sobre nuevo en …»: dónde está una tarjeta según cómo esté agrupado el menú.
   function menuPathOf(id) {
-    const m = menuMode(), x = EXPLORE.find((y) => y.id === id), sitio = sitioMosaico(id);
+    const m = menuMode(), x = EXPLORE.find((y) => y.id === id), sitio = sitioInicio(id);
     if (x && sitio) return `${sitio} → ${x.name}`;
-    if (!x || (m === 'no' && !inicioMosaico())) return 'Explorar → ' + (x ? x.name : id);
+    if (!x || (m === 'no' && !conBiblioteca())) return 'Explorar → ' + (x ? x.name : id);
     const g = MENU_GROUPS.find((y) => y.id === groupIdOf(x));
     return `${g.name} → ${x.name}`;
   }
@@ -3680,6 +3685,8 @@
     if (x && x.name.length > 15) n.classList.add('mg-long'); // nombres largos en una línea, sin pisar el arte
     if (ga && ga.first && menu.mode === 'rotulos') { n.classList.add('mg-first'); n.insertAdjacentHTML('afterbegin', `<span class="mg-label">${esc(ga.name)}</span>`); }
     if (!x) return;
+    if (menu.mode === 'biblioteca' && x.id === 'biblioteca') { n.insertAdjacentHTML('beforeend', `<span class="bib-trio">${fotosConsolas(['snes', 'gba', 'gc'])}</span>`); setTimeout(() => ponFotos(n)); return; }
+    if (menu.mode === 'biblioteca' && x.id === 'setup') { n.classList.add('bib-foto'); n.insertAdjacentHTML('afterbegin', x.art()); return; }
     const ids = x.group ? x.group.items.map((y) => y.id) : [x.id];
     const srcs = x.group ? ids.slice(0, 3).map((id) => coversFor(id, 1)[0]).filter(Boolean) : coversFor(x.id, 3);
     if (srcs.length < 3) srcs.push(...pickCovers(x.id + '+', 3 - srcs.length));
@@ -3812,9 +3819,10 @@
   });
   window.Boxshelf.registerSetting({
     label: 'Inicio', section: 'pantalla',
-    value: () => (inicioMosaico() ? 'Biblioteca y apartados' : 'Consolas en fila (como antes)'),
-    change: () => {
-      config.ui.inicio = inicioMosaico() ? 'fila' : 'mosaico';
+    value: () => INICIOS.find(([id]) => id === inicio())[1],
+    change: (d) => {
+      const i = INICIOS.findIndex(([id]) => id === inicio());
+      config.ui.inicio = INICIOS[(i + (d || 1) + INICIOS.length) % INICIOS.length][0];
       menuTab = 0; moSel = 0; bibSel = 0;
       if (railP) buildPlatformRail(0);
       lastFocus.platforms = 0;
@@ -3822,9 +3830,9 @@
   });
   window.Boxshelf.registerSetting({
     label: 'Agrupar el menú', section: 'pantalla',
-    value: () => (inicioMosaico() ? 'Solo con las consolas en fila' : (MENU_MODES.find(([id]) => id === menuMode()) || MENU_MODES[0])[1]),
+    value: () => (conBiblioteca() ? 'Solo con «Consolas en fila»' : (MENU_MODES.find(([id]) => id === menuMode()) || MENU_MODES[0])[1]),
     change: (d) => {
-      if (inicioMosaico()) return;
+      if (conBiblioteca()) return;
       const i = MENU_MODES.findIndex(([id]) => id === menuMode());
       config.ui.menuGroups = MENU_MODES[(i + d + MENU_MODES.length) % MENU_MODES.length][0];
       menuTab = 0;
@@ -3832,37 +3840,42 @@
     },
   });
 
-  // ---------- 3.18.0: inicio en mosaico y Biblioteca ----------
+  // ---------- 4.0.0: inicio en mosaico y Biblioteca ----------
   // Juanjo: las consolas, dentro de un apartado grande («Biblioteca»), al lado de Descubrir y los demás. Se elige en
-  // Ajustes → Pantalla y tema → «Inicio» (config.ui.inicio): 'mosaico' (de serie) o 'fila' (como hasta la 3.17: la fila de
-  // consolas, con lo que diga «Agrupar el menú»). El mosaico se pinta dentro de la pantalla 'platforms', que sigue siendo
-  // la raíz; la fila queda vacía. Las consolas y la tienda están en la pantalla 'biblioteca'.
+  // Ajustes → Pantalla y tema → «Inicio» (config.ui.inicio):
+  //  · 'biblioteca' (de serie): la fila de siempre, con Biblioteca, Tus juegos, Tu setup y los apartados.
+  //  · 'mosaico': lo mismo en paneles grandes. Se pinta dentro de la pantalla 'platforms' y la fila queda vacía.
+  //  · 'consolas': como hasta la 3.17, la fila de consolas con lo que diga «Agrupar el menú».
+  // La raíz sigue siendo 'platforms'; las consolas y la tienda están en la pantalla 'biblioteca'.
   // «function» y «var»: buildPlatformRail() y show() las usan más arriba en el archivo.
-  function inicioMosaico() { return !(config.ui && config.ui.inicio === 'fila'); }
+  // 'fila' es como se guardaba «como antes» en la primera prueba de la 4.0.0.
+  function inicio() { const v = config.ui && config.ui.inicio; return v === 'fila' ? 'consolas' : INICIOS.some(([id]) => id === v) ? v : 'biblioteca'; }
+  function conBiblioteca() { return inicio() !== 'consolas'; }
+  function enBiblioteca() { return !!menu && (menu.mode === 'biblioteca' || menu.mode === 'mosaico'); }
   // Al rehacer las filas (un cambio de tema, la lista de ROMs…), el foco vuelve a donde estaba.
   function reenfoca() { if (current() === 'biblioteca') enfocaBiblioteca(); else if (current() === 'platforms') window.Boxshelf.mosaico.vuelve(); }
   function enMosaico() { return !!menu && menu.mode === 'mosaico'; }
-  function sitioMosaico(id) { return !inicioMosaico() ? '' : id === 'tienda' ? 'Biblioteca' : id === 'setup' ? 'Inicio' : ''; }
+  function sitioInicio(id) { return !conBiblioteca() ? '' : id === 'tienda' ? 'Biblioteca' : id === 'setup' ? 'Inicio' : ''; }
   const suelta = (id) => EXPLORE.find((x) => x.id === id && !(x.hide && x.hide()));
   const milesDe = (n) => n.toLocaleString('es');
   // Las fotos salen cuando ya se les ha quitado el fondo blanco.
   const ponFotos = (host) => host.querySelectorAll('img[data-photo]').forEach((im) => cleanPhoto(im.dataset.photo).then((u) => { if (u && im.isConnected) im.src = u; }));
+  const tarjetaBiblioteca = () => ({ id: 'biblioteca', icon: MG_ICON.biblioteca, name: 'Biblioteca', color: '#2b3a5e', kicker: 'Todas tus consolas', open: abreBiblioteca,
+    meta: () => `${lib.platforms.length} ${lib.platforms.length === 1 ? 'consola' : 'consolas'} · ${milesDe(lib.games.length)} juegos`,
+    text: () => `${lib.platforms.length === 1 ? 'La consola' : `Las ${lib.platforms.length} consolas`} del archivo, con sus ${milesDe(lib.games.length)} juegos.` });
+  function filaInicio(gs) { return [tarjetaBiblioteca(), ...pinnedExplore(), suelta('setup'), ...gs.map(tarjetaGrupo)].filter(Boolean); }
+  // Consolas para las tarjetas: primero unas conocidas y, si faltan, las que haya.
+  function fotosConsolas(ids) { const con = lib.platforms.filter((p) => p.photo), fav = ids.map((id) => con.find((p) => p.id === id)).filter(Boolean); return [...fav, ...con.filter((p) => !fav.includes(p))].slice(0, ids.length).map((p) => `<img data-photo="${esc(p.photo)}" alt="">`).join(''); }
   var moSel = 0;
   function mosaicoPaneles() {
-    const out = [{ id: 'biblioteca', name: 'Biblioteca', color: '#2b3a5e', open: abreBiblioteca,
-      meta: () => `${lib.platforms.length} ${lib.platforms.length === 1 ? 'consola' : 'consolas'} · ${milesDe(lib.games.length)} juegos` }];
+    const out = [tarjetaBiblioteca()];
     if (suelta('setup')) out.push(suelta('setup'));
     out.push(...pinnedExplore());
-    for (const g of menu.groups) out.push({ id: 'grupo-' + g.id, name: g.name, color: g.color, group: g, open: () => openHub(g.id),
-      meta: () => { const l = hubItems(g); return l.slice(0, 3).map((x) => x.name).join(', ') + (l.length > 3 ? '…' : ''); } });
+    out.push(...menu.groups.map(tarjetaGrupo));
     return out;
   }
   function mosaicoArte(x) {
-    if (x.id === 'biblioteca') {
-      const con = lib.platforms.filter((p) => p.photo), fav = ['snes', 'n64', 'gba', 'gc', 'dc'].map((id) => con.find((p) => p.id === id)).filter(Boolean);
-      const ps = [...fav, ...con.filter((p) => !fav.includes(p))].slice(0, 5);
-      return `<div class="mo-cons">${ps.map((p) => `<img data-photo="${esc(p.photo)}" alt="">`).join('')}</div>`;
-    }
+    if (x.id === 'biblioteca') return `<div class="mo-cons">${fotosConsolas(['snes', 'n64', 'gba', 'gc', 'dc'])}</div>`;
     if (!x.group) return hubArt(x);
     const l = hubItems(x.group), id = { descubrir: 'sagas', leer: 'escuchar', mio: 'album' }[x.group.id];
     return hubArt(l.find((y) => y.id === id) || l[0]);
@@ -4433,7 +4446,7 @@
     if (splashDone) splashDone();
     if (openThis) {
       const pi = lib.platforms.findIndex((p) => p.id === openThis.platform);
-      if (enMosaico()) { bibSel = Math.max(0, pi); abreBiblioteca(); } else if (railPlats() !== lib.platforms) { menuTab = 0; buildPlatformRail(pi); } else railP.set(pi);
+      if (enBiblioteca()) { bibSel = Math.max(0, pi); abreBiblioteca(); } else if (railPlats() !== lib.platforms) { menuTab = 0; buildPlatformRail(pi); } else railP.set(pi);
       openPlatform(openThis.platform);
       railG.set(games.indexOf(openThis));
       openGame(openThis);

@@ -439,7 +439,7 @@ ${diary ? `Lo último que Juanjo ha apuntado en su diario de juegos (id | títul
   B.on('action', (a, scr) => {
     if (scr !== 'platforms' || !enabled() || !hasApi) return false;
     showOrb();
-    if (orbOn && B.focused !== orb) orbOn = false; // 3.18.0: el ratón se llevó el foco a otro sitio
+    if (orbOn && B.focused !== orb) orbOn = false; // 4.0.0: el ratón se llevó el foco a otro sitio
     if (!orbOn) { if (a === 'up' && !(B.mosaico && B.mosaico.on && B.mosaico.puedeSubir())) { B.play('move'); orbFocus(true); return true; } return false; }
     if (a === 'accept') { openRelic(); return true; }
     if (a === 'down' || a === 'back') { B.play('move'); orbFocus(false); return true; }

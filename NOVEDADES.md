@@ -1,12 +1,13 @@
 # Novedades de relicario
 
-## 3.18.0
+## 4.0.0
 
-- **Inicio nuevo, con «Biblioteca».** Al abrir relicario ya no sale la fila de consolas, sino unos pocos paneles grandes: Biblioteca, Tu
-  setup, Tus juegos, Descubrir, Leer y escuchar y Mi colección.
+- **Inicio nuevo, con «Biblioteca».** Al abrir relicario ya no sale la fila con todas las consolas, sino Biblioteca, Tus juegos, Tu setup,
+  Descubrir, Leer y escuchar y Mi colección.
 - Dentro de **Biblioteca** están todas las consolas a la vista, sin pasar una a una, y también la tienda. Se acuerda de la última consola
   en la que estabas, y al salir de sus juegos con B vuelves a ella.
-- Si prefieres el inicio de antes: Ajustes → Pantalla y tema → **Inicio** → «Consolas en fila (como antes)». Queda todo tal cual estaba.
+- En Ajustes → Pantalla y tema → **Inicio** eliges cómo se ve: «Fila con Biblioteca», «Mosaico» (lo mismo en paneles grandes) o
+  «Consolas en fila (como antes)», que lo deja todo tal cual estaba.
 
 ## 3.16.2
 
