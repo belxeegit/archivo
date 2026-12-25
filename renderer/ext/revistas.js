@@ -291,7 +291,13 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   }
   function cierraLibro() { const k = K; K = null; if (!k) return; k.muerto = true; if (k.C) { G.sc.remove(k.C.g); k.C.tira(); } if (k.F) k.F.tira(); if (G) G.r.clear(); }
   // Lo que ocupa una página en la pantalla, en píxeles.
-  function altoPagina(asp) { return Math.min(window.innerHeight * 0.86, (window.innerWidth * 0.94) / (2 * asp)); }
+  let hueco = null; // sitio para la revista: lo que dejan libre el borde de arriba y la barra de abajo (revistas.css)
+  function sitioLibre() {
+    const v = window.innerWidth + 'x' + window.innerHeight; if (hueco && hueco.v === v) return hueco;
+    const c = getComputedStyle(R.el.querySelector('.rv-stage')), a = parseFloat(c.paddingTop) || 0, b = parseFloat(c.paddingBottom) || 0;
+    return (hueco = { v, alto: Math.max(120, window.innerHeight - a - b), sube: (b - a) / 2 });
+  }
+  function altoPagina(asp) { return Math.min(sitioLibre().alto, (window.innerWidth * 0.94) / (2 * asp)); }
   function medidaLibro() { if (!K || !K.C) return [0, 0]; const h = altoPagina(K.asp), c = K.C.pos === 0 || K.C.pos === K.C.L; return [h * K.asp * (c ? 1 : 2), h]; }
   async function hojasDe() {
     const L = window.RelicarioLibrito; if (R.pdf) return L.dePdf(await pdfDoc(R.pdf)); const it = R.it, pages = R.pages;
@@ -343,7 +349,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     if (!mueve) return;
     // A zoom 1, una página mide «alto» píxeles; el centro queda un poco subido, por la barra de abajo.
     cam.aspect = W / H; cam.zoom = k.z; cam.position.z = ((window.RelicarioLibrito.ALTO * H) / alto) / 2 / Math.tan(T.MathUtils.degToRad(cam.fov / 2));
-    cam.setViewOffset(W, H, -k.x, window.innerHeight * 0.035 - k.y, W, H); r.render(sc, cam);
+    cam.setViewOffset(W, H, -k.x, sitioLibre().sube - k.y, W, H); r.render(sc, cam);
   }
 
   // Stick derecho (o izquierdo con zoom): mover la página ampliada sin soltar el botón.
