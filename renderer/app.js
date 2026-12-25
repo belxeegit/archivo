@@ -65,7 +65,8 @@
     // 1.8.0: estilos de la ficha (renderer/ext/ficha-estilos.js)
     tabsWithLabels: () => (game ? TABS.map(([id, label]) => ({ id, label })) : []),
     get tab() { return tab; },
-    boxArt: (g, cover) => { const v = g === game ? version() : null, av = v ? artVersion(g, v) : null; return boxArt(g, v, av, cover || (av && av.cover) || g.cover); }, // 3.11.1
+    boxArt: (g, cover) => { const v = g === game ? version() : elegida(g), av = v ? artVersion(g, v) : null; return boxArt(g, v, av, cover || (av && av.cover) || g.cover); }, // 3.11.1
+    elegida: (g) => elegida(g), portada: (g) => portada(g), traeCaras: (g, bx) => traeCaras(g, bx), // 3.12.1
     artOf: (g) => artOf(g), artLabel: (t) => ART_LABELS[t] || t,
     openArt: (src) => { if (game) openArtViewer(src); },
     boxPose: (p) => { boxHold = p ? { x: +p.x || 0, y: +p.y || 0 } : null; boxIdle = 0; },
@@ -167,7 +168,7 @@
     const out = [], seen = new Set();
     const add = (type, src, label) => { if (src && !seen.has(src)) { seen.add(src); out.push({ type, src, label }); } };
     // Con una versión elegida (p. ej. la japonesa), primero su arte y luego lo común del juego.
-    const v = g === game ? artVersion(g, version()) : null;
+    const v = artVersion(g, g === game ? version() : elegida(g));
     if (v && (v.cover || v.art.length)) {
       add('box_front', v.cover, versionLabel(v));
       for (const a of v.art) add(a.type, a.src, a.label);
@@ -938,6 +939,17 @@
   // ---------- Versiones (regiones, revisiones, relanzamientos) ----------
   let verIdx = 0;
   const version = () => (game && game.versions.length ? game.versions[verIdx] : null);
+  // 3.12.1: la versión que dejas elegida en la ficha se recuerda, y su portada sale también en la estantería, en tu setup y al meter
+  // el juego en la consola. Se guarda por su nombre completo (los números del catálogo pueden cambiar): usuario/versiones.json.
+  let elegidas = {};
+  (async () => { try { const d = await api.storeGet('versiones'); if (d && d.juegos) { elegidas = { ...d.juegos, ...elegidas }; for (const id of Object.keys(d.juegos)) { const g = lib && gameById(id); if (g) emit('caja', g); } } } catch (e) { /* sin datos */ } })();
+  let elegidasT = 0;
+  function recuerda(g, v) {
+    if (v === g.versions[Math.max(0, g.versions.findIndex((x) => x.preferred))]) delete elegidas[g.id]; else elegidas[g.id] = v.name || v.id;
+    clearTimeout(elegidasT); elegidasT = setTimeout(() => { Promise.resolve(api.storeSet('versiones', { juegos: elegidas })).catch(() => {}); emit('caja', g); }, 350);
+  }
+  const elegida = (g) => { const n = g && elegidas[g.id]; return (n && (g.versions || []).find((v) => (v.name || v.id) === n)) || null; };
+  function portada(g) { const av = artVersion(g, elegida(g)); return (av && av.cover) || g.cover || (g.art.find((a) => a.type === 'box_front') || {}).src || ''; }
   const versionLabel = (v) => [v.region, v.flags].filter(Boolean).join(' ');
   // Versión de la que sacar el arte: la elegida si tiene; si no (p. ej. "USA (LodgeNet)"), otra de la misma región que sí
   // tenga carátula; si tampoco, ninguna (se usa la del juego). Así una versión americana no enseña la caja europea.
@@ -995,6 +1007,8 @@
       const l = art.filter((a) => a.type === 'box_' + k && ok(a)), a = (ed && l.find((x) => x.ed === ed)) || (sk && l.find((x) => deSkraper(x.src))) || l[0];
       out[k] = a ? a.src : ''; out.eds[k] = a ? a.ed || (sk && deSkraper(a.src) ? 'juego' : '') : '';
     }
+    // 3.12.1: falta alguna, o se sabe la edición y la que hay es prestada (la americana en la europea, o al revés).
+    out.pide = !out.back || !out.spine || (!!ed && (out.eds.back !== ed || out.eds.spine !== ed));
     return out;
   }
   const boxDepth = (plat) => BOX_DEPTH[plat] || 0.09;
@@ -1100,20 +1114,29 @@
   addEventListener('pointerup', () => { if (boxDrag && boxDrag.moved) addEventListener('click', (e) => e.stopPropagation(), { capture: true, once: true }); boxDrag = null; });
 
   // Contraportada y lomo: si el juego no los trae y hay claves de desarrollador de ScreenScraper, se piden una vez.
-  const boxAsked = new Set();
+  // 3.12.1: las de la edición de la portada (japonesa, europea o americana), una vez por juego y edición, y solo del juego que abres.
+  const boxAsked = new Map();
+  function traeCaras(g, bx) {
+    const ed = bx.ed || '', key = g.id + '-' + ed;
+    if (!boxAsked.has(key)) boxAsked.set(key, (async () => {
+      // 2.21.3: si pusiste las claves de ScreenScraper con la app abierta, se vuelve a mirar (antes hacía falta reiniciar).
+      if (!ssReady && api.ssReady) ssReady = await api.ssReady().catch(() => false);
+      if (!ssReady || !api.ssBox) { boxAsked.delete(key); return null; }
+      const r = await api.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId, ed, falta: ['back', 'spine'].filter((k) => !bx[k]) });
+      if (!r || !r.ok) return null;
+      const art = (g.art = g.art || []), eds = r.eds || {}; let n = 0;
+      for (const k of ['back', 'spine']) if (r[k] && !art.some((a) => a.src === r[k])) { art.push({ type: 'box_' + k, src: r[k], label: 'ScreenScraper', ...(eds[k] ? { ed: eds[k] } : {}) }); n++; }
+      if (n) emit('caja', g);
+      return r;
+    })().catch(() => null));
+    return boxAsked.get(key);
+  }
   async function loadBoxFaces(g) {
-    // 2.21.3: si pusiste las claves de ScreenScraper con la app abierta, se vuelve a mirar (antes hacía falta reiniciar).
-    const v = version(), av = artVersion(g, v), { ed, ...bx } = boxArt(g, v, av, (av && av.cover) || g.cover), key = g.id + (ed === 'jp' ? '-jp' : '');
-    if (!ssReady && api.ssReady && !boxAsked.has(key)) ssReady = await api.ssReady().catch(() => false);
-    if (!ssReady || !api.ssBox || boxAsked.has(key)) return;
-    const art = g.art || [];
-    if (bx.back && bx.spine) return;
-    boxAsked.add(key);
-    const r = await api.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId, ed });
-    if (!r.ok) return;
-    g.art = art;
-    for (const k of ['back', 'spine']) if (r[k] && !bx[k] && !art.some((a) => a.src === r[k])) art.push({ type: 'box_' + k, src: r[k], label: 'ScreenScraper', ...(ed === 'jp' ? { ed } : {}) });
-    if (game === g && current() === 'detail') paintVersion();
+    const v = version(), caras = () => { const av = artVersion(g, v); return boxArt(g, v, av, (av && av.cover) || g.cover); }, bx = caras();
+    if (!bx.pide || boxAsked.has(g.id + '-' + bx.ed)) return;
+    await new Promise((ok) => setTimeout(ok, 500)); // al pasar versiones deprisa no se pide nada
+    if (game !== g || version() !== v || !(await traeCaras(g, bx))) return;
+    const x = caras(); if ((x.back !== bx.back || x.spine !== bx.spine || x.full !== bx.full) && game === g && version() === v && current() === 'detail') paintVersion();
   }
   function paintVersion() {
     const g = game, v = version(), av = artVersion(g, v);
@@ -1162,7 +1185,7 @@
   function stepVersion(d) {
     if (!game || game.versions.length < 2) return false;
     verIdx = (verIdx + d + game.versions.length) % game.versions.length;
-    paintVersion(); Theme.play('move');
+    recuerda(game, version()); paintVersion(); Theme.play('move');
     if (['info', 'arte'].includes(tab)) setTab(tab, true);
     emit('version', version(), game);
     return true;
@@ -1172,6 +1195,7 @@
     game = g; tab = 'info'; manualPage = 0; manualCount = g.manualPages.length;
     boxRot = config.ui.reduceMotion ? { ...REST } : { y: REST.y + 50, x: REST.x }; boxIdle = 0; boxHold = null; // entra girando hasta su postura
     verIdx = Math.max(0, g.versions.findIndex((v) => v.preferred));
+    const elg = elegida(g); if (elg) verIdx = g.versions.indexOf(elg);
     if (versionId) { const vi = g.versions.findIndex((v) => v.id === versionId); if (vi >= 0) verIdx = vi; }
     $('#detail-kicker').textContent = [platformOf(g).name, g.year, g.developer].filter(Boolean).join(' · ');
     paintVersion();
@@ -1190,6 +1214,7 @@
     push('detail');
     setTab('info', true);
     emit('game-open', g);
+    if (elg && !versionId) emit('version', version(), g); // lo demás de la ficha (notas, Jugar…) también va con ella
   }
 
   function setTab(id, instant) {

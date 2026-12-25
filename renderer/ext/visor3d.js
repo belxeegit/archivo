@@ -447,16 +447,14 @@
     startLoop();
     // 2.21.3/2.21.4: sin contraportada o sin lomo, se piden a ScreenScraper (claves de desarrollador) SIN hacer esperar:
     // la caja sale ya y, si llegan, se vuelve a montar con las caras de verdad. Lo que falla no se repite en la sesión.
-    const bx = window.boxshelf;
-    const ed = faces.ed || (caja && caja.userData.jp ? 'jp' : ''), key = g.id + (ed === 'jp' ? '-jp' : '');
-    if (caja && (((!faces.back || !faces.spine) && !faces.full) || caja.userData.faltan) && bx && bx.ssBox && !ssTried.has(key)) {
-      ssTried.add(key);
+    const ed = faces.ed || (caja && caja.userData.jp ? 'jp' : ''), propia = (k) => faces[k] && (!ed || faces.eds[k] === ed);
+    // 3.12.1: también si las que hay son de otra edición (B.traeCaras no lo repite, y las deja para la ficha y la estantería).
+    if (caja && (((!faces.back || !faces.spine) && !faces.full) || (faces.ed && !(propia('back') && propia('spine'))) || caja.userData.faltan)) {
       (async () => {
-        if (bx.ssReady && !(await bx.ssReady())) return;
-        const r = await bx.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId, ed });
-        if (!r || !r.ok || (!r.back && !r.spine) || my !== tok || !objs.caja) return;
-        if (ed === 'jp') { for (const k of ['back', 'spine']) if (r[k]) { faces[k] = r[k]; faces.eds[k] = 'jp'; } }
-        else { faces.back = faces.back || r.back || ''; faces.spine = faces.spine || r.spine || ''; }
+        const r = await B.traeCaras(g, { ed, back: faces.back, spine: faces.spine }); let n = 0;
+        if (!r || my !== tok || !objs.caja) return;
+        for (const k of ['back', 'spine']) { const e = (r.eds || {})[k] || ''; if (r[k] && r[k] !== faces[k] && (!faces[k] || (ed && e === ed))) { faces[k] = r[k]; faces.eds[k] = e; n++; } }
+        if (!n) return;
         const nb = await makeBox(v.THREE, g, faces).catch(() => null);
         if (!nb || my !== tok || !objs.caja) { dispose(nb); return; }
         nb.position.copy(objs.caja.position); nb.rotation.copy(objs.caja.rotation); nb.scale.copy(objs.caja.scale); nb.visible = objs.caja.visible;
@@ -465,7 +463,6 @@
       })().catch((e) => console.warn('visor3d ScreenScraper', e));
     }
   }
-  const ssTried = new Set();
   function setMode(m) {
     if (!MODES.some((x) => x[0] === m) || !el) return;
     if (m !== mode) { mode = m; resetView(); layout(); }

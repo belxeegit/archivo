@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 3.12.1
+
+- **La portada que eliges se recuerda.** La versión que dejas puesta en la ficha (europea, americana, japonesa…) sigue ahí al volver, y su
+  caja sale también en la estantería, en tu setup y al meter el juego en la consola. Si tienes el juego de esa versión, es el que se abre.
+- **La europea y la americana, cada una con su lomo y su trasera.** Se piden a ScreenScraper solo al abrir un juego, una vez por edición;
+  la descarga por consolas no pide nada más. Si no existen, se quedan los de la otra, como hasta ahora.
+
 ## 3.12.0
 
 - **Tu estantería, sin salir de tu setup.** Decorando, con Start (o el botón «Tu estantería» de arriba a la derecha) la balda sube por
