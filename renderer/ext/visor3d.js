@@ -40,7 +40,7 @@
     ps1: 142, psx: 142, saturn: 280, dc: 190, ps2: 190, gc: 190, wii: 190, ps3: 170, ps4: 170, x360: 190, xbox: 190, nds: 137, '3ds': 137, switch: 170 };
   const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
     ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075, nds: 0.11, '3ds': 0.11, switch: 0.065 };
-  const PLASTIC = { ps2: '#141416', gc: '#141416', ps3: '#1c3d7a', ps4: '#1f4fa8', x360: '#2f8f3a', xbox: '#2f8f3a', wii: '#e9e9ea', switch: '#d62a1f',
+  const PLASTIC = { ps2: '#141416', gc: '#141416', ps3: '#1c3d7a', ps4: '#1f4fa8', x360: '#2f8f3a', xbox: '#2f8f3a', wii: '#e1e3e5', switch: '#d62a1f',
     nds: '#e9e9ea', '3ds': '#e9e9ea', dc: '#141416', ps1: '#141416', psx: '#141416', saturn: '#141416', md: '#141416', megadrive: '#141416' }; // 2.10.1: cantos de DS en blanco (antes #202022)
 
   // ---------- Imágenes → texturas ----------
@@ -196,13 +196,19 @@
     return { W, H, depth, land, front: canvasOf(cov, null, 0, max), back: backC, spine: spineC,
       right: solid || edge([N - 3, 0, N, N]), left: solid || edge([0, 0, 3, N]), top: solid || edge([0, 0, N, 3]), bottom: solid || edge([0, N - 3, N, N]) };
   }
-  const boxMeasures = (p) => ({ fixed: BOX_FIXED[p], long: BOX_MM[p] || 190, depth: BOX_DEPTH[p] || 0.09, plastic: PLASTIC[p] });
+  // Las que tienen su forma de verdad (cajas3d.js) miden siempre lo mismo.
+  const boxMeasures = (p) => ({ fixed: BOX_FIXED[p] || (window.RelicarioCajas && RelicarioCajas.mide(p)) || undefined, long: BOX_MM[p] || 190, depth: BOX_DEPTH[p] || 0.09, plastic: PLASTIC[p] });
 
   async function makeBox(THREE, g, F) {
     const [cov, back, spine, full] = await Promise.all([loadImg(F.cover), loadImg(F.back), loadImg(F.spine), loadImg(F.full)]);
     const c = boxFaces({ cov, back, spine, full }, g, boxMeasures(g.platform));
     if (!c) return null;
     const tex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+    const RC = window.RelicarioCajas;
+    if (RC && RC.has(g.platform)) {
+      const o = RC.cerrada(THREE, g.platform, RC.materiales(THREE, g.platform, [tex(c.front), tex(c.back), tex(c.spine)]));
+      o.userData = { size: [c.W, c.H, c.depth], land: false }; return o;
+    }
     const mat = (o) => new THREE.MeshStandardMaterial({ roughness: PLASTIC[g.platform] ? 0.32 : 0.62, metalness: 0, ...o });
     const plain = (col) => mat({ color: new THREE.Color(col) });
     const spineM = mat({ map: tex(c.spine) }), frontM = mat({ map: tex(c.front) }), backM = mat({ map: tex(c.back) });
@@ -328,7 +334,7 @@
   function dispose(obj) {
     if (!obj) return;
     obj.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
+      if (o.geometry && !o.geometry.userData.comun) o.geometry.dispose();
       const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
       for (const mt of ms) { if (mt.map) mt.map.dispose(); mt.dispose(); }
     });

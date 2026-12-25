@@ -74,12 +74,12 @@ async function flexo(n, esc, gira, col, f, malla) {
 }
 
 // ---------- Tus juegos y tus modelos ----------
-const suelta = (o) => o.traverse((x) => { if (x.geometry) x.geometry.dispose(); for (const m of [].concat(x.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } });
+const suelta = (o) => o.traverse((x) => { if (x.geometry && !x.geometry.userData.comun) x.geometry.dispose(); for (const m of [].concat(x.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } });
 async function juego(g, v) {
   const VJ = window.Visor3D, G = new T.Group(), p = g.platform;
   if (v === 2) { const s = await VJ.makeCart(T, g, { cover: g.cover || '' }); const [w, h, d] = s.userData.size; s.traverse((o) => { o.castShadow = o.receiveShadow = true; }); s.position.y = h / 2; G.add(s); return { o: G, w, h, d, tira: () => suelta(G) }; }
   const c = await window.RelicarioEstanteria.caras(g); if (!c) return null; const pl = !!VJ.boxMeasures(p).plastic, m = (o) => std({ roughness: pl ? 0.32 : 0.62, ...o }), tx = c.im.map((im) => { const t = new T.Texture(im); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; });
-  const [fr, ba, lo] = tx.map((map) => m({ map })), [de, iz, ar, ab] = c.col.map((x) => m({ color: new T.Color(x) })), s = pon(new T.BoxGeometry(c.W, c.H, c.depth), c.land ? [de, iz, lo, ab, fr, ba] : [de, lo, ar, ab, fr, ba]); G.add(s);
+  const RC = window.RelicarioCajas, [fr, ba, lo] = tx.map((map) => m({ map })), [de, iz, ar, ab] = c.col.map((x) => m({ color: new T.Color(x) })), s = RC && RC.has(p) ? RC.cerrada(T, p, RC.materiales(T, p, tx)) : pon(new T.BoxGeometry(c.W, c.H, c.depth), c.land ? [de, iz, lo, ab, fr, ba] : [de, lo, ar, ab, fr, ba]); G.add(s);
   const tira = () => { suelta(G); c.im.forEach((x) => x.close()); }; if (v === 1) { s.rotation.x = -Math.PI / 2; s.position.y = c.depth / 2; return { o: G, w: c.W, h: c.depth, d: c.H, tira }; } s.position.y = c.H / 2; return { o: G, w: c.W, h: c.H, d: c.depth, tira };
 }
 // Modelo de la Vitrina: 23 cm el lado mayor, de pie en una peana negra (se quita con X).

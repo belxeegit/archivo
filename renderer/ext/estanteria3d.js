@@ -104,7 +104,7 @@
   }
   const textura = (im, an = 8) => { const t = new V.T.Texture(im); t.flipY = false; t.colorSpace = V.T.SRGBColorSpace; t.anisotropy = an; t.needsUpdate = true; return t; };
   function lado(col, plastico) { const k = col + plastico; let m = V.lados.get(k); if (!m) V.lados.set(k, (m = new V.T.MeshStandardMaterial({ color: new V.T.Color(col), roughness: plastico ? 0.4 : 0.6 }))); return m; }
-  const suelta = (o, tex) => o && o.traverse((x) => { if (x.geometry && x.geometry !== V.geo) x.geometry.dispose(); for (const m of [x.material || []].flat()) { if (tex && m.map) m.map.dispose(); m.dispose(); } });
+  const suelta = (o, tex) => o && o.traverse((x) => { if (x.geometry && x.geometry !== V.geo && !x.geometry.userData.comun) x.geometry.dispose(); for (const m of [x.material || []].flat()) { if (tex && m.map) m.map.dispose(); m.dispose(); } });
 
   // ---------- Estado ----------
   // baldas: [{ id, name, games, pre (dónde empieza cada caja, mm) }]. «vivas»: las que están saliendo o entrando.
@@ -137,7 +137,8 @@
   }
   function lomoDe(i, b) {
     const g = b.games[i], md = medida(g.platform); let c = { g, i, md };
-    c.m = new V.T.Mesh(V.geo, [lado(md.col, md.plastico), lado(md.col, md.plastico)]); c.m.scale.set(md.d, md.alto, md.fondo); c.m.castShadow = c.m.receiveShadow = true; c.m.userData.i = i; V.cajas.add(c.m);
+    const RC = window.RelicarioCajas, real = RC && RC.balda(V.T, g.platform); // caja con su forma de verdad (cajas3d.js): ya viene a su tamaño
+    c.m = new V.T.Mesh(real || V.geo, [lado(md.col, md.plastico), lado(md.col, md.plastico)]); if (!real) c.m.scale.set(md.d, md.alto, md.fondo); c.m.castShadow = c.m.receiveShadow = true; c.m.userData.i = i; V.cajas.add(c.m);
     if (lomos.has(g.id)) { ponLomo(c); if (c.mat) { c.mat.color.setScalar(1); c.t0 = 0; } } else pideLomo(g, i, b);
     return c;
   }
@@ -167,9 +168,15 @@
   }
   function monta(f) {
     const { T } = V, c = f.caras, md = medida(f.g.platform), rough = md.plastico ? 0.32 : 0.62;
+    const RC = window.RelicarioCajas;
+    if (RC && RC.has(f.g.platform)) { f.real = RC.materiales(T, f.g.platform, f.tex); f.caja = RC.cerrada(T, f.g.platform, f.real); return cuelga(f); }
     const m = (o) => new T.MeshStandardMaterial({ roughness: rough, ...o }), p = (col) => m({ color: new T.Color(col) }), [fr, ba, lo] = f.tex.map((map) => m({ map })), [de, iz, ar, ab] = c.col;
     f.mats = c.land ? [p(de), p(iz), lo, p(ab), fr, ba] : [p(de), lo, p(ar), p(ab), fr, ba];
     f.caja = new T.Mesh(new T.BoxGeometry(c.W, c.H, c.depth), f.mats); f.caja.castShadow = f.caja.receiveShadow = true;
+    cuelga(f);
+  }
+  function cuelga(f) {
+    const { T } = V, c = f.caras;
     f.grp = new T.Group(); f.grp.add(f.caja); f.grp.visible = false; f.fondo = c.land ? c.H : c.W; f.caja.userData.i = f.i; f.t = medida(f.g.platform).d / c.depth;
     V.cajas.add(f.grp);
     if (E.quiere === f.g.id && sel() === f.g && B.screen === SCR) { E.quiere = null; pulsaA(); }
@@ -188,8 +195,19 @@
       if (!tx.length) f.ab = pieza(f, s); else tx.forEach((t, n) => subir.push({ t, peso: 1, de: f, fin: n === tx.length - 1 ? () => { f.ab = pieza(f, s); f.ab.visible = false; f.grp.add(f.ab); } : null }));
     })());
   }
+  // Caja de disco con su forma de verdad (cajas3d.js): el disco sale de su hueco igual que en las demás.
+  function estuche(f, sop) {
+    const { W } = f.caras, A = window.RelicarioCajas.abierta(V.T, f.g.platform, f.real), gu = new V.T.Group(), [mw, mh, md] = sop.userData.size, grande = lim(105 / Math.max(mw, mh), 1, 2.1);
+    gu.add(sop); A.o.add(gu); f.gu = gu; f.cajaCarton = false; f.ancho = W * 1.6;
+    f.pon = (q, t, vivo = 1) => {
+      const a = ss(0, 0.5, q), b = ss(0.32, 0.72, q), c = ss(0.62, 1, q), vai = quieto() ? 0 : Math.sin(t * 0.9) * 0.3 * vivo;
+      A.abre(a); gu.scale.setScalar(lerp(1, grande, b)); gu.position.set(W * 0.3 * c, 0, lerp(A.suelo + md / 2, 34 + md, b)); gu.rotation.set(0, b * vai, -b * 0.35);
+    };
+    return A.o;
+  }
   // Las mismas caras en piezas sueltas: estuche con bisagra en el lomo, o caja de cartón con solapa.
   function pieza(f, sop) {
+    if (f.real) return estuche(f, sop);
     const { T } = V, { W, H: Hh, depth: D, land } = f.caras, M = f.mats, p = f.g.platform, est = medida(p).plastico, disco = Visor3D.isDisc(p);
     const claro = /^(wii|nds|3ds|n3ds|switch)$/.test(p), dentro = new T.MeshStandardMaterial({ color: est ? (claro ? 0xd9dadd : 0x17181b) : 0xb3a58f, roughness: est ? 0.4 : 0.9 });
     const G = new T.Group(), eje = new T.Group(), gu = new T.Group(), e = est ? 1.4 : 0.9; gu.add(sop); G.add(eje, gu); f.gu = gu; f.cajaCarton = !est; // «gu» lleva el juego; para meterlo en la consola se suelta de aquí
@@ -240,7 +258,8 @@
     const xs = b.pre[E.i] + antes + vivas.get(E.i).w / 2;
     // Cámara: sigue al juego sin salirse de los extremos. Si el salto es largo, se acerca de golpe y solo recorre el final.
     const as = cam.aspect, alto = Math.max(372, 330 / as), an = alto * as, dist = alto / 2 / Math.tan((cam.fov * Math.PI) / 360);
-    const min = Math.min(an / 2 - 45, tot / 2), max = Math.max(tot - an / 2 + 45, tot / 2), tx = min > max ? tot / 2 : lim(xs, min, max);
+    const yo = vivas.get(E.i), fy = full.get(b.games[E.i].id), aire = fy && fy.real ? 130 * ss(0, 0.6, yo.o) : 0; // al abrir la primera de la balda, sitio para que la tapa no quede bajo los botones
+    const min = Math.min(an / 2 - 45 - aire, tot / 2), max = Math.max(tot - an / 2 + 45, tot / 2), tx = min > max ? tot / 2 : lim(xs, min, max);
     if (E.salta) { E.x = tx; E.salta = false; } else { if (Math.abs(tx - E.x) > an * 1.1) E.x = tx - Math.sign(tx - E.x) * an * 0.7; E.x += (tx - E.x) * k; }
     cam.position.set(E.x, 172, dist); cam.lookAt(E.x, 118, 0); V.balda.position.x = E.x;
     V.key.position.set(E.x + 210, 560, 620); V.key.target.position.set(E.x, 60, -30); V.rim.position.set(E.x - 500, 200, 300); V.rimT.position.set(E.x, 0, 0);

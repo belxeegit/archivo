@@ -243,7 +243,7 @@
     if (fl <= 0) { if (M.parent !== f.gu) { f.gu.add(M); M.position.set(0, 0, 0); M.quaternion.identity(); M.scale.setScalar(1); } M.visible = true; } else {
       const [s0, sq, se] = salida(); if (M.parent !== H.sc) H.sc.add(M);
       const as2 = C.asiento.clone(); if (C.apoya) as2.y += (f.sop.userData.size[1] * C.escala) / 2; as2.addScaledVector(C.entra, 1 - baja); if (C.sigue) as2.add(C.sigue(o, sa)); C.R.localToWorld(as2);
-      M.position.lerpVectors(s0, as2, fl); const ar = Math.sin(Math.PI * fl); M.position.y += ar * (mano ? 26 : 60); M.position.z += ar * (mano ? 30 : 40);
+      M.position.lerpVectors(s0, as2, fl); const ar = Math.sin(Math.PI * fl); if (f.real && !mano) { M.position.y -= ar * 30; M.position.z += ar * 150; } else { M.position.y += ar * (mano ? 26 : 60); M.position.z += ar * (mano ? 30 : 40); } // el disco sale por delante de su caja, sin atravesarla
       C.R.getWorldQuaternion(qa).multiply(C.giro); M.quaternion.copy(sq).slerp(qa, ss(0.1, 1, fl)); M.scale.copy(se).lerp(sa.setScalar(C.escala), fl);
       if (C.disco && !C.traga) { const gi = Math.max(0, Math.min(t, K.fin) - K.pow); M.rotateZ(-gi * gi * 3); }
       M.visible = !(C.disco && ((C.traga && baja >= 1) || (K.cierra && t > K.cierra[1])));
