@@ -45,6 +45,21 @@ const COUNTRY = { japan: ['jp'], usa: ['us'], europe: ['eu'], world: ['wor'], sp
   netherlands: ['nl'], sweden: ['se'], denmark: ['dk'], norway: ['no'], finland: ['fi'], portugal: ['pt'], greece: ['gr'],
   russia: ['ru'], brazil: ['br'], canada: ['ca'], poland: ['pl'] };
 const countryCodes = (region) => [...new Set(String(region || '').split(/\s*[/,]\s*/).flatMap((x) => COUNTRY[x.toLowerCase()] || []))];
+// 3.11.1: edición de la caja. Portada, trasera, lomo y caja desplegada tienen que ser de la misma: ScreenScraper daba el lomo
+// americano para la portada japonesa. '' = no se sabe o vale para cualquiera.
+const FACES = ['box_back', 'box_spine', 'box_full'];
+const CARTRIDGE = /^(nes|famicom|snes|sfc|n64|gb|gbc|gba|nds|3ds|n3ds|switch)$/;
+const editionOf = (ss) => (ss === 'jp' ? 'jp' : /^(us|ca)$/.test(ss || '') ? 'us' : /^(kr|tw|cn|asi)$/.test(ss || '') ? 'asia' : /^(wor|ss|)$/.test(ss || '') ? '' : 'eu');
+// La de la portada del juego. Una japonesa nunca se mezcla con las demás; entre la europea y la americana se prefiere la suya.
+// Las portadas de Skraper no dicen su región (la de su versión es la de la ROM): no se sabe.
+function coverEdition(g) {
+  if (!CARTRIDGE.test(g.platform)) return '';
+  const c = g.cover || g.coverUrl || '', v = (g.versions || []).find((x) => x && c && (x.cover || x.coverUrl) === c) || g;
+  if (!c || /_sk_/.test(c)) return '';
+  const e = [...new Set(countryCodes(v.region).map(editionOf))];
+  return e.includes('jp') ? 'jp' : e.length === 1 ? e[0] : '';
+}
+const sameBox = (ed, art) => !ed || (ed === 'jp' ? art === 'jp' : art !== 'jp' && art !== 'asia');
 // Reediciones con otra caja (Virtual Console, recopilatorios, ediciones limitadas…): ScreenScraper no las distingue, así
 // que se quedan como están. Valen los idiomas, las revisiones, los discos y las marcas que no cambian la caja.
 const plainEdition = (flags) => (String(flags || '').match(/\(.*?\)/g) || []).every((f) =>
@@ -134,9 +149,10 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       if (kind === 'manual') { if (!g.manualUrl) { g.manualPath = abs; g.manualUrl = url; } continue; }
       if (kind === 'video') { if (!g.video) g.video = url; continue; }
       // 2.22.1: también en cada versión, porque la pestaña Arte enseña el de la versión elegida (si no, no salía).
-      for (const v of g.versions || []) if (v && Array.isArray(v.art) && !v.art.some((a) => a.type === kind)) v.art.push({ type: kind, src: url, label: 'ScreenScraper' });
-      if (g.art.some((a) => a.type === kind)) continue;
-      g.art.push({ type: kind, src: url, label: 'ScreenScraper' });
+      const ed = x.ed && x.ed[kind], item = { type: kind, src: url, label: 'ScreenScraper', ...(ed ? { ed } : {}) };
+      for (const v of g.versions || []) if (v && Array.isArray(v.art) && !v.art.some((a) => a.type === kind)) v.art.push({ ...item });
+      if (ed !== 'jp' && g.art.some((a) => a.type === kind)) continue;
+      g.art.push(item);
       if (kind === 'box_front' && !g.cover) g.cover = url;
       if (kind === 'logo' && !g.logo) g.logo = url;
     }
@@ -296,6 +312,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
     const asked = x ? askedOf(x) : new Set();
+    // 3.11.1: con portada japonesa, el lomo y la trasera que no se sabe de dónde son se vuelven a mirar una vez.
+    if (coverEdition(g) === 'jp') for (const k of FACES) if (!(x && x.ed && k in x.ed)) { have.delete(k); asked.delete(k); }
     const list = wanted().filter((k) => (k === HD ? pendingCovers(g).length > 0 : !have.has(k) && !asked.has(k)));
     return doubtful(g, x) ? [...list, SAGA] : list;
   }
@@ -497,18 +515,21 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     x.d = d;
     const medias = (j.medias || []).filter((m) => m && m.url && m.type);
     let n = 0;
+    const ed = coverEdition(g);
     for (const kind of need) {
-      if (x.got[kind]) continue;
+      const face = FACES.includes(kind), again = face && ed === 'jp' && !(x.ed && kind in x.ed) && (x.got[kind] || present(g).has(kind));
+      if (x.got[kind] && !again) continue;
+      if (face) (x.ed = x.ed || {})[kind] = x.got[kind] ? 'otra' : '';
       const types = MEDIA.filter(([, k]) => k === kind).map(([t]) => t);
-      const cands = medias.filter((m) => types.includes(m.type))
-        .sort((a, b) => types.indexOf(a.type) - types.indexOf(b.type) || regionRank(a) - regionRank(b));
+      const cands = medias.filter((m) => types.includes(m.type) && (!again || editionOf(m.region) === 'jp'))
+        .sort((a, b) => (face && ed ? (editionOf(b.region) === ed) - (editionOf(a.region) === ed) || sameBox(ed, editionOf(b.region)) - sameBox(ed, editionOf(a.region)) : 0) || types.indexOf(a.type) - types.indexOf(b.type) || regionRank(a) - regionRank(b));
       for (const m of cands.slice(0, 2)) { // si la primera es una plantilla verde, se prueba otra región
         const ext = kind === 'manual' ? 'pdf' : kind === 'video' ? 'mp4' : (/^(png|jpg|jpeg|webp|gif)$/i.test(m.format || '') ? m.format.toLowerCase() : 'png');
         const rel = path.join(safe(g.platform), kind, safe(g.id) + '.' + ext);
         const file = path.join(root(), rel);
         if (!(await download(m.url, file, kind === 'manual' ? PDF_OK : kind === 'video' ? MP4_OK : IMG_OK))) continue;
         if (kind !== 'manual' && kind !== 'video' && isGreen(file)) { try { fs.unlinkSync(file); } catch (e) { /* nada */ } continue; }
-        x.got[kind] = rel.split(path.sep).join('/'); n++; dirty.add(g.platform);
+        x.got[kind] = rel.split(path.sep).join('/'); if (face) x.ed[kind] = editionOf(m.region) || 'wor'; n++; dirty.add(g.platform);
         break;
       }
     }
@@ -739,4 +760,4 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   return { forget, dir, save, merge, betterCovers, resetMemo, start, pause, configure, info, resume, status, _test: { sameName, findSagas, needs, findGame, doGame, present, pendingCovers, countryCodes, plainEdition, worthIt } };
 }
 
-module.exports = { createDescargador, ESSENTIAL, EVERYTHING };
+module.exports = { createDescargador, editionOf, coverEdition, sameBox, ESSENTIAL, EVERYTHING };

@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 3.11.1
+
+- **Cada caja de cartucho, con el lomo y la trasera de su misma edición.** Una portada japonesa podía salir con el lomo de la
+  americana («46 Okunen Monogatari» con el de «E.V.O.»), y desde la 3.11.0 se repetía además en el canto de arriba.
+- Al bajar de ScreenScraper se pide primero lo de la edición de la portada. Lo que ya tenías de las japonesas se revisa una vez en la
+  siguiente descarga de esa consola, o al abrir el juego. Si no hay lomo japonés, se dibuja uno con su título y su color.
+
 ## 3.11.0
 
 - **Las cajas de cartucho, también como las de verdad.** Las de cartón (NES, Super Nintendo, Nintendo 64, Game Boy, Color y Advance)

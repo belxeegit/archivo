@@ -428,6 +428,10 @@ function loadOne(libDir) {
       if (bx.back && !g.art.some((a) => a.type === 'box_back')) g.art.push({ type: 'box_back', src: fileUrl('', bx.back), label: 'ScreenScraper' });
       if (bx.spine && !g.art.some((a) => a.type === 'box_spine')) g.art.push({ type: 'box_spine', src: fileUrl('', bx.spine), label: 'ScreenScraper' });
     }
+    if (g.id && typeof papel !== 'undefined' && (papelHas('cajas', sid + '-jp-back.img') || papelHas('cajas', sid + '-jp-spine.img'))) { // 3.11.1: las de la edición japonesa
+      const bx = papel.boxLocal(g.id, 'jp');
+      for (const k of ['back', 'spine']) if (bx[k]) g.art.push({ type: 'box_' + k, src: fileUrl('', bx[k]), label: 'ScreenScraper', ed: 'jp' });
+    }
     g.soundtrack = (g.soundtrack || []).filter((t) => t && t.src).map((t) => ({ ...t, url: fileUrl(libDir, t.src) }));
     g.soundtrackDir = g.soundtrackDir ? abs(g.soundtrackDir) : '';
     g.soundtracks = (g.soundtracks || []).map((al) => ({
@@ -1051,7 +1055,7 @@ const papel = require('./papel').createPapel({
   creds: () => { const e = accountsEnv(); return { user: e.SCREENSCRAPER_USER || '', password: e.SCREENSCRAPER_PASSWORD || '', devid: e.SCREENSCRAPER_DEVID || '', devpassword: e.SCREENSCRAPER_DEVPASSWORD || '' }; },
   folders: () => { const c = loadConfig(); return [c.papel && c.papel.folder].filter(Boolean); },
 });
-const papelGame = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), ssId: g && g.ssId || '' });
+const papelGame = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), ssId: g && g.ssId || '', ed: /^(jp|us|eu)$/.test(g && g.ed) ? g.ed : '' });
 ipcMain.handle('papel-find', async (_e, g) => {
   try { const r = await papel.find(papelGame(g)); return { ok: true, ...r, local: r.local.map((f) => ({ ...f, url: fileUrl('', f.file) })) }; }
   catch (err) { return { ok: false, error: err.message }; }

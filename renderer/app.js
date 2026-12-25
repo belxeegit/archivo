@@ -65,6 +65,7 @@
     // 1.8.0: estilos de la ficha (renderer/ext/ficha-estilos.js)
     tabsWithLabels: () => (game ? TABS.map(([id, label]) => ({ id, label })) : []),
     get tab() { return tab; },
+    boxArt: (g, cover) => { const v = g === game ? version() : null, av = v ? artVersion(g, v) : null; return boxArt(g, v, av, cover || (av && av.cover) || g.cover); }, // 3.11.1
     artOf: (g) => artOf(g), artLabel: (t) => ART_LABELS[t] || t,
     openArt: (src) => { if (game) openArtViewer(src); },
     boxPose: (p) => { boxHold = p ? { x: +p.x || 0, y: +p.y || 0 } : null; boxIdle = 0; },
@@ -980,12 +981,26 @@
   const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
     ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075,
     nds: 0.11, '3ds': 0.11, switch: 0.065 };
+  // 3.11.1: trasera, lomo y caja desplegada de la misma edición que la portada. ScreenScraper da primero las occidentales, y una
+  // portada japonesa salía con el lomo americano («46 Okunen Monogatari» con el de «E.V.O.»). Solo en consolas de cartucho.
+  // «ed» de cada imagen: jp, us, eu…, puesto al bajarla; sin él no se sabe, y con una portada japonesa no se usa.
+  const CARTRIDGE = /^(nes|famicom|snes|sfc|n64|gb|gbc|gba|nds|3ds|n3ds|switch)$/, deSkraper = (s) => /_sk_/.test(s || '');
+  const editionOf = (r) => { r = String(r || ''); return /japan/i.test(r) ? 'jp' : !r || /world|korea|taiwan|china|asia/i.test(r) ? '' : /usa|canada/i.test(r) ? (/[,/]/.test(r) ? '' : 'us') : 'eu'; };
+  function boxArt(g, v, av, cover) {
+    const art = [...((av && av.art) || []), ...(g.art || [])], first = (t) => art.find((a) => a.type === t);
+    if (!CARTRIDGE.test(g.platform)) { const s = (t) => (first(t) || {}).src || ''; return { back: s('box_back'), spine: s('box_spine'), full: s('box_full'), ed: '', eds: {} }; }
+    // Skraper elige portada, trasera y lomo con el mismo orden de regiones: entre ellas van a juego, aunque no se sepa cuál es.
+    const sk = deSkraper(cover), own = (av && av.cover === cover && av) || (g.versions || []).find((x) => x.cover === cover) || g, ed = sk ? '' : editionOf(own.region);
+    const ok = (a) => !ed || (ed === 'jp' ? a.ed === 'jp' : a.ed !== 'jp' && a.ed !== 'asia'), out = { ed, eds: {} };
+    for (const k of ['back', 'spine', 'full']) {
+      const l = art.filter((a) => a.type === 'box_' + k && ok(a)), a = (ed && l.find((x) => x.ed === ed)) || (sk && l.find((x) => deSkraper(x.src))) || l[0];
+      out[k] = a ? a.src : ''; out.eds[k] = a ? a.ed || (sk && deSkraper(a.src) ? 'juego' : '') : '';
+    }
+    return out;
+  }
   const boxDepth = (plat) => BOX_DEPTH[plat] || 0.09;
   function box3dHtml(g, v, av, cover) {
-    const art = [...((av && av.art) || []), ...(g.art || [])];
-    const back = (art.find((a) => a.type === 'box_back') || {}).src || '';
-    const spine = (art.find((a) => a.type === 'box_spine') || {}).src || '';
-    const full = !back || !spine ? (art.find((a) => a.type === 'box_full') || {}).src || '' : '';
+    const bx = boxArt(g, v, av, cover), { back, spine } = bx, full = !back || !spine ? bx.full : '';
     const p = platformOf(g), title = (v && v.title) || g.title;
     return `<div class="box3d" data-plat="${esc(g.platform)}"${full ? ` data-full="${esc(full)}"` : ''} style="--box-color:${esc(p.color || '#333')}"><div class="box3d-rot">
       <div class="b3-face b3-front"><img class="dc-cover" src="${esc(cover)}" alt=""></div>
@@ -1089,16 +1104,16 @@
   const boxAsked = new Set();
   async function loadBoxFaces(g) {
     // 2.21.3: si pusiste las claves de ScreenScraper con la app abierta, se vuelve a mirar (antes hacía falta reiniciar).
-    if (!ssReady && api.ssReady && !boxAsked.has(g.id)) ssReady = await api.ssReady().catch(() => false);
-    if (!ssReady || !api.ssBox || boxAsked.has(g.id)) return;
+    const v = version(), av = artVersion(g, v), { ed, ...bx } = boxArt(g, v, av, (av && av.cover) || g.cover), key = g.id + (ed === 'jp' ? '-jp' : '');
+    if (!ssReady && api.ssReady && !boxAsked.has(key)) ssReady = await api.ssReady().catch(() => false);
+    if (!ssReady || !api.ssBox || boxAsked.has(key)) return;
     const art = g.art || [];
-    if (art.some((a) => a.type === 'box_back') && art.some((a) => a.type === 'box_spine')) return;
-    boxAsked.add(g.id);
-    const r = await api.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId });
+    if (bx.back && bx.spine) return;
+    boxAsked.add(key);
+    const r = await api.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId, ed });
     if (!r.ok) return;
     g.art = art;
-    if (r.back && !art.some((a) => a.type === 'box_back')) art.push({ type: 'box_back', src: r.back, label: 'ScreenScraper' });
-    if (r.spine && !art.some((a) => a.type === 'box_spine')) art.push({ type: 'box_spine', src: r.spine, label: 'ScreenScraper' });
+    for (const k of ['back', 'spine']) if (r[k] && !bx[k] && !art.some((a) => a.src === r[k])) art.push({ type: 'box_' + k, src: r[k], label: 'ScreenScraper', ...(ed === 'jp' ? { ed } : {}) });
     if (game === g && current() === 'detail') paintVersion();
   }
   function paintVersion() {
