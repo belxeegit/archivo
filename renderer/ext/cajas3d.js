@@ -9,15 +9,21 @@
   // raja: dónde se juntan tapa y fondo (0 = mitad del grueso) · papel: [alto, margen por el lado que se abre,
   // cuánto sube].
   // cx: centro del disco · lomo: color del lomo que se dibuja cuando no hay foto · luz: lo que deja pasar el plástico de color.
-  // claro: altura desde la que el plástico es transparente (la franja de arriba de PS3) · letras: las que lleva en relieve.
-  // tipo 'cd': la de CD, con tapa transparente, bisagra a la vista (barra: su ancho y su color) y lomo a los dos lados.
-  const DVD = { W: 135, H: 190, D: 14, R: 2, canto: 0.9, esquina: 3.2, raja: 1, papel: [183, 4.6, 0], disco: 60, cx: 0 }, BLU = { ...DVD, H: 170, esquina: 5 };
+  // esquinaL: las del lado del lomo · rajaL: la raja se ve también en el lomo · muesca: [largo, hondo] de la entrada para el dedo · surco: cuánta luz coge el filete de la cara (más de 1 = brilla)
+  // · letras: las que lleva en relieve, en mm
+  // desde la esquina de arriba a la izquierda: [logo, x, y, alto].
+  // tipo 'cd': la de CD, con tapa transparente, bisagra a la vista y lomo a los dos lados. barra: dónde empieza y acaba la bisagra y
+  // dónde empieza la portada, y sus colores (plástico, junta con la tapa) · entera: la bisagra no va debajo de la tapa: llega a los
+  // bordes de la caja y la tapa empieza después · filo: cuánto se marcan los cantos de la tapa transparente.
+  const DVD = { W: 135, H: 190, D: 14, R: 2, canto: 0.9, esquina: 4, esquinaL: 2.2, muesca: [38, 0.55], raja: 1, papel: [184.6, 3.2, 0], disco: 60, cx: 0 }, BLU = { ...DVD, H: 170, esquina: 5 };
   const CD = { tipo: 'cd', W: 142, H: 125, D: 11, R: 0.5, canto: 0.7, esquina: 1.6, papel: [119, 2.6, 0], disco: 60, cx: 4.4 };
   const FORMAS = {
-    wii: { ...DVD, color: '#e1e3e5' }, gc: { ...DVD, color: '#292b2f', disco: 40 }, ps2: { ...DVD, color: '#292b2f' },
-    x360: { ...DVD, color: '#7fc241', luz: 0.12, lomo: '#e9ebea' }, xbox: { ...DVD, color: '#6fb53a', luz: 0.12 },
-    ps3: { ...BLU, color: '#d3d8dc', luz: 0.06, esquina: 6.5, papel: [151.5, 3, -5.2], lomo: '#111214', claro: 70.55, letras: 'franja' }, ps4: { ...BLU, color: '#1766d6', luz: 0.16, papel: [160.5, 4.2, -0.8] },
-    ps1: { ...CD, color: '#26272b', papel: [121.4, 1.7, 0], barra: [12.8, '#484c53', '#a3a9b0'], letras: 'PlayStation' }, dc: { ...CD, D: 14, color: '#c3ccd6', barra: [14.5, '#2f62a5', '#b9cbe2'], letras: 'Dreamcast', lomo: '#2f62a5' },
+    wii: { ...DVD, color: '#eceded', luz: 0.1 }, gc: { ...DVD, color: '#1c1c1e', disco: 40, surco: 3.4 }, ps2: { ...DVD, color: '#1c1c1e', surco: 3.4 },
+    x360: { ...DVD, color: '#5c9e2a', luz: 0.06, lomo: '#e9ebea', esquina: 5, papel: [182.8, 4.6, -0.6] }, xbox: { ...DVD, color: '#5c9e2a', luz: 0.06 },
+    ps3: { ...BLU, color: '#dcdde0', luz: 0.1, esquina: 8, esquinaL: 5, rajaL: 1, muesca: [92, 0.6], papel: [151.8, 4, -5.6], lomo: '#111214', letras: [['bluray', 7.4, 3.3, 8.8], ['playstation3', 56.4, 6.8, 2.6]] },
+    ps4: { ...BLU, color: '#0a5ce2', luz: 0.06, papel: [160.8, 3.6, 0] },
+    ps1: { ...CD, color: '#26272b', papel: [121.2, 1.8, 0.65], D: 12.6, barra: [0.9, 11.9, 14.4, '#1f2529', '#3c3d40'], filo: 0.45 },
+    dc: { ...CD, D: 16, color: '#7c8894', papel: [117.4, 3.4, 0], barra: [0, 14.6, 17.5, '#376dbb', '#8c98a6'], entera: true, lomo: '#2f62a5' },
   };
   FORMAS.psx = FORMAS.ps1;
   const E = 1.3; // grueso del plástico
@@ -26,19 +32,19 @@
   // ---------- Formas ----------
   // Contorno de frente, en sentido contrario al reloj. Cada punto: [x, y, nx, ny (hacia fuera), radio del canto, hondo de la raja].
   function contorno(F, izq, suelta) {
-    const P = [], h = F.H / 2, d = F.W / 2, r = F.esquina, c = F.canto, q = 0.8, rl = suelta ? c : F.R;
+    const P = [], h = F.H / 2, d = F.W / 2, r = F.esquina, c = F.canto, q = F.esquinaL, rl = suelta ? c : F.R, [ml, mh] = F.muesca, lom = suelta ? 1 : F.rajaL || 0;
     const arco = (x, y, r, a0, n, ca, ra) => { for (let i = 0; i <= n; i++) { const a = a0 + (i / n) * Math.PI / 2, u = i / n; P.push([x + Math.cos(a) * r, y + Math.sin(a) * r, Math.cos(a), Math.sin(a), ca[0] + (ca[1] - ca[0]) * u, ra[0] + (ra[1] - ra[0]) * u]); } };
     const recta = (x, y, nx, ny) => P.push([x, y, nx, ny, c, 1]);
-    arco(izq + q, -h + q, q, Math.PI, 3, [rl, c], [suelta ? 1 : 0, suelta ? 1 : 0]);
+    arco(izq + q, -h + q, q, Math.PI, 5, [rl, c], [lom, 1]);
     // Bisagra: un corte fino arriba y abajo, donde el lomo se dobla.
-    const bis = suelta ? [] : [[izq + 3.4, 0], [izq + 3.5, 0.8], [izq + 4.1, 0.8], [izq + 4.2, 0]];
+    const bx = izq + Math.max(3.4, q + 0.6), bis = suelta ? [] : [[bx, 0], [bx + 0.1, 0.8], [bx + 0.7, 0.8], [bx + 0.8, 0]];
     for (const [x, p] of bis) recta(x, -h + p, 0, -1);
-    arco(d - r, -h + r, r, -Math.PI / 2, 6, [c, c], [1, 1]);
+    arco(d - r, -h + r, r, -Math.PI / 2, 8, [c, c], [1, 1]);
     // Muesca para el dedo, en medio del lado que se abre.
-    for (let i = 0; i <= 14; i++) { const t = i / 14, y = -19 + t * 38, k = Math.min(1, Math.min(t, 1 - t) / 0.22), s = k * k * (3 - 2 * k), pe = k < 1 ? (6 * k * (1 - k) * 1.9) / (0.22 * 38) * (t < 0.5 ? 1 : -1) : 0, m = Math.hypot(1, pe); P.push([d - 1.9 * s, y, 1 / m, pe / m, c, 1]); }
-    arco(d - r, h - r, r, 0, 6, [c, c], [1, 1]);
+    for (let i = 0; i <= 14; i++) { const t = i / 14, y = (t - 0.5) * ml, fl = Math.min(0.22, 7 / ml), k = Math.min(1, Math.min(t, 1 - t) / fl), s = k * k * (3 - 2 * k), pe = k < 1 ? (6 * k * (1 - k) * mh) / (fl * ml) * (t < 0.5 ? 1 : -1) : 0, m = Math.hypot(1, pe); P.push([d - mh * s, y, 1 / m, pe / m, c, 1]); }
+    arco(d - r, h - r, r, 0, 8, [c, c], [1, 1]);
     for (const [x, p] of [...bis].reverse()) recta(x, h - p, 0, 1);
-    arco(izq + q, h - q, q, Math.PI / 2, 3, [c, rl], [suelta ? 1 : 0, suelta ? 1 : 0]);
+    arco(izq + q, h - q, q, Math.PI / 2, 5, [c, rl], [1, lom]);
     return P;
   }
   // Va levantando el contorno por capas y tapa los dos extremos. Capa: (punto) → [cuánto se mete, z, cuánto mira hacia fuera, cuánto mira en z, sombra (1 = nada)].
@@ -91,7 +97,9 @@
     const { W, H, D, R } = F, z = D / 2, g = 0.45, comun = (x) => { x.userData.comun = true; return x; }, P = contorno(F, -W / 2, false);
     // Cerrada: una sola pieza con la raja marcada alrededor (menos en el lomo).
     const os = (p) => 1 - 0.5 * p[5], raja = [(p) => [0, F.raja + g * p[5], 1, 0], (p) => [0, F.raja + g * p[5], 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, 0]];
-    const cuerpo = comun(levanta(T, P, [...delante(z), ...raja, ...detras(-z)])), lomo = comun(papelLomo(T, F));
+    // El filete que rodea la cara por dentro del canto: un surco muy fino.
+    const surco = (z, s) => [[2, 0, 1], [1.82, 0.26, F.surco || 0.6], [1.62, 0.26, F.surco || 0.6], [1.45, 0, 1]].map(([m, k, l], i) => (p) => [Math.max(m, p[4]), z - s * k, i ? (i - 1.5) * 0.9 : 0, s, l]);
+    const cuerpo = comun(levanta(T, P, [...surco(z, 1), ...delante(z), ...raja, ...detras(-z), ...surco(-z, -1).reverse()])), lomo = comun(papelLomo(T, F));
     // Portada y trasera van del lomo hasta el margen del lado que se abre.
     const [ph, mg] = F.papel, pw = W - R - mg, cara = comun(new T.PlaneGeometry(pw, ph)), cx = R - W / 2 + pw / 2;
     G = { F, cuerpo, lomo, cara, pw, ph, cx, cy: F.papel[2] };
@@ -108,34 +116,40 @@
   const bloque = (T, W, H, z0, z1, r = 1, c = 0.4) => levanta(T, liso(W, H, r, c), [...delante(z1), ...detras(z0)]);
   const tinta = (T, g, color) => { const c = new T.Color(color), n = g.attributes.position.count, a = g.attributes.color, o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const s = a ? a.getX(i) : 1; o[i * 3] = c.r * s; o[i * 3 + 1] = c.g * s; o[i * 3 + 2] = c.b * s; } g.setAttribute('color', new T.BufferAttribute(o, 3)); return g; };
   // Plástico transparente: casi invisible de frente, con los cantos y el marco marcados. La sombra de cada capa es aquí cuánto se ve.
-  function cristal(T, W, H, z0, z1, raja) {
-    const c = 0.7, L = [() => [2.6, z1, 0, 1, 0.05], () => [2.1, z1, 0, 1, 0.34], () => [1.7, z1, 0, 1, 0.1], ...delante(z1).map((f, i) => (p) => [...f(p), 0.6 - i * 0.09])];
-    if (raja != null) L.push(() => [0, raja + 0.35, 1, 0, 0.16], () => [0, raja, 1, 0, 0.6], () => [0, raja - 0.35, 1, 0, 0.16]);
-    L.push(...detras(z0).map((f, i) => (p) => [...f(p), 0.24 + i * 0.09]), () => [1.7, z0, 0, -1, 0.1], () => [2.1, z0, 0, -1, 0.34], () => [2.6, z0, 0, -1, 0.05]);
-    const g = levanta(T, liso(W, H, 1.6, c), L), a = g.attributes.color, o = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) { o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = 1; o[i * 4 + 3] = a.getX(i); } g.setAttribute('color', new T.BufferAttribute(o, 4)); return g;
+  function cristal(T, W, H, z0, z1, raja, filo = 1) {
+    const c = 0.7, L = [() => [2.6, z1, 0, 1, 0.02], () => [2.1, z1, 0, 1, 0.34], () => [1.7, z1, 0, 1, 0.1], ...delante(z1).map((f, i) => (p) => [...f(p), 0.6 - i * 0.09])];
+    if (raja != null) { const v = (a) => (p) => (p[2] < -0.5 ? 0.06 : a); for (const [d, a] of [[0.35, v(0.16)], [0, v(0.6)], [-0.35, v(0.16)]]) L.push((p) => [0, raja + d, 1, 0, a(p)]); }
+    L.push(...detras(z0).map((f, i) => (p) => [...f(p), 0.24 + i * 0.09]), () => [1.7, z0, 0, -1, 0.1], () => [2.1, z0, 0, -1, 0.34], () => [2.6, z0, 0, -1, 0.02]);
+    const g = levanta(T, liso(W, H, 1.6, c), L), a = g.attributes.color, o = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) { o[i * 4] = o[i * 4 + 1] = o[i * 4 + 2] = 1; o[i * 4 + 3] = a.getX(i) * filo; } g.setAttribute('color', new T.BufferAttribute(o, 4)); return g;
   }
-  // La bisagra que se ve por delante, con sus estrías.
-  function barra(T, F, z) {
-    const [w, col, filo] = F.barra, x = -F.W / 2 + 1.6 + w / 2, l = [bloque(T, w - 1.4, F.H - 3.6, z - 1, z + 0.25, 0.6, 0.25).translate(-0.7, 0, 0)]; l.push(bloque(T, 0.8, F.H - 5, z, z + 0.6, 0.35, 0.3).translate(-w * 0.36, 0, 0)); l.push(bloque(T, w * 0.5, F.H * 0.46, z, z + 0.6, 1.2, 0.3));
-    // El filo claro que la separa de la portada: es el canto de la tapa transparente.
-    return junta(T, [tinta(T, junta(T, l).translate(x, 0, 0), col), tinta(T, bloque(T, 0.7, F.H - 3, z - 0.5, z + 0.7, 0.3, 0.25).translate(x + w / 2 - 0.45, 0, 0), filo)]);
+  // Junta piezas de cristal en una sola, sin perder cuánto se ve cada punto.
+  function pega(T, piezas) {
+    const pos = [], nor = [], col = [], idx = []; for (const g of piezas) { const b = pos.length / 3; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); col.push(...g.attributes.color.array); for (const i of g.index.array) idx.push(b + i); }
+    const v = new T.BufferGeometry(); v.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); v.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); v.setAttribute('color', new T.Float32BufferAttribute(col, 4)); v.setIndex(idx); return v;
+  }
+  // Las cuatro pestañas de la tapa, arriba y abajo, que sujetan el libreto.
+  const grapas = (T, F, z) => [-38, 48].flatMap((x) => [-1, 1].map((s) => { const g = bloque(T, 12, 2.3, z, z + 0.12, 0.5, 0.06), n = g.attributes.position.count; g.setAttribute('color', new T.Float32BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 === 3 ? 0.34 * (F.filo || 1) : 1)), 4)); return g.translate(x, s * (F.H / 2 - 1.6), 0); }));
+  // La bisagra que se ve por delante (su cara lleva dibujado el grano del plástico y el logo: ver «cara de la bisagra») y, a su
+  // lado, el canto de la tapa transparente, que la separa de la portada.
+  function barra(T, F, z, junto = true) {
+    const [x0, x1, x2, col, filo] = F.barra, X = (x) => x - F.W / 2, w = x1 - x0, l = [tinta(T, (F.entera ? bloque(T, w, F.H, -F.D / 2, z + 0.35, 1.6, 1.2) : bloque(T, w, F.H - 3, -z, z + 0.35, 0.8, 0.4)).translate(X(x0 + w / 2), 0, 0), col)];
+    if (junto) l.push(tinta(T, bloque(T, x2 - x1 - 0.7, F.H - 3, z - 0.5, z + 0.75, 0.6, 0.55).translate(X((x1 + x2) / 2), 0, 0), filo)); return junta(T, l);
   }
   // ancha: la portada trae ya la tira de la izquierda (las de más de un disco y las americanas) y ocupa todo el frente.
   function formaCd(T, F, ancha) {
-    const { W, H, D } = F, z = D / 2, zi = z - 1.1, wi = W - 1.8, comun = (x) => { x.userData.comun = true; return x; }, [ph, mg, cy] = F.papel, pw = ancha ? W - 2 * mg : W - mg - 1.8 - F.barra[0], cx = W / 2 - mg - pw / 2;
-    const nucleo = tinta(T, bloque(T, wi, H - 1.8, -zi, zi), F.color), cuerpo = comun(ancha ? nucleo : junta(T, [nucleo, barra(T, F, zi)])), lomo = comun(new T.PlaneGeometry(D - 2.4, ph));
-    const G = { F, ancha, cuerpo, lomo, cara: comun(new T.PlaneGeometry(pw, ph)), dorso: comun(new T.PlaneGeometry(W - 4, ph)), vidrio: comun(cristal(T, W, H, -z, z, z * 0.35)), pw, ph, cx, cy, zi, wi };
+    const { W, H, D } = F, z = D / 2, zi = z - (F.entera ? 0.4 : 1.1), wi = W - 1.8, wv = F.entera && !ancha ? W - F.barra[1] - 0.2 : W, comun = (x) => { x.userData.comun = true; return x; }, [ph, mg, cy] = F.papel, pw = ancha ? W - 2 * mg : W - mg - F.barra[2], cx = W / 2 - mg - pw / 2;
+    const nucleo = tinta(T, bloque(T, wi, H - 1.8, -zi, zi), F.color), cuerpo = comun(ancha ? nucleo : junta(T, [nucleo, barra(T, F, zi)])), lomo = comun(new T.PlaneGeometry(D - (F.entera ? 2.6 : 1.8), ph));
+    const G = { F, ancha, cuerpo, lomo, cara: comun(new T.PlaneGeometry(pw, ph)), dorso: comun(new T.PlaneGeometry(W - 4, ph)), vidrio: comun(pega(T, [cristal(T, wv, H, -z, z, z * 0.35, F.filo).translate((W - wv) / 2, 0, 0), ...grapas(T, F, z)])), pw, ph, cx, cy, zi, wi };
     const a = levanta(T, liso(W, H, 1.6, 0.7), [...delante(z), ...detras(-z)]), l = new T.PlaneGeometry(D - 1.2, ph).rotateY(-Math.PI / 2).translate(-W / 2 - 0.1, 0, 0), n = a.attributes.position.count, b = junta(T, [a.clone(), l.clone()]), uv = new Float32Array(b.attributes.position.count * 2); uv.set(l.attributes.uv.array, n * 2);
     b.setAttribute('uv', new T.BufferAttribute(uv, 2)); b.addGroup(0, a.index.count, 0); b.addGroup(a.index.count, l.index.count, 1); b.rotateY(Math.PI / 2); b.translate(0, H / 2, -W / 2); G.balda = comun(b); return G;
   }
   function abiertaCd(T, G) {
     if (G.fondo) return G; const { F } = G, { W, H, D } = F, z = D / 2, suelo = -z + 2.4, comun = (x) => { x.userData.comun = true; return x; }, l = [bloque(T, W - 0.8, H - 0.8, -z + 0.4, suelo, 1.4), ...bandeja(T, F, suelo)];
     for (const s of [-1, 1]) l.push(bloque(T, 1, H - 3, -z + 0.6, z - 1.4, 0.4, 0.3).translate(s * (W / 2 - 0.9), 0, 0));
-    G.suelo = suelo; G.fondo = comun(tinta(T, junta(T, l), F.color));
+    G.suelo = suelo; const piezas = tinta(T, junta(T, l), F.color); G.fondo = comun(G.ancha ? piezas : junta(T, [piezas, barra(T, F, z - 1.8, false)]));
     // La tapa: la placa y sus dos alas, todo transparente. En una sola pieza.
-    const t = cristal(T, W, H, z - 1.3, z), un = [t, ...[-1, 1].map((s) => { const g = cristal(T, W - 16, 1.2, -1.2, z - 1.3); return g.translate(4, s * (H / 2 - 0.6), 0); })], pos = [], nor = [], col = [], idx = [];
-    for (const g of un) { const b = pos.length / 3; pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); col.push(...g.attributes.color.array); for (const i of g.index.array) idx.push(b + i); }
-    const v = new T.BufferGeometry(); v.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); v.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); v.setAttribute('color', new T.Float32BufferAttribute(col, 4)); v.setIndex(idx); G.tapa = comun(v); return G;
+    const t = cristal(T, W, H, z - 1.3, z, null, F.filo), un = [t, ...[-1, 1].map((s) => { const g = cristal(T, W - 16, 1.2, -1.2, z - 1.3, null, F.filo); return g.translate(4, s * (H / 2 - 0.6), 0); }), ...grapas(T, F, z)];
+    G.tapa = comun(pega(T, un)); return G;
   }
   // Abierta: solo se calcula la primera vez que se abre una caja de esa consola.
   function abierta(T, G) {
@@ -148,7 +162,7 @@
     G.tapa = comun(junta(T, [t, ...pes]));
     // El lomo suelto: una tira fina con los cantos doblados.
     const s = new T.Shape(), R = F.R, x = -W / 2, i = R - 1; s.moveTo(x + R, z); s.absarc(x + R, z - R, R, Math.PI / 2, Math.PI, false); s.absarc(x + R, -z + R, R, Math.PI, Math.PI * 1.5, false); s.lineTo(x + R, -z + 1); s.absarc(x + R, -z + R, i, Math.PI * 1.5, Math.PI, true); s.absarc(x + R, z - R, i, Math.PI, Math.PI / 2, true); s.closePath();
-    const l = new T.ExtrudeGeometry(s, { depth: H - 1.2, bevelEnabled: false, curveSegments: 6 }); l.rotateX(Math.PI / 2); l.translate(0, H / 2 - 0.6, 0); G.tira = comun(junta(T, [l]));
+    const al = Math.max(0.6, F.esquinaL - 1.6), l = new T.ExtrudeGeometry(s, { depth: H - 2 * al, bevelEnabled: false, curveSegments: 6 }); l.rotateX(Math.PI / 2); l.translate(0, H / 2 - al, 0); G.tira = comun(junta(T, [l]));
     return G;
   }
 
@@ -156,41 +170,59 @@
   // La foto llena el papel; si no tiene sus proporciones, se recorta por el centro en vez de estirarse.
   function encaja(t, w, h) { const im = t.image; if (!im || !im.width) return; const k = (im.width / im.height) / (w / h); if (k > 1.06) { t.repeat.x = 1 / k; t.offset.x = (1 - 1 / k) / 2; } else if (k < 0.94) { t.repeat.y = k; t.offset.y = (1 - k) / 2; } }
   const pieza = (T, g, m, en, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; en.add(o); return o; };
-  const plastico = (T, F) => new T.MeshStandardMaterial(F.tipo === 'cd' ? { roughness: 0.4, vertexColors: true } : { color: new T.Color(F.color), roughness: F.luz ? 0.24 : 0.36, vertexColors: true, ...(F.luz ? { emissive: new T.Color(F.color), emissiveIntensity: F.luz } : {}) });
-  // Desde F.claro hacia arriba el plástico deja ver lo de detrás; de canto se nota más, como en el de verdad. «sube»: dónde queda el centro.
-  function aclara(T, m, F, sube = 0) {
-    if (F.claro == null) return m; m.transparent = true;
-    m.onBeforeCompile = (s) => {
-      s.uniforms.uClaro = { value: F.claro + sube };
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlto;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlto = position.y;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlto; uniform float uClaro;')
-        .replace('#include <opaque_fragment>', '#include <opaque_fragment>\nif (vAlto > uClaro) { float canto = 1.0 - abs(dot(normalize(normal), normalize(vViewPosition))); gl_FragColor.a *= 0.2 + 0.6 * canto * canto; }');
-    };
-    m.customProgramCacheKey = () => 'caja-clara'; return m;
-  }
-  // Letras y filetes en relieve: una luz y una sombra corridas, sin color. Se dibujan una vez por consola.
+  // El tono de cine de las escenas apaga los colores fuertes (el amarillo sale crema): la portada los sube antes para que salgan
+  // como en la foto. Sin cortar en cero: ese resto es justo lo que el tono le quita.
+  const viva = (m) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 1.22);'); }; m.customProgramCacheKey = () => 'caja-viva'; return m; };
+  const plastico = (T, F) => new T.MeshStandardMaterial(F.tipo === 'cd' ? { roughness: 0.4, vertexColors: true } : { color: new T.Color(F.color), roughness: F.luz ? 0.24 : 0.28, vertexColors: true, ...(F.luz ? { emissive: new T.Color(F.color), emissiveIntensity: F.luz } : {}) });
+  // ---------- Letras del plástico ----------
+  // Un lienzo de w × h mm a k píxeles por mm. «logo» dibuja uno de RelicarioLogos con su esquina en (x, y) y ese alto.
+  function lienzo(w, h, k) { const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext('2d'); x.scale(k, k); return [c, x]; }
+  const trazos = new Map();
+  function logo(x, n, px, py, alto, pinta) { const L = window.RelicarioLogos[n]; if (!trazos.has(n)) trazos.set(n, new Path2D(L[2])); const e = alto / L[1]; x.save(); x.translate(px, py); x.scale(e, e); pinta(trazos.get(n), 1 / e); x.restore(); }
+  function textura(T, c) { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; }
+  // Letras sueltas en relieve, del color del plástico: solo se ven su filo de luz y su filo de sombra.
   const relieves = new Map();
   function relieve(T, F) {
-    let R = relieves.get(F); if (R) return R; const franja = F.letras === 'franja', w = franja ? F.W - 10 : F.H * 0.42, h = franja ? 11.4 : F.barra[0] * 0.46, k = franja ? 9 : 12, c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext('2d');
-    const pinta = (col, d) => { x.save(); x.translate(d, d); x.fillStyle = x.strokeStyle = col; x.textBaseline = 'middle';
-      if (franja) { x.lineWidth = 3; x.beginPath(); x.roundRect(5, 5, c.width - 14, c.height - 14, 26); x.stroke(); x.font = `600 ${3.3 * k}px sans-serif`; x.letterSpacing = `${1.1 * k}px`; x.textAlign = 'right'; x.fillText('PLAYSTATION 3', c.width - 3 * k, c.height / 2); x.letterSpacing = '0px'; x.textAlign = 'left'; x.font = `italic 600 ${3.1 * k}px sans-serif`; x.fillText('Blu-ray Disc', 4 * k, c.height / 2); }
-      else { x.font = `600 ${h * 0.8 * k}px sans-serif`; x.textAlign = 'center'; x.fillText(F.letras, c.width / 2, c.height * 0.53, c.width * 0.94); } x.restore(); };
-    pinta('rgba(0,0,0,.5)', 2); pinta(franja ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.34)', 0);
-    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const g = new T.PlaneGeometry(w, h); g.userData.comun = true; if (!franja) g.rotateZ(Math.PI / 2); R = { t, g }; relieves.set(F, R); return R;
+    let r = relieves.get(F); if (r) return r; const alto = 14, k = 14, [c, x] = lienzo(F.W, alto, k);
+    for (const [n, px, py, h] of F.letras) logo(x, n, px, py, h, (tr, mm) => {
+      const raya = (col, d, w) => { x.save(); x.translate(d * mm, d * mm); x.strokeStyle = col; x.lineWidth = w * mm; x.stroke(tr); x.restore(); };
+      x.lineJoin = 'round'; raya('rgba(255,255,255,.95)', 0.11, 0.16); raya('rgba(58,62,74,.72)', 0, 0.14); x.fillStyle = 'rgba(236,237,240,.55)'; x.fill(tr);
+    });
+    // Detrás se adivina el borde de dentro: el plástico es blanco pero algo de luz deja pasar.
+    x.strokeStyle = 'rgba(90,95,108,.16)'; x.lineWidth = 0.14; x.beginPath(); x.roundRect(4.6, 3.6, F.W - 12.6, 40, 5); x.stroke(); x.strokeStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.roundRect(4.8, 3.8, F.W - 13, 40, 5); x.stroke();
+    const g = new T.PlaneGeometry(F.W, alto); g.userData.comun = true; r = { t: textura(T, c), g, y: F.H / 2 - alto / 2 }; relieves.set(F, r); return r;
   }
-  const ponRelieve = (T, F, en, x, y, z) => { const { t, g } = relieve(T, F), o = pieza(T, g, new T.MeshStandardMaterial({ map: t, roughness: 0.4, transparent: true, depthWrite: false }), en, x, y, z); o.castShadow = o.receiveShadow = false; o.renderOrder = 1; return o; };
-  const altoFranja = (F) => (F.claro + F.H / 2) / 2 - 0.3;
+  // Cara de la bisagra: el grano del plástico, el logo y, en la de Dreamcast, su etiqueta hundida. Se lee de abajo arriba.
+  function bisagra(T, F) {
+    let r = relieves.get(F); if (r) return r; const [x0, x1, , col] = F.barra, w = F.H - 3.6, h = x1 - x0 - 0.6, k = 12, [c, x] = lienzo(w, h, k), dc = F === FORMAS.dc; x.fillStyle = col; x.fillRect(0, 0, w, h);
+    // Grano: un ruido fijo, con la luz por un lado y la sombra por el otro.
+    const n = document.createElement('canvas'); n.width = 512; n.height = 64; const nx = n.getContext('2d'), im = nx.createImageData(512, 64); let q = 7; const al = () => (q = (q * 16807) % 2147483647) / 2147483647, v = Float32Array.from({ length: 512 * 64 }, al);
+    for (let i = 0; i < v.length; i++) { const d = v[i] - v[(i + 513) % v.length]; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = d > 0 ? 255 : 0; im.data[i * 4 + 3] = Math.abs(d) * (dc ? 20 : 34); } nx.putImageData(im, 0, 0);
+    for (let a = 0; a < w; a += 85) x.drawImage(n, a, 0, 85, 10.7);  if (h > 10.7) x.drawImage(n, 0, 10.7, 512, 64, 0, 10.7, 85, 10.7);
+    // Los bordes largos, algo hundidos.
+    for (const [y, a, s] of [[0, 0.5, dc ? 0.1 : 0.4], [h, -0.7, dc ? 0.25 : 0.6]]) { const g = x.createLinearGradient(0, y, 0, y + a); g.addColorStop(0, `rgba(0,0,0,${s})`); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, Math.min(y, y + a), w, Math.abs(a)); }
+    if (dc) {
+      const X = 43, Y = 1.5, A = 36.4, B = 9.9, e = new Path2D(); e.roundRect(X, Y, A, B, [3.4, 0.3, 3.4, 0.3]);
+      x.save(); x.translate(0.12, 0.14); x.strokeStyle = 'rgba(190,215,255,.55)'; x.lineWidth = 0.22; x.stroke(e); x.restore(); x.fillStyle = '#3263ae'; x.fill(e); x.strokeStyle = 'rgba(16,44,96,.75)'; x.lineWidth = 0.2; x.stroke(e);
+      logo(x, 'dreamcast', X + 3.7, Y + 2.5, 4.45, (tr) => { x.fillStyle = '#0a0f1c'; x.fill(tr); });
+      x.fillStyle = '#0a0f1c'; x.font = '600 1.25px sans-serif'; x.fillText('TM', X + 30.4, Y + 6.9);
+    } else logo(x, 'playstation', (w - 36.1) / 2, 2, 7.25, (tr, mm) => {
+      const en = (col, d, a) => { x.save(); x.translate(d * mm, d * mm); x.strokeStyle = col; x.lineWidth = a * mm; x.lineJoin = 'round'; x.stroke(tr); x.restore(); };
+      en('rgba(120,130,138,.3)', 0.16, 0.3); en('rgba(0,0,0,.8)', -0.05, 0.36); x.fillStyle = '#1a1e21'; x.fill(tr);
+    });
+    const g = new T.PlaneGeometry(w, h).rotateZ(Math.PI / 2); g.userData.comun = true; r = { t: textura(T, c), g, x: (x0 + x1) / 2 - F.W / 2 }; relieves.set(F, r); return r;
+  }
+  const ponLetras = (T, r, en, x, y, z, claro) => { const o = pieza(T, r.g, new T.MeshStandardMaterial({ map: r.t, roughness: 0.45, ...(claro ? { transparent: true, depthWrite: false } : {}) }), en, x, y, z); o.castShadow = false; return o; };
+  const ponBisagra = (T, F, en, z) => { const r = bisagra(T, F); ponLetras(T, r, en, r.x, 0, z + 0.37); };
   const vidrio = (T) => new T.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.08, vertexColors: true, transparent: true, depthWrite: false, envMapIntensity: 1.6 });
   const ponVidrio = (T, G, g, m, en) => { const o = pieza(T, g, m.cr, en); o.castShadow = o.receiveShadow = false; o.renderOrder = 2; return o; };
-  const lomosCd = (T, G, m, en) => { const x = G.F.W / 2 - 0.2; pieza(T, G.lomo, m.lo, en, -x, G.cy, 0).rotation.y = -Math.PI / 2; pieza(T, G.lomo, m.lo, en, x, G.cy, 0).rotation.y = Math.PI / 2; };
+  const lomosCd = (T, G, m, en) => { const x = G.F.W / 2 - 0.2, iz = G.F.entera ? x + 0.36 : x; pieza(T, G.lomo, m.lo, en, -iz, G.cy, 0).rotation.y = -Math.PI / 2; pieza(T, G.lomo, m.lo, en, x, G.cy, 0).rotation.y = Math.PI / 2; };
 
   window.RelicarioCajas = {
     has: (p) => !!FORMAS[p],
     // Para visor3d.js: [ancho, alto, grueso].
     mide: (p) => { const F = FORMAS[p]; return F && [F.W, F.H, F.D]; },
     color: (p) => FORMAS[p].color,
-    // El plástico de la caja vista de lomo, si no es liso.
-    canto: (T, p) => { const F = FORMAS[p]; return F && F.claro != null ? aclara(T, new T.MeshStandardMaterial({ color: new T.Color(F.color), roughness: 0.3 }), F, F.H / 2) : null; },
     // Para dibujar el lomo cuando no hay foto, y las proporciones del papel del lomo (ancho entre alto).
     lomo: (p) => FORMAS[p].lomo || FORMAS[p].color,
     justo: (p) => { const F = FORMAS[p]; return (F.tipo === 'cd' ? F.D - 1.2 : F.D - 2 * F.R + Math.PI * F.R) / F.papel[0]; },
@@ -200,12 +232,12 @@
     // m = { fr, ba, lo }: portada, trasera y lomo, ya como materiales.
     materiales(T, p, tex) {
       const im = tex[0].image, G = forma(T, p, FORMAS[p].tipo === 'cd' && !!im && im.width / im.height > 1.08), m = (map) => new T.MeshStandardMaterial({ map, roughness: 0.2 }); encaja(tex[0], G.pw, G.ph); encaja(tex[1], G.dorso ? G.F.W - 4 : G.pw, G.ph);
-      return { G, fr: m(tex[0]), ba: m(tex[1]), lo: m(tex[2]), pl: aclara(T, plastico(T, G.F), G.F), ...(G.vidrio ? { cr: vidrio(T) } : {}) };
+      return { G, fr: viva(m(tex[0])), ba: viva(m(tex[1])), lo: m(tex[2]), pl: plastico(T, G.F), ...(G.vidrio ? { cr: vidrio(T) } : {}) };
     },
     cerrada(T, p, m) {
       const G = m.G, o = new T.Group(), z = G.F.D / 2 + 0.12; pieza(T, G.cuerpo, m.pl, o);
-      if (G.vidrio) { pieza(T, G.cara, m.fr, o, G.cx, G.cy, G.zi + 0.1); pieza(T, G.dorso, m.ba, o, 0, G.cy, -G.zi - 0.1).rotation.y = Math.PI; lomosCd(T, G, m, o); if (!G.ancha) ponRelieve(T, G.F, o, -G.F.W / 2 + 1.6 + G.F.barra[0] / 2, 0, G.zi + 0.68); ponVidrio(T, G, G.vidrio, m, o); return o; }
-      if (G.F.claro != null) ponRelieve(T, G.F, o, 0, altoFranja(G.F), z + 0.05);
+      if (G.vidrio) { pieza(T, G.cara, m.fr, o, G.cx, G.cy, G.zi + 0.1); pieza(T, G.dorso, m.ba, o, 0, G.cy, -G.zi - 0.1).rotation.y = Math.PI; lomosCd(T, G, m, o); if (!G.ancha) ponBisagra(T, G.F, o, G.zi); ponVidrio(T, G, G.vidrio, m, o); return o; }
+      if (G.F.letras) { const r = relieve(T, G.F); ponLetras(T, r, o, 0, r.y, z - 0.08, true); }
       pieza(T, G.cara, m.fr, o, G.cx, G.cy, z); pieza(T, G.cara, m.ba, o, G.cx, G.cy, -z).rotation.y = Math.PI; pieza(T, G.lomo, m.lo, o);
       return o;
     },
@@ -213,7 +245,7 @@
     abierta(T, p, m) {
       if (m.G.vidrio) {
         const G = abiertaCd(T, m.G), { W, D } = G.F, z = D / 2, o = new T.Group(), b = new T.Group(), px = -W / 2 + 1, pz = z - 1, papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 });
-        pieza(T, G.fondo, m.pl, o); pieza(T, G.dorso, m.ba, o, 0, G.cy, -z + 0.3).rotation.y = Math.PI; lomosCd(T, G, m, o); b.position.set(px, 0, pz); o.add(b);
+        pieza(T, G.fondo, m.pl, o); pieza(T, G.dorso, m.ba, o, 0, G.cy, -z + 0.3).rotation.y = Math.PI; lomosCd(T, G, m, o); if (!G.ancha) ponBisagra(T, G.F, o, z - 1.8); b.position.set(px, 0, pz); o.add(b);
         ponVidrio(T, G, G.tapa, m, b).position.set(-px, 0, -pz); pieza(T, new T.BoxGeometry(G.pw, G.ph, 1.4), [papel, papel, papel, papel, m.fr, papel], b, G.cx - px, G.cy, z - 2.2 - pz);
         const dentro = pieza(T, G.cara, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), b, G.cx - px, G.cy, z - 3 - pz); dentro.rotation.y = Math.PI;
         return { o, abre: (k) => { b.rotation.y = -k * 2.55; }, suelo: G.suelo + 2, cx: G.F.cx };
@@ -221,7 +253,7 @@
       const G = abierta(T, m.G), { W, H, D } = G.F, z = D / 2, px = -W / 2 + 0.7, pz = z - 0.7, o = new T.Group(), a = new T.Group(), b = new T.Group();
       pieza(T, G.fondo, m.pl, o); pieza(T, G.cara, m.ba, o, G.cx, G.cy, -z - 0.12).rotation.y = Math.PI;
       a.position.set(px, 0, -pz); o.add(a); pieza(T, G.tira, m.pl, a, -px, 0, pz); pieza(T, G.lomo, m.lo, a, -px, 0, pz);
-      if (G.F.claro != null) ponRelieve(T, G.F, b, -px, altoFranja(G.F), z + 0.17 - pz);
+      if (G.F.letras) { const r = relieve(T, G.F); ponLetras(T, r, b, -px, r.y, z + 0.06 - pz, true); }
       b.position.set(0, 0, 2 * pz); a.add(b); pieza(T, G.tapa, m.pl, b, -px, 0, -pz); pieza(T, G.cara, m.fr, b, G.cx - px, G.cy, z + 0.12 - pz);
       const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), mw = W * 0.88, mh = Math.min(H * 0.93, G.ph), man = pieza(T, new T.BoxGeometry(mw, mh, 1.6), [papel, papel, papel, papel, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), papel], b, W / 2 - 4.6 - mw / 2 - px, G.cy, z - E - 1 - pz); man.rotation.y = Math.PI;
       return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + 2, cx: 0 };

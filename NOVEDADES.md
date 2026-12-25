@@ -5,6 +5,8 @@
 - **Las cajas de disco tienen su forma de verdad:** Wii, GameCube, PS2, PS3, PS4, Xbox 360, Dreamcast y PlayStation, cada una con su
   caja: los cantos, el margen de plástico, la línea por donde se abre, la muesca del dedo y el color de cada consola. Las de
   PlayStation y Dreamcast son de CD, con la tapa transparente y su bisagra.
+- **Con sus letras originales en el plástico:** «PLAYSTATION 3» y Blu-ray Disc en la franja de PS3, y «PlayStation» y «Dreamcast» en
+  la bisagra de las suyas.
 - **Por dentro también:** el hueco del disco con su botón, las pestañas que sujetan el manual y el lomo que se dobla al abrirlas.
   El disco de GameCube es pequeño, como el real.
 - Se ven así en «Ver en 3D», en tu estantería, en tu setup y al meterlos en la consola. Las de cartón se quedan como estaban.
