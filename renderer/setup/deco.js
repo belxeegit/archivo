@@ -3,6 +3,7 @@ import * as T from '../vendor/three/three.module.min.js';
 import { CX, MX, ZT, HU, sombra, MADERAS, PAREDES, TIRAS, LUCES } from './cuarto.js';
 import { catalogo, CATS, norma, reloj as relojLava } from './cosas.js';
 import { ejemplos } from './ejemplos.js';
+import { usa as usaDiscos, panel } from './tocadiscos.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
 // host: la pantalla de la estantería, donde va la bandeja; mundo: el grupo del cuarto; cam: su cámara; guarda(datos): a la configuración.
@@ -118,7 +119,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   }
   // Van en la pantalla y no en el dibujo: así, decorando, la estantería no se entera de estos toques.
   X.escucha = (host) => {
-    host.append(ui); const on = (t, f, o) => host.addEventListener(t, (e) => { if (X.modo === 'ver' || e.target !== lienzo) return; e.stopPropagation(); f(e); }, { capture: true, ...o }); let ho = 0;
+    host.append(ui); const on = (t, f, o) => host.addEventListener(t, (e) => { if (X.modo === 'ver' || e.target !== lienzo) return; e.stopPropagation(); if (X.modo === 'disco') { if (t === 'wheel' || t === 'contextmenu') e.preventDefault(); if (t === 'wheel') MUS.rueda(e.deltaY); return; } f(e); }, { capture: true, ...o }); let ho = 0;
     on('pointerdown', (e) => {
       if (e.button === 2) return; X.disp = 'raton'; if (X.modo === 'mano') { if (raton || !X.sel) { toque = null; lleva(e.clientX, e.clientY); } suelta(); return; }
       const c = encima(e.clientX, e.clientY); if (!c) { if (X.sel) { X.sel = null; va('bandeja'); } return; } const n = V3(c.x, meta(c).y, c.def.pared ? ZT : c.z).project(cam), q = rec(); toque = { x: e.clientX, y: e.clientY, c, ox: q.left + ((n.x + 1) / 2) * q.width - e.clientX, oy: q.top + ((1 - n.y) / 2) * q.height - e.clientY, id: e.pointerId }; X.sel = c; if (X.modo !== 'escena') va('escena'); else B.hints(); lienzo.setPointerCapture(e.pointerId);
@@ -128,11 +129,22 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
       if (X.modo === 'mano' && raton) { const k = toque && toque.arrastra ? toque : null, t = toque; toque = null; lleva(e.clientX + (k ? k.ox : 0), e.clientY + (k ? k.oy : 0)); toque = t; }
       if (X.modo === 'mano') lienzo.style.cursor = 'grabbing'; else if (e.timeStamp - ho > 60) { ho = e.timeStamp; lienzo.style.cursor = encima(e.clientX, e.clientY, false) ? 'grab' : ''; }
     });
-    on('pointerup', () => { const t = toque; toque = null; if (t && t.arrastra && X.modo === 'mano') suelta(); });
+    on('pointerup', () => { const t = toque; toque = null; if (t && t.arrastra && X.modo === 'mano') suelta(); else if (t && !t.arrastra && X.modo === 'escena' && t.c === X.sel && t.c.def.usa) abreDisco(t.c); });
     on('pointercancel', () => { toque = null; if (X.modo === 'mano') cancela(); });
     on('contextmenu', (e) => { e.preventDefault(); if (X.modo === 'mano') cancela(); });
     let ru = 0; on('wheel', (e) => { e.preventDefault(); if (X.modo !== 'mano' && X.modo !== 'escena') return; ru += e.deltaY || e.deltaX; if (Math.abs(ru) < 50) return; (X.sel && X.sel.def.pared) || e.shiftKey ? crece(ru < 0 ? 1 : -1) : gira(ru > 0 ? 1 : -1); ru = 0; }, { passive: false });
   };
+
+  // ---------- 3.13.0: el tocadiscos ----------
+  // Se usa de cerca: la cámara se acerca a él (cerca.k) y a la derecha sale tu música.
+  const cerca = { c: null, k: 0 }; usaDiscos({ suena, sucio: () => C4.sucio() });
+  const MUS = panel({ B, ui, paso: () => suena('paso'), cierra: () => { MUS.cierra(); va('escena'); } });
+  function abreDisco(c) { if (!c || !c.M || !c.M.foco) return; cerca.c = c; suena('clic'); va('disco'); MUS.abre(c.M); }
+  X.tieneDisco = () => cosas.some((c) => c.def.usa && c.g); X.abreDisco = abreDisco;
+  const cp = V3(), cm = V3(); function deCerca(p, m, as) {
+    const c = cerca.c, k = cerca.k * cerca.k * (3 - 2 * cerca.k); if (!k || !c || !c.g || !c.M.foco) return; const h = /^h/.test(c.s), el = (h ? 17 : 38) * GR, a = lim(Math.atan2(Math.sin(c.r), Math.cos(c.r)), -1, 1) * 0.6, d = 1330 * Math.max(0.8, c.e) * Math.max(1, 1.62 / as), lado = d * 0.2309 * as * 0.33;
+    cm.set(...c.M.foco).multiplyScalar(c.e).applyAxisAngle(V3(0, 1, 0), c.r).add(c.g.position); cm.x += Math.cos(a) * lado; cm.z -= Math.sin(a) * lado; cm.y -= d * 0.02; cp.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).multiplyScalar(d).add(cm); p.lerp(cp, k); m.lerp(cm, k);
+  }
 
   // ---------- Bandeja ----------
   const cat = () => CATS[X.cat][0], hoja = $('fila'), EJ = ejemplos();
@@ -183,25 +195,26 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   const punto = (c) => { const v = meta(c).clone(); if (!c.def.pared) v.y += c.M.h * c.e / 2; v.project(cam); return [v.x * cam.aspect, v.y]; };
   function busca(dx, dy) { const a = X.sel ? punto(X.sel) : [0, -0.6]; let m = null, md = 1e9; for (const c of cosas) { if (c === X.sel || !c.M || !c.g.visible) continue; const p = punto(c), x = p[0] - a[0], y = p[1] - a[1], av = x * dx + y * dy, la = Math.abs(x * dy) + Math.abs(y * dx); if (av < 0.015 || la > av * 2.4) continue; const d = av + la * 1.8; if (d < md) { md = d; m = c; } } if (m) { X.sel = m; suena('paso'); B.hints(); } return !!m; }
   X.accion = (a) => {
-    const m = X.modo, D = { izq: [-1, 0], der: [1, 0], arr: [0, 1], aba: [0, -1] }[a]; if (a === 'deshaz') return m === 'mano' ? cancela() : deshaz(); if (a === 'st') { if (m !== 'mano' && m !== 'ver' && !X.trae) estante(); return; }
+    const m = X.modo, D = { izq: [-1, 0], der: [1, 0], arr: [0, 1], aba: [0, -1] }[a]; if (a === 'deshaz') return m === 'mano' ? cancela() : m === 'disco' ? null : deshaz(); if (a === 'st') { if (m !== 'mano' && m !== 'ver' && m !== 'disco' && !X.trae) estante(); return; }
     if (m === 'bandeja') {
       const l = lista(), c = cat(); if (a === 'der' || a === 'izq') { const i = lim(X.i[c] + (a === 'der' ? 1 : -1), 0, l.length - 1); if (i !== X.i[c]) { X.i[c] = i; suena('paso'); marca(1); } }
       if (a === 'lb' || a === 'rb') { X.cat = (X.cat + (a === 'rb' ? 1 : CATS.length - 1)) % CATS.length; suena('paso'); bandeja(1); B.hints(); } if (a === 'ok') usa(false); if (a === 'no') { va('ver'); suena('paso'); sale(); return; } if (a === 'y') deshaz(); if (porLetra() && (a === 'lt' || a === 'rt')) salta(a === 'rt' ? 1 : -1, letra); if (a === 'x' && porConsola()) salta(1, (q) => q.p); if (a === 'arr' && cosas.length) { X.sel = null; if (!busca(0, 1)) X.sel = cosas.find((o) => o.M); if (X.sel) va('escena'); }
-    } else if (m === 'escena') { if (D) { if (!busca(...D) && a === 'aba') { va('bandeja'); suena('paso'); } } if (a === 'ok' && X.sel) agarra(X.sel); if (a === 'no') { va('bandeja'); suena('paso'); } } else if (m === 'mano') { if (a === 'ok') suelta(); if (a === 'no') cancela(); }
+    } else if (m === 'disco') { MUS.accion(a); return; } else if (m === 'escena' && X.sel && X.sel.def.usa && (a === 'ok' || a === 'x')) { a === 'ok' ? abreDisco(X.sel) : agarra(X.sel); return; } else if (m === 'escena') { if (D) { if (!busca(...D) && a === 'aba') { va('bandeja'); suena('paso'); } } if (a === 'ok' && X.sel) agarra(X.sel); if (a === 'no') { va('bandeja'); suena('paso'); } } else if (m === 'mano') { if (a === 'ok') suelta(); if (a === 'no') cancela(); }
     if (m === 'escena' || m === 'mano') { if (a === 'lb') gira(1); if (a === 'rb') gira(-1); if (a === 'lt') crece(-1); if (a === 'rt') crece(1); if (a === 'x') varia(); if (a === 'y') quita(); }
   };
   X.pistas = () => {
+    if (X.modo === 'disco') return MUS.pistas();
     const c = X.sel, fijo = c && c.def.balda; if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', cat() === 'cuarto' || cat() === 'ejemplos' ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
     const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ['LT RT', 'Tamaño'], ...(c && c.def.va ? [['X', c.def.va[(c.v + 1) % c.def.va.length]]] : []), ['Y', 'Quitar']];
-    return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
+    return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : c && c.def.usa ? [['◀ ▶ ▲ ▼', 'Elegir'], ['A', c.def.usa], ['X', 'Mover'], ...g.filter(([b]) => b !== 'X'), ['B', 'Volver']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
   };
-  const rotulo = () => { const c = X.sel, t = c && X.modo !== 'bandeja' && X.modo !== 'ver' ? c.def.t + (c.def.va ? ` · ${c.def.va[c.v]}` : '') : '', e = $('rotulo'); if (e.textContent !== t) e.textContent = t; };
+  const rotulo = () => { const c = X.sel, t = c && X.modo !== 'bandeja' && X.modo !== 'ver' && X.modo !== 'disco' ? c.def.t + (c.def.va ? ` · ${c.def.va[c.v]}` : '') : '', e = $('rotulo'); if (e.textContent !== t) e.textContent = t; };
 
   // ---------- Cámara ----------
   const K = { x: CX + 10, y: 205, d: 2650, sy: 0, sx: 0 }, W = { ...K };
   const QUIETA = { x: CX + 10, y: 270, d: 3050 }; // el setup entero
-  X.camara = (p, m, as, ox, oy, entera) => { const w = entera ? QUIETA : W, f = as < 1.5 ? Math.min(2.1, 1.5 / as) : 1; p.set(w.x - 50 + ox * 190, w.y + 265 + oy * 110, w.d * f - 60); m.set(w.x, w.y, -100); };
-  function mide() { const m = X.modo, c = X.sel; K.x = CX + 10; K.y = 270; K.d = m === 'bandeja' ? 3600 : 3050; K.sy = m === 'bandeja' ? 0.115 : m === 'ver' ? 0 : 0.05; { if (c && c.M && m !== 'bandeja' && !raton && !toque && X.disp !== 'raton') { const q = meta(c); K.x = lerp(CX, q.x, 0.5); K.y = lerp(235, q.y + 60, 0.5); K.d = 2250; } } }
+  X.camara = (p, m, as, ox, oy, entera) => { const w = entera ? QUIETA : W, f = as < 1.5 ? Math.min(2.1, 1.5 / as) : 1; p.set(w.x - 50 + ox * 190, w.y + 265 + oy * 110, w.d * f - 60); m.set(w.x, w.y, -100); deCerca(p, m, as); };
+  function mide() { const m = X.modo, c = X.sel; K.x = CX + 10; K.y = 270; K.d = m === 'bandeja' ? 3600 : 3050; K.sy = m === 'bandeja' ? 0.115 : m === 'ver' || m === 'disco' ? 0 : 0.05; { if (c && c.M && m !== 'bandeja' && !raton && !toque && X.disp !== 'raton') { const q = meta(c); K.x = lerp(CX, q.x, 0.5); K.y = lerp(235, q.y + 60, 0.5); K.d = 2250; } } }
   X.sube = () => W.sy;
 
   // ---------- Marca de lo elegido ----------
@@ -222,11 +235,11 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   X.paso = (dt, t, ejes) => {
     relojLava.value = quieto() ? 40 : t; if (X.modo === 'mano' && ejes) empuja(ejes[0], ejes[1], dt); const k = 1 - Math.exp(-dt * 16);
     for (const c of cosas) { if (!c.g) continue; if (c.M.anima) c.M.anima(dt); const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
-    pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
+    cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; C4.luz(); alumbra(); } }
   };
   X.entra = (vacio) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; va('bandeja'); };
-  X.corta = () => { if (X.modo === 'mano') cancela(); toque = null; raton = false; lienzo.style.cursor = ''; va('ver'); };
+  X.corta = () => { MUS.cierra(); if (X.modo === 'mano') cancela(); toque = null; raton = false; lienzo.style.cursor = ''; va('ver'); };
   X.libre = (c) => libre(c, sup(c.s) || FIJAS[0], c.x, c.def.pared ? c.y : c.z); X.va = va; X.pone = pone; X.toma = toma; X.asienta = asienta; X.foto2 = foto2; X.empuja = empuja; X.caja = caja; X.mide = () => { mide(); Object.assign(W, K); }; X.lista = () => LISTA; X.cambia = (g) => { for (const c of cosas) if (c.def.g === g && !c.agarrada) c.lista = monta(c).then(() => { const s = sup(c.s); if (c.era || c.def.pared || !c.M || !s || libre(c, s, c.x, c.z)) return; const h = hueco(c, s, c.x, c.z); if (h) { [c.x, c.z] = h; sitio(c, 1); guarda(); } }).catch(() => {}); }; // 3.12.1: otra portada
   X.refresca = () => { ({ L: LISTA, de } = catalogo(B)); if (perdidas.length) return pone(foto2()); return null; };
   return X;
