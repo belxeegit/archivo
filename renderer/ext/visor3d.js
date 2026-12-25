@@ -293,7 +293,7 @@
     const RC = window.RelicarioCartuchos, k3 = /^(3ds|n3ds)$/.test(g.platform) ? '3ds' : kind;
     if (RC && RC.has(k3) && !(window.Theme && Theme.json && Theme.json.cart3d === false)) {
       const [lab, cov] = await Promise.all([loadImg(findArt(g, 'media_label')), loadImg(F.cover)]);
-      const grp = RC.build(THREE, k3, { photo, label: lab, cover: cov, titulo: g.title, consola: g.platform });
+      const grp = RC.build(THREE, k3, { photo, label: lab, cover: cov, titulo: g.title, consola: g.platform, ed: F.ed || (B.boxArt ? B.boxArt(g, F.cover).ed : '') });
       if (grp) return grp;
     }
     const c = { ...CARTS[kind] };
