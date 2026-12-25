@@ -68,6 +68,7 @@
     boxArt: (g, cover) => { const v = g === game ? version() : elegida(g), av = v ? artVersion(g, v) : null; return boxArt(g, v, av, cover || (av && av.cover) || g.cover); }, // 3.11.1
     elegida: (g) => elegida(g), portada: (g) => portada(g), traeCaras: (g, bx) => traeCaras(g, bx), // 3.12.1
     artOf: (g) => artOf(g), artLabel: (t) => ART_LABELS[t] || t,
+    pdf: (url) => pdfDoc(url), // 3.14.0: para el manual en 3D (manual3d.js)
     openArt: (src) => { if (game) openArtViewer(src); },
     boxPose: (p) => { boxHold = p ? { x: +p.x || 0, y: +p.y || 0 } : null; boxIdle = 0; },
     get boxRot() { return { ...boxRot }; },
@@ -789,10 +790,11 @@
   // Manuales en PDF: se pintan dentro de la app con pdf.js, página a página.
   let pdfjs = null;
   const pdfDocs = new Map();
+  const PDF_WASM = new URL('./vendor/pdfjs-wasm/', location.href).href; // 3.14.0: para los escaneos en JPEG 2000 y JBIG2, que salían en blanco
   // Abrir un PDF entero en el visor (guías, revistas, tus PDF).
   async function openPdfDoc(url, title) {
     if (!pdfjs) { pdfjs = await import('./vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs'; }
-    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url }).promise);
+    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url, wasmUrl: PDF_WASM }).promise);
     const doc = await pdfDocs.get(url);
     openViewer(Array.from({ length: doc.numPages }, (_, i) => ({ pdf: url, page: i + 1, caption: title })), 0);
   }
@@ -919,13 +921,16 @@
     }));
     if (!focused || !document.contains(focused)) focus(box.querySelector('[data-nav]'), true);
   }
-  async function drawPdfPage(url, n, canvas, maxW, maxH) {
+  async function pdfDoc(url) {
     if (!pdfjs) {
       pdfjs = await import('./vendor/pdf.min.mjs');
       pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
     }
-    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url }).promise);
-    const doc = await pdfDocs.get(url);
+    if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url, wasmUrl: PDF_WASM }).promise);
+    return pdfDocs.get(url);
+  }
+  async function drawPdfPage(url, n, canvas, maxW, maxH) {
+    const doc = await pdfDoc(url);
     const page = await doc.getPage(Math.min(n, doc.numPages));
     const base = page.getViewport({ scale: 1 });
     const scale = Math.min(maxW / base.width, maxH / base.height) * (window.devicePixelRatio || 1);
@@ -2172,8 +2177,8 @@
     { group: 'Fondo', label: 'Partículas de luz', get: (j) => (j.particles === false || (j.particles && j.particles.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.particles === false || (j.particles && j.particles.enabled === false); j.particles = { ...(typeof j.particles === 'object' ? j.particles : {}), enabled: off }; } },
     { group: 'Animaciones', label: 'Logo al entrar en una consola', get: (j) => (j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false) ? 'No' : 'Sí'), set: (j) => { const off = j.platformIntro === false || (j.platformIntro && j.platformIntro.enabled === false); j.platformIntro = { ...(typeof j.platformIntro === 'object' ? j.platformIntro : {}), enabled: off }; } },
     { group: 'Fondo', label: 'Tráiler de fondo', get: (j) => ((j.background || {}).trailer !== false ? 'Sí' : 'No'), set: (j) => { j.background = j.background || {}; j.background.trailer = j.background.trailer === false; } },
-    { group: 'Animaciones', label: 'Revistas: paso de página', get: (j) => ({ hoja: 'Hoja que gira', slide: 'Deslizar', none: 'Sin animación' })[j.magazineTurn || 'hoja'],
-      set: (j, d) => { j.magazineTurn = cycle(['hoja', 'slide', 'none'], j.magazineTurn || 'hoja', d); } },
+    { group: 'Animaciones', label: 'Revistas: paso de página', get: (j) => ({ libro: 'Como un librito', hoja: 'Hoja que gira', slide: 'Deslizar', none: 'Sin animación' })[j.magazineTurn || 'libro'],
+      set: (j, d) => { j.magazineTurn = cycle(['libro', 'hoja', 'slide', 'none'], j.magazineTurn || 'libro', d); } },
     { group: 'Sonido', label: 'Sonido al entrar (inicio)', get: (j) => (j.enterSound !== false ? 'Sí' : 'No'), set: (j) => { j.enterSound = j.enterSound === false; if (j.enterSound && !playEnterSound()) Theme.play('enter'); } },
     { group: 'Sonido', label: 'Sonidos de cada consola', get: (j) => (j.consoleSounds !== false ? 'Sí' : 'No'), set: (j) => { j.consoleSounds = j.consoleSounds === false; } },
   ];

@@ -1,0 +1,7 @@
+/* relicario 3.14.0 — El manual en la mano (manual3d.js): mientras lees no queda nada escrito alrededor, salvo la página. */
+.e3-leyendo .e3-head, .e3-leyendo .e3-baldas { opacity: 0; pointer-events: none; }
+.e3-leyendo .e3-acc { pointer-events: none; }
+body:has(.screen.active.e3-leyendo) #topbar { opacity: 0; pointer-events: none; }
+.m3-n { position: absolute; left: 0; right: 0; bottom: calc(64px + var(--hints-lift) + 4px); margin: 0; text-align: center; font-size: .85em; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .72); opacity: 0; transition: opacity .3s; pointer-events: none; text-shadow: 0 1px 6px #000; }
+.e3-leyendo .m3-n { opacity: 1; }
+.e3-cerca::after { opacity: 1; } /* de cerca la página llega hasta abajo: sombra para que se lean las ayudas */

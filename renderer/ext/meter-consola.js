@@ -192,7 +192,7 @@
     r.setRenderTarget(L.rt); r.setClearColor(0x050608, 1); r.clear(); r.shadowMap.needsUpdate = true; r.render(H.sc, H.cam); r.setRenderTarget(null); D.viejo = false; D.w = v.x; D.h = v.y;
   }
   function pintaFoto(r, k, op) { const L = lamina(); L.u.k.value = k; L.u.op.value = op; r.render(L.sc, H.vc); }
-  function baldaBajo(V, k) { if (k > 0) V.cam.setViewOffset(1000, 1000, 0, -1000 * k, 1000, 1000); else if (V.cam.view && V.cam.view.enabled) V.cam.clearViewOffset(); V.cam.updateProjectionMatrix(); }
+  function baldaBajo(V, k) { const w = 1000 * V.cam.aspect; if (k > 0) V.cam.setViewOffset(w, 1000, 0, -1000 * k, w, 1000); else if (V.cam.view && V.cam.view.enabled) V.cam.clearViewOffset(); V.cam.updateProjectionMatrix(); }
   // Un fotograma con la estantería delante del cuarto. Devuelve true mientras se está yendo.
   function fondo(dt, reloj, estanteria, V) {
     if (!D) return false; if (!A) nuevos(); const r = V.r, Y = H.setup, antes = D.q; if (D.dir > 0 || (S && S.fase === 'vuelve')) D.q = quieto() ? (D.dir > 0 ? 1 : 0) : lim(D.q + (dt * D.dir) / 0.75, 0, 1); const k = suave(0, 1, D.q), v = r.getDrawingBufferSize(new T.Vector2()); r.autoClear = false;

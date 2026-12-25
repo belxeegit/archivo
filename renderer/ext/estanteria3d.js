@@ -17,6 +17,9 @@
   const platOf = (g) => (B.library.platforms || []).find((p) => p.id === g.platform) || { id: g.platform, name: g.platform };
   const titleOf = (g) => String(g.title || '').replace(/ - /g, ': ');
 
+  // 3.14.0: el manual, fuera de la caja (manual3d.js).
+  const ML = () => window.RelicarioManual, leyendo = () => !!(ML() && ML().activo);
+
   // ---------- Hilos aparte: de los archivos a las caras ya hechas ----------
   // «lomo»: solo el lomo de pie, pequeño. «caras»: portada, trasera y lomo. Van del revés en vertical, como las pide WebGL.
   function hilo() {
@@ -125,7 +128,7 @@
   function mide(b) { if (b.pre) return; b.pre = new Float32Array(b.games.length + 1); b.games.forEach((g, i) => { b.pre[i + 1] = b.pre[i] + medida(g.platform).d + 0.5; }); }
 
   function vacia() {
-    const Me = window.RelicarioMeter; if (Me && Me.activo) { Me.corta(); if (el) el.classList.remove('e3-dentro'); }
+    const Me = window.RelicarioMeter; if (Me && Me.activo) { Me.corta(); if (el) el.classList.remove('e3-dentro'); } if (ML()) ML().corta();
     for (const c of luz.values()) quita(c); luz.clear(); vivas.clear();
     for (const id of [...full.keys()]) tira(id);
     for (const j of [...H.cola.values()]) if (!j.fija) H.cola.delete(j.clave); subir.length = 0;
@@ -216,7 +219,7 @@
   // Caja de disco con su forma de verdad (cajas3d.js): el disco sale de su hueco igual que en las demás.
   function estuche(f, sop) {
     const { W } = f.caras, A = window.RelicarioCajas.abierta(V.T, f.g.platform, f.real), gu = new V.T.Group(), [mw, mh, md] = sop.userData.size, grande = lim(105 / Math.max(mw, mh), 1, 2.1), disco = Visor3D.isDisc(f.g.platform);
-    A.disco = window.RelicarioCajas.disco(f.g.platform); gu.add(sop); A.o.add(gu); f.gu = gu; f.cajaCarton = false; f.ancho = W * 1.6;
+    A.disco = window.RelicarioCajas.disco(f.g.platform); f.manual = A.manual; gu.add(sop); A.o.add(gu); f.gu = gu; f.cajaCarton = false; f.ancho = W * 1.6;
     f.pon = (q, t, vivo = 1) => {
       const a = ss(0, 0.5, q), b = ss(0.32, 0.72, q), c = ss(0.62, 1, q), vai = quieto() ? 0 : Math.sin(t * 0.9) * 0.3 * vivo;
       A.abre(a); gu.scale.setScalar(lerp(A.disco, Math.min(1, A.disco * 1.25) * grande, b)); gu.position.set(disco ? A.cx + W * 0.3 * c : lerp(A.cx, W * 0.3, c), (A.cy || 0) * (1 - c), lerp(A.suelo + md / 2, 34 + md, b)); gu.rotation.set(0, b * vai, disco ? -b * 0.35 : 0);
@@ -240,7 +243,7 @@
       eje.position.set(-W / 2, 0, D / 2);
       pan(W, Hh, e, W / 2, 0, -e / 2, 4, M[4], eje); pan(e, Hh, dl, W - e / 2, 0, -dl / 2, 0, M[0], eje); pan(W, e, dl, W / 2, Hh / 2 - e / 2, -dl / 2, 2, M[2], eje); pan(W, e, dl, W / 2, -Hh / 2 + e / 2, -dl / 2, 3, M[3], eje);
       const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), man = new T.Mesh(new T.BoxGeometry(W * 0.86, Hh * 0.92, 1), Array.from({ length: 6 }, (_, i) => (i === 4 ? new T.MeshStandardMaterial({ map: M[4].map, roughness: 0.55 }) : papel)));
-      man.rotation.y = Math.PI; man.position.set(W * 0.48, 0, -e - 0.8); eje.add(man);
+      man.rotation.y = Math.PI; man.position.set(W * 0.48, 0, -e - 0.8); eje.add(man); f.manual = { malla: man, w: W * 0.86, h: Hh * 0.92 };
     } else {
       pan(W, Hh, e, 0, 0, D / 2 - e / 2, 4, M[4]); pan(W, Hh, e, 0, 0, -D / 2 + e / 2, 5, M[5]); pan(W, e, D, 0, -Hh / 2 + e / 2, 0, 3, M[3]); pan(e, Hh, D, -W / 2 + e / 2, 0, 0, 1, M[1]);
       if (land) { pan(W, e, D, 0, Hh / 2 - e / 2, 0, 2, M[2]); eje.position.set(W / 2, 0, -D / 2); pan(e, Hh, D, 0, 0, D / 2, 0, M[0], eje); }
@@ -305,7 +308,7 @@
     for (const [j, c] of luz) if (j < desde - 4 || j > ult + 4) { quita(c); luz.delete(j); } else if (j < desde || j > ult) c.m.visible = false;
     for (const f of full.values()) if (f.grp && f.vista !== reloj) f.grp.visible = false;
     if (n) H.cola.forEach((j) => { if (j.tipo === 'lomo' && j.prio() > 140) { H.cola.delete(j.clave); pedidos.delete(j.g.id); } });
-    E.vis = [desde, ult];
+    E.vis = [desde, ult]; if (leyendo()) ML().paso(dt);
   }
   // Texturas: pocas por fotograma, para que subir una portada no dé un tirón.
   function sube() { let p = 1; while (subir.length && p > 0) { const s = subir.shift(); if (s.de && s.de.muerta) continue; V.r.initTexture(s.t); if (s.fin) s.fin(); p -= s.peso; } }
@@ -347,7 +350,7 @@
   // ---------- Moverse ----------
   function elige(i, balda) {
     const b = bal(); if (!b) return false; i = lim(i, 0, b.games.length - 1); if (i === E.i && !balda) return false;
-    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; renueva(); E.quiere = null; E.tY = E.tP = 0; cartel(); botones(); clearTimeout(abT);
+    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; E.man = null; renueva(); E.quiere = null; E.tY = E.tP = 0; cartel(); botones(); clearTimeout(abT);
     const rapido = performance.now() - E.ult < 170; E.ult = performance.now();
     // Pasando deprisa no se montan portadas; al parar, la elegida y sus vecinas.
     clearTimeout(E.t); const para = () => {
@@ -388,17 +391,34 @@
   const mete = (g) => !!(window.RelicarioMeter && RelicarioMeter.puede(g));
   // 3.12.0: con la estantería traída desde tu cuarto se vuelve a él, y de primeras se mete en la consola, que a eso se viene (no cambia lo que tengas elegido).
   const enCuarto = () => !!(window.RelicarioMeter && RelicarioMeter.detras), alCuarto = (aqui) => { E.modoC = 'consola'; if (aqui) { E.tO = 0; E.tY = E.tP = 0; } botones(); B.hints(); };
-  const modo = (g) => ((enCuarto() ? E.modoC || 'consola' : B.config.ui.jugarModo) === 'consola' && mete(g) ? 'consola' : 'directo');
-  function ponModo(m) { if (enCuarto()) E.modoC = m; else if (B.config.ui.jugarModo !== m) { B.config.ui.jugarModo = m; if (window.boxshelf && window.boxshelf.saveConfig) window.boxshelf.saveConfig(B.config); } botones(); B.hints(); }
-  const opciones = (g) => [tengo(g) ? ['directo', 'Jugar'] : ['directo', 'Ver ficha'], ...(mete(g) ? [['consola', 'Meter en la consola']] : [])];
-  const elegibles = (g) => tengo(g) || mete(g);
+  // 3.14.0: el manual se elige cada vez (no se recuerda). Si no lo tienes y hay claves de ScreenScraper, se busca ahí.
+  const conManual = (g) => !!(ML() && (ML().tiene(g) || ML().puedeBuscar(g)));
+  const modo = (g) => (E.man === g.id && conManual(g) ? 'manual' : (enCuarto() ? E.modoC || 'consola' : B.config.ui.jugarModo) === 'consola' && mete(g) ? 'consola' : 'directo');
+  function ponModo(m) { E.man = m === 'manual' ? sel().id : null; if (E.man) { if (ML().tiene(sel())) alaVista(full.get(E.man)); } else if (enCuarto()) E.modoC = m; else if (B.config.ui.jugarModo !== m) { B.config.ui.jugarModo = m; if (window.boxshelf && window.boxshelf.saveConfig) window.boxshelf.saveConfig(B.config); } botones(); B.hints(); }
+  const opciones = (g) => [tengo(g) ? ['directo', 'Jugar'] : ['directo', 'Ver ficha'], ...(mete(g) ? [['consola', 'Meter en la consola']] : []), ...(conManual(g) ? [['manual', ML().tiene(g) ? 'Hojear el manual' : 'Buscar el manual']] : [])];
+  const elegibles = (g) => tengo(g) || mete(g) || conManual(g);
+  // El librito de la tapa enseña su portada de verdad en cuanto está leída.
+  function alaVista(f) {
+    if (!f || !f.grp || !ML() || !ML().tiene(f.g)) return; ML().prepara(V, f, f.g).then((p) => {
+      if (!p || f.muerta || !f.manual || f.manual.puesta) return; const t = ML().imagen(f.g), k = f.manual, m = [k.malla.material].flat().find((x) => x.map); if (!t || !m) return;
+      k.puesta = true; m.map = textura(t); m.map.flipY = true; m.needsUpdate = true; f.tex.push(m.map); if (!k.mas) { const a = Math.min(k.w, k.h * p.asp); k.malla.scale.set(a / k.w, a / p.asp / k.h, 1); }
+    });
+  }
+  async function hojea(g, f) {
+    if (!enCuarto() && B.config.ui.jugarModo !== E.pref) { B.config.ui.jugarModo = E.pref; if (window.boxshelf && window.boxshelf.saveConfig) window.boxshelf.saveConfig(B.config); } // al bajar hasta el manual se pasa por «Meter en la consola»: no cuenta como elegirlo
+    if (!ML().tiene(g)) { if (!(await ML().busca(g)) || sel() !== g || !E.tO || B.screen !== SCR) { botones(); B.hints(); return; } E.man = g.id; botones(); B.hints(); }
+    if (!f || !f.ab) { abre(f); return f && f.pab && f.pab.then(() => { const fin = performance.now() + 15000, mira = () => { if (sel() !== g || !E.tO || E.man !== g.id || B.screen !== SCR) return; if (f.ab) hojea(g, f); else if (performance.now() < fin) setTimeout(mira, 80); }; mira(); }); }
+    E.tY = E.tP = 0; const k = f.manual, c = f.caras;
+    const de = k ? { malla: k.malla, mas: k.mas, real: (a) => Math.min(k.h, k.w / a) } : { caja: f.ab, W: c.W, H: c.H, D: c.depth, land: c.land };
+    if (!(await ML().saca(V, f, g, de, el, () => { botones(); B.hints(); }))) B.toast('No se ha podido abrir el manual');
+  }
   function botones() {
     const c = el && el.querySelector('.e3-acc'), g = sel(); if (!c || !g) return; const ver = !!E.tO && elegibles(g); c.classList.toggle('on', ver); if (!ver) return;
     const l = opciones(g), m = modo(g);
     c.replaceChildren(...l.map(([id, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.classList.toggle('on', id === m); b.onclick = () => { ponModo(id); juega(); b.blur(); }; return b; }));
   }
   function juega() {
-    const g = sel(), f = g && full.get(g.id); if (!g) return; if (modo(g) === 'directo') { if (tengo(g)) return RelicarioRA.jugar(g); B.play('accept'); return B.openGame(g); }
+    const g = sel(), f = g && full.get(g.id); if (!g) return; if (modo(g) === 'manual') { B.play('accept'); return hojea(g, f); } if (modo(g) === 'directo') { if (tengo(g)) return RelicarioRA.jugar(g); B.play('accept'); return B.openGame(g); }
     if (!f || !f.ab) { // el cartucho aún se está preparando: la pulsación espera a que esté (3.8.1), que antes se perdía si el equipo iba cargado
       if (E.espera === g.id) return; E.espera = g.id; abre(f); const fin = performance.now() + 20000;
       const mira = () => { const sigue = E.espera === g.id && sel() === g && E.tO && B.screen === SCR && modo(g) === 'consola'; if (sigue && !f.ab && performance.now() < fin) return setTimeout(mira, 80); if (E.espera === g.id) E.espera = null; if (sigue && f.ab) juega(); else if (sigue) B.toast('No se pudo preparar el juego'); };
@@ -409,7 +429,7 @@
   function pulsaA() {
     const g = sel(), f = g && full.get(g.id); if (!g) return;
     if (E.tO) return juega();
-    if (f && f.grp) { E.tO = 1; E.tY = E.tP = 0; clearTimeout(abT); abre(f); B.play('accept'); botones(); B.hints(); if (modo(g) === 'consola') setTimeout(() => { if (sel() === g && E.tO) RelicarioMeter.prepara(V, g); }, 700); return; }
+    if (f && f.grp) { E.tO = 1; E.pref = B.config.ui.jugarModo; E.tY = E.tP = 0; clearTimeout(abT); abre(f); if (ML()) { ML().mirar(); alaVista(f); } B.play('accept'); botones(); B.hints(); if (modo(g) === 'consola') setTimeout(() => { if (sel() === g && E.tO) RelicarioMeter.prepara(V, g); }, 700); return; }
     if (!f || !f.falla) E.quiere = g.id; // aún se está preparando: se abre sola en cuanto esté
   }
 
@@ -431,16 +451,16 @@
   function raton(cv) {
     if (cv.dataset.wired) return; cv.dataset.wired = '1'; let d = null, rueda = 0;
     cv.addEventListener('pointerdown', (e) => { d = { x: e.clientX, y: e.clientY, m: 0 }; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', (e) => { if (window.RelicarioMeter && RelicarioMeter.activo) { const q = cv.getBoundingClientRect(); RelicarioMeter.raton(((e.clientX - q.left) / q.width) * 2 - 1, ((e.clientY - q.top) / q.height) * 2 - 1); return; } if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.m += Math.abs(x) + Math.abs(y); d.x = e.clientX; d.y = e.clientY; if (d.m > 6) gira(x * 0.008, y * 0.006); });
-    cv.addEventListener('pointercancel', () => { d = null; });
+    cv.addEventListener('pointermove', (e) => { if (window.RelicarioMeter && RelicarioMeter.activo) { const q = cv.getBoundingClientRect(); RelicarioMeter.raton(((e.clientX - q.left) / q.width) * 2 - 1, ((e.clientY - q.top) / q.height) * 2 - 1); return; } if (!d) return; const x = e.clientX - d.x, y = e.clientY - d.y; d.m += Math.abs(x) + Math.abs(y); d.x = e.clientX; d.y = e.clientY; if (d.m > 6) { if (leyendo()) ML().raton.arrastra(x, y); else gira(x * 0.008, y * 0.006); } });
+    cv.addEventListener('pointercancel', () => { d = null; if (leyendo()) ML().raton.suelta(); });
     cv.addEventListener('pointerup', (e) => {
-      const a = d; d = null; if (!a || a.m > 6) return; if (window.RelicarioMeter && RelicarioMeter.activo) { if (!RelicarioMeter.eligiendo) RelicarioMeter.accion('accept'); return; } const q = cv.getBoundingClientRect();
+      const a = d; d = null; if (leyendo()) ML().raton.suelta(); if (!a || a.m > 6) return; if (leyendo()) { const q = cv.getBoundingClientRect(); return ML().raton.clic((e.clientX - q.left) / q.width); } if (window.RelicarioMeter && RelicarioMeter.activo) { if (!RelicarioMeter.eligiendo) RelicarioMeter.accion('accept'); return; } const q = cv.getBoundingClientRect();
       V.rc.setFromCamera(new V.T.Vector2(((e.clientX - q.left) / q.width) * 2 - 1, 1 - ((e.clientY - q.top) / q.height) * 2), V.cam);
       const h = V.rc.intersectObjects(V.cajas.children, true).find((z) => { for (let o = z.object; o; o = o.parent) if (!o.visible) return false; return true; }); if (!h) return;
       const f = [...full.values()].find((z) => { for (let o = h.object; o; o = o.parent) if (o === z.grp) return true; return false; }), i = f ? f.i : h.object.userData.i;
       if (i === E.i) pulsaA(); else if (elige(i)) B.play('move');
     });
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); if (window.RelicarioMeter && RelicarioMeter.activo) return; const n = performance.now(); if (n - rueda < 60) return; rueda = n; if (elige(E.i + (e.deltaY + e.deltaX > 0 ? 1 : -1))) B.play('move'); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); if (window.RelicarioMeter && RelicarioMeter.activo) return; const n = performance.now(); if (n - rueda < 60) return; rueda = n; if (leyendo()) return ML().raton.rueda(e.deltaY + e.deltaX); if (elige(E.i + (e.deltaY + e.deltaX > 0 ? 1 : -1))) B.play('move'); }, { passive: false });
   }
   function pinta(host) {
     el = host; host.classList.remove('on'); host.classList.add('e3-screen'); listo = 0; cargaT = performance.now();
@@ -456,16 +476,17 @@
     onShow: () => { if (viejas.size && V && sel()) { E.tO = 0; if (renueva()) elige(E.i, true); } fondo(); arranca(); requestAnimationFrame(pintaBaldas); },
     get crumb() { return E.miga; },
     // Pocos botones, para que quepan en una línea también con el acabado de siempre.
-    hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints()
-      : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(mete(sel()) ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ...(puedeDeco() ? [['Y', enCuarto() ? 'Volver al setup' : 'Decorar el setup']] : []), ['B', 'Cerrar la caja']]
+    hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints() : leyendo() ? ML().hints()
+      : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(opciones(sel()).length > 1 ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ...(puedeDeco() ? [['Y', enCuarto() ? 'Volver al setup' : 'Decorar el setup']] : []), ['B', 'Cerrar la caja']]
       : E.tO ? [['◀ ▶', 'Juego'], ['R', 'Girar'], ['A', 'Ver ficha'], ['B', 'Cerrar la caja']]
       : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().porConsola ? [['LB RB', 'Consola']] : []), ['LT RT', 'Letra'], ['A', 'Abrir'], ['X', 'Ficha'], ['B', enCuarto() ? 'Volver al setup' : 'Volver']]),
     onAction(a) {
       if (!sel()) return false;
       if (window.RelicarioMeter && RelicarioMeter.activo) return RelicarioMeter.accion(a);
+      if (leyendo()) return ML().accion(a);
       const d = { left: -1, right: 1 }[a], v = { up: -1, down: 1 }[a];
       if (d) { if (elige(E.i + d)) B.play('move'); return true; }
-      if (v && E.tO && elegibles(sel())) { if (mete(sel())) { const m = v > 0 ? 'consola' : 'directo'; if (m !== modo(sel())) { ponModo(m); B.play('move'); } if (m === 'consola') RelicarioMeter.prepara(V, sel()); } return true; }
+      if (v && E.tO && elegibles(sel())) { const l = opciones(sel()).map(([id]) => id), m = l[lim(l.indexOf(modo(sel())) + v, 0, l.length - 1)]; if (m !== modo(sel())) { ponModo(m); B.play('move'); } if (m === 'consola') RelicarioMeter.prepara(V, sel()); return true; }
       if (v) { if (E.baldas.length > 1) { ponBalda(E.k + v); B.play('move'); } return true; }
       if (a === 'prev' || a === 'next') { saltaConsola(a === 'next' ? 1 : -1); B.play('move'); return true; }
       if (a === 'pagePrev' || a === 'pageNext') { saltaLetra(a === 'pageNext' ? 1 : -1); return true; }

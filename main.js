@@ -1068,7 +1068,7 @@ ipcMain.handle('papel-open', async (e, id) => {
 // 1.1: Revistas de la época (revistas.js). Las pone el usuario en Relicario-datos/revistas/.
 const revistas = require('./revistas').createRevistas({ dataDir, fileUrl, log: logLine });
 ipcMain.handle('revistas-list', () => { try { return { ok: true, ...revistas.list() }; } catch (e) { logLine('Revistas:', e.message); return { ok: false, error: e.message, series: [] }; } });
-ipcMain.handle('revista-pages', (_e, id) => { try { return { ok: true, pages: revistas.pages(String(id)) }; } catch (e) { return { ok: false, error: e.message }; } });
+ipcMain.handle('revista-pages', (_e, id) => { try { return { ok: true, pages: revistas.pages(String(id)), sizes: revistas.sizes(String(id)) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('revista-page', (_e, id, i) => { try { return { ok: true, ...revistas.page(String(id), +i || 0) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('revista-cover', (_e, id, dataUrl) => { try { return revistas.saveCover(String(id), dataUrl); } catch (e) { return ''; } });
 ipcMain.handle('revistas-open-dir', () => { fs.mkdirSync(revistas.root(), { recursive: true }); return shell.openPath(revistas.root()); });
