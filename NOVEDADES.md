@@ -1,5 +1,20 @@
 # Novedades de relicario
 
+## 4.1.0
+
+- **Quédate en tu setup.** Al meter un juego la cámara ya no tiene por qué irse: en la consola se ve el vídeo de ese juego y te quedas ahí
+  lo que quieras. Con **Y** («Quedarme aquí») se abre el plano al cuarto entero, con el juego puesto.
+- **Muévete y amplía.** Desde esa pantalla, o con el botón **«Moverme»** de Tu setup: stick izquierdo para moverte, derecho para girar, y
+  LT y RT para alejar y acercar. Con el ratón, arrastra para girar, con el botón derecho para moverte y la rueda para acercarte. Con el
+  teclado, las flechas, Q y E, y Z y C. No se atraviesan las paredes ni los muebles, y al parar se ve en alta definición.
+- **También mientras decoras:** stick derecho o rueda del ratón para acercarte a lo que estás colocando.
+- **La tele, encendida.** Pone al azar vídeos de tus juegos, de los que ya tienes bajados. Con A pasas a otro, con Y le quitas o le das
+  la voz y con X los apagas. Si suena un disco, la tele se calla sola. En Ajustes: «Vídeos en la tele de tu setup» y «Sonido de la tele
+  de tu setup».
+- **Más para decorar,** en «Cuarto y luz»: paredes de ladrillo visto, ladrillo pintado, listones de madera, papel de rayas y papel años
+  70; suelos de espiga, roble claro y damero; alfombras de cuadros, borrego y pata de gallo; cinco colores de pared, tres muebles
+  lacados y dos tiras de luz. En «Lámparas y más», neones de corazón, de mando y de play en cinco colores.
+
 ## 4.0.0
 
 **relicario 4.0: tus juegos se tocan.** Desde la 3.0, relicario ha dejado de ser solo pantallas: hay un cuarto, una tienda y cajas que se

@@ -71,6 +71,27 @@ function lava(v) {
     }` })); vid.castShadow = false; G.add(vid);
   return { o: G, w: 104, h: 377, d: 104, luz: { p: [0, 210, 60], col: LAV[v || 0][1], f: 110000 } };
 }
+// ---------- 4.1.0: neones de pared ----------
+// Tubo de vidrio con su luz, el resplandor en la pared y las patillas que lo sujetan.
+export const NEONES = ['Rosa', 'Azul', 'Verde', 'Ámbar', 'Blanco']; const NEO = [0xff2f8e, 0x2f8bff, 0x2fe87a, 0xff9a2a, 0xfff0dc];
+const TRAZOS = { // en mm, desde el centro; cada lista es un tubo, y el que acaba donde empieza se cierra
+  corazon: [[[-30, 90], [-90, 90], [-90, 60], [-120, 60], [-120, 0], [-90, 0], [-90, -30], [-60, -30], [-60, -60], [-30, -60], [-30, -90], [30, -90], [30, -60], [60, -60], [60, -30], [90, -30], [90, 0], [120, 0], [120, 60], [90, 60], [90, 90], [30, 90], [30, 60], [-30, 60], [-30, 90]]],
+  mando: [[[-150, 75], [150, 75], [190, 45], [190, -45], [150, -75], [-150, -75], [-190, -45], [-190, 45], [-150, 75]], [[-118, 38], [-92, 38], [-92, 13], [-67, 13], [-67, -13], [-92, -13], [-92, -38], [-118, -38], [-118, -13], [-143, -13], [-143, 13], [-118, 13], [-118, 38]], 'o:75:-14:20', 'o:131:14:20', [[-28, -34], [-6, -34]], [[14, -34], [36, -34]]],
+  play: [[[-210, -70], [-210, 70], [-150, 70], [-125, 48], [-125, 18], [-150, -4], [-206, -4]], [[-85, 70], [-85, -70], [-15, -70]], [[15, -70], [62, 70], [109, -70]], [[33, -22], [91, -22]], [[125, 70], [170, 2], [215, 70]], [[170, -4], [170, -70]]],
+};
+class Quebrada extends T.Curve { // recta a recta, con las esquinas dobladas como las dobla el vidrio
+  constructor(p, r) { super(); const n = p.length, cer = p[0][0] === p[n - 1][0] && p[0][1] === p[n - 1][1], P = p.map(([x, y]) => new T.Vector3(x, y, 0)), l = (this.c = new T.CurvePath()), q = cer ? P.slice(0, -1) : P, m = q.length, cor = (i) => { const a = q[(i - 1 + m) % m], b = q[i % m], c = q[(i + 1) % m], d = Math.min(r, a.distanceTo(b) / 2, b.distanceTo(c) / 2); return [b.clone().lerp(a, d / a.distanceTo(b)), b, b.clone().lerp(c, d / b.distanceTo(c))]; }; let u = cer ? cor(0)[2] : q[0]; for (let i = 1; i < (cer ? m + 1 : m - 1); i++) { const [a, b, c] = cor(i % m); if (u.distanceTo(a) > 0.01) l.add(new T.LineCurve3(u, a)); l.add(new T.QuadraticBezierCurve3(a, b, c)); u = c; } if (!cer) l.add(new T.LineCurve3(u, q[m - 1])); this.cer = cer; }
+  getPoint(t, o) { return this.c.getPoint(t, o); }
+}
+function neon(cual, v) {
+  const G = new T.Group(), col = new T.Color(NEO[v || 0]), claro = col.clone().lerp(new T.Color(0xffffff), 0.62), Z = 24, tubo = new T.MeshBasicMaterial({ color: claro.multiplyScalar(1.5), toneMapped: false }), funda = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), pata = std({ color: 0x1a1b1e, roughness: 0.5 }), caja = new T.Box3();
+  const c = document.createElement('canvas'), K = 0.8, M = 150, tr = TRAZOS[cual].map((p) => (typeof p === 'string' ? (([, x, y, r]) => Array.from({ length: 25 }, (_, i) => [+x + r * Math.cos(i / 24 * 6.2832), +y + r * Math.sin(i / 24 * 6.2832)]).map((q, i, l) => (i === 24 ? l[0] : q)))(p.split(':')) : p)), xs = tr.flat().map((q) => q[0]), ys = tr.flat().map((q) => q[1]), W = Math.max(...xs) * 2 + 20, H = Math.max(...ys) * 2 + 20;
+  for (const p of tr) { const cu = new Quebrada(p, 14), n = Math.max(24, Math.round(cu.getLength() / 2.5)); for (const [r, m] of [[3.6, tubo], [6.4, funda]]) { const o = new T.Mesh(new T.TubeGeometry(cu, n, r, 12, cu.cer), m); o.position.z = Z; if (r > 5) o.renderOrder = 4; G.add(o); if (!cu.cer && r < 5) for (const q of [p[0], p[p.length - 1]]) { const e = new T.Mesh(new T.SphereGeometry(r, 12, 8), m); e.position.set(q[0], q[1], Z); G.add(e); } } for (const t of p.length > 6 ? [0.12, 0.62] : [0.5]) { const q = cu.getPointAt(t); G.add(pon(new T.CylinderGeometry(2.2, 2.2, Z, 10).rotateX(Math.PI / 2), pata, q.x, q.y, Z / 2)); } }
+  // El resplandor: el mismo dibujo, muy desenfocado, sobre la pared.
+  c.width = Math.round((W + 2 * M) * K); c.height = Math.round((H + 2 * M) * K); const x = c.getContext('2d'); x.scale(K, -K); x.translate(W / 2 + M, -H / 2 - M); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#fff'; for (const [b, w, a] of [[46, 34, 0.75], [14, 12, 0.6]]) { x.filter = `blur(${b * K}px)`; x.lineWidth = w; x.globalAlpha = a; for (const p of tr) { x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.stroke(); } }
+  const t = new T.CanvasTexture(c), mr = new T.MeshBasicMaterial({ color: col, map: t, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), re = new T.Mesh(new T.PlaneGeometry(W + 2 * M, H + 2 * M), mr); re.position.z = 2.5; re.renderOrder = 2; G.add(re);
+  return { o: G, w: W, h: H, d: Z + 6, luz: { p: [0, 0, 150], col: NEO[v || 0], f: 130000 }, tira: () => { t.dispose(); mr.dispose(); tubo.dispose(); funda.dispose(); pata.dispose(); G.traverse((o) => o.geometry && o.geometry.dispose()); } };
+}
 // Lámparas: la bombilla está en su malla o, si no la hay, en el centro de la cabeza (lo más alto del modelo).
 async function flexo(n, esc, gira, col, f, malla) {
   const s = await clon(n), q = apoya(s, esc, gira), v = new T.Vector3(), c = new T.Vector3(); let k = 0; q.o.updateMatrixWorld(true);
@@ -121,6 +142,7 @@ export function catalogo(B) {
     { k: 'tubo', t: 'Lámpara de tubería', s: 'Da luz', haz: () => flexo('tubo', 1000, 0, 0xffa04a, 170000, 'bulb') },
     { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => apoya(await clon('aloe'), 1000) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => apoya(await clon('planta'), 480) },
     { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
+  for (const [k, t] of [['corazon', 'Neón de corazón'], ['mando', 'Neón de mando'], ['play', 'Neón «PLAY»']]) L.luces.push(alta({ k: 'neon-' + k, cat: 'luces', t, s: 'Va en la pared y da luz', pared: 1, va: NEONES, haz: async (v) => neon(k, v) })); // 4.1.0
   for (const [k, t, w] of [['balda-c', 'Balda corta', 520], ['balda-l', 'Balda larga', 900]]) L.baldas.push(alta({ k, cat: 'baldas', t, s: 'Va en la pared y aguanta cosas', pared: 1, balda: w, async haz(v, { mats }) { const G = new T.Group(), o = tabla(w, 26, 190, mats.mm); o.position.set(0, 0, 95); G.add(o); return { o: G, w, h: 26, d: 190 }; } }));
   // De lo guardado a la cosa: el juego, por su número y, si el catálogo ha cambiado, por consola y nombre.
   const de = (q) => {

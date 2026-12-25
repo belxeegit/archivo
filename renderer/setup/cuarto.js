@@ -1,6 +1,7 @@
 // relicario 3.8.0 — El cuarto del setup: mueble con huecos, pared, suelo y la luz (día, tarde, noche o la hora que sea). Medidas en mm.
 import * as T from '../vendor/three/three.module.min.js';
 export const CX = 90, MX = [-960, 1140], ZF = 268, ZT = -590, HU = [-34, -312]; // mueble de lado a lado, canto de delante, pared, techo y suelo de los huecos
+export const LADO = 2500; // del centro a las paredes de los lados
 const SUELO = -440, lerp = (a, b, k) => a + (b - a) * k;
 
 const carga = new T.TextureLoader(), esperas = [], url = (n) => new URL(n.startsWith('mesa-') ? `../consolas3d/${n}.webp` : `./arte/${n}.webp`, import.meta.url).href;
@@ -12,9 +13,25 @@ export const MADERAS = {
   roble: { t: 'Roble', c: '#c49a6c', m: roble, col: 0xd9c3a4, rug: 0.95, nor: 0 },
   negro: { t: 'Negro', c: '#1c1c1f', m: nogal, col: 0x17120f, rug: 0.75, nor: 0.8 },
   blanco: { t: 'Blanco', c: '#e4e1da', m: [null, null], col: 0xd6d2c9, rug: 0.5, nor: 0 },
+  salvia: { t: 'Lacado salvia', c: '#8fa083', m: [null, null], col: 0x7d9172, rug: 0.45, nor: 0 }, // 4.1.0
+  petroleo: { t: 'Lacado petróleo', c: '#1f4a55', m: [null, null], col: 0x173f4a, rug: 0.42, nor: 0 },
+  rojo: { t: 'Lacado rojo', c: '#a32a24', m: [null, null], col: 0x941f1a, rug: 0.4, nor: 0 },
 };
-export const PAREDES = [['gris', 'Gris azulado', '#59656f'], ['crema', 'Crema', '#cbbca0'], ['verde', 'Verde botella', '#2c4a3f'], ['azul', 'Azul noche', '#223a5e'], ['burdeos', 'Burdeos', '#5c2630'], ['mostaza', 'Mostaza', '#b98630'], ['terracota', 'Terracota', '#a4553c'], ['lila', 'Lila', '#776a94'], ['blanca', 'Blanca', '#d9d7d2'], ['negra', 'Negra', '#202226']];
-export const TIRAS = [['no', 'Sin tira', null], ['calida', 'Cálida', '#ff9a45'], ['roja', 'Roja', '#ff2a30'], ['rosa', 'Rosa', '#ff3fa4'], ['morada', 'Morada', '#7a3cff'], ['azul', 'Azul', '#2468ff'], ['verde', 'Verde', '#25e06a']];
+export const PAREDES = [['gris', 'Gris azulado', '#59656f'], ['crema', 'Crema', '#cbbca0'], ['verde', 'Verde botella', '#2c4a3f'], ['azul', 'Azul noche', '#223a5e'], ['burdeos', 'Burdeos', '#5c2630'], ['mostaza', 'Mostaza', '#b98630'], ['terracota', 'Terracota', '#a4553c'], ['lila', 'Lila', '#776a94'], ['blanca', 'Blanca', '#d9d7d2'], ['negra', 'Negra', '#202226'], ['salvia', 'Salvia', '#8a9a7b'], ['rosa', 'Rosa viejo', '#c08d84'], ['cielo', 'Azul cielo', '#86a9c0'], ['berenjena', 'Berenjena', '#40273f'], ['chocolate', 'Chocolate', '#4b352b']];
+export const TIRAS = [['no', 'Sin tira', null], ['calida', 'Cálida', '#ff9a45'], ['roja', 'Roja', '#ff2a30'], ['rosa', 'Rosa', '#ff3fa4'], ['morada', 'Morada', '#7a3cff'], ['azul', 'Azul', '#2468ff'], ['verde', 'Verde', '#25e06a'], ['turquesa', 'Turquesa', '#1fd8d0'], ['blanca', 'Blanca', '#fff1dc']];
+// 4.1.0: de qué es la pared, el suelo y la alfombra. mm: lo que mide el dibujo antes de repetirse; tinta: lleva encima el color de la pared.
+const mues = (i) => `url(${new URL('./arte/muestras.webp', import.meta.url).href}) ${(i / 7) * 100}% 0 / 800% 100%`;
+export const ACABADOS = [['lisa', 'Lisa', '#8d949a'], ['pintado', 'Ladrillo pintado', mues(7), { n: 'pintado-n', mm: 1500, fn: 1, tinta: 1, rug: 0.8 }], ['ladrillo', 'Ladrillo visto', mues(0), { d: 'ladrillo-d', n: 'ladrillo-n', mm: 1400, fn: 1, rug: 0.95 }], ['lamas', 'Listones de madera', mues(1), { d: 'lamas-d', n: 'lamas-n', mm: [800, 2200], fn: 1, rug: 0.6 }], ['rayas', 'Papel de rayas', 'repeating-linear-gradient(90deg,#8d949a 0 7px,#a9b0b5 7px 14px)', { dib: 'rayas', mm: 260, tinta: 1, rug: 0.85 }], ['retro', 'Papel años 70', 'radial-gradient(circle,#b9bfc4 22%,#8d949a 23% 44%,#a3aab0 45% 66%,#7d848a 67%)', { dib: 'retro', mm: 340, tinta: 1, rug: 0.85 }]];
+export const SUELOS = [['tarima', 'Tarima oscura', '#6d5644'], ['espiga', 'Espiga', mues(2), { d: 'espiga-d', r: 'espiga-r', mm: 3400, rug: 0.8 }], ['claro', 'Roble claro', mues(3), { d: 'claro-d', mm: 1700, rug: 0.5 }], ['damero', 'Damero', 'conic-gradient(#e4dfd4 25%,#1c1c1f 0 50%,#e4dfd4 0 75%,#1c1c1f 0) 0 0 / 60% 60%', { dib: 'damero', mm: 800, rug: 0.28 }]];
+export const ALFOMBRAS = [['no', 'Sin alfombra', null], ['cuadros', 'Cuadros', mues(4), { d: 'cuadros-d', n: 'cuadros-n', mm: [1100, 930], borde: 0x4d4549 }], ['borrego', 'Borrego', mues(5), { d: 'borrego-d', n: 'borrego-n', mm: 640, borde: 0xd9c7ae }], ['gallo', 'Pata de gallo', mues(6), { d: 'gallo-d', n: 'gallo-n', mm: [620, 770], borde: 0x1d1c1c }]];
+// Los dibujos que no son foto. Los del papel van en gris claro: el color lo pone la pared.
+const DIBUJO = {
+  rayas(x, N) { x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.fillStyle = '#cfcfcf'; x.fillRect(0, 0, N / 2, N); x.fillStyle = '#e6e6e6'; for (const p of [0.47, 0.97]) x.fillRect(N * p, 0, N * 0.012, N); },
+  retro(x, N) { x.fillStyle = '#b4b4b4'; x.fillRect(0, 0, N, N); const f = (cx, cy) => [[0.35, '#fff'], [0.285, '#8f8f8f'], [0.205, '#dcdcdc'], [0.115, '#a2a2a2']].forEach(([r, c]) => { x.fillStyle = c; x.beginPath(); x.arc(cx * N, cy * N, r * N, 0, 6.2832); x.fill(); }); for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) f(a, b); },
+  damero(x, N) { for (let i = 0; i < 4; i++) { const a = i % 2, b = i >> 1, c = (a + b) % 2; x.fillStyle = c ? '#1a1a1c' : '#d9d4c8'; x.fillRect(a * N / 2, b * N / 2, N / 2, N / 2); for (let k = 0; k < 900; k++) { x.fillStyle = c ? 'rgba(255,255,255,.025)' : 'rgba(90,70,40,.035)'; x.fillRect(a * N / 2 + Math.random() * N / 2, b * N / 2 + Math.random() * N / 2, 3 + Math.random() * 26, 1.5); } } x.fillStyle = '#6b675f'; for (const p of [0, 0.5, 1]) { x.fillRect(p * N - 1.5, 0, 3, N); x.fillRect(0, p * N - 1.5, N, 3); } },
+};
+const hechas = {}; // cada textura se lee una vez, al elegirla
+function textura(n, col, dib) { return hechas[n] || (hechas[n] = dib ? (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; DIBUJO[n](c.getContext('2d'), 1024); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.colorSpace = T.SRGBColorSpace; return t; })() : tex(n, col, 1)); }
 export const LUCES = [['hora', 'La de ahora', '#fff'], ['dia', 'Día', '#dfeaff'], ['tarde', 'Tarde', '#ffa35c'], ['noche', 'Noche', '#23315c']];
 
 // Tabla con los cantos matados y la veta en milímetros.
@@ -58,12 +75,22 @@ export function cuarto(sc, mundo) {
   P(an - 10, alto, 12, (MX[0] + MX[1]) / 2, HU[1] + alto / 2, -190, ms); // trasera de los huecos
   for (const x of [MX[0] + 120, MX[1] - 120]) for (const z of [200, -440]) { const g = new T.CylinderGeometry(20, 13, SUELO * -1 + HU[1] - G, 32), o = new T.Mesh(g, mm); vetas(g, 1); o.position.set(x, (SUELO + HU[1] - G) / 2, z); o.castShadow = true; R.add(o); }
   // Pared, rodapié y suelo
-  const pn = tex('pared-n', 0, 1); pn.repeat.set(4, 2.4); const pared = new T.Mesh(new T.PlaneGeometry(7000, 4200), new T.MeshStandardMaterial({ roughness: 0.93, normalMap: pn, normalScale: new T.Vector2(0.45, 0.45) })); pared.position.set(CX, SUELO + 2100, ZT); pared.receiveShadow = true; R.add(pared);
-  const rod = tabla(7000, 110, 16, new T.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.55 })); rod.position.set(CX, SUELO + 55, ZT + 8); R.add(rod);
-  const su = new T.MeshStandardMaterial({ map: tex('suelo-d', 1, 1), roughnessMap: tex('suelo-r', 0, 1), color: 0x9b8674, roughness: 0.85 }); su.map.repeat.set(5, 3); su.roughnessMap.repeat.set(5, 3);
-  const suelo = new T.Mesh(new T.PlaneGeometry(7000, 4200), su); suelo.rotation.x = -Math.PI / 2; suelo.position.set(CX, SUELO, ZT + 2100); suelo.receiveShadow = true; R.add(suelo);
+  const AN = 21000; /* 4.1.0: tres veces más ancha, porque ahora se puede mirar de lado */ const pn = tex('pared-n', 0, 1); pn.repeat.set(12, 2.4); const pared = new T.Mesh(new T.PlaneGeometry(AN, 4200), new T.MeshStandardMaterial({ roughness: 0.93, normalMap: pn, normalScale: new T.Vector2(0.45, 0.45) })); pared.position.set(CX, SUELO + 2100, ZT); pared.receiveShadow = true; R.add(pared);
+  // 4.1.0: las paredes de los lados, que solo se ven al moverse. Llevan lo mismo que la del fondo, a la misma escala.
+  const rl = []; for (const s of [-1, 1]) { const F = 5600, g = new T.PlaneGeometry(F, 4200), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * F / AN); const l = new T.Mesh(g, pared.material); l.rotation.y = -s * Math.PI / 2; l.position.set(CX + s * LADO, SUELO + 2100, ZT + F / 2); l.receiveShadow = true; R.add(l); rl.push([s, F]); }
+  const rod = tabla(AN, 110, 16, new T.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.55 })); rod.position.set(CX, SUELO + 55, ZT + 8); R.add(rod); for (const [s, F] of rl) { const o = tabla(16, 110, F, rod.material); o.position.set(CX + s * (LADO - 8), SUELO + 55, ZT + F / 2); R.add(o); }
+  const su = new T.MeshStandardMaterial({ map: tex('suelo-d', 1, 1), roughnessMap: tex('suelo-r', 0, 1), color: 0x9b8674, roughness: 0.85 }); su.map.repeat.set(15, 3); su.roughnessMap.repeat.set(15, 3); const sd = su.map, sr = su.roughnessMap;
+  const suelo = new T.Mesh(new T.PlaneGeometry(AN, 4200), su); suelo.rotation.x = -Math.PI / 2; suelo.position.set(CX, SUELO, ZT + 2100); suelo.receiveShadow = true; R.add(suelo);
   const s1 = sombra(an, 760, 6); s1.position.set(CX, SUELO + 1, -110); R.add(s1); for (let i = 0; i < 2; i++) { const s = s1.clone(); R.add(s); }
   const s2 = new T.Mesh(new T.PlaneGeometry(1, 1), matSombra); s2.scale.set(an * 1.45, 560, 1); s2.position.set(CX, -190, ZT + 1.5); R.add(s2); // el mueble contra la pared
+
+  // Alfombra, delante del mueble
+  const ma = new T.MeshStandardMaterial({ roughness: 1, normalScale: new T.Vector2(0.9, 0.9) }), mb = new T.MeshStandardMaterial({ roughness: 1 }), alf = new T.Group(); alf.visible = false; R.add(alf);
+  { const w = 2300, d = 1500, r = 30, s = new T.Shape(), a = w / 2, b = d / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5);
+    const g = new T.ExtrudeGeometry(s, { depth: 10, bevelEnabled: true, bevelSize: 4, bevelThickness: 4, bevelSegments: 3, curveSegments: 8 }); g.rotateX(-Math.PI / 2); g.translate(0, 4, 0); const o = new T.Mesh(g, [ma, mb]); o.receiveShadow = o.castShadow = true; const so = sombra(w, d, 2); so.position.y = 0.8; alf.add(o, so); alf.position.set(CX, SUELO + 0.5, 1130); }
+  // Pone un material a su tamaño real: an x al, lo que mide lo que cubre (con la alfombra, 1 x 1: sus puntos ya van en mm).
+  const cubre = (t, mm, an, al) => { if (!t) return null; const [u, v] = [].concat(mm, mm); t.repeat.set(an / u, al / v); t.offset.set(an > 1 ? 0.5 - (an / u / 2) % 1 : 0, 0); return t; };
+  function viste(m, q, an, al) { m.map = cubre(q.dib ? textura(q.dib, 1, 1) : q.d ? textura(q.d, 1) : null, q.mm, an, al); m.normalMap = cubre(q.n ? textura(q.n, 0) : null, q.mm, an, al); m.roughnessMap = cubre(q.r ? textura(q.r, 0) : null, q.mm, an, al); if (q.rug) m.roughness = q.rug; m.needsUpdate = true; }
 
   // Luz: la que entra por la ventana (con sombras), la del cuarto y la tira de detrás de la tele.
   const gobo = { dia: ventana('dia'), tarde: ventana('tarde') }; gobo.noche = gobo.dia;
@@ -79,7 +106,7 @@ export function cuarto(sc, mundo) {
     noche: { sol: 1.6, cs: C3(0x7f9dff), pos: [-1900, 1500, 1500], cen: 0.55, cc: C3(0x9fadea), fr: 0.2, amb: 0.1, g: 'noche' },
   };
   const HORAS = [[0, 'noche'], [6.3, 'noche'], [8, 'amanece'], [10.5, 'dia'], [16, 'dia'], [18.2, 'tarde'], [20.5, 'noche'], [24, 'noche']];
-  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no' }, V = { sol: 0, cen: 0, noche: 0 };
+  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no' }, V = { sol: 0, cen: 0, noche: 0 };
   function luz(h) {
     let a = L[est.luz] || L.tarde, b = a, k = 0; if (est.luz === 'hora') { const d = new Date(), x = h ?? d.getHours() + d.getMinutes() / 60; for (let i = 1; i < HORAS.length; i++) if (x <= HORAS[i][0]) { a = L[HORAS[i - 1][1]]; b = L[HORAS[i][1]]; k = (x - HORAS[i - 1][0]) / (HORAS[i][0] - HORAS[i - 1][0]); break; } }
     sol.color.copy(a.cs).lerp(b.cs, k); cenital.color.copy(a.cc).lerp(b.cc, k); V.sol = lerp(a.sol, b.sol, k); V.cen = lerp(a.cen, b.cen, k); frio.intensity = lerp(a.fr, b.fr, k); sc.environmentIntensity = lerp(a.amb, b.amb, k); sol.map = gobo[(k < 0.5 ? a : b).g]; sol.position.set(...a.pos.map((v, i) => lerp(v, b.pos[i], k))); sol.target.position.set(CX + 60, 330, -420); sol.target.updateMatrixWorld();
@@ -90,7 +117,11 @@ export function cuarto(sc, mundo) {
     brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; }, cambios: 0, sucio() { api.cambios++; sol.shadow.needsUpdate = cenital.shadow.needsUpdate = true; },
     pon(c) {
       Object.assign(est, c); if (est.luz !== 'hora' && !L[est.luz]) est.luz = 'tarde'; const M = MADERAS[est.mueble] || MADERAS.nogal; for (const [m, k] of [[mm, 1], [ms, 0.8]]) { m.map = M.m[0]; m.roughnessMap = M.m[1]; m.normalMap = M.nor ? M.m[2] : null; m.normalScale.setScalar(M.nor); m.color.set(M.col).multiplyScalar(k); m.roughness = M.rug; m.needsUpdate = true; }
-      pared.material.color.set((PAREDES.find((p) => p[0] === est.pared) || PAREDES[0])[2]); const t = TIRAS.find((x) => x[0] === est.tira); for (const l of tira) { l.intensity = t && t[2] ? 230000 : 0; if (t && t[2]) l.color.set(t[2]); } luz();
+      const mp = pared.material, q = (l, k) => (l.find((p) => p[0] === k) || l[0]), ac = q(ACABADOS, est.acabado)[3], sl = q(SUELOS, est.suelo)[3], al = q(ALFOMBRAS, est.alfombra)[3], antes = esperas.length;
+      if (ac) { viste(mp, ac, AN, 4200); mp.normalScale.setScalar(ac.fn || 0); } else { mp.map = null; mp.normalMap = pn; mp.normalScale.setScalar(0.45); mp.roughness = 0.93; mp.needsUpdate = true; }
+      if (sl) { viste(su, sl, AN, 4200); su.color.set(0xffffff); } else { su.map = sd; su.normalMap = null; su.roughnessMap = sr; su.roughness = 0.85; su.color.set(0x9b8674); su.needsUpdate = true; }
+      alf.visible = !!al; if (al) { viste(ma, al, 1, 1); mb.color.set(al.borde); } if (esperas.length > antes) Promise.all(esperas.slice(antes)).then(() => api.sucio()); // al llegar las fotos, se repite
+      if (ac && !ac.tinta) mp.color.set(0xffffff); else mp.color.set((PAREDES.find((p) => p[0] === est.pared) || PAREDES[0])[2]); const t = TIRAS.find((x) => x[0] === est.tira); for (const l of tira) { l.intensity = t && t[2] ? 230000 : 0; if (t && t[2]) l.color.set(t[2]); } luz();
     }, luz,
   };
   return api;

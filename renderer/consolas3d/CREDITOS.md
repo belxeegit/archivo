@@ -27,6 +27,8 @@ Madera de la mesa: «walnut_veneer_02» de [Poly Haven](https://polyhaven.com/a/
 
 «Tu setup» (renderer/setup/arte/), todo de [Poly Haven](https://polyhaven.com), CC0, aligerado: flexo (desk_lamp_arm_01), lámpara de tubería (industrial_pipe_lamp), plantas (potted_plant_02 y potted_plant_04), radiocasete (boombox), walkman (portable_cassette_player), patito (rubber_duck_toy), roble, suelo y pared. La lámpara de lava, los marcos, las baldas y el mueble están modelados para relicario.
 
+Paredes, suelos y alfombras de «Tu setup» (renderer/setup/arte/), también de Poly Haven, CC0: red_brick, factory_brick, herringbone_parquet, laminate_floor_02, curly_teddy_checkered, curly_teddy_natural y wool_boucle. Los listones, los papeles pintados, el damero y los neones están hechos para relicario.
+
 Tocadiscos y altavoces de «Tu setup» (renderer/setup/arte/), de Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerados y separados por piezas:
 
 | Archivo | Modelo | Autor | Original |
