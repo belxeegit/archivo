@@ -33,7 +33,7 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 // Para buscar: el título sin lo que va entre paréntesis ni comillas.
 const query = (s) => String(s || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/["\\:()]/g, ' ').replace(/\s+/g, ' ').trim();
 
-function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }) {
+function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => false, log = () => {} }) {
   const cache = new Map();
   const dl = new Map(); // descargas en curso (para no bajar dos veces lo mismo)
 
@@ -224,8 +224,8 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
   // ---------- ScreenScraper: contraportada y lomo de la caja ----------
   const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1, 4) === 'PNG' || h.toString('latin1', 8, 12) === 'WEBP';
   const boxDir = () => path.join(dataDir(), 'cajas');
-  // 3.11.1: las de la edición japonesa van aparte (…-jp-spine.img), para no mezclarlas con las otras.
-  const boxFile = (gameId, face, ed) => path.join(boxDir(), String(gameId).replace(/[^\w.-]/g, '_') + (ed === 'jp' ? '-jp-' : '-') + face + '.img');
+  // 3.11.1: las de cada edición van aparte (…-jp-spine.img; desde la 3.12.1 también -us- y -eu-); sin edición, las prestadas o de las que no se sabe.
+  const boxFile = (gameId, face, ed) => path.join(boxDir(), String(gameId).replace(/[^\w.-]/g, '_') + (ed ? `-${ed}-` : '-') + face + '.img');
   function boxLocal(gameId, ed) {
     const out = {};
     for (const face of ['back', 'spine']) { const f = boxFile(gameId, face, ed); try { if (fs.statSync(f).size > 1000) out[face] = f; } catch (e) { /* no está */ } }
@@ -245,18 +245,40 @@ function createPapel({ net, dataDir, creds, folders = () => [], log = () => {} }
     const info = await ss('jeuInfos.php', { gameid: String(gameid), ...(sys ? { systemeid: String(sys) } : {}) });
     return (info.response && info.response.jeu) || {};
   }
-  async function boxArt(g) {
-    const have = boxLocal(g.id, g.ed);
-    if (have.back && have.spine) return have;
-    const medias = (await gameInfo(g)).medias || [];
-    const pick = (type) => medias.filter((m) => m.type === type && m.url && sameBox(g.ed, editionOf(m.region)))
-      .sort((a, b) => (g.ed ? (editionOf(b.region) === g.ed) - (editionOf(a.region) === g.ed) : 0) || (REGIONS.indexOf(a.region) + 1 || 99) - (REGIONS.indexOf(b.region) + 1 || 99))[0];
-    const out = { ...have };
-    for (const [face, type] of [['back', 'box-2D-back'], ['spine', 'box-2D-side']]) {
+  // 3.12.1: devuelve también de qué edición es cada una (eds). Lo que ScreenScraper no tiene de esa edición no se vuelve a pedir
+  // hasta pasados dos meses (…-us-visto.txt); mientras, si no hay ninguna (g.falta), vale la de la otra edición occidental.
+  const VISTO = 60 * 864e5, enCurso = new Map();
+  function boxArt(g) {
+    const k = g.id + '|' + g.ed;
+    if (!enCurso.has(k)) enCurso.set(k, boxArtDe(g).finally(() => enCurso.delete(k)));
+    return enCurso.get(k);
+  }
+  async function boxArtDe(g) {
+    const ed = g.ed || '', FACES = [['back', 'box-2D-back'], ['spine', 'box-2D-side']], out = { eds: {} };
+    const pon = (l, e) => { for (const f in l) if (!out[f]) { out[f] = l[f]; out.eds[f] = e; } };
+    pon(boxLocal(g.id, ed), ed);
+    if (out.back && out.spine) return out;
+    const visto = ed && boxFile(g.id, 'visto', ed).replace(/img$/, 'txt'), marca = () => { if (visto) try { fs.mkdirSync(boxDir(), { recursive: true }); fs.writeFileSync(visto, '1'); } catch (e) { /* se mirará otra vez */ } };
+    const falta = (f) => ed !== 'jp' && !out[f] && (g.falta || ['back', 'spine']).includes(f);
+    if (visto) try { if (Date.now() - fs.statSync(visto).mtimeMs < VISTO) { if (ed !== 'jp') pon(boxLocal(g.id), ''); return out; } } catch (e) { /* aún no se ha mirado */ }
+    let medias;
+    try { medias = (await gameInfo(g)).medias || []; } catch (e) { if (/no conoce este juego/.test(e.message)) marca(); throw e; }
+    const pick = (type, propia) => medias.filter((m) => m.type === type && m.url && (propia ? editionOf(m.region) === ed : sameBox(ed, editionOf(m.region))))
+      .sort((a, b) => (REGIONS.indexOf(a.region) + 1 || 99) - (REGIONS.indexOf(b.region) + 1 || 99))[0];
+    for (const [face, type] of FACES) {
       if (out[face]) continue;
-      const m = pick(type);
-      if (m) out[face] = await download(m.url, boxFile(g.id, face, g.ed), () => {}, 'imagen', IMG_OK);
+      const m = ed && pick(type, true);
+      if (!m) continue;
+      const f = await download(m.url, boxFile(g.id, face, ed), () => {}, 'imagen', IMG_OK);
+      if (isGreen(f)) { try { fs.unlinkSync(f); } catch (e) { /* nada */ } continue; } // plantilla verde, sin arte
+      out[face] = f; out.eds[face] = ed;
     }
+    if (ed !== 'jp') pon(boxLocal(g.id), '');
+    for (const [face, type] of FACES) {
+      const m = falta(face) && pick(type);
+      if (m) { out[face] = await download(m.url, boxFile(g.id, face), () => {}, 'imagen', IMG_OK); out.eds[face] = ''; }
+    }
+    marca();
     if (!out.back && !out.spine) throw new Error('ScreenScraper no tiene contraportada ni lomo de este juego');
     return out;
   }

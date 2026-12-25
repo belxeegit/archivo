@@ -45,6 +45,7 @@
     ejes[0] = (tec.r ? 1 : 0) - (tec.l ? 1 : 0); ejes[1] = (tec.d ? 1 : 0) - (tec.u ? 1 : 0); const z = (v) => (Math.abs(v) < 0.18 ? 0 : v);
     for (const g of navigator.getGamepads()) { if (!g) continue; const b = (i) => g.buttons[i] && g.buttons[i].pressed, x = z(g.axes[0] || 0) || (b(15) ? 0.6 : 0) - (b(14) ? 0.6 : 0), y = z(g.axes[1] || 0) || (b(13) ? 0.6 : 0) - (b(12) ? 0.6 : 0); if (x || y) { ejes[0] = x; ejes[1] = y; } } return ejes;
   }
+  B.on('caja', (g) => { if (Y) Y.X.cambia(g); }); // 3.12.1: cambió su portada o llegó su lomo
   B.registerSetting({ label: 'Tu setup', section: 'pantalla', value: () => (!hay() ? 'Sin decorar' : activo() ? 'Sí' : 'No'), change: () => { if (hay()) B.config.ui.setup = !activo(); } });
   window.RelicarioSetup = { activo, hay, monta, viste, refresca, abre, accion, corta, hints: () => Y.X.pistas(), get abierto() { return abierto; }, paso: (dt, t) => Y.X.paso(dt, t, abierto ? lee() : null), get Y() { return Y; }, enciende() { B.config.ui.setup = true; } };
 })();

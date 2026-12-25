@@ -24,7 +24,7 @@
   let mine = [], mineIds = new Set(), loaded = null, hasDir = false;
   const argOf = (g) => {
     const vs = g.versions || [];
-    const pref = vs.find((v) => v.preferred) || vs[0] || {};
+    const pref = (B.elegida && B.elegida(g)) || vs.find((v) => v.preferred) || vs[0] || {};
     return { id: g.id, platform: g.platform, title: g.title, prefer: pref.name || '', versions: vs.map((v) => v.name).filter(Boolean) };
   };
   const abc = new Intl.Collator('es', { sensitivity: 'base' }); // con miles de juegos, mucho más rápido que localeCompare

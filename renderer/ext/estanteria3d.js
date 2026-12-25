@@ -73,7 +73,7 @@
       if (w.job || !H.cola.size) continue;
       let mejor = null; for (const j of H.cola.values()) if (!mejor || j.prio() < mejor.prio()) mejor = j;
       H.cola.delete(mejor.clave); w.job = mejor;
-      const g = mejor.g, cover = Visor3D.findArt(g, 'box_front') || g.cover || '', bx = B.boxArt(g, cover); // 3.11.1: caras de la misma edición que la portada
+      const g = mejor.g, cover = B.portada(g), bx = B.boxArt(g, cover); // 3.11.1: caras de la misma edición que la portada. 3.12.1: la portada, la que elegiste en la ficha
       w.postMessage({ id: ++H.n, tipo: mejor.tipo, g: { title: g.title, platform: g.platform }, M: Visor3D.boxMeasures(g.platform),
         u: { cover, back: bx.back, spine: bx.spine, full: bx.full, ed: bx.ed, eds: bx.eds }, ancho: mejor.ancho, alto: mejor.alto });
     }
@@ -133,6 +133,19 @@
   const quita = (c) => { V.cajas.remove(c.m); if (c.mat) c.mat.dispose(); };
   function tira(id) { const f = full.get(id); if (!f) return; full.delete(id); f.muerta = true; if (f.grp) { V.cajas.remove(f.grp); suelta(f.caja); suelta(f.ab); if (f.sop) suelta(f.sop, true); } if (f.tex) f.tex.forEach((t) => t.dispose()); if (f.caras) f.caras.im.forEach((x) => x.close()); }
 
+  // 3.12.1: cambió la portada elegida, o llegó el lomo de su edición: esa caja se hace de nuevo. La que está abierta, cuando se cierre.
+  const viejas = new Set();
+  function renueva() {
+    if (!viejas.size || !V || (window.RelicarioMeter && RelicarioMeter.activo)) return false; let n = 0;
+    for (const id of [...viejas]) {
+      if (B.screen === SCR && E.tO && sel() && sel().id === id) continue; viejas.delete(id); n++;
+      const l = lomos.get(id); lomos.delete(id); pedidos.delete(id); H.cola.delete('lomo' + id); H.cola.delete('caras' + id); tira(id);
+      for (const [i, c] of luz) if (c.g.id === id) { quita(c); luz.delete(i); } if (l && l.tex) l.tex.dispose();
+    }
+    return n > 0;
+  }
+  B.on('caja', (g) => { viejas.add(g.id); if (B.screen === SCR && !E.tO && renueva() && sel()) elige(E.i, true); });
+
   // ---------- Cajas ----------
   function ponLomo(c) {
     const l = lomos.get(c.g.id); if (!l || !l.tex || c.mat) return;
@@ -190,7 +203,7 @@
   function abre(f) {
     if (!f || !f.grp || f.pab) return f && f.pab;
     return (f.pab = (async () => {
-      const s = await Visor3D.makeCart(V.T, f.g, { cover: f.g.cover || '' }).catch((e) => { console.warn('estantería 3D', e); return null; });
+      const s = await Visor3D.makeCart(V.T, f.g, { cover: B.portada(f.g) }).catch((e) => { console.warn('estantería 3D', e); return null; });
       if (!s) return; if (f.muerta) { suelta(s, true); return; }
       const tx = []; s.traverse((x) => { x.castShadow = true; for (const m of [x.material || []].flat()) if (m.map) tx.push(m.map); });
       f.sop = s;
@@ -334,7 +347,7 @@
   // ---------- Moverse ----------
   function elige(i, balda) {
     const b = bal(); if (!b) return false; i = lim(i, 0, b.games.length - 1); if (i === E.i && !balda) return false;
-    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; E.quiere = null; E.tY = E.tP = 0; cartel(); botones(); clearTimeout(abT);
+    E.i = i; E.donde.set(b.id, sel().id); E.tO = 0; renueva(); E.quiere = null; E.tY = E.tP = 0; cartel(); botones(); clearTimeout(abT);
     const rapido = performance.now() - E.ult < 170; E.ult = performance.now();
     // Pasando deprisa no se montan portadas; al parar, la elegida y sus vecinas.
     clearTimeout(E.t); const para = () => {
@@ -440,7 +453,7 @@
   }
   B.registerScreen(SCR, {
     render: pinta,
-    onShow: () => { fondo(); arranca(); requestAnimationFrame(pintaBaldas); },
+    onShow: () => { if (viejas.size && V && sel()) { E.tO = 0; if (renueva()) elige(E.i, true); } fondo(); arranca(); requestAnimationFrame(pintaBaldas); },
     get crumb() { return E.miga; },
     // Pocos botones, para que quepan en una línea también con el acabado de siempre.
     hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints()

@@ -428,9 +428,9 @@ function loadOne(libDir) {
       if (bx.back && !g.art.some((a) => a.type === 'box_back')) g.art.push({ type: 'box_back', src: fileUrl('', bx.back), label: 'ScreenScraper' });
       if (bx.spine && !g.art.some((a) => a.type === 'box_spine')) g.art.push({ type: 'box_spine', src: fileUrl('', bx.spine), label: 'ScreenScraper' });
     }
-    if (g.id && typeof papel !== 'undefined' && (papelHas('cajas', sid + '-jp-back.img') || papelHas('cajas', sid + '-jp-spine.img'))) { // 3.11.1: las de la edición japonesa
-      const bx = papel.boxLocal(g.id, 'jp');
-      for (const k of ['back', 'spine']) if (bx[k]) g.art.push({ type: 'box_' + k, src: fileUrl('', bx[k]), label: 'ScreenScraper', ed: 'jp' });
+    for (const ed of ['jp', 'us', 'eu']) if (g.id && typeof papel !== 'undefined' && (papelHas('cajas', `${sid}-${ed}-back.img`) || papelHas('cajas', `${sid}-${ed}-spine.img`))) { // 3.11.1: las de cada edición
+      const bx = papel.boxLocal(g.id, ed);
+      for (const k of ['back', 'spine']) if (bx[k]) g.art.push({ type: 'box_' + k, src: fileUrl('', bx[k]), label: 'ScreenScraper', ed });
     }
     g.soundtrack = (g.soundtrack || []).filter((t) => t && t.src).map((t) => ({ ...t, url: fileUrl(libDir, t.src) }));
     g.soundtrackDir = g.soundtrackDir ? abs(g.soundtrackDir) : '';
@@ -1051,11 +1051,12 @@ ipcMain.handle('rips-import', async (_e, file, g) => {
 });
 // ---------- Papel (guías y revistas) y manuales de ScreenScraper ----------
 const papel = require('./papel').createPapel({
+  isGreen: (f) => { try { return require('./skraper')._test.isGreenTemplate(f); } catch (e) { return false; } },
   net, dataDir, log: logLine,
   creds: () => { const e = accountsEnv(); return { user: e.SCREENSCRAPER_USER || '', password: e.SCREENSCRAPER_PASSWORD || '', devid: e.SCREENSCRAPER_DEVID || '', devpassword: e.SCREENSCRAPER_DEVPASSWORD || '' }; },
   folders: () => { const c = loadConfig(); return [c.papel && c.papel.folder].filter(Boolean); },
 });
-const papelGame = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), ssId: g && g.ssId || '', ed: /^(jp|us|eu)$/.test(g && g.ed) ? g.ed : '' });
+const papelGame = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), ssId: g && g.ssId || '', ed: /^(jp|us|eu)$/.test(g && g.ed) ? g.ed : '', falta: ['back', 'spine'].filter((k) => !(g && Array.isArray(g.falta)) || g.falta.includes(k)) });
 ipcMain.handle('papel-find', async (_e, g) => {
   try { const r = await papel.find(papelGame(g)); return { ok: true, ...r, local: r.local.map((f) => ({ ...f, url: fileUrl('', f.file) })) }; }
   catch (err) { return { ok: false, error: err.message }; }
@@ -1081,7 +1082,7 @@ ipcMain.handle('ss-manual', async (e, g) => {
   catch (err) { logLine('Manual:', err.message); return { ok: false, error: err.message }; }
 });
 ipcMain.handle('ss-box', async (_e, g) => {
-  try { const r = await papel.boxArt(papelGame(g)); return { ok: true, back: r.back ? fileUrl('', r.back) : '', spine: r.spine ? fileUrl('', r.spine) : '' }; }
+  try { const r = await papel.boxArt(papelGame(g)); return { ok: true, back: r.back ? fileUrl('', r.back) : '', spine: r.spine ? fileUrl('', r.spine) : '', eds: r.eds }; }
   catch (err) { logLine('Caja:', err.message); return { ok: false, error: err.message }; }
 });
 ipcMain.handle('ss-test', async () => {

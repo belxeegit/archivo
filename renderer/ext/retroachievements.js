@@ -53,7 +53,7 @@
   }
   const gameArg = (g) => {
     const vs = g.versions || [];
-    const pref = (B.game === g && curVersion && vs.includes(curVersion) && curVersion) || vs.find((v) => v.preferred) || vs[0] || {};
+    const pref = (B.game === g && curVersion && vs.includes(curVersion) && curVersion) || (B.elegida && B.elegida(g)) || vs.find((v) => v.preferred) || vs[0] || {};
     return { id: g.id, platform: g.platform, title: g.title, prefer: pref.name || '', versions: vs.map((v) => v.name).filter(Boolean) };
   };
 
