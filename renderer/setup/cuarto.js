@@ -87,7 +87,7 @@ export function cuarto(sc, mundo) {
   }
   const api = {
     R, est, V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira],
-    brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; }, sucio() { sol.shadow.needsUpdate = cenital.shadow.needsUpdate = true; },
+    brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; }, cambios: 0, sucio() { api.cambios++; sol.shadow.needsUpdate = cenital.shadow.needsUpdate = true; },
     pon(c) {
       Object.assign(est, c); if (est.luz !== 'hora' && !L[est.luz]) est.luz = 'tarde'; const M = MADERAS[est.mueble] || MADERAS.nogal; for (const [m, k] of [[mm, 1], [ms, 0.8]]) { m.map = M.m[0]; m.roughnessMap = M.m[1]; m.normalMap = M.nor ? M.m[2] : null; m.normalScale.setScalar(M.nor); m.color.set(M.col).multiplyScalar(k); m.roughness = M.rug; m.needsUpdate = true; }
       pared.material.color.set((PAREDES.find((p) => p[0] === est.pared) || PAREDES[0])[2]); const t = TIRAS.find((x) => x[0] === est.tira); for (const l of tira) { l.intensity = t && t[2] ? 230000 : 0; if (t && t[2]) l.color.set(t[2]); } luz();

@@ -91,7 +91,7 @@ export async function tocadiscos(glb) {
     ponBrazo(); E.w += (w - E.w) * (1 - Math.exp(-dt * (w ? 3.5 : 1.8))); if (!quieto()) { const g = -dt * 3.49 * E.w; gira.rotation.y += g; dis.rotation.y += g; } // 33 vueltas y un tercio
   }
   const b = new T.Box3().setFromObject(s, true); for (const o of at) b.expandByObject(o); const dx = (b.min.x + b.max.x) / 2, dz = (b.min.z + b.max.z) / 2; I.position.set(-dx, -b.min.y, -dz);
-  const M = { o: G, w: b.max.x - b.min.x, h: b.max.y - b.min.y, d: b.max.z - b.min.z, anima, foco: [cx - dx + 90, yp - b.min.y + 40, cz - dz - 30], get E() { return E; }, tira() { E.fuera = true; if (pide.cual === M) lanza(); td.dispose(); mapaF.dispose(); geo.dispose(); geoG.dispose(); for (const o of at) o.geometry.dispose(); luzd.geometry.dispose(); luzd.material.dispose(); fm.geometry.dispose(); for (const m of [cara, canto, papel, ma, mf, mc]) m.dispose(); } };
+  const M = { o: G, w: b.max.x - b.min.x, h: b.max.y - b.min.y, d: b.max.z - b.min.z, anima, vivo: () => !!(E.j || E.w > 0.003), foco: [cx - dx + 90, yp - b.min.y + 40, cz - dz - 30], get E() { return E; }, tira() { E.fuera = true; if (pide.cual === M) lanza(); td.dispose(); mapaF.dispose(); geo.dispose(); geoG.dispose(); for (const o of at) o.geometry.dispose(); luzd.geometry.dispose(); luzd.material.dispose(); fm.geometry.dispose(); for (const m of [cara, canto, papel, ma, mf, mc]) m.dispose(); } };
   // Lo que ya suena sale puesto, sin esperar.
   const q = (E.hay = ahora()); if (q) { mete(q, await lee(q.c)); E.id = q.id; anima(0, true); E.w = q.son ? 1 : 0; } return M;
 }

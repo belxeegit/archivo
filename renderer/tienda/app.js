@@ -16,7 +16,7 @@ export async function tienda(host, o, memo) {
   host.insertAdjacentHTML('beforeend', `<div class="ti-lienzo"></div><div class="ti-velo"></div><div class="ti-mira"></div><div class="ti-lugar"><b></b><span></span><i></i></div><div class="ti-info no"><p></p><h1></h1></div>
     <div class="ti-secs" role="dialog" aria-label="Ir a una consola"><h2>¿A qué estante vamos?</h2><div></div></div><div class="ti-carga"><b>Abriendo la tienda</b><span><i></i></span></div>`);
   const r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.autoClear = false; const C = r.domElement; C.className = 'ti-c'; $('ti-lienzo').append(C);
-  let nit = Math.min(devicePixelRatio, 2);
+  let nit = Math.min(devicePixelRatio, 2); // la va ajustando el medidor (ext/nitidez.js)
   const sc = new T.Scene(), mano = new T.Scene(), cam = new T.PerspectiveCamera(60, 16 / 9, 0.05, 40); cam.rotation.order = 'YXZ'; sc.background = new T.Color(0x040508);
   let hechos = 0; const avance = (n = 1) => { hechos += n; const b = host.querySelector('.ti-carga i'); if (b) b.style.width = Math.min(100, (hechos / 14) * 100) + '%'; };
   const [plano, letra] = await Promise.all([fetch(new URL('./plano.json', import.meta.url)).then((x) => x.json()), fetch(new URL('../fonts/Manrope-Bold.ttf', import.meta.url)).then((x) => x.arrayBuffer())]); avance(2);
@@ -172,7 +172,7 @@ export async function tienda(host, o, memo) {
   const esStick = () => { const m = mandos(); return m.some((g) => Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > 0.3) && !m.some((g) => [12, 13, 14, 15].some((i) => g.buttons[i] && g.buttons[i].pressed)); }, enMando = () => mandos().some((g) => g.buttons.some((b) => b.pressed) || g.axes.some((v) => Math.abs(v) > 0.3));
 
   // ---------- Cada fotograma ----------
-  let ant = 0, len = 0, lentos = 0;
+  let ant = 0; const medidor = window.RelicarioNitidez.medidor();
   function paso(dt, t) {
     reloj.value = t; const g = mando(dt);
     if (!M.c) {
@@ -212,9 +212,9 @@ export async function tienda(host, o, memo) {
   function cuadro(ms) {
     if (parado || !vivo) return; raf = requestAnimationFrame(cuadro); const t = ms / 1000, real = t - ant, dt = Math.min(0.05, real || 0.016); ant = t; paso(dt, t); dibuja();
     // Si el equipo va justo, baja la nitidez él solo.
-    if (document.visibilityState === 'visible' && real < 0.5 && !ST.ocupada) { len = lerp(len || real, real, 0.05); if (len > 0.0215) lentos++; else lentos = 0; if (lentos > 50 && nit > 0.7) { nit = Math.max(0.7, nit * 0.85); lentos = 0; len = 0; medida(); } }
+    if (document.visibilityState !== 'visible') medidor.limpia(); else medidor.mide(real * 1000); if (nit !== medidor.valor) { nit = medidor.valor; medida(); }
   }
-  const entra = () => { if (!vivo || !parado) return; parado = false; volumen(o.vol()); duerme(false); T_.clear(); ant = performance.now() / 1000; len = lentos = 0; raf = requestAnimationFrame(cuadro); hints(); };
+  const entra = () => { if (!vivo || !parado) return; parado = false; volumen(o.vol()); duerme(false); T_.clear(); ant = performance.now() / 1000; medidor.abre(); raf = requestAnimationFrame(cuadro); hints(); };
   const sale = () => { if (parado) return; parado = true; cancelAnimationFrame(raf); T_.clear(); secEl.classList.remove('on'); duerme(true); memo.p = [J.p.x, 0, J.p.z]; memo.yaw = J.yaw; memo.pit = J.pit; memo.tandas = Object.fromEntries(ST.E.map((X) => [X.p, X.quiere])); };
   const api = { entra, sale, accion, tecla, sueltaTecla, esStick, enMando, get parado() { return parado; }, get abierto() { return abierto(); }, get mano() { return !!M.c && !M.fin; }, get lado() { return M.lado; }, get ult() { return J.ult; }, get juego() { const c = M.c || J.sel; return c && c.g; }, get tandas() { const X = cercano(); return X ? X.T.length : 0; },
     repasa: (ids) => { for (const id of ids) { olvida(id); if (M.c && M.c.g.id === id && !M.fin) { const c = M.c; lista(c).then((G) => { if (M.c !== c || M.G === G) return; mano.remove(M.G); G.position.copy(M.G.position); G.quaternion.copy(M.G.quaternion); M.G = G; mano.add(G); }).catch(() => 0); } } ST.repasa(ids); },
