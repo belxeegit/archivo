@@ -401,6 +401,7 @@
     Q.cal = cal; save(); return cal;
   }
   window.RelicarioQuiz = {
+    fama: (g) => fame(g), raro: (g) => JUNK.test(g.title || ''), // 3.15.0: los más conocidos primero, en la tienda (tienda.js)
     async retos(dias, ntit) {
       await ready; if (!readOk) return null;
       const cal = calendario(dias); if (!cal) return null;

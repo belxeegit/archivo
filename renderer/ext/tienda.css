@@ -1,0 +1,36 @@
+/* relicario 3.15.0 — La tienda (tienda.js y renderer/tienda/). */
+.screen.ti-screen { padding: 0; }
+body[data-screen="tienda"] :is(#bg, #particles, #bg-caption) { visibility: hidden; }
+.ti { position: absolute; inset: 0; background: #07080b; overflow: hidden; font-weight: 700; user-select: none; }
+.ti-lienzo, .ti-velo { position: absolute; inset: 0; }
+.ti-c { display: block; width: 100%; height: 100%; touch-action: none; outline: none; cursor: grab; }
+.ti-c.caja { cursor: pointer; }
+.ti-c.gira { cursor: grabbing; }
+.ti-velo { pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 62%, rgba(4, 5, 9, .42)), linear-gradient(0deg, rgba(5, 6, 9, .78), transparent calc(17 * var(--vw))), linear-gradient(180deg, rgba(5, 6, 9, .5), transparent calc(10 * var(--vw))); }
+.ti-mira { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; opacity: 0; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .35); pointer-events: none; transition: opacity .25s; }
+.ti-info { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(66px + var(--hints-lift)); text-shadow: 0 1px 10px #000; pointer-events: none; transition: opacity .22s; }
+.ti-info p { margin: 0; opacity: .82; }
+.ti-info h1 { margin: .1em 0 0; font: 700 calc(1.9 * var(--vw))/1.15 "Relicario Boot", sans-serif; text-wrap: balance; max-width: 26em; }
+.ti-info h1.largo { font-size: calc(1.45 * var(--vw)); }
+.ti-info.no { opacity: 0; }
+.ti-lugar { position: absolute; left: var(--pad); top: calc(var(--topbar-h, 72px) + 1.1 * var(--vw)); display: flex; gap: .9em; align-items: baseline; text-shadow: 0 1px 8px #000; pointer-events: none; transition: opacity .3s; }
+.ti-lugar.no { opacity: 0; }
+.ti-lugar b { font: 700 calc(1.15 * var(--vw))/1.2 "Relicario Boot", sans-serif; }
+.ti-lugar i { font-style: normal; opacity: .68; font-variant-numeric: tabular-nums; }
+.ti-lugar :empty { display: none; }
+.ti-secs { position: absolute; inset: 0; background: rgba(6, 7, 11, .82); display: grid; place-content: center; opacity: 0; visibility: hidden; transition: opacity .22s, visibility 0s .22s; }
+.ti-secs.on { opacity: 1; visibility: visible; transition: opacity .22s; }
+.ti-secs h2 { margin: 0 0 .8em; font: 700 calc(1.7 * var(--vw))/1.2 "Relicario Boot", sans-serif; }
+.ti-secs div { display: grid; grid-template-columns: repeat(4, calc(17 * var(--vw))); gap: calc(.9 * var(--vw)); }
+.ti-secs button { all: unset; box-sizing: border-box; cursor: pointer; border-radius: calc(.5 * var(--vw)); aspect-ratio: 1024 / 176; background: url("../tienda/arte/letreros.jpg") 0 0 / 200% auto; opacity: .78; transition: transform .16s, opacity .16s; }
+.ti-secs button.vacio { opacity: .35; }
+.ti-secs button:is(:hover, .f) { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 2.5px #fff; }
+.ti-carga { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.1em; background: #07080b; transition: opacity .9s; }
+.ti-carga b { font: 700 calc(1.9 * var(--vw))/1.2 "Relicario Boot", sans-serif; }
+.ti-carga span { display: block; width: calc(16 * var(--vw)); height: 3px; border-radius: 9px; background: rgba(255, 255, 255, .13); overflow: hidden; }
+.ti-carga i { display: block; height: 100%; width: 0; background: #ff9a4a; transition: width .2s; }
+.ti-panel { position: absolute; inset: 0; background: url("../tienda/arte/panel.webp") 50% 40% / cover; }
+.reduce-motion .ti * { transition: none !important; }
+.ti-info::before, .ti-lugar::before { content: ''; position: absolute; z-index: -1; inset: calc(-3 * var(--vw)) auto calc(-4 * var(--vw)) calc(-1 * var(--pad)); width: calc(56 * var(--vw)); background: radial-gradient(ellipse 62% 60% at 26% 52%, rgba(5, 6, 9, .72), rgba(5, 6, 9, .4) 55%, transparent); }
+.ti-lugar::before { inset: calc(-3 * var(--vw)) auto calc(-3 * var(--vw)) calc(-1 * var(--pad)); width: calc(44 * var(--vw)); opacity: .8; }
+.ti-lugar:not(:has(b:not(:empty)))::before { display: none; }
