@@ -28,7 +28,11 @@
 .su-fila .ej { position: relative; overflow: hidden; }
 .su-fila .ej img { display: block; height: calc(6.9 * var(--vw)); aspect-ratio: 16 / 9; object-fit: cover; }
 .su-fila .ej span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4em .7em .4em; font-size: .86em; background: linear-gradient(0deg, rgba(5, 6, 9, .9), transparent); }
-.su-rotulo { position: absolute; left: calc(6 * var(--vw)); width: calc(32 * var(--vw)); bottom: var(--hints-lift); height: 64px; line-height: 64px; text-align: left; text-shadow: 0 1px 10px #000; font-size: 1.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 3.12.0: el nombre va siempre encima de los botones de abajo, que con un cuadro elegido ocupan casi todo el ancho. */
+.su-rotulo { position: absolute; left: var(--pad); right: var(--pad); bottom: calc(58px + var(--hints-lift)); height: 1.6em; line-height: 1.6em; text-align: left; text-shadow: 0 1px 10px #000; font-size: 1.15em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 3.12.0: de tu cuarto a tu estantería. */
+.su .su-estante { position: absolute; right: var(--pad); top: calc(2.4 * var(--vw)); display: flex; align-items: center; gap: .7em; padding: .6em 1.4em .6em .8em; border-radius: 99px; font-size: .95em; color: #fff; background: rgba(12, 14, 20, .72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); pointer-events: auto; transition: opacity .25s, background .16s; }
+.su .su-estante:hover { background: rgba(12, 14, 20, .92); }
+.su-estante kbd { font: inherit; font-size: .82em; padding: .15em .7em; border-radius: 99px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .75); }
+.su[data-modo="mano"] .su-estante, .su[data-modo="ver"] .su-estante { opacity: 0; pointer-events: none; }
 .reduce-motion .su, .reduce-motion .su * { transition: none; }
-/* En ventana estrecha los botones ocupan casi todo el ancho: el nombre sube encima de ellos. */
-@media (max-width: 1240px) { .su-rotulo { width: auto; right: calc(6 * var(--vw)); bottom: calc(52px + var(--hints-lift)); height: 1.6em; line-height: 1.6em; } }

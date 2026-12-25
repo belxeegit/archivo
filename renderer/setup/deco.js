@@ -6,12 +6,12 @@ import { ejemplos } from './ejemplos.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
 // host: la pantalla de la estantería, donde va la bandeja; mundo: el grupo del cuarto; cam: su cámara; guarda(datos): a la configuración.
-export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sale, avisa }) {
+export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sale, avisa, estante }) {
   let { L: LISTA, de } = catalogo(B); const cosas = []; let perdidas = []; // perdidas: lo guardado que ahora no está (otro disco, carta quitada…); se conserva
   const X = { modo: 'ver', cat: 0, i: {}, sel: null, disp: 'mando', cosas, C4, plana: false }; let sig = 1, pila = [], nuevo = null, antes = null, raton = false, toque = null;
   // ---------- La bandeja ----------
-  const ui = document.createElement('div'); ui.className = 'su'; ui.dataset.modo = 'ver'; ui.innerHTML = '<div class="su-rotulo"></div><div class="su-bandeja"><div class="su-cats"></div><div class="su-que"></div><div class="su-fila"></div></div>';
-  const $ = (n) => ui.querySelector('.su-' + n), lienzo = r.domElement, rec = () => lienzo.getBoundingClientRect(); X.ui = ui;
+  const ui = document.createElement('div'); ui.className = 'su'; ui.dataset.modo = 'ver'; ui.innerHTML = '<button type="button" class="su-estante"><kbd>Start</kbd>Tu estantería</button><div class="su-rotulo"></div><div class="su-bandeja"><div class="su-cats"></div><div class="su-que"></div><div class="su-fila"></div></div>';
+  const $ = (n) => ui.querySelector('.su-' + n), lienzo = r.domElement, rec = () => lienzo.getBoundingClientRect(); X.ui = ui; $('estante').onclick = () => { $('estante').blur(); X.accion('st'); };
   // ---------- Superficies ----------
   const ray = new T.Raycaster(), alturaTele = (x, z) => { ray.set(V3(x, 2000, z), V3(0, -1, 0)); const h = ray.intersectObject(tv.R, true)[0]; return h ? h.point.y : 0; };
   const bt = new T.Box3().setFromObject(tv.R), TV = { y: 0, z0: 0, z1: 0 }; { const l = []; for (let z = bt.min.z; z < bt.max.z; z += 12) l.push([z, alturaTele(CX + 7, z)]); TV.y = Math.max(...l.map((q) => q[1])); const p = l.filter((q) => q[1] > TV.y - 9); TV.z0 = p[0][0] + 4; TV.z1 = p[p.length - 1][0] - 4; }
@@ -62,7 +62,8 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   async function pone(txt) {
     const d = typeof txt === 'string' ? JSON.parse(txt) : txt, ids = new Map(d.l.map((q) => [q.id, q])); C4.pon(d.c); for (const c of [...cosas]) { if (!ids.has(c.id) || ids.get(c.id).k !== c.k) borra(c); else c.era = null; } perdidas = [];
     for (const q of d.l) { const c = cosas.find((o) => o.id === q.id && o.k === q.k); if (!c) { if (!crea(q)) { perdidas.push(q); sig = Math.max(sig, (q.id || 0) + 1); } continue; } const v = c.v !== q.v; for (const k of ['s', 'x', 'y', 'z', 'r', 'e', 'v']) c[k] = q[k]; if (v) c.lista = monta(c).catch(() => { c.mal = true; }); }
-    alumbra(); C4.sucio(); await Promise.race([Promise.all(cosas.map((c) => c.lista)), new Promise((ok) => setTimeout(ok, 12000))]); // si algo tarda mucho, ya aparecerá for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v }); borra(c); } acomoda();
+    alumbra(); C4.sucio(); await Promise.race([Promise.all(cosas.map((c) => c.lista)), new Promise((ok) => setTimeout(ok, 12000))]); // si algo tarda mucho, ya aparecerá
+    for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v }); borra(c); } acomoda();
   }
   // Con la tele plana, lo que se quede debajo de ella se aparta al hueco más cercano; al volver la de tubo, cada cosa a su sitio.
   function acomoda() {
@@ -182,7 +183,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   const punto = (c) => { const v = meta(c).clone(); if (!c.def.pared) v.y += c.M.h * c.e / 2; v.project(cam); return [v.x * cam.aspect, v.y]; };
   function busca(dx, dy) { const a = X.sel ? punto(X.sel) : [0, -0.6]; let m = null, md = 1e9; for (const c of cosas) { if (c === X.sel || !c.M || !c.g.visible) continue; const p = punto(c), x = p[0] - a[0], y = p[1] - a[1], av = x * dx + y * dy, la = Math.abs(x * dy) + Math.abs(y * dx); if (av < 0.015 || la > av * 2.4) continue; const d = av + la * 1.8; if (d < md) { md = d; m = c; } } if (m) { X.sel = m; suena('paso'); B.hints(); } return !!m; }
   X.accion = (a) => {
-    const m = X.modo, D = { izq: [-1, 0], der: [1, 0], arr: [0, 1], aba: [0, -1] }[a]; if (a === 'deshaz') return m === 'mano' ? cancela() : deshaz();
+    const m = X.modo, D = { izq: [-1, 0], der: [1, 0], arr: [0, 1], aba: [0, -1] }[a]; if (a === 'deshaz') return m === 'mano' ? cancela() : deshaz(); if (a === 'st') { if (m !== 'mano' && m !== 'ver' && !X.trae) estante(); return; }
     if (m === 'bandeja') {
       const l = lista(), c = cat(); if (a === 'der' || a === 'izq') { const i = lim(X.i[c] + (a === 'der' ? 1 : -1), 0, l.length - 1); if (i !== X.i[c]) { X.i[c] = i; suena('paso'); marca(1); } }
       if (a === 'lb' || a === 'rb') { X.cat = (X.cat + (a === 'rb' ? 1 : CATS.length - 1)) % CATS.length; suena('paso'); bandeja(1); B.hints(); } if (a === 'ok') usa(false); if (a === 'no') { va('ver'); suena('paso'); sale(); return; } if (a === 'y') deshaz(); if (porLetra() && (a === 'lt' || a === 'rt')) salta(a === 'rt' ? 1 : -1, letra); if (a === 'x' && porConsola()) salta(1, (q) => q.p); if (a === 'arr' && cosas.length) { X.sel = null; if (!busca(0, 1)) X.sel = cosas.find((o) => o.M); if (X.sel) va('escena'); }

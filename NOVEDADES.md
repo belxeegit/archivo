@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 3.12.0
+
+- **Tu estantería, sin salir de tu setup.** Decorando, con Start (o el botón «Tu estantería» de arriba a la derecha) la balda sube por
+  delante de tu cuarto. Eliges un juego y lo metes en la consola; al sacarlo vuelve a la balda, y con B sigues en tu cuarto.
+- El nombre de lo que eliges al decorar ya no se monta encima de los botones de abajo, aunque sea largo.
+- La primera vez que entrabas podían salir las dos teles a la vez, una detrás de otra. Ya no.
+- Si algo de tu setup no se podía cargar, las demás cosas se quedaban sin colocar bien con la tele plana.
+
 ## 3.11.0
 
 - **Las cajas de cartucho, también como las de verdad.** Las de cartón (NES, Super Nintendo, Nintendo 64, Game Boy, Color y Advance)

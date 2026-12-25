@@ -317,9 +317,12 @@
     talla(); sube(); const Me = window.RelicarioMeter;
     if (Me && Me.activo && Me.paso(dt, t / 1000, coloca)) { if (!E.dentro) { E.dentro = true; el.classList.add('e3-dentro'); } return; }
     if (E.dentro) { E.dentro = false; el.classList.remove('e3-dentro'); }
-    coloca(dt, t / 1000);
-    if (E.x !== lastX || vivas.size > 1 || ++sombra % 2) V.r.shadowMap.needsUpdate = true; lastX = E.x;
-    V.r.render(V.sc, V.cam);
+    if (Me && Me.detras) { if (Me.fondo(dt, t / 1000, coloca, V)) { E.dentro = true; el.classList.add('e3-dentro'); } } // 3.12.0: con tu cuarto detrás
+    else {
+      coloca(dt, t / 1000);
+      if (E.x !== lastX || vivas.size > 1 || ++sombra % 2) V.r.shadowMap.needsUpdate = true; lastX = E.x;
+      V.r.render(V.sc, V.cam);
+    }
     if (!listo) { // se enseña cuando ya hay lomos puestos (o al cabo de un segundo)
       let falta = 0; for (const c of luz.values()) if (!c.mat && !(lomos.has(c.g.id))) falta++;
       if (falta < 3 || t - cargaT > 1200) { listo = t; const e = el; e.classList.add('on'); }
@@ -370,8 +373,10 @@
   const puedeDeco = () => !!(window.RelicarioSetup && window.RelicarioMeter && RelicarioMeter.puedeDecorar());
   const tengo = (g) => !!(window.RelicarioRA && RelicarioRA.jugar && window.RelicarioTusJuegos && RelicarioTusJuegos.has(g));
   const mete = (g) => !!(window.RelicarioMeter && RelicarioMeter.puede(g));
-  const modo = (g) => (B.config.ui.jugarModo === 'consola' && mete(g) ? 'consola' : 'directo');
-  function ponModo(m) { if (B.config.ui.jugarModo !== m) { B.config.ui.jugarModo = m; if (window.boxshelf && window.boxshelf.saveConfig) window.boxshelf.saveConfig(B.config); } botones(); B.hints(); }
+  // 3.12.0: con la estantería traída desde tu cuarto se vuelve a él, y de primeras se mete en la consola, que a eso se viene (no cambia lo que tengas elegido).
+  const enCuarto = () => !!(window.RelicarioMeter && RelicarioMeter.detras), alCuarto = (aqui) => { E.modoC = 'consola'; if (aqui) { E.tO = 0; E.tY = E.tP = 0; } botones(); B.hints(); };
+  const modo = (g) => ((enCuarto() ? E.modoC || 'consola' : B.config.ui.jugarModo) === 'consola' && mete(g) ? 'consola' : 'directo');
+  function ponModo(m) { if (enCuarto()) E.modoC = m; else if (B.config.ui.jugarModo !== m) { B.config.ui.jugarModo = m; if (window.boxshelf && window.boxshelf.saveConfig) window.boxshelf.saveConfig(B.config); } botones(); B.hints(); }
   const opciones = (g) => [tengo(g) ? ['directo', 'Jugar'] : ['directo', 'Ver ficha'], ...(mete(g) ? [['consola', 'Meter en la consola']] : [])];
   const elegibles = (g) => tengo(g) || mete(g);
   function botones() {
@@ -439,9 +444,9 @@
     get crumb() { return E.miga; },
     // Pocos botones, para que quepan en una línea también con el acabado de siempre.
     hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints()
-      : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(mete(sel()) ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ...(puedeDeco() ? [['Y', 'Decorar el setup']] : []), ['B', 'Cerrar la caja']]
+      : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(mete(sel()) ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ...(puedeDeco() ? [['Y', enCuarto() ? 'Volver al setup' : 'Decorar el setup']] : []), ['B', 'Cerrar la caja']]
       : E.tO ? [['◀ ▶', 'Juego'], ['R', 'Girar'], ['A', 'Ver ficha'], ['B', 'Cerrar la caja']]
-      : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().porConsola ? [['LB RB', 'Consola']] : []), ['LT RT', 'Letra'], ['A', 'Abrir'], ['X', 'Ficha'], ['B', 'Volver']]),
+      : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().porConsola ? [['LB RB', 'Consola']] : []), ['LT RT', 'Letra'], ['A', 'Abrir'], ['X', 'Ficha'], ['B', enCuarto() ? 'Volver al setup' : 'Volver']]),
     onAction(a) {
       if (!sel()) return false;
       if (window.RelicarioMeter && RelicarioMeter.activo) return RelicarioMeter.accion(a);
@@ -453,7 +458,8 @@
       if (a === 'pagePrev' || a === 'pageNext') { saltaLetra(a === 'pageNext' ? 1 : -1); return true; }
       if (a === 'accept') { pulsaA(); return true; }
       if (a === 'mark') { B.play('accept'); B.openGame(sel()); return true; }
-      if (a === 'music' && E.tO && puedeDeco()) { E.tY = E.tP = 0; B.play('accept'); RelicarioMeter.decora(V, sel(), () => { botones(); B.hints(); }).then((ok) => { if (!ok) B.toast('No se pudo preparar el setup'); }); return true; }
+      if (enCuarto() && ((a === 'back' && !E.tO) || (a === 'music' && E.tO))) { RelicarioMeter.vuelve(V, sel(), alCuarto); return true; }
+      if (a === 'music' && E.tO && puedeDeco()) { E.tY = E.tP = 0; B.play('accept'); RelicarioMeter.decora(V, sel(), alCuarto).then((ok) => { if (!ok) B.toast('No se pudo preparar el setup'); }); return true; }
       if (a === 'back' && E.tO) { E.tO = 0; botones(); B.play('back'); B.hints(); return true; }
       return false;
     },
@@ -461,7 +467,7 @@
   // baldas: [{ id, name, games, porConsola }] (porConsola: los juegos van seguidos por consola y LB/RB salta de una a otra); o: { miga, balda (id), lista (si no hay 3D) }
   window.RelicarioEstanteria = {
     open(baldas, o = {}) {
-      if (V) vacia(); E.baldas = baldas.filter((b) => b.games && b.games.length).map((b) => ({ id: b.id, name: b.name, games: b.games, porConsola: b.porConsola && new Set(b.games.map((g) => g.platform)).size > 1 })); if (!E.baldas.length) return false;
+      if (V) vacia(); if (window.RelicarioMeter) RelicarioMeter.deja(); E.baldas = baldas.filter((b) => b.games && b.games.length).map((b) => ({ id: b.id, name: b.name, games: b.games, porConsola: b.porConsola && new Set(b.games.map((g) => g.platform)).size > 1 })); if (!E.baldas.length) return false;
       E.miga = o.miga || ['Tus juegos']; E.lista = o.lista || null; const k = E.baldas.findIndex((b) => b.id === (o.balda || E.ultima)); E.k = Math.max(0, k); E.i = Math.max(0, bal().games.findIndex((g) => g.id === E.donde.get(bal().id))); E.tO = 0;
       E.tus = !!o.tusJuegos;
       if (B.screen === SCR && el && V) ponBalda(E.k); else B.openScreen(SCR);
