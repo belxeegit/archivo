@@ -635,6 +635,7 @@
       onAccept: (i) => (i >= PL.length ? XS[i - PL.length].open() : (platformIntro(PL[i]), openPlatform(PL[i].id))),
     });
     railP.set(sel);
+    pintaMosaico();
   }
 
   if (api.onSkraperProgress) api.onSkraperProgress(toastAvance);
@@ -3519,7 +3520,7 @@
   //  · 'rotulos': la fila de siempre, ordenada por apartados con su rótulo encima; LT/RT salta de apartado.
   //  · 'no': como antes de la 1.14 (sin tocar nada).
   // Una tarjeta nueva de una extensión que no esté en ningún apartado va a Descubrir.
-  const MENU_MODES = [['apartados', 'Apartados'], ['pestanas', 'Pestañas arriba'], ['rotulos', 'Fila con rótulos'], ['no', 'Sin agrupar (como antes)']];
+  const MENU_MODES = [['biblioteca', 'Biblioteca'], ['apartados', 'Apartados'], ['pestanas', 'Pestañas arriba'], ['rotulos', 'Fila con rótulos'], ['no', 'Sin agrupar (como antes)']];
   const menuMode = () => { const v = config.ui && config.ui.menuGroups; return MENU_MODES.some(([id]) => id === v) ? v : 'apartados'; };
   const MG_ICON = {
     descubrir: '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><path d="M30 18l-4 10-8 4 4-10z"/></svg>',
@@ -3559,10 +3560,70 @@
     return out;
   }
   let menuTab = 0; const menuTabSel = {};
+  // ---------- Biblioteca: las consolas, dentro de un apartado ----------
+  let bibDentro = false;
+  const bibOp = (k, d) => (config.ui && config.ui[k]) || d;
+  const visible = (id) => EXPLORE.find((x) => x.id === id && !(x.hide && x.hide()));
+  const ICO_BIB = '<svg viewBox="0 0 48 48" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="7" y="8" width="8" height="32" rx="1.5"/><rect x="19" y="8" width="8" height="32" rx="1.5"/><path d="M32 10l7.5-2 6 30-7.5 2z"/></svg>';
+  function inicioItems(gs) {
+    const n = lib.platforms.length, tot = lib.games.length.toLocaleString('es');
+    const bib = { id: 'biblioteca', icon: ICO_BIB, name: 'Biblioteca', color: '#2b3a5e', kicker: 'Todas tus consolas', open: abreBiblioteca,
+      meta: () => `${n} consolas · ${tot} juegos`, text: () => `Las ${n} consolas del archivo, con sus ${tot} juegos.` };
+    const grupos = gs.map((g) => { const it = { ...g, items: g.items.filter((x) => !['setup', 'tienda', 'tusjuegos'].includes(x.id)) };
+      return { id: 'grupo-' + g.id, icon: g.icon, name: g.name, color: g.color, kicker: 'Apartado', group: it, open: () => openHub(g.id),
+        meta: () => { const l = hubItems(it); return l.slice(0, 3).map((x) => x.name).join(', ') + (l.length > 3 ? '…' : ''); }, text: () => `${g.sub}: ${hubItems(it).map((x, i) => (i ? x.name.toLowerCase() : x.name)).join(', ')}.` }; });
+    return [bib, visible('tusjuegos'), visible('setup'), ...grupos].filter(Boolean);
+  }
+  function abreBiblioteca() {
+    if (bibOp('bibVista', 'rejilla') === 'rejilla') return window.Boxshelf.openScreen('biblioteca');
+    bibDentro = true; buildPlatformRail(bibSel); renderHints(); renderCrumb();
+  }
+  let bibSel = 0;
+  function bibAtras() { if (!bibDentro) return false; bibSel = railP.sel; bibDentro = false; buildPlatformRail(0); renderHints(); renderCrumb(); Theme.play('back'); return true; }
+  const bibCartas = () => [...lib.platforms, visible('tienda')].filter(Boolean);
+  function pintaBib(host) {
+    const P = bibCartas(); host.classList.add('bib-screen');
+    host.innerHTML = `<div class="bib-head"><div><div class="hero-kicker"></div><h1 class="mg-h1">Biblioteca</h1></div><p></p></div>
+      <div class="bib-grid">${P.map((p, i) => `<button type="button" class="bib-c${p.open ? ' bib-t' : ''}" data-nav data-bib="${i}" style="--platform-color:${esc(p.color)}">${p.open ? `${p.art()}<b>${esc(p.name)}</b>` : `${p.logo ? `<img class="bib-l" src="${esc(p.logo)}" alt="">` : `<b>${esc(p.name)}</b>`}${p.photo ? `<img class="bib-f" src="${esc(p.photo)}" alt="">` : ''}`}</button>`).join('')}</div>`;
+    host.querySelectorAll('.bib-f').forEach((im) => { const s = im.getAttribute('src'); cleanPhoto(s).then((u) => { if (u && im.isConnected) im.src = u; }); });
+    host.querySelectorAll('[data-bib]').forEach((b) => {
+      const p = P[+b.dataset.bib]; b.onclick = () => entraBib(p);
+      b.addEventListener('bs-focus', () => { bibSel = +b.dataset.bib; const n = p.open ? 0 : gamesOf(p.id).length;
+        host.querySelector('.hero-kicker').textContent = `${lib.platforms.length} consolas · ${lib.games.length.toLocaleString('es')} juegos`;
+        host.querySelector('.bib-head p').innerHTML = p.open ? `<b>${esc(p.name)}</b>${esc(p.meta())}` : `<b>${esc(p.name)}</b>${esc([p.maker, p.year, `${n.toLocaleString('es')} juegos`].filter(Boolean).join(' · '))}`;
+        if (p.open) return; if (p.background) setBackground('p-' + p.id, p.background, p.color); else rotateArt('p-' + p.id, gamesOf(p.id), p.color); Theme.tint(null, p.color); });
+    });
+    setTimeout(() => focus(host.querySelector(`[data-bib="${bibSel}"]`) || host.querySelector('[data-bib]'), true));
+  }
+  function entraBib(p) { if (p.open) return p.open(); platformIntro(p); openPlatform(p.id); }
+  // Inicio en mosaico
+  function pintaMosaico() {
+    const host = screenEl('platforms'); let el = host.querySelector('#mosaico');
+    const on = menu && menu.mode === 'biblioteca' && !bibDentro && bibOp('inicio', 'mosaico') === 'mosaico';
+    host.classList.toggle('con-mosaico', !!on);
+    if (!on) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'mosaico'; host.appendChild(el); }
+    const X = menu.items, orden = ['biblioteca', 'setup', 'tusjuegos', 'grupo-descubrir', 'grupo-leer', 'grupo-mio'];
+    const fotos = ['snes', 'n64', 'gba', 'gc', 'dc'].map((i) => lib.platforms.find((p) => p.id === i)).filter((p) => p && p.photo);
+    const fam = (g) => { const q = { descubrir: 'sagas', leer: 'escuchar', mio: 'album' }[g.id], y = hubItems(g).find((z) => z.id === q) || hubItems(g)[0]; return hubArt(y); };
+    const arte = (x) => (x.id === 'biblioteca' ? `<div class="mo-cons">${fotos.map((p) => `<img data-photo="${esc(p.photo)}" src="${esc(p.photo)}" alt="">`).join('')}</div>` : x.group ? fam(x.group) : hubArt(x));
+    const L = orden.map((id) => X.find((x) => x.id === id)).filter(Boolean);
+    el.innerHTML = L.map((x, i) => `<button type="button" class="mg-panel mo-${esc(x.id)}" data-nav data-mo="${i}"><div class="mg-art">${arte(x)}</div><div class="mg-tx"><h2>${esc(x.name)}</h2><small>${esc(x.meta())}</small></div></button>`).join('');
+    if (window.RelicarioSobres && window.RelicarioSobres.fitCovers) window.RelicarioSobres.fitCovers(el);
+    if (window.RelicarioPaneles) { try { window.RelicarioPaneles.after(el); } catch (e) { console.warn('Paneles:', e); } }
+    el.querySelectorAll('[data-photo]').forEach((im) => cleanPhoto(im.dataset.photo).then((u) => { if (u && im.isConnected) im.src = u; }));
+    el.querySelectorAll('[data-mo]').forEach((b) => { b.onclick = () => L[+b.dataset.mo].open(); });
+  }
+  window.PROTO = { pon(o) { Object.assign(config.ui, o); config.ui.menuGroups = 'biblioteca'; bibDentro = false; bibSel = 0; buildPlatformRail(0); renderHints(); }, abreBiblioteca, foco: (q) => focus(document.querySelector(q), true) };
   function menuView() {
     const m = menuMode();
     if (m === 'no') return { mode: m, plats: lib.platforms, items: [...pinnedExplore(), ...EXPLORE.filter((x) => x.place !== 'consolas' && !(x.hide && x.hide()))], groupAt: [] };
     const gs = menuGroups();
+    if (m === 'biblioteca') {
+      if (bibDentro) { const T = EXPLORE.filter((x) => x.id === 'tienda' && !(x.hide && x.hide())); return { mode: m, plats: lib.platforms, items: T, groupAt: T.map(() => ({ name: 'Biblioteca' })), groups: gs }; }
+      const items = inicioItems(gs);
+      return { mode: m, plats: [], items, groupAt: items.map(() => undefined), groups: gs };
+    }
     if (m === 'apartados') {
       const items = gs.map((g) => ({ id: 'grupo-' + g.id, icon: g.icon, name: g.name, color: g.color, kicker: 'Apartado', group: g,
         open: () => openHub(g.id),
@@ -3669,6 +3730,11 @@
     const ids = x.group ? x.group.items.map((y) => y.id) : [x.id];
     const srcs = x.group ? ids.slice(0, 3).map((id) => coversFor(id, 1)[0]).filter(Boolean) : coversFor(x.id, 3);
     if (srcs.length < 3) srcs.push(...pickCovers(x.id + '+', 3 - srcs.length));
+    if (menu.mode === 'biblioteca' && x.id === 'biblioteca') {
+      n.insertAdjacentHTML('beforeend', `<span class="bib-trio">${['snes', 'gba', 'gc'].map((i) => lib.platforms.find((p) => p.id === i)).filter((p) => p && p.photo).map((p) => `<img src="${esc(p.photo)}" alt="">`).join('')}</span>`);
+      n.querySelectorAll('.bib-trio img').forEach((im) => cleanPhoto(im.getAttribute('src')).then((u) => { if (u) im.src = u; })); return;
+    }
+    if (menu.mode === 'biblioteca' && (x.id === 'setup' || x.id === 'tienda') && x.art) { n.classList.add('bib-foto'); n.insertAdjacentHTML('afterbegin', x.art()); return; }
     if (srcs.length) n.insertAdjacentHTML('beforeend', `<span class="mg-fan">${fanHtml(srcs.slice(0, 3))}</span>`);
   }
 
@@ -3773,6 +3839,8 @@
     packTimerT = setInterval(tick, 1000);
   }
   function openHubItem(x) { if (!x) return; Theme.play('accept'); x.open(); }
+  window.Boxshelf.registerScreen('biblioteca', { render: pintaBib, onShow: pintaBib, get crumb() { return ['Biblioteca']; }, hints: () => [['A', 'Entrar'], ['B', 'Volver']],
+    onAction: (a) => { if (a === 'accept' && focused && focused.dataset.bib != null) { Theme.play('accept'); entraBib(bibCartas()[+focused.dataset.bib]); return true; } return false; } });
   window.Boxshelf.registerScreen('apartado', {
     render: (host) => paintHub(host),
     onShow: (host) => { // al volver, se repinta (cifras nuevas) sin perder dónde estabas

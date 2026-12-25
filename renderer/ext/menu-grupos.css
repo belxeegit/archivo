@@ -122,3 +122,46 @@
 .mg-cards, .mg-fit { z-index: 1; }
 .mg-timer.mg-tall { height: 100%; }
 .mg-panel.mg-side .mg-tx { right: 56%; }
+
+/* ---------- Biblioteca (prototipo) ---------- */
+.screen.bib-screen { padding: max(84px, calc(5.6 * var(--vw))) calc(6 * var(--vw)) max(76px, calc(4.6 * var(--vw))); overflow: hidden; display: flex; flex-direction: column; }
+.bib-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: calc(1.5 * var(--vw)); }
+.bib-head .hero-kicker { margin-bottom: calc(.3 * var(--vw)); }
+.bib-head .mg-h1 { font-size: calc(3 * var(--vw)); }
+.bib-head p { margin: 0; text-align: right; font-size: calc(1 * var(--vw)); color: var(--bs-color-textDim, #aab2c8); }
+.bib-head p b { display: block; font-family: var(--bs-font-title); font-size: calc(1.5 * var(--vw)); color: #fff; margin-bottom: calc(.25 * var(--vw)); }
+.bib-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); grid-template-rows: repeat(3, 1fr); gap: calc(1.1 * var(--vw)); }
+.bib-c { all: unset; box-sizing: border-box; position: relative; cursor: pointer; overflow: hidden; border-radius: calc(.8 * var(--vw)); min-width: 0; min-height: 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--platform-color) 34%, #101014), #08080b 78%); border: 1px solid rgba(255, 255, 255, .09); transition: transform .22s; }
+.bib-c.focused { transform: scale(1.05); z-index: 2; box-shadow: 0 0 0 calc(.2 * var(--vw)) #fff, 0 calc(1.2 * var(--vw)) calc(2.6 * var(--vw)) rgba(0, 0, 0, .7); }
+.bib-l { position: absolute; left: 9%; right: 9%; bottom: 9%; height: 19%; width: 82%; object-fit: contain; object-position: left bottom; filter: brightness(0) invert(1); }
+.bib-f { position: absolute; left: 12%; right: 12%; width: 76%; top: 8%; height: 57%; object-fit: contain; filter: drop-shadow(0 calc(.5 * var(--vw)) calc(.7 * var(--vw)) rgba(0, 0, 0, .55)); }
+.bib-c > b { position: absolute; left: 9%; bottom: 9%; z-index: 2; font-family: var(--bs-font-title); font-size: calc(1.15 * var(--vw)); }
+.bib-t::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(5, 4, 8, .9)); }
+.bib-t { grid-column: span 2; }
+.con-mosaico > .hero, .con-mosaico > .rail { display: none !important; }
+#mosaico { position: absolute; left: calc(6 * var(--vw)); right: calc(6 * var(--vw)); top: max(84px, calc(6 * var(--vw))); bottom: max(76px, calc(5 * var(--vw))); display: grid;
+  grid-template-columns: repeat(12, 1fr); grid-template-rows: 1.5fr 1fr; gap: calc(1.3 * var(--vw)); }
+#mosaico .mg-panel { grid-column: span 3; }
+#mosaico .mo-biblioteca::after { background: linear-gradient(180deg, transparent 62%, rgba(7, 6, 12, .85) 88%); }
+#mosaico .mo-setup::after { background: linear-gradient(180deg, transparent 50%, rgba(7, 6, 12, .92) 84%); }
+#mosaico .mo-biblioteca { grid-column: span 7; background: linear-gradient(150deg, #26345a, #0c0f1a 75%); }
+#mosaico .mo-setup { grid-column: span 5; }
+#mosaico .mo-biblioteca h2 { font-size: calc(2.9 * var(--vw)); }
+#mosaico .mo-setup h2 { font-size: calc(2.1 * var(--vw)); }
+#mosaico .mg-tx h2 { white-space: nowrap; }
+#mosaico .mg-panel:not(.mo-biblioteca):not(.mo-setup) h2 { font-size: calc(1.45 * var(--vw)); margin-bottom: calc(.25 * var(--vw)); }
+#mosaico .mg-panel:not(.mo-biblioteca):not(.mo-setup) .mg-tx { left: calc(1.2 * var(--vw)); right: calc(1.2 * var(--vw)); bottom: calc(1 * var(--vw)); }
+.mo-cons { position: absolute; left: 3%; right: 3%; top: 12%; height: 54%; display: flex; align-items: center; justify-content: center; }
+.mo-cons img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; object-position: center bottom; margin: 0 -1.5%; filter: drop-shadow(0 calc(.8 * var(--vw)) calc(1 * var(--vw)) rgba(0, 0, 0, .6)); }
+.platform-card.mg-card .bib-trio { position: absolute; right: 4%; top: 8%; width: 60%; height: 50%; display: flex; align-items: center; z-index: 3; }
+.bib-trio img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; margin: 0 -2%; }
+.platform-card.bib-foto > .su-panel, .platform-card.bib-foto > .ti-panel { position: absolute; inset: 0; }
+body:has(.con-mosaico.active) #bg-caption { display: none; }
+.con-mosaico .rl-orb { top: calc(2.35 * var(--vw)); right: auto; left: calc(20.2 * var(--vw)); }
+.con-mosaico .rl-orb img { width: calc(2.4 * var(--vw)); height: calc(2.4 * var(--vw)); }
+.con-mosaico .rl-orb span { display: none; }
+.bib-c.bib-t > b { left: 4.5%; }
+.platform-card.bib-foto .explore-icon { visibility: hidden; }
+#mosaico .mg-fanp { height: 50%; top: 5%; }
+#mosaico .mo-cons { top: 9%; }
