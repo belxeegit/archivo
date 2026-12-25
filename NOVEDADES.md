@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 3.16.1
+
+- El tocadiscos ya no se queda girando en silencio si haces clic dos veces en una canción o en la que ya está sonando: esa empieza de nuevo.
+
 ## 3.16.0
 
 - **Entrada directa a tu setup.** En Descubrir, «Tu setup» te lleva a tu cuarto sin pasar por la caja de un juego. Desde ahí eliges:

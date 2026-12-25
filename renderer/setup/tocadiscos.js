@@ -68,15 +68,16 @@ export async function tocadiscos(glb) {
 
   // ---------- Lo que se mueve ----------
   // E: q lo que hay en el plato, w velocidad, a ángulo del brazo, h levantado (0–1), j la jugada { t, de, q, im, cambia }.
-  const E = { q: null, w: 0, a: 0, h: 0, j: null, id: null, mira: 0, trae: null, fuera: false }; const borde = surco(R - 5), dentro = surco(R * 0.4), baja = (yp + 2 - aguja.y) / la, ARR = 0.075;
+  const E = { q: null, w: 0, a: 0, h: 0, j: null, id: null, nota: null, mira: 0, trae: null, fuera: false }; const borde = surco(R - 5), dentro = surco(R * 0.4), baja = (yp + 2 - aguja.y) / la, ARR = 0.075;
   const ponBrazo = () => { codo.rotation.y = E.a; const k = lim(E.a / borde, 0, 1); sube.quaternion.setFromAxisAngle(trans, -(baja * ss(0.55, 0.95, k) + ARR * E.h)); };
   const mete = (q, im) => { pintaGalleta(ld, im, q); td.needsUpdate = true; ponFunda(im); if (im) im.close(); E.q = q; vuelo.visible = true; sucio(); };
   const sitioDisco = (y, x) => { vuelo.position.set(cx, yp + 1.2 + y, cz + y * 0.12); vuelo.rotation.x = x; }; sitioDisco(0, 0); ponBrazo();
-  const empieza = (q, im, cambia) => { E.j = { t: cambia ? (E.q ? 0 : 0.9) : 0, de: E.a, q, im, cambia, h: E.h, nota: pide.q }; E.id = q.id; };
+  const empieza = (q, im, cambia) => { E.j = { t: cambia ? (E.q ? 0 : 0.9) : 0, de: E.a, q, im, cambia, h: E.h, nota: E.nota }; E.id = q.id; };
   function acaba() { if (pide.cual === M && pide.q === E.j.nota) lanza(); E.j = null; sucio(); }
   function anima(dt, ya) {
     if ((E.mira -= dt) <= 0 || pide.cual === M) { E.mira = 0.15; E.hay = ahora(); } const q = E.hay, lisa = ya || quieto();
-    if (q && !E.trae && q.id !== E.id) { // canción nueva
+    const pedida = pide.cual === M && pide.q !== E.nota; if (q && !E.trae && (q.id !== E.id || pedida)) { // canción nueva, o la misma otra vez (3.16.1)
+      E.nota = pide.cual === M ? pide.q : null;
       const cambia = !E.q || E.q.k !== q.k, sigue = (im) => { E.trae = null; if (E.fuera) { if (im) im.close(); return; } if (E.j && E.j.im) E.j.im.close(); if (lisa) { if (cambia) mete(q, im); E.id = q.id; E.j = null; if (pide.cual === M) lanza(); } else empieza(q, im, cambia); };
       if (cambia) { E.trae = Promise.race([lee(q.c), new Promise((ok) => setTimeout(ok, 4000, null))]).then(sigue); } else sigue(null);
     }
@@ -108,7 +109,8 @@ export function panel({ B, ui, paso: tic, cierra }) {
     filas = l.map((s, n) => { const b = el('button', 'su-m-c'), t = el('span'); b.type = 'button'; const u = s.cover || s.art; if (u) { const im = new Image(); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.src = u; im.onerror = () => im.replaceWith(el('em', '', '♪')); b.append(im); } else b.append(el('em', '', '♪')); t.append(el('b', '', s.title), el('small', '', s.gameName)); b.append(t); b.onclick = () => { b.blur(); i = n; marca(); pon(n); }; return b; });
     hoja.replaceChildren(...(filas.length ? filas : [el('p', '', 'Aquí salen tus canciones de Música. Mételas en su carpeta (Ajustes → Música) y elige una para ponerla en el plato.')])); sig = '';
   }
-  function pon(n, azar) { if (!l.length) return; if (Mu().current() && Mu().current().playing) Mu().toggle(); Mu().suelta(); pide.q = { l, i: n, azar: !!azar }; pide.cual = M; sig = ''; }
+  function pon(n, azar) { if (!l.length || (pide.q && pide.cual === M && !azar && pide.q.l[pide.q.i].id === l[n].id)) return; // un segundo clic no la pide dos veces
+    if (Mu().current() && Mu().current().playing) Mu().toggle(); Mu().suelta(); pide.q = { l, i: n, azar: !!azar }; pide.cual = M; sig = ''; }
   const mueve = (d) => { const n = lim(i + d, 0, l.length - 1); if (n !== i) { i = n; tic(); marca(); } };
   return {
     async abre(m) { M = m; ui.dataset.musica = '1'; const a = await MP().all().catch(() => []); if (M !== m) return; l = [...a].sort((x, y) => abc.compare(x.gameName, y.gameName) || (x.track || 999) - (y.track || 999) || abc.compare(x.title, y.title)); const id = idAhora(); i = Math.max(0, l.findIndex((s) => s.id === id || s.url === id)); pinta(); marca(true); B.hints(); },
