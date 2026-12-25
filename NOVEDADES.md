@@ -1,5 +1,29 @@
 # Novedades de relicario
 
+## 3.10.0
+
+- **Las cajas de disco tienen su forma de verdad:** Wii, GameCube, PS2, PS3, PS4, Xbox 360, Dreamcast y PlayStation, cada una con su
+  caja: los cantos, el margen de plástico, la línea por donde se abre, la muesca del dedo y el color de cada consola. Las de
+  PlayStation y Dreamcast son de CD, con la tapa transparente y su bisagra.
+- **Con sus letras originales en el plástico:** «PLAYSTATION 3» y Blu-ray Disc en la franja de PS3, y «PlayStation» y «Dreamcast» en
+  la bisagra de las suyas.
+- **Por dentro también:** el hueco del disco con su botón, las pestañas que sujetan el manual y el lomo que se dobla al abrirlas.
+  El disco de GameCube es pequeño, como el real.
+- Se ven así en «Ver en 3D», en tu estantería, en tu setup y al meterlos en la consola. Las de cartón se quedan como estaban.
+- **Cartuchos de Game Boy con todo el detalle:** el hueco del dedo con el nombre en relieve, las estrías, la muesca, la flecha
+  hundida, el escalón de los lados, el tornillo y las letras de detrás. Los de los juegos solo para Game Boy Color son los
+  transparentes, con su placa y su pila dentro.
+- **Cartuchos de Game Boy Advance rehechos:** con su labio, el arco del dedo y la pegatina en su sitio. Los especiales tienen su
+  forma: Drill Dozer con sus rayas, WarioWare Twisted con su cúpula, Boktai y Yoshi más altos.
+- **Cada uno con su color:** sale de la foto del cartucho. Los más conocidos (los Pokémon, Donkey Kong Land, Famicom Mini…) lo
+  llevan aunque aún no tengas su arte, y Rubí, Zafiro, Esmeralda y Cristal son transparentes, y Oro y Plata llevan brillantina.
+- **Descargar de ScreenScraper encuentra muchos más juegos**, sobre todo de Xbox 360, donde casi 4 de cada 10 salían como
+  «no están» aunque ScreenScraper los tiene. Ahora también los busca por el título sin signos, con II o 2, y por las otras
+  versiones del juego.
+- Los que ya estaban marcados como «no están» se vuelven a buscar solos en la siguiente descarga de esa consola.
+- Un juego ya no puede quedarse con el arte de otro número de la saga (el de Dead Space 3 en Dead Space 2). Los que se
+  bajaron así se detectan y se vuelven a pedir solos en la siguiente descarga de esa consola.
+
 ## 3.8.1
 
 - **«Meter en la consola» siempre responde:** si pulsabas antes de que el cartucho o el disco estuviera listo, la pulsación se

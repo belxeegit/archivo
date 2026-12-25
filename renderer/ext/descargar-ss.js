@@ -23,7 +23,7 @@
     ['media', 'Cartucho o disco'], ['manual', 'Manual'], ['box_full', 'Caja desplegada'], ['box_3d', 'Caja 3D'],
     ['media_label', 'Pegatina del cartucho o disco'], ['title_screen', 'Pantalla de título'], ['screenshot', 'Captura'],
     ['fanart', 'Fondo'], ['video', 'Vídeo'], ['marquee', 'Marquesina'], ['steamgrid', 'Steam Grid'], ['map', 'Mapa'], ['mix', 'Mezcla']];
-  const SHORT = { cover_hd: 'portadas por mirar', box_front: 'portada', box_back: 'contraportada', box_spine: 'lomo', logo: 'logo', media: 'cartucho o disco', manual: 'manual',
+  const SHORT = { saga: 'arte de su saga por revisar', cover_hd: 'portadas por mirar', box_front: 'portada', box_back: 'contraportada', box_spine: 'lomo', logo: 'logo', media: 'cartucho o disco', manual: 'manual',
     box_full: 'caja desplegada', box_3d: 'caja 3D', media_label: 'pegatina', title_screen: 'pantalla de título', screenshot: 'captura',
     fanart: 'fondo', video: 'vídeo', marquee: 'marquesina', steamgrid: 'Steam Grid', map: 'mapa', mix: 'mezcla' };
   const hhmm = (t) => new Date(t).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });

@@ -232,18 +232,18 @@
     const vy = 500 * (pie - 0.03 * el) * ce * (1 - dk) + (dk ? 1000 * Y.X.sube() * dk : 0); if (pie || vy) cam.setViewOffset(1000 * as, 1000, 0, vy, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if (S.solo) return;
     // Caja: de tu mano (como la traías de la estantería) a la mesa, ya cerrada.
-    const G = f.grp, [W, Al] = [f.caras.W, f.caras.H], [p0, q0] = mano0(f), vu = suave(...K.vuelve, t), vida = quieto() ? 0 : Math.sin(reloj * 0.9);
+    const G = f.grp, [W, Al] = [f.caras.W, f.caras.H], [p0, q0] = mano0(f), kv = f.real && !mano ? [0.12, 1.3] : K.vuelve, vu = suave(...kv, t), vida = quieto() ? 0 : Math.sin(reloj * 0.9);
     A.set(CX + 285 + (C.n === 'x360' || C.n === 'ps4' || C.n === 'ps3' || C.n === 'ps2' ? 20 : 0), Al / 2, 92); G.position.lerpVectors(p0, A, vu); G.position.y += Math.sin(Math.PI * vu) * 25; G.quaternion.copy(q0).slerp(qb.setFromEuler(E3.set(0, -0.42, 0)), vu); G.scale.set(1, 1, 1);
     if (kt < 1 && S.rel) { // viene de la estantería: mismo sitio en pantalla, y de ahí a la mano
       const e = suave(0.45, 1, kt); qa.copy(cam.quaternion).multiply(S.rel.q); A.copy(S.rel.p).applyQuaternion(cam.quaternion).add(cam.position); G.position.lerpVectors(A, sa.copy(G.position), e); G.quaternion.copy(qa.slerp(qb.copy(G.quaternion), e)); G.scale.copy(S.rel.s).lerp(sa.set(1, 1, 1), e);
     }
-    f.pon(1 - tr(K.vuelve[0], K.vuelve[0] + 0.85, t), S.sin, 1 - ss(0, 1, kt));
+    f.pon(1 - tr(kv[0], kv[0] + 0.85, t), S.sin, 1 - ss(0, 1, kt));
     // El juego: con la caja hasta que sale volando.
     const M = f.sop, fl = suave(...K.vuela, t);
     if (fl <= 0) { if (M.parent !== f.gu) { f.gu.add(M); M.position.set(0, 0, 0); M.quaternion.identity(); M.scale.setScalar(1); } M.visible = true; } else {
       const [s0, sq, se] = salida(); if (M.parent !== H.sc) H.sc.add(M);
-      const as2 = C.asiento.clone(); if (C.apoya) as2.y += (f.sop.userData.size[1] * C.escala) / 2; as2.addScaledVector(C.entra, 1 - baja); if (C.sigue) as2.add(C.sigue(o, sa)); C.R.localToWorld(as2);
-      M.position.lerpVectors(s0, as2, fl); const ar = Math.sin(Math.PI * fl); M.position.y += ar * (mano ? 26 : 60); M.position.z += ar * (mano ? 30 : 40);
+      const as2 = C.asiento.clone(); if (C.apoya) as2.y += (f.sop.userData.size[1] * C.escala) / 2; if (M.userData.alto) as2.y += (M.userData.alto * C.escala) / 2; as2.addScaledVector(C.entra, 1 - baja); if (C.sigue) as2.add(C.sigue(o, sa)); C.R.localToWorld(as2);
+      M.position.lerpVectors(s0, as2, fl); const ar = Math.sin(Math.PI * fl); if (f.real && !mano) { M.position.y -= ar * 30; M.position.z += ar * (C.tapa ? 240 : 150); } else { M.position.y += ar * (mano ? 26 : 60); M.position.z += ar * (mano ? 30 : 40); } // el disco sale por delante de su caja, sin atravesarla
       C.R.getWorldQuaternion(qa).multiply(C.giro); M.quaternion.copy(sq).slerp(qa, ss(0.1, 1, fl)); M.scale.copy(se).lerp(sa.setScalar(C.escala), fl);
       if (C.disco && !C.traga) { const gi = Math.max(0, Math.min(t, K.fin) - K.pow); M.rotateZ(-gi * gi * 3); }
       M.visible = !(C.disco && ((C.traga && baja >= 1) || (K.cierra && t > K.cierra[1])));
