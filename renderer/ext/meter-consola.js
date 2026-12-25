@@ -41,6 +41,7 @@
     traga() { raf(0.05, 520, 0.8, { f2: 340, q: 4, sube: 0.08 }); tono(0.03, 140, 96, 0.76, 0, 'triangle'); raf(0.12, 900, 0.05, { en: 0.78 }); },
     gira() { raf(0.035, 300, 2.6, { f2: 1500, q: 3, sube: 1.2 }); tono(0.012, 90, 340, 2.4, 0, 'triangle'); },
     tele() { tono(0.35, 95, 42, 0.28); raf(0.14, 5200, 0.7, { f2: 7500, q: 0.6, sube: 0.03 }); tono(0.008, 7800, 7800, 1.4); },
+    aguja() { tono(0.12, 90, 55, 0.1); raf(0.16, 1300, 0.03, { q: 1.2 }); for (let i = 0; i < 9; i++) raf(0.025 + Math.random() * 0.05, 2200 + Math.random() * 3000, 0.012, { q: 2, en: 0.06 + Math.random() * 0.8 }); raf(0.012, 3800, 1, { q: 0.5, sube: 0.08 }); }, // 3.13.0: el tocadiscos
     apaga() { tono(0.22, 120, 45, 0.18); raf(0.1, 6000, 0.25, { f2: 900, q: 0.8 }); },
   };
   const suena = (n) => { if (ui().sounds === false) return; try { audio(); RUIDO[n](); } catch (e) { /* sin sonido */ } };
@@ -234,7 +235,8 @@
   }
   // Mirar alrededor con el stick derecho o el ratón (no mientras llevas algo).
   function mira2(dt) { const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4), m = H.setup && ST().abierto && H.setup.X.modo !== 'bandeja' ? 0 : 1; S.ox += ((st.x || (S.mx || 0) * m) - S.ox) * kk; S.oy += (-(st.y || (S.my || 0) * m) - S.oy) * kk; }
-  const luces = () => { if (window.Music) Music.duck(true); };
+  // 3.13.0: con un tocadiscos en tu cuarto, lo que suena sigue sonando al entrar a verlo; al meter un juego se calla, como siempre.
+  const luces = () => { if (S && S.solo && H.setup && H.setup.X.tieneDisco()) return; if (window.Music) Music.duck(true); };
 
   let A, B3, qa, qb, sa, E3, PA, PB; const nuevos = () => { A = new T.Vector3(); PA = new T.Vector3(); PB = new T.Vector3(); B3 = new T.Vector3(); sa = new T.Vector3(); qa = new T.Quaternion(); qb = new T.Quaternion(); E3 = new T.Euler(); };
   const Q = (x, y, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x, y, z));

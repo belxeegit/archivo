@@ -27,4 +27,11 @@ Madera de la mesa: «walnut_veneer_02» de [Poly Haven](https://polyhaven.com/a/
 
 «Tu setup» (renderer/setup/arte/), todo de [Poly Haven](https://polyhaven.com), CC0, aligerado: flexo (desk_lamp_arm_01), lámpara de tubería (industrial_pipe_lamp), plantas (potted_plant_02 y potted_plant_04), radiocasete (boombox), walkman (portable_cassette_player), patito (rubber_duck_toy), roble, suelo y pared. La lámpara de lava, los marcos, las baldas y el mueble están modelados para relicario.
 
+Tocadiscos y altavoces de «Tu setup» (renderer/setup/arte/), de Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligerados y separados por piezas:
+
+| Archivo | Modelo | Autor | Original |
+|---|---|---|---|
+| tocadiscos.glb | Record Player (Philips GF-623), sin sus altavoces | AleixoAlonso | https://sketchfab.com/3d-models/d8c332152d8841e8b0122bc483682434 |
+| altavoz.glb | Jamo S803 speakers (uno de los dos) | gorzi90 | https://sketchfab.com/3d-models/47c1da3925ee41a39befc061997d8291 |
+
 Los nombres y logotipos de las consolas son marcas de sus dueños.
