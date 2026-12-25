@@ -1701,8 +1701,19 @@ Llámalos «Nombre - Juego», y la app los relaciona sola con la ficha de su jue
   Estus - Dark Souls.glb
 Vale el formato GLB (un solo archivo, el más cómodo). Si bajas el «glTF» (un .zip), descomprímelo en una
 carpeta con ese nombre:  Espada Maestra - Ocarina of Time\\scene.gltf (con su scene.bin y la carpeta textures).
+En «Tu setup» salen a su tamaño de verdad. Si relicario no acierta con alguno, pon lo que mide al final del nombre:
+  Lámpara rara - Zelda (24 cm).glb
 Mira la licencia de cada modelo: muchos son solo para uso personal.
 `;
+// 4.2.0: la medida del nombre, «… (24 cm)» o «… (1,2 m)», va aparte: así, al ponerla o quitarla, el modelo sigue siendo el mismo (su carta del sobre va por el nombre).
+function conMedida(l) {
+  const ya = new Set(l.map((m) => m.name));
+  for (const m of l) {
+    const q = /\s*\(\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)\s*\)/i.exec(m.name); if (!q) continue;
+    m.cm = parseFloat(q[1].replace(',', '.')) * { mm: 0.1, cm: 1, m: 100 }[q[2].toLowerCase()]; const n = m.name.replace(q[0], '').trim(); if (n && !ya.has(n)) { ya.add(n); m.name = n; }
+  }
+  return l;
+}
 const vitrinaDir = () => path.join(dataDir(), 'vitrina');
 ipcMain.handle('vitrina-list', () => {
   const d = vitrinaDir();
@@ -1743,7 +1754,7 @@ ipcMain.handle('vitrina-list', () => {
       const rf = {}; for (const [k, v] of Object.entries(files)) rf[baseRel && k.startsWith(baseRel) ? k.slice(baseRel.length) : k] = v;
       out.push({ name: f.name, url: main.url, files: rf, size, date: mtime || fs.statSync(full).mtimeMs }); // date: lo último que cambió dentro (para rehacer la miniatura)
     }
-    return out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    return conMedida(out).sort((a, b) => a.name.localeCompare(b.name, 'es'));
   } catch (e) { return []; }
 });
 ipcMain.handle('vitrina-open-dir', () => { try { fs.mkdirSync(vitrinaDir(), { recursive: true }); return shell.openPath(vitrinaDir()); } catch (e) { return ''; } });

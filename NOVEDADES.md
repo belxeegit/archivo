@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 4.2.0
+
+- **Los modelos de tu Vitrina, a su tamaño de verdad en Tu setup.** relicario sabe lo que miden más de mil objetos y personajes, y todos los
+  Pokémon, y reconoce el nombre en español o en inglés: una Poké Ball sale de 7,5 cm al lado de tu Game Boy. No tienes que medir nada.
+- **Las espadas, los escudos y las máscaras van a la pared** a tamaño real. Con X los pasas a réplica pequeña con peana, y al revés.
+- **Lo que no cabe sale en réplica.** Los personajes, todos a 1:8, para que guarden la proporción entre ellos.
+- Al elegir un objeto pone lo que mide, y si es tamaño real o réplica. Si le cambias el tamaño con LT y RT, **Select** («Tamaño real», 0 en
+  el teclado) lo devuelve al suyo. Vale también para consolas, juegos y lo demás.
+- Lo que ya tenías puesto se queda como estaba: elígelo y dale a «Tamaño real» si lo quieres a su medida.
+- Si no acierta con alguno, puedes poner lo que mide al final del nombre del archivo: «Lámpara rara - Zelda (24 cm).glb».
+
 ## 4.1.0
 
 - **Quédate en tu setup.** Al meter un juego la cámara ya no tiene por qué irse: en la consola se ve el vídeo de ese juego y te quedas ahí
