@@ -36,7 +36,11 @@
       try {
         let sp = await lee(u.spine); if (sp && isChroma(sp)) sp = null;
         if (tipo === 'lomo' && sp) {
-          const im = da(lomoJusto(canvasOf(sp, null, sp.width > sp.height ? 90 : 0, 1400), M.justo), ancho, alto);
+          let c = canvasOf(sp, null, sp.width > sp.height ? 90 : 0, 1400);
+          if (M.carton) { // el lomo corto de una caja apaisada (Nintendo 64…) se alarga por su parte lisa en vez de estirarse
+            if (c.height / c.width < (alto / ancho) * 0.82) { const t = tira(canvasOf(sp, null, sp.width > sp.height ? 0 : -90, 1400), alto / ancho); if (t) c = canvasOf(Object.assign(t, { naturalWidth: t.width, naturalHeight: t.height }), null, 90, 1400); } else c = lomoJusto(c, ancho / alto);
+          }
+          const im = da(lomoJusto(c, M.justo), ancho, alto);
           return self.postMessage({ id, lomo: im, col: M.plastic || edgeColor(sp, 'all') }, [im]);
         }
         const [cov, back, full] = await Promise.all([lee(u.cover), tipo === 'lomo' ? null : lee(u.back), !sp || !u.back ? lee(u.full) : null]);
@@ -46,8 +50,8 @@
           const im = da(c.land ? canvasOf(s, null, 90, 1400) : s, ancho, alto);
           return self.postMessage({ id, lomo: im, col: c.right }, [im]);
         }
-        const im = [da(c.front), da(c.back), da(c.spine)];
-        self.postMessage({ id, caras: { W: c.W, H: c.H, depth: c.depth, land: c.land, col: [c.right, c.left, c.top, c.bottom], im } }, im);
+        const im = [da(c.front), da(c.back), da(c.spine), ...(c.end ? [da(c.end)] : [])];
+        self.postMessage({ id, caras: { W: c.W, H: c.H, depth: c.depth, land: c.land, dos: c.dos, col: [c.right, c.left, c.top, c.bottom], im } }, im);
       } catch (e) { self.postMessage({ id, error: String(e && e.message) }); }
     };
   }
@@ -117,7 +121,7 @@
   let el = null, raf = 0, reloj = 0, listo = 0, fondoT = 0, abT = 0, cargaT = 0;
   const bal = () => E.baldas[E.k], sel = () => { const b = bal(); return b && b.games[E.i]; };
   const med = new Map();
-  const medida = (p) => { let m = med.get(p); if (!m) { const M = Visor3D.boxMeasures(p), L = M.fixed ? M.fixed[1] : M.long; med.set(p, (m = { alto: L, d: M.fixed ? M.fixed[2] : M.depth * M.long, fondo: M.fixed ? M.fixed[0] : M.long * 0.72, plastico: !!M.plastic, real: !!M.justo, col: M.canto || M.plastic || '#1c1e24' })); } return m; };
+  const medida = (p) => { let m = med.get(p); if (!m) { const M = Visor3D.boxMeasures(p), L = M.fixed ? M.fixed[1] : M.long; med.set(p, (m = { alto: L, d: M.fixed ? M.fixed[2] : M.depth * M.long, fondo: M.fixed ? M.fixed[0] : M.carton ? Math.min(M.carton[0][0], M.carton[0][1]) : M.long * 0.72, plastico: !!M.plastic, real: !!M.justo, col: M.canto || M.plastic || '#1c1e24' })); } return m; };
   function mide(b) { if (b.pre) return; b.pre = new Float32Array(b.games.length + 1); b.games.forEach((g, i) => { b.pre[i + 1] = b.pre[i] + medida(g.platform).d + 0.5; }); }
 
   function vacia() {
@@ -162,7 +166,7 @@
       if (f.muerta) { if (d.caras) d.caras.im.forEach((x) => x.close()); return; }
       if (!d.caras) { f.falla = true; return; }
       f.caras = d.caras; f.tex = d.caras.im.map((x) => textura(x));
-      f.tex.forEach((t, n) => subir.push({ t, peso: 1, de: f, fin: n === 2 ? () => monta(f) : null }));
+      f.tex.forEach((t, n) => subir.push({ t, peso: 1, de: f, fin: n === f.tex.length - 1 ? () => monta(f) : null }));
     });
     return f;
   }
@@ -170,6 +174,7 @@
     const { T } = V, c = f.caras, md = medida(f.g.platform), rough = md.plastico ? 0.32 : 0.62;
     const RC = window.RelicarioCajas;
     if (RC && RC.has(f.g.platform)) { f.real = RC.materiales(T, f.g.platform, f.tex); f.caja = RC.cerrada(T, f.g.platform, f.real); return cuelga(f); }
+    if (RC && !md.plastico) { f.mats = RC.cartonMats(T, c, f.tex); f.caja = RC.carton(T, c, f.mats); return cuelga(f); }
     const m = (o) => new T.MeshStandardMaterial({ roughness: rough, ...o }), p = (col) => m({ color: new T.Color(col) }), [fr, ba, lo] = f.tex.map((map) => m({ map })), [de, iz, ar, ab] = c.col;
     f.mats = c.land ? [p(de), p(iz), lo, p(ab), fr, ba] : [p(de), lo, p(ar), p(ab), fr, ba];
     f.caja = new T.Mesh(new T.BoxGeometry(c.W, c.H, c.depth), f.mats); f.caja.castShadow = f.caja.receiveShadow = true;
@@ -197,11 +202,11 @@
   }
   // Caja de disco con su forma de verdad (cajas3d.js): el disco sale de su hueco igual que en las demás.
   function estuche(f, sop) {
-    const { W } = f.caras, A = window.RelicarioCajas.abierta(V.T, f.g.platform, f.real), gu = new V.T.Group(), [mw, mh, md] = sop.userData.size, grande = lim(105 / Math.max(mw, mh), 1, 2.1);
+    const { W } = f.caras, A = window.RelicarioCajas.abierta(V.T, f.g.platform, f.real), gu = new V.T.Group(), [mw, mh, md] = sop.userData.size, grande = lim(105 / Math.max(mw, mh), 1, 2.1), disco = Visor3D.isDisc(f.g.platform);
     A.disco = window.RelicarioCajas.disco(f.g.platform); gu.add(sop); A.o.add(gu); f.gu = gu; f.cajaCarton = false; f.ancho = W * 1.6;
     f.pon = (q, t, vivo = 1) => {
       const a = ss(0, 0.5, q), b = ss(0.32, 0.72, q), c = ss(0.62, 1, q), vai = quieto() ? 0 : Math.sin(t * 0.9) * 0.3 * vivo;
-      A.abre(a); gu.scale.setScalar(lerp(A.disco, Math.min(1, A.disco * 1.25) * grande, b)); gu.position.set(A.cx + W * 0.3 * c, 0, lerp(A.suelo + md / 2, 34 + md, b)); gu.rotation.set(0, b * vai, -b * 0.35);
+      A.abre(a); gu.scale.setScalar(lerp(A.disco, Math.min(1, A.disco * 1.25) * grande, b)); gu.position.set(disco ? A.cx + W * 0.3 * c : lerp(A.cx, W * 0.3, c), (A.cy || 0) * (1 - c), lerp(A.suelo + md / 2, 34 + md, b)); gu.rotation.set(0, b * vai, disco ? -b * 0.35 : 0);
     };
     return A.o;
   }

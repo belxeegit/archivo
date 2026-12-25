@@ -36,9 +36,9 @@
     nds: 'ds', '3ds': 'ds', n3ds: 'ds', switch: 'sw', sms: 'md', gg: 'gb', ngp: 'gb', ws: 'gb', pce: 'gb', vb: 'gb' };
   const CART_NAME = { ds: 'Tarjeta', sw: 'Tarjeta' };
   // Cajas: lado largo (mm) y grueso respecto al lado largo (el mismo reparto que la caja 3D de la ficha).
-  const BOX_MM = { nes: 185, famicom: 125, snes: 185, sfc: 185, n64: 175, md: 280, megadrive: 280, gb: 125, gbc: 125, gba: 125,
+  const BOX_MM = { nes: 178, famicom: 150, snes: 178, sfc: 178, n64: 190, md: 280, megadrive: 280, gb: 125, gbc: 125, gba: 125,
     ps1: 142, psx: 142, saturn: 280, dc: 190, ps2: 190, gc: 190, wii: 190, ps3: 170, ps4: 170, x360: 190, xbox: 190, nds: 137, '3ds': 137, switch: 170 };
-  const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
+  const BOX_DEPTH = { nes: 0.138, famicom: 0.147, snes: 0.169, sfc: 0.169, n64: 0.179, md: 0.13, megadrive: 0.13, gb: 0.184, gbc: 0.184, gba: 0.184,
     ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075, nds: 0.11, '3ds': 0.11, switch: 0.065 };
   const PLASTIC = { ps2: '#141416', gc: '#141416', ps3: '#1c3d7a', ps4: '#1f4fa8', x360: '#2f8f3a', xbox: '#2f8f3a', wii: '#e1e3e5', switch: '#d62a1f',
     nds: '#e9e9ea', '3ds': '#e9e9ea', dc: '#141416', ps1: '#141416', psx: '#141416', saturn: '#141416', md: '#141416', megadrive: '#141416' }; // 2.10.1: cantos de DS en blanco (antes #202022)
@@ -91,7 +91,7 @@
       return best ? `rgb(${(best[0] / best[3]) | 0},${(best[1] / best[3]) | 0},${(best[2] / best[3]) | 0})` : null;
     } catch (e) { return null; }
   }
-  const isLight = (c) => { const m = String(c).match(/\d+/g); if (!m) return /^#e/i.test(c); const [r, g, b] = m.map(Number); return 0.299 * r + 0.587 * g + 0.114 * b > 170; };
+  const isLight = (c) => { const h = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(c), m = h ? h.slice(1).map((v) => parseInt(v, 16)) : String(c).match(/\d+/g); if (!m) return false; const [r, g, b] = m.map(Number); return 0.299 * r + 0.587 * g + 0.114 * b > 170; };
   const coverFit = (x, im, X, Y, W, H) => {
     const s = Math.max(W / im.width, H / im.height), w = im.width * s, h = im.height * s;
     x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip(); x.drawImage(im, X + (W - w) / 2, Y + (H - h) / 2, w, h); x.restore();
@@ -133,6 +133,33 @@
   // 3.5.0: las de PlayStation también (la portada con su tira negra pasaba de 1,1 y salía apaisada, con el lomo arriba).
   const BOX_FIXED = { ps1: [142, 125, 11], psx: [142, 125, 11], nds: [137, 125, 14], '3ds': [137, 125, 14] };
 
+  // Cajas de cartón: las de cada edición, [ancho, alto, grueso] en mm. Se reconoce por la forma de la portada: las japonesas son
+  // otras (Super Famicom y Nintendo 64, de pie; Advance y Famicom, tumbadas; Game Boy, más estrecha). jp: el otro canto va liso.
+  const FC = [150, 104, 22, 'jp'], CARTON = { nes: [[127, 178, 24.5], FC], famicom: [FC, [104, 150, 22, 'jp']], snes: [[178, 125, 30], [105, 190, 30, 'jp']], n64: [[190, 138.5, 34.4], [130, 181, 26.8, 'jp']],
+    gb: [[125, 125, 22.7], [98, 125, 22, 'jp']], gba: [[125, 125, 23.1], [132, 84, 21, 'jp']] };
+  CARTON.sfc = CARTON.snes; CARTON.gbc = CARTON.gb;
+
+  // Pasa una tira tumbada (el lomo) a otra proporción sin deformar las letras: quita, o alarga, el tramo más liso. null = no se puede.
+  function tira(cv, r) {
+    const L = cv.width, S = cv.height, q = L / S / r; if (q > 0.94 && q < 1.06) return cv;
+    const N = 200, M = 24, m = document.createElement('canvas'); m.width = N; m.height = M; const y = m.getContext('2d', { willReadFrequently: true }); y.drawImage(cv, 0, 0, N, M); const d = y.getImageData(0, 0, N, M).data;
+    const dif = (a, b) => { let s = 0; for (let j = 0; j < M; j++) for (let c = 0; c < 3; c++) s += Math.abs(d[(j * N + a) * 4 + c] - d[(j * N + b) * 4 + c]); return s / (M * 3); };
+    const ac = [0]; for (let i = 1; i < N; i++) ac.push(ac[i - 1] + dif(i - 1, i));
+    const k = q > 1 ? Math.ceil(N * (1 - 1 / q)) : 8; let mejor = null; for (let a = 4; a + k < N - 4; a++) { const v = (ac[a + k] - ac[a]) / k + dif(a, a + k) * 0.25; if (!mejor || v < mejor.v) mejor = { a, v }; }
+    const o = document.createElement('canvas'); o.width = Math.round(S * r); o.height = S; const x = o.getContext('2d');
+    if (!mejor || mejor.v > 5) { if (q > 1.3 || q < 0.72) return null; x.drawImage(cv, 0, 0, o.width, S); return o; }
+    const e = L / N, a = Math.round(mejor.a * e), b = Math.round((mejor.a + k) * e), fin = L - b;
+    x.drawImage(cv, 0, 0, a, S, 0, 0, a, S); x.drawImage(cv, b, 0, fin, S, o.width - fin, 0, fin, S); if (o.width - fin > a) x.drawImage(cv, a, 0, b - a, S, a, 0, o.width - fin - a, S); return o;
+  }
+  // La solapa de los extremos: se mete por delante, así que ahí se ve el canto del cartón y la rendija. e: píxeles por mm.
+  function solapa(cv, e) {
+    const o = document.createElement('canvas'), w = (o.width = cv.width), h = (o.height = cv.height), x = o.getContext('2d'); x.drawImage(cv, 0, 0);
+    x.fillStyle = 'rgba(226,220,206,.8)'; x.fillRect(0, h - 0.5 * e, w, 0.5 * e); x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(0, h - 0.85 * e, w, 0.35 * e);
+    const g = x.createLinearGradient(0, h - 3 * e, 0, h - 0.85 * e); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.2)'); x.fillStyle = g; x.fillRect(0, h - 3 * e, w, 2.2 * e);
+    for (const [a, s] of [[0, 1], [w, -1]]) { x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.moveTo(a, h - 0.6 * e); x.lineTo(a + s * 1.8 * e, h - 0.6 * e); x.lineTo(a, h - 3.4 * e); x.fill(); x.fillRect(s > 0 ? 0 : w - 0.22 * e, 0, 0.22 * e, h); }
+    return o;
+  }
+
   // Un lomo mucho más estrecho que el de la caja (el americano en una caja europea) no se estira: se queda a su tamaño, en
   // medio, y a los lados sigue el color de su borde.
   function lomoJusto(cv, r) {
@@ -153,14 +180,15 @@
     if (full && isChroma(full)) full = null;
     const { fixed, long, plastic } = M;
     const cr = cov.naturalWidth / cov.naturalHeight, land = !fixed && cr > 1.1; // caja apaisada (N64 europea…): el lomo va arriba
-    const W = fixed ? fixed[0] : land ? long : long * cr, H = fixed ? fixed[1] : land ? long / cr : long;
-    let backC = back ? canvasOf(back, null, 0, max) : null, spineC = null, depth = fixed ? fixed[2] : M.depth * long;
+    let ed = null; for (const x of M.carton || []) if (!ed || Math.abs(Math.log(x[0] / x[1] / cr)) < Math.abs(Math.log(ed[0] / ed[1] / cr))) ed = x;
+    const lar = ed ? Math.max(ed[0], ed[1]) : long, W = fixed ? fixed[0] : cr > 1 ? lar : lar * cr, H = fixed ? fixed[1] : cr > 1 ? lar / cr : lar;
+    let backC = back ? canvasOf(back, null, 0, max) : null, spineC = null, depth = fixed ? fixed[2] : ed ? ed[2] : M.depth * long, end = null;
     if (spine) {
       const sl = spine.naturalWidth > spine.naturalHeight;
       // De lado (caja vertical) el lomo va de pie; arriba (caja apaisada) va tumbado.
       spineC = canvasOf(spine, null, land ? (sl ? 0 : -90) : (sl ? 90 : 0), max); // como en la ficha: el lomo tumbado se gira a la derecha
       const a = Math.min(spine.naturalWidth, spine.naturalHeight) / Math.max(spine.naturalWidth, spine.naturalHeight);
-      if (!fixed && a > 0.03 && a < 0.5) depth = a * (land ? W : H);
+      if (!fixed && !ed && a > 0.03 && a < 0.5) depth = a * (land ? W : H);
     }
     // Caja desplegada de Skraper (contraportada | lomo | portada): de ahí salen las caras que falten.
     if (full && (!backC || !spineC)) {
@@ -168,11 +196,21 @@
       const rw = FH / cr, rs = FW - 2 * rw, fw = FH * cr, sw = FW - 2 * fw;
       if (land && FW > FH && rs > rw * 0.02 && rs < rw * 0.5) {
         if (!backC) backC = canvasOf(full, [0, 0, rw, FH], 90, max);
-        if (!spineC) { spineC = canvasOf(full, [rw, 0, rs, FH], -90, max); depth = (rs / FH) * W; }
+        if (!spineC) { spineC = canvasOf(full, [rw, 0, rs, FH], -90, max); if (!ed) depth = (rs / FH) * W; }
       } else if (FW > FH && sw > fw * 0.02 && sw < fw * 0.5) {
         if (!backC) backC = canvasOf(full, [0, 0, fw, FH], 0, max);
-        if (!spineC) { spineC = canvasOf(full, [fw, 0, sw, FH], 0, max); if (!fixed) depth = (sw / FH) * H; }
+        if (!spineC) { spineC = canvasOf(full, [fw, 0, sw, FH], 0, max); if (!fixed && !ed) depth = (sw / FH) * H; }
       }
+    }
+    // Cartón: el mismo dibujo va en los dos cantos largos y, ajustado, en las solapas. En las apaisadas el «lomo» que trae el arte
+    // puede ser el largo o el corto: se sabe por su proporción.
+    if (ed && spineC) {
+      const tum = land ? spineC : canvasOf(Object.assign(spineC, { naturalWidth: spineC.width, naturalHeight: spineC.height }), null, -90, max), r = tum.width / tum.height, A = (land ? W : H) / depth, B2 = (land ? H : W) / depth;
+      const corto = land && Math.abs(Math.log(r / B2)) < Math.abs(Math.log(r / A)), e = corto ? tum : tira(tum, B2);
+      if (corto) spineC = tira(tum, A) || tum;
+      if (e) end = solapa(e, e.width / (land ? H : W));
+      if (end && land) end = canvasOf(Object.assign(end, { naturalWidth: end.width, naturalHeight: end.height }), null, 90, max);
+      if (!land) spineC = lomoJusto(spineC, depth / H);
     }
     // Sin contraportada: la portada oscurecida con el título; sin lomo: color del canto con el título.
     const N = 48, edge = (r) => avgColor(cov, r) || '#111';
@@ -202,11 +240,11 @@
     }
     spineC = lomoJusto(spineC, M.justo);
     const solid = plastic || boxEdge;
-    return { W, H, depth, land, front: canvasOf(cov, null, 0, max), back: backC, spine: spineC,
+    return { W, H, depth, land, end, dos: !!(end && !ed[3]), front: canvasOf(cov, null, 0, max), back: backC, spine: spineC,
       right: solid || edge([N - 3, 0, N, N]), left: solid || edge([0, 0, 3, N]), top: solid || edge([0, 0, N, 3]), bottom: solid || edge([0, N - 3, N, N]) };
   }
   // Las que tienen su forma de verdad (cajas3d.js) miden siempre lo mismo.
-  const boxMeasures = (p) => ({ fixed: (window.RelicarioCajas && RelicarioCajas.mide(p)) || BOX_FIXED[p], long: BOX_MM[p] || 190, depth: BOX_DEPTH[p] || 0.09, plastic: PLASTIC[p],
+  const boxMeasures = (p) => ({ fixed: (window.RelicarioCajas && RelicarioCajas.mide(p)) || BOX_FIXED[p], long: BOX_MM[p] || 190, depth: BOX_DEPTH[p] || 0.09, plastic: PLASTIC[p], carton: CARTON[p],
     ...(window.RelicarioCajas && RelicarioCajas.has(p) ? { plastic: RelicarioCajas.lomo(p), canto: RelicarioCajas.color(p), justo: RelicarioCajas.justo(p) } : {}) });
 
   async function makeBox(THREE, g, F) {
@@ -219,6 +257,7 @@
       const o = RC.cerrada(THREE, g.platform, RC.materiales(THREE, g.platform, [tex(c.front), tex(c.back), tex(c.spine)]));
       o.userData = { size: [c.W, c.H, c.depth], land: false }; return o;
     }
+    if (RC && !PLASTIC[g.platform]) { const o = new THREE.Group(); o.add(RC.carton(THREE, c, RC.cartonMats(THREE, c, [c.front, c.back, c.spine, c.end].filter(Boolean).map(tex)))); o.userData = { size: [c.W, c.H, c.depth], land: c.land }; return o; }
     const mat = (o) => new THREE.MeshStandardMaterial({ roughness: PLASTIC[g.platform] ? 0.32 : 0.62, metalness: 0, ...o });
     const plain = (col) => mat({ color: new THREE.Color(col) });
     const spineM = mat({ map: tex(c.spine) }), frontM = mat({ map: tex(c.front) }), backM = mat({ map: tex(c.back) });
@@ -370,7 +409,7 @@
   window.Visor3D = { open, view,
     // 3.5.0: piezas para la estantería en 3D (estanteria3d.js).
     three, makeCart, findArt, boxMeasures, isDisc: (p) => !CART_OF[p],
-    facesCode: () => [canvasOf, avgColor, edgeColor, isChroma, lomoJusto, boxFaces].map(String).join('\n') + `\nconst isLight = ${isLight};\nconst coverFit = ${coverFit};` };
+    facesCode: () => [canvasOf, avgColor, edgeColor, isChroma, tira, solapa, lomoJusto, boxFaces].map(String).join('\n') + `\nconst isLight = ${isLight};\nconst coverFit = ${coverFit};` };
 
   function paint(host) {
     el = host; host.classList.add('v3-screen');

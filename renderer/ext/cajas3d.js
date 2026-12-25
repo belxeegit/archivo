@@ -25,7 +25,13 @@
     ps1: { ...CD, color: '#26272b', papel: [121.2, 1.8, 0.65], D: 12.6, barra: [0.9, 11.9, 14.4, '#1f2529', '#3c3d40'], filo: 0.45 },
     dc: { ...CD, D: 16, color: '#7c8894', papel: [117.4, 3.4, 0], barra: [0, 14.6, 17.5, '#376dbb', '#8c98a6'], entera: true, lomo: '#2f62a5' },
   };
-  FORMAS.psx = FORMAS.ps1;
+  // Las de tarjeta. ranura: [ancho, alto, x, y] del hueco de dentro. Las de DS y 3DS son blancas; la de Switch, transparente y muy fina.
+  Object.assign(FORMAS, {
+    nds: { ...DVD, W: 137, H: 125, D: 19, R: 1.8, color: '#ebecee', luz: 0.1, esquina: 3, esquinaL: 1.6, muesca: [34, 0.5], raja: 0.6, papel: [120.2, 2.4, 0], lomo: '#f3f3f4', ranura: [33, 35, 34, -8] },
+    '3ds': { ...DVD, W: 137, H: 125, D: 13, R: 1.8, color: '#eeeff1', luz: 0.12, esquina: 4, esquinaL: 2.6, rajaL: 0.7, muesca: [34, 0.5], raja: 0.4, papel: [119.4, 2.6, 0], lomo: '#f3f3f4', ranura: [33, 35, 34, -8] },
+    switch: { ...DVD, W: 105, H: 170, D: 11, R: 1.8, color: '#aeb2b8', luz: 0.05, esquina: 5, esquinaL: 3.4, rajaL: 0.7, muesca: [40, 0.5], raja: 0.4, papel: [161, 3.4, 0], lomo: '#d62a1f', ranura: [21, 31, 24, 38] },
+  });
+  FORMAS.n3ds = FORMAS['3ds']; FORMAS.psx = FORMAS.ps1;
   const E = 1.3; // grueso del plástico
   const hechas = new Map();
 
@@ -92,6 +98,13 @@
     for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, w = Math.PI / 8 - 0.09, q = new T.Shape(); q.absarc(0, 0, 7, a - w, a + w); q.absarc(0, 0, 2.6, a + w, a - w, true); ex(q, 5, suelo, 0.5, 5); }
     return pl;
   }
+  // Hueco de la tarjeta: un marco con sitio para el dedo a un lado y, en las esquinas, las pestañas que la sujetan.
+  function ranura(T, F, suelo) {
+    const [w, h, cx, cy] = F.ranura, a = w / 2 + 0.7, b = h / 2 + 0.7, l = [], ex = (x0, y0, x1, y1, d) => l.push(bloque(T, x1 - x0, y1 - y0, suelo, suelo + d, 0.8, 0.35).translate(cx + (x0 + x1) / 2, cy + (y0 + y1) / 2, 0));
+    ex(-a - 2.4, -b - 2.4, a + 2.4, -b, 2.6); ex(-a - 2.4, b, a + 2.4, b + 2.4, 2.6); ex(-a - 2.4, -b, -a, b, 2.6);
+    for (const s of [-1, 1]) ex(a, s < 0 ? -b : b * 0.42, a + 2.4, s < 0 ? -b * 0.42 : b, 2.6);
+    return l;
+  }
   function forma(T, p, ancha = false) {
     const k = p + (ancha ? '+' : ''); let G = hechas.get(k); if (G) return G; const F = FORMAS[p]; if (!F) return null; if (F.tipo === 'cd') { hechas.set(k, (G = formaCd(T, F, ancha))); return G; }
     const { W, H, D, R } = F, z = D / 2, g = 0.45, comun = (x) => { x.userData.comun = true; return x; }, P = contorno(F, -W / 2, false);
@@ -154,7 +167,7 @@
   // Abierta: solo se calcula la primera vez que se abre una caja de esa consola.
   function abierta(T, G) {
     if (G.fondo) return G; const { F } = G, { W, H, D } = F, z = D / 2, comun = (x) => { x.userData.comun = true; return x; };
-    G.fondo = comun(junta(T, [cuenco(T, F, -z, F.raja), ...bandeja(T, F, -z + E)]));
+    G.fondo = comun(junta(T, [cuenco(T, F, -z, F.raja), ...(F.ranura ? ranura(T, F, -z + E) : bandeja(T, F, -z + E))]));
     // La tapa se hace boca arriba y se gira sobre el eje vertical… con el lado que se abre a la derecha, como el fondo.
     const t = cuenco(T, F, -z, -F.raja); t.scale(1, 1, -1); { const i = t.index.array; for (let k = 0; k < i.length; k += 3) { const a = i[k]; i[k] = i[k + 1]; i[k + 1] = a; } }
     // Pestañas que sujetan el manual, pegadas al lado que se abre.
@@ -218,7 +231,30 @@
   const ponVidrio = (T, G, g, m, en) => { const o = pieza(T, g, m.cr, en); o.castShadow = o.receiveShadow = false; o.renderOrder = 2; return o; };
   const lomosCd = (T, G, m, en) => { const x = G.F.W / 2 - 0.2, iz = G.F.entera ? x + 0.36 : x; pieza(T, G.lomo, m.lo, en, -iz, G.cy, 0).rotation.y = -Math.PI / 2; pieza(T, G.lomo, m.lo, en, x, G.cy, 0).rotation.y = Math.PI / 2; };
 
+  // ---------- Cajas de cartón ----------
+  // Un prisma con las aristas un pelo redondeadas, como el cartón doblado; el dibujo de cada cara llega hasta la mitad del pliegue.
+  // Las caras van en el orden de BoxGeometry: derecha, izquierda, arriba, abajo, delante, detrás.
+  // eje: el de las solapas (y arriba y abajo, x a los lados), que quedan un poco abombadas, como en las de verdad.
+  function prisma(T, W, H, D, eje, r = 0.55) {
+    const g = new T.BufferGeometry(), pos = [], nor = [], uv = [], idx = [], S = [[-1, -1], [-1, -0.5], [-1, 0], [-0.6, 0], [0, 0], [0.6, 0], [1, 0], [1, 0.5], [1, 1]], N = S.length, q = r * (1 - Math.SQRT1_2);
+    [['z', 'y', 'x', -1, 1, 1], ['z', 'y', 'x', 1, 1, -1], ['x', 'z', 'y', 1, -1, 1], ['x', 'z', 'y', 1, 1, -1], ['x', 'y', 'z', 1, 1, 1], ['x', 'y', 'z', -1, 1, -1]].forEach(([a, b, c, sa, sb, sc], n) => {
+      const M = { x: W, y: H, z: D }, base = pos.length / 3; for (const [lb, tb] of S) for (const [la, ta] of S) {
+        const l = Math.hypot(ta, tb, 1), v = { [a]: (sa * ta) / l, [b]: (sb * tb) / l, [c]: sc / l }, p = { [a]: sa * la * (M[a] / 2 - r) + v[a] * r, [b]: sb * lb * (M[b] / 2 - r) + v[b] * r, [c]: sc * (M[c] / 2 - r) + v[c] * r };
+        const lado = Math.sign(p[eje]) * Math.max(0, (Math.abs(p[eje]) - M[eje] / 2 + 6) / 6), k = p.z / (D / 2); p[eje] += lado * 0.9 * (1 - k * k); if (c === eje) v.z += k * 0.12;
+        pos.push(p.x, p.y, p.z); nor.push(v.x, v.y, v.z); uv.push(Math.min(1, Math.max(0, 0.5 + (sa * p[a]) / (M[a] - 2 * q))), Math.min(1, Math.max(0, 0.5 + (sb * p[b]) / (M[b] - 2 * q))));
+      }
+      const ini = idx.length; for (let j = 0; j < N - 1; j++) for (let i = 0; i < N - 1; i++) { const k = base + j * N + i; idx.push(k, k + 1, k + N, k + N, k + 1, k + N + 1); } g.addGroup(ini, idx.length - ini, n);
+    });
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
+  }
+
   window.RelicarioCajas = {
+    // c: lo que devuelve boxFaces de visor3d.js · tex: [portada, trasera, lomo, solapa si la hay]. Barniz: brilla algo más que el papel.
+    cartonMats(T, c, [fr, ba, lo, so]) {
+      const m = (o) => new T.MeshStandardMaterial({ roughness: 0.5, ...o }), f = (map) => viva(m({ map })), col = Array.isArray(c.col) ? c.col : [c.right, c.left, c.top, c.bottom], p = (i) => m({ color: new T.Color(col[i]) }), l = f(lo), s = so && f(so);
+      return c.land ? [s || p(0), s || p(1), l, c.dos ? l : p(3), f(fr), f(ba)] : [c.dos ? l : p(0), l, s || p(2), s || p(3), f(fr), f(ba)];
+    },
+    carton(T, c, mats) { const o = new T.Mesh(prisma(T, c.W, c.H, c.depth, c.land ? 'x' : 'y'), mats); o.castShadow = o.receiveShadow = true; return o; },
     has: (p) => !!FORMAS[p],
     // Para visor3d.js: [ancho, alto, grueso].
     mide: (p) => { const F = FORMAS[p]; return F && [F.W, F.H, F.D]; },
@@ -227,7 +263,7 @@
     lomo: (p) => FORMAS[p].lomo || FORMAS[p].color,
     justo: (p) => { const F = FORMAS[p]; return (F.tipo === 'cd' ? F.D - 1.2 : F.D - 2 * F.R + Math.PI * F.R) / F.papel[0]; },
     // El disco de GameCube es de 8 cm: tamaño respecto a uno de 12.
-    disco: (p) => FORMAS[p].disco / 60,
+    disco: (p) => (FORMAS[p].ranura ? 1 : FORMAS[p].disco / 60),
     balda: (T, p) => { const G = forma(T, p); return G && G.balda; },
     // m = { fr, ba, lo }: portada, trasera y lomo, ya como materiales.
     materiales(T, p, tex) {
@@ -256,7 +292,7 @@
       if (G.F.letras) { const r = relieve(T, G.F); ponLetras(T, r, b, -px, r.y, z + 0.06 - pz, true); }
       b.position.set(0, 0, 2 * pz); a.add(b); pieza(T, G.tapa, m.pl, b, -px, 0, -pz); pieza(T, G.cara, m.fr, b, G.cx - px, G.cy, z + 0.12 - pz);
       const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), mw = W * 0.88, mh = Math.min(H * 0.93, G.ph), man = pieza(T, new T.BoxGeometry(mw, mh, 1.6), [papel, papel, papel, papel, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), papel], b, W / 2 - 4.6 - mw / 2 - px, G.cy, z - E - 1 - pz); man.rotation.y = Math.PI;
-      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + 2, cx: 0 };
+      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + (G.F.ranura ? 0.4 : 2), cx: G.F.ranura ? G.F.ranura[2] : 0, cy: G.F.ranura ? G.F.ranura[3] : 0 };
     },
   };
 })();

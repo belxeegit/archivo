@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 3.11.0
+
+- **Las cajas de cartucho, también como las de verdad.** Las de cartón (NES, Super Nintendo, Nintendo 64, Game Boy, Color y Advance)
+  tienen sus medidas reales, las aristas dobladas del cartón, la solapa de los extremos y el título en los cantos, no solo en el lomo.
+- **DS, 3DS y Switch con su estuche:** el plástico blanco de DS y 3DS y el transparente de Switch, con su margen, su muesca, la línea
+  por donde se abren y, dentro, el hueco de la tarjeta.
+- **Cada juego con la caja de su edición:** se reconoce por la forma de su portada. Las japonesas de Super Famicom y Nintendo 64 van de
+  pie, las de Advance y Famicom tumbadas, y las de Game Boy son más estrechas.
+- El título de los lomos blancos sin foto (DS, 3DS, Xbox 360) vuelve a verse: salía en blanco sobre blanco.
+
 ## 3.10.0
 
 - **Las cajas de disco tienen su forma de verdad:** Wii, GameCube, PS2, PS3, PS4, Xbox 360, Dreamcast y PlayStation, cada una con su
