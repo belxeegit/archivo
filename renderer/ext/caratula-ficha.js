@@ -77,7 +77,9 @@
     if (ringFrom || ringTo) {
       const small = a.w < b.w ? a : b, aro = document.createElement('div');
       aro.className = 'cvf-aro';
-      aro.style.boxShadow = `0 0 0 ${innerWidth * .003 * big.w / small.w}px var(--bs-color-accent, #8af)`;
+      // El mismo marco que lleva la carátula elegida en la fila, según el acabado (seleccion.css).
+      const [ancho, color] = root.classList.contains('acabado-fino') ? [2, '#fff'] : root.classList.contains('acabado-limpio') ? [1, 'rgba(255, 255, 255, .4)'] : [innerWidth * .003, 'var(--bs-color-accent, #7cc4ff)'];
+      aro.style.boxShadow = `0 0 0 ${ancho * big.w / small.w}px ${color}`;
       el.appendChild(aro);
       anim(aro, [{ opacity: ringFrom }, { opacity: ringTo }], { duration: 240, delay: ringTo ? DUR - 240 : 0, easing: 'linear' });
     }
