@@ -5,6 +5,8 @@ import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { tabla } from './cuarto.js';
 import { tocadiscos } from './tocadiscos.js';
+import { norma, mide, escala, enPared, dice } from './tamanos.js';
+export { norma, dice };
 const memo = {}, una = (k, f) => memo[k] || (memo[k] = f().catch((e) => { delete memo[k]; throw e; }));
 const url = (n) => new URL('./arte/' + n, import.meta.url).href;
 const glb = (n) => una(n, async () => { const L = new GLTFLoader(); L.register((p) => { p.textureLoader = new T.TextureLoader(p.options.manager); return { name: 'RELICARIO_texturas' }; }); return (await L.parseAsync(await fetch(url(n + '.glb')).then((r) => r.arrayBuffer()), '')).scene; });
@@ -109,12 +111,28 @@ async function juego(g, v) {
   const RC = window.RelicarioCajas, [fr, ba, lo] = tx.map((map) => m({ map })), [de, iz, ar, ab] = c.col.map((x) => m({ color: new T.Color(x) })), s = RC && RC.has(p) ? RC.cerrada(T, p, RC.materiales(T, p, tx)) : RC && !pl ? RC.carton(T, c, RC.cartonMats(T, c, tx)) : pon(new T.BoxGeometry(c.W, c.H, c.depth), c.land ? [de, iz, lo, ab, fr, ba] : [de, lo, ar, ab, fr, ba]); G.add(s);
   const tira = () => { suelta(G); c.im.forEach((x) => x.close()); }; if (v === 1) { s.rotation.x = -Math.PI / 2; s.position.y = c.depth / 2; return { o: G, w: c.W, h: c.depth, d: c.H, tira }; } s.position.y = c.H / 2; return { o: G, w: c.W, h: c.H, d: c.depth, tira };
 }
-// Modelo de la Vitrina: 23 cm el lado mayor, de pie en una peana negra (se quita con X).
-async function figura(n, v) {
-  const { root, clips } = await window.RelicarioVitrina.carga(n), quieto = document.documentElement.classList.contains('reduce-motion'); let mix = null; if (clips.length) { mix = new T.AnimationMixer(root); mix.clipAction(clips[0]).play(); mix.setTime(0); }
-  root.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); const q = apoya(root), e = 235 / Math.max(q.w, q.h, q.d, 1e-6), G = new T.Group(), pe = v === 1 ? 0 : 13; q.o.scale.setScalar(e); q.o.position.y = pe; G.add(q.o); let w = q.w * e, d = q.d * e;
-  if (pe) { const r = Math.max(45, Math.min(118, Math.hypot(Math.min(w, d), Math.min(w, d)) * 0.5 + 12)), f = Math.max(w, d) > r * 2 ? tabla(w + 16, pe, d + 16, std({ color: 0x0d0e11, roughness: 0.3, metalness: 0.2 }), 1.6) : pon(new T.CylinderGeometry(r - 3, r, pe, 64), std({ color: 0x0d0e11, roughness: 0.3, metalness: 0.2 })); f.position.y = pe / 2; G.add(f); w = Math.max(w, f.isMesh && f.geometry.type === 'CylinderGeometry' ? r * 2 : w + 16); d = Math.max(d, f.geometry.type === 'CylinderGeometry' ? r * 2 : d + 16); }
-  return { o: G, w, h: q.h * e + pe, d, anima: mix && !quieto ? (dt) => mix.update(dt) : null, tira: () => suelta(G) };
+// Modelo de la Vitrina, a su tamaño (4.2.0): lo que mide está en tamanos.js. v: 0 con peana, 1 sin ella. vieja: los que se pusieron antes,
+// que siguen con los 23 cm de siempre hasta que se les da a «Tamaño real».
+async function modelo(n) {
+  const { root, clips } = await window.RelicarioVitrina.carga(n), quieto = document.documentElement.classList.contains('reduce-motion'); let mix = null, piel = false; if (clips.length) { mix = new T.AnimationMixer(root); mix.clipAction(clips[0]).play(); mix.setTime(0); }
+  root.traverse((o) => { if (o.isSkinnedMesh) { o.frustumCulled = false; piel = true; } }); return { root, piel, anima: mix && !quieto ? (dt) => mix.update(dt) : null };
+}
+async function figura(n, m, v, vieja) {
+  const { root, piel, anima } = await modelo(n), q = apoya(root), G = new T.Group(), pe = v === 1 ? 0 : 13, max = Math.max(q.w, q.h, q.d, 1e-6), t = m.cm ? m : { ...m, cm: piel ? 170 : 20, k: piel ? 'p' : 'o' }, x = escala(t);
+  // Los personajes se miden de alto, que con los brazos abiertos son más anchos; si el modelo está tumbado, de largo.
+  const e = vieja ? 235 / max : (t.cm * 10) / x / (t.k === 'p' && q.h > max * 0.35 ? q.h : max);
+  q.o.scale.setScalar(e); q.o.position.y = pe; G.add(q.o); let w = q.w * e, d = q.d * e;
+  if (pe) { const c = Math.max(0.35, Math.min(1, Math.max(w, d, q.h * e) / 150)), r = Math.max(45 * c, Math.min(118, Math.hypot(Math.min(w, d), Math.min(w, d)) * 0.5 + 12 * c)), f = Math.max(w, d) > r * 2 ? tabla(w + 16, pe, d + 16, std({ color: 0x0d0e11, roughness: 0.3, metalness: 0.2 }), 1.6) : pon(new T.CylinderGeometry(r - 3, r, pe, 64), std({ color: 0x0d0e11, roughness: 0.3, metalness: 0.2 })); f.position.y = pe / 2; G.add(f); w = Math.max(w, f.isMesh && f.geometry.type === 'CylinderGeometry' ? r * 2 : w + 16); d = Math.max(d, f.geometry.type === 'CylinderGeometry' ? r * 2 : d + 16); }
+  return { o: G, w, h: q.h * e + pe, d, anima, talla: vieja ? null : { cm: t.cm / x, x, aprox: m.aprox }, tira: () => suelta(G) };
+}
+// Espadas, escudos y máscaras, colgados a tamaño real. El lado más fino mira a la pared. v = 1: las armas, de pie; lo demás, del otro lado.
+async function colgado(n, m, v) {
+  const { root, anima } = await modelo(n), q = apoya(root), A = new T.Group(), arma = m.k === 'a', fino = Math.min(q.w, q.h, q.d), k = (m.cm * 10) / Math.max(q.w, q.h, q.d, 1e-6); A.add(q.o);
+  if (fino === q.w && q.w < q.d) A.rotation.y = Math.PI / 2; else if (fino === q.h && q.h < q.d) A.rotation.x = Math.PI / 2;
+  const B = new T.Group(), C = new T.Group(), G = new T.Group(); B.add(A); const mide1 = (o) => { o.updateMatrixWorld(true); return new T.Box3().setFromObject(o, true); }, s = mide1(B).getSize(new T.Vector3());
+  if (arma) { if ((s.y > s.x) === (v !== 1)) B.rotation.z = Math.PI / 2; } else if (v === 1) B.rotation.y = Math.PI;
+  C.add(B); C.scale.setScalar(k); const b = mide1(C), c = b.getCenter(new T.Vector3()), t = b.getSize(new T.Vector3()); C.position.set(-c.x, -c.y, 6 - b.min.z); G.add(C);
+  return { o: G, w: t.x, h: t.y, d: t.z + 6, anima, talla: { cm: m.cm, x: 1, aprox: m.aprox }, tira: () => suelta(G) };
 }
 // Las consolas son las mismas que se usan para jugar, apagadas; las plegables, abiertas. Cada una se carga entera: sus tapas llevan
 // un recorte ligado a su propio modelo y con una copia saldrían abiertas.
@@ -124,7 +142,6 @@ async function consola(n) {
 }
 
 // ---------- Catálogo ----------
-export const norma = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const NOMBRE = { nes: 'NES', snes: 'Super Nintendo', n64: 'Nintendo 64', gc: 'GameCube', wii: 'Wii', gb: 'Game Boy', gba: 'Game Boy Advance', nds: 'Nintendo DS Lite', '3ds': 'New Nintendo 3DS', switch: 'Nintendo Switch', ps1: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', x360: 'Xbox 360', dc: 'Dreamcast' };
 export function catalogo(B) {
   const S = window.RelicarioSobres, W = window.RelicarioVitrina, J = window.RelicarioTusJuegos, VJ = window.Visor3D, plats = (B.library.platforms || []), orden = new Map(plats.map((p, i) => [p.id, i])), nom = new Map(plats.map((p) => [p.id, p.name])), defs = new Map(), porId = new Map((B.library.games || []).map((g) => [String(g.id), g])); let porNombre = null;
@@ -133,7 +150,11 @@ export function catalogo(B) {
   const L = { juegos: [], posters: [], cartas: [], figuras: [], consolas: [], luces: [], baldas: [] };
   const abc = new Intl.Collator('es', { sensitivity: 'base' }), mios = [...((J && J.games) || [])].filter((g) => plats.some((p) => p.id === g.platform)); L.juegos = mios.sort((a, b) => (orden.get(a.platform) - orden.get(b.platform)) || abc.compare(a.title, b.title)).map(defJuego);
   for (const c of (S && S.mias && S.mias()) || []) { const b = { t: c.title, s: c.game, url: c.url, img: c.url }; L.posters.push(alta({ ...b, k: 'p:' + c.key, cat: 'posters', a: 5 / 7, pared: 1, va: MARCOS, haz: (v) => poster(c, v) })); L.cartas.push(alta({ ...b, k: 'c:' + c.key, cat: 'cartas', a: 5 / 7, haz: () => carta(c) })); }
-  for (const m of (W && W.mios && W.mios()) || []) L.figuras.push(alta({ k: 'v:' + m.name, cat: 'figuras', t: m.title, s: m.gameName || 'De tu Vitrina', img: m.thumb, a: 1, va: ['Con peana', 'Sin peana'], haz: (v) => figura(m.name, v) }));
+  for (const m of (W && W.mios && W.mios()) || []) {
+    const t = mide(m.title, m.gameName, m.cm), b = { cat: 'figuras', t: m.title, s: [m.gameName || 'De tu Vitrina', t.cm && `${t.aprox ? 'unos ' : ''}${dice(t.cm)} de verdad`].filter(Boolean).join(' · '), img: m.thumb, a: 1 };
+    const d = alta({ ...b, k: 'v:' + m.name, va: ['Con peana', 'Sin peana'], haz: (v, _, c) => figura(m.name, t, v, c && !c.t) }); L.figuras.push(d); d.ini = () => [d, t.k === 'p' || t.k === 'a' || escala(t) > 1 || (t.cm && t.cm < 5) ? 0 : 1];
+    if (enPared(t)) { const p = alta({ ...b, k: 'w:' + m.name, pared: 1, va: t.k !== 'a' ? ['En la pared', 'Del otro lado'] : t.cm <= 128 ? ['En la pared', 'En la pared, de pie'] : ['En la pared'], haz: (v) => colgado(m.name, t, v) }); d.sigue = p; p.sigue = d; if (t.cm >= 45) d.ini = () => [p, 0]; } // la espada y el escudo, de primeras, a la pared
+  }
   for (const n in NOMBRE) if (window.RelicarioConsolas.hay(n)) L.consolas.push(alta({ k: 'x-' + n, cat: 'consolas', t: NOMBRE[n], s: 'Consola', haz: () => consola(n) }));
   if (window.MusicaPantalla) L.luces.push(alta({ k: 'tocadiscos', cat: 'luces', t: 'Tocadiscos', s: 'Pon tu música', usa: 'Poner música', haz: () => tocadiscos(glb) })); // 3.13.0
   L.luces.push(alta({ k: 'altavoces', cat: 'luces', t: 'Altavoces', s: 'Negros, con madera', va: ['Uno', 'La pareja'], haz: (v) => altavoces(v) })); // 3.13.1

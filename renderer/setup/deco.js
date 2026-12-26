@@ -1,7 +1,7 @@
 // relicario 3.8.0 — Decorar el setup: coger cosas de la bandeja, moverlas por el mueble, la tele, las baldas y la pared, girarlas, cambiarles el tamaño y quitarlas.
 import * as T from '../vendor/three/three.module.min.js';
 import { CX, MX, ZT, HU, sombra, MADERAS, PAREDES, TIRAS, LUCES, ACABADOS, SUELOS, ALFOMBRAS, listas } from './cuarto.js';
-import { catalogo, CATS, norma, reloj as relojLava } from './cosas.js';
+import { catalogo, CATS, norma, dice, reloj as relojLava } from './cosas.js';
 import { ejemplos } from './ejemplos.js';
 import { usa as usaDiscos, panel } from './tocadiscos.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
@@ -42,29 +42,30 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   // Una textura por vez a la gráfica, para que poner algo no dé un tirón.
   async function sube(o) { const l = new Set(); o.traverse((q) => { if (q.isMesh) for (const m of [].concat(q.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image) l.add(m[k]); }); for (const t of l) { r.initTexture(t); await new Promise((ok) => setTimeout(ok, 6)); } }
   const tira = (M) => { if (M && M.tira) M.tira(); };
-  async function monta(c) {
-    const my = (c.tok = (c.tok || 0) + 1), M = await c.def.haz(c.v, C4); if (!M) throw new Error('sin modelo'); if (c.tok !== my || c.fuera) { tira(M); return; } const g = new T.Group(); g.add(M.o); if (!c.def.pared) { c.som = sombra(M.w, M.d, 0.6); c.som.position.y = 0.7; g.add(c.som); }
+  // otro: { k, def, v… } si a la vez pasa a ser otra cosa (de la peana a la pared); se cambia cuando el modelo nuevo ya está.
+  async function monta(c, otro) {
+    const my = (c.tok = (c.tok || 0) + 1), q = { ...c, ...otro }, M = await q.def.haz(q.v, C4, q); if (!M) throw new Error('sin modelo'); if (c.tok !== my || c.fuera) { tira(M); return; } const g = new T.Group(); g.add(M.o); if (!q.def.pared) { c.som = sombra(M.w, M.d, 0.6); c.som.position.y = 0.7; g.add(c.som); }
     if (!X.cargando) { if (r.compileAsync) await r.compileAsync(g, cam, sc).catch(() => null); await sube(g); if (c.tok !== my || c.fuera) { tira(M); return; } }
-    if (c.g) { G.remove(c.g); tira(c.M); } c.M = M; c.g = g; G.add(g); sitio(c, 1); alumbra();
+    if (otro) Object.assign(c, otro); if (c.g) { G.remove(c.g); tira(c.M); } c.M = M; c.g = g; G.add(g); sitio(c, 1); alumbra();
   }
   const mira = V3(); function meta(c, v = mira) { if (c.def.pared) return v.set(c.x, c.y, ZT + 1); const s = sup(c.s); return v.set(c.x, s ? s.y : 0, c.z); }
   function sitio(c, ya) { if (!c.g) return; const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.plana && c.s === 'tv'); C4.sucio(); }
   function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.plana && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); }
   const pinta5 = () => luces.forEach((q) => { const c = q.userData.c; if (q.intensity && c && c.g) { q.position.set(...c.M.luz.p).multiplyScalar(c.e).applyAxisAngle(c.def.pared ? V3(0, 0, 1) : V3(0, 1, 0), c.r).add(c.g.position); } });
-  function crea(d) { const def = de(d); if (!def) return null; const c = { id: d.id || sig++, k: d.k, def, s: d.s || (def.pared ? 'pared' : 'mesa'), x: d.x || 0, y: d.y || 0, z: d.z || 0, r: d.r || 0, e: d.e || 1, v: d.v || 0, sube: 0 }; sig = Math.max(sig, c.id + 1); cosas.push(c); c.lista = monta(c).catch((e) => { console.warn('setup:', d.k, e); c.mal = true; }); return c; }
+  function crea(d) { const def = de(d); if (!def) return null; const c = { id: d.id || sig++, k: d.k, def, s: d.s || (def.pared ? 'pared' : 'mesa'), x: d.x || 0, y: d.y || 0, z: d.z || 0, r: d.r || 0, e: d.e || 1, v: d.v || 0, t: d.t || 0, sube: 0 }; sig = Math.max(sig, c.id + 1); cosas.push(c); c.lista = monta(c).catch((e) => { console.warn('setup:', d.k, e); c.mal = true; }); return c; }
   function borra(c) { c.fuera = true; if (c.g) { G.remove(c.g); tira(c.M); } const i = cosas.indexOf(c); if (i >= 0) cosas.splice(i, 1); if (X.sel === c) X.sel = null; alumbra(); C4.sucio(); }
   // Al quitar o encoger una balda, lo que tenía encima baja al mueble; si no cabe, se quita.
   function recoge() { for (const c of [...cosas]) if (!c.def.pared && c.M && !(X.plana && c.s === 'tv')) { const s = sup(c.s); if (s && c.x > s.x0 - 20 && c.x < s.x1 + 20) continue; const h = hueco(c, FIJAS[0], c.x, 150); if (h) { c.s = 'mesa'; [c.x, c.z] = h; } else borra(c); } }
 
   // ---------- Guardar y deshacer ----------
   const num = (v, n) => +v.toFixed(n), deJuego = (c) => (c.def.g ? { p: c.def.g.platform, n: norma(c.def.g.title) } : {});
-  const foto2 = () => JSON.stringify({ v: 1, c: C4.est, l: [...cosas.filter((c) => c !== nuevo).map((c) => { const q = c.era || c; return { id: c.id, k: c.k, ...deJuego(c), s: q.s, x: num(q.x, 1), y: num(c.y, 1), z: num(q.z, 1), r: num(c.r, 3), e: num(c.e, 2), v: c.v }; }), ...perdidas] });
+  const foto2 = () => JSON.stringify({ v: 1, c: C4.est, l: [...cosas.filter((c) => c !== nuevo).map((c) => { const q = c.era || c; return { id: c.id, k: c.k, ...deJuego(c), s: q.s, x: num(q.x, 1), y: num(c.y, 1), z: num(q.z, 1), r: num(c.r, 3), e: num(c.e, 2), v: c.v, ...(c.t ? { t: 1 } : {}) }; }), ...perdidas] });
   const guarda = () => guardaEn(JSON.parse(foto2())), apunta = (s = foto2()) => { if (pila[pila.length - 1] !== s) pila.push(s); if (pila.length > 60) pila.shift(); };
   async function pone(txt) {
     const d = typeof txt === 'string' ? JSON.parse(txt) : txt, ids = new Map(d.l.map((q) => [q.id, q])); C4.pon(d.c); for (const c of [...cosas]) { if (!ids.has(c.id) || ids.get(c.id).k !== c.k) borra(c); else c.era = null; } perdidas = [];
-    for (const q of d.l) { const c = cosas.find((o) => o.id === q.id && o.k === q.k); if (!c) { if (!crea(q)) { perdidas.push(q); sig = Math.max(sig, (q.id || 0) + 1); } continue; } const v = c.v !== q.v; for (const k of ['s', 'x', 'y', 'z', 'r', 'e', 'v']) c[k] = q[k]; if (v) c.lista = monta(c).catch(() => { c.mal = true; }); }
+    for (const q of d.l) { const c = cosas.find((o) => o.id === q.id && o.k === q.k); if (!c) { if (!crea(q)) { perdidas.push(q); sig = Math.max(sig, (q.id || 0) + 1); } continue; } const v = c.v !== q.v || (c.t || 0) !== (q.t || 0); c.t = q.t || 0; for (const k of ['s', 'x', 'y', 'z', 'r', 'e', 'v']) c[k] = q[k]; if (v) c.lista = monta(c).catch(() => { c.mal = true; }); }
     alumbra(); C4.sucio(); await Promise.race([Promise.all([listas(), ...cosas.map((c) => c.lista)]), new Promise((ok) => setTimeout(ok, 12000))]); // si algo tarda mucho, ya aparecerá
-    for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v }); borra(c); } acomoda();
+    for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v, ...(c.t ? { t: 1 } : {}) }); borra(c); } acomoda();
   }
   // Con la tele plana, lo que se quede debajo de ella se aparta al hueco más cercano; al volver la de tubo, cada cosa a su sitio.
   function acomoda() {
@@ -78,24 +79,42 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   // ---------- Coger, mover y soltar ----------
   const mano = { x: 0, y: 0, emp: 0 };
   function va(m) { X.modo = m; ui.dataset.modo = m; if (m === 'ver' || m === 'bandeja') X.sel = null; if (m === 'bandeja') bandeja(); B.hints(); }
-  function agarra(c) { antes = foto2(); c.era = null; X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; mano.emp = 0; c.de = { s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e }; va('mano'); suena('sube'); }
+  function agarra(c) { antes = foto2(); c.era = null; X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; mano.emp = 0; c.de = { s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, k: c.k, def: c.def, v: c.v, t: c.t }; va('mano'); suena('sube'); }
   // Si encima del mueble no cabe, a la primera superficie donde sí.
   function enOtra(c) { for (const s of sups()) { const h = s.id === 'mesa' ? null : hueco(c, s, c.x, (s.z0 + s.z1) / 2); if (h) { c.s = s.id; return h; } } return null; }
+  // Algo grande para la pared: si cerca no cabe, en cualquier otro trozo de pared.
+  function lejos(c) { for (const x of [-1200, 1400, -400, 500]) for (const y of [700, 350, 1050]) { const h = hueco(c, FIJAS[0], x, y); if (h) return h; } return null; }
   async function toma(def, conRaton) {
-    if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const c = crea({ k: def.k, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; }
-    if (c.def.balda) c.y = 720; const h = hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? null : enOtra(c)); if (!h) { borra(c); nuevo = null; avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; va('mano'); suena('sube');
+    if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const [d0, v0] = def.ini ? def.ini() : [def, 0], c = crea({ k: d0.k, v: v0, t: d0.cat === 'figuras' ? 1 : 0, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; } def = c.def;
+    if (c.def.balda) c.y = 720; else if (def.pared && def.cat === 'figuras') c.y = 700; const h = hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? lejos(c) : enOtra(c)); if (!h) { borra(c); nuevo = null; if (def.pared && def.sigue) { avisa('En la pared no cabe: va en réplica'); return toma({ ...def.sigue, ini: null }, conRaton); } avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; va('mano'); suena('sube');
     if (conRaton === 'toque') suelta(); else raton = !!conRaton;
   }
   function suelta() { const c = X.sel; if (!c) return; c.agarrada = false; nuevo = null; apunta(antes); guarda(); X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
-  function cancela() { const c = X.sel; raton = false; if (!c) return va('bandeja'); c.agarrada = false; suena('paso'); if (nuevo === c) { nuevo = null; borra(c); return va('bandeja'); } const dx = c.de.x - c.x, dy = c.de.y - c.y; if (c.def.balda) hijos(c).forEach((h) => { h.x += dx; }); Object.assign(c, c.de); va('escena'); }
+  function cancela() { const c = X.sel; raton = false; if (!c) return va('bandeja'); c.agarrada = false; suena('paso'); if (nuevo === c) { nuevo = null; borra(c); return va('bandeja'); } const dx = c.de.x - c.x, dy = c.de.y - c.y; if (c.def.balda) hijos(c).forEach((h) => { h.x += dx; }); const { k, def, v, t, ...sitio0 } = c.de; if (c.k !== k || c.v !== v || c.t !== t) c.lista = monta(c, { ...c.de }).then(() => B.hints()).catch(() => null); else Object.assign(c, sitio0); va('escena'); }
   function quita() { const c = X.sel; if (!c) return; if (nuevo !== c) apunta(X.modo === 'mano' ? antes : foto2()); nuevo = null; raton = false; borra(c); recoge(); guarda(); suena('abre'); va('bandeja'); }
   const hijos = (c) => cosas.filter((o) => o.s === 'b' + c.id);
   function mueve(c, s, x, y) { const h = hueco(c, s, x, y); if (!h) return false; if (c.def.balda) { const dx = h[0] - c.x; hijos(c).forEach((o) => { o.x += dx; }); } c.x = h[0]; if (c.def.pared) c.y = h[1]; else { c.s = s.id; c.z = h[1]; } return true; }
   function encaja(c, x = c.x, y = c.def.pared ? c.y : c.z) { return mueve(c, sup(c.s) || FIJAS[0], x, y); }
   function gira(d) { const c = X.sel; if (!c || c.def.balda) return; ajusta(c, () => { c.r += d * (c.def.pared ? 2.5 : 15) * GR; }); }
-  function crece(d) { const c = X.sel; if (!c) return; ajusta(c, () => { c.e = lim(Math.round((c.e + d * 0.05) * 100) / 100, 0.5, c.def.pared ? 2 : 1.6); }); }
+  function crece(d) { const c = X.sel; if (!c) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
   function ajusta(c, f) { c.era = null; const v = { r: c.r, e: c.e, x: c.x, y: c.y, z: c.z, s: c.s }, a = foto2(); f(); if (!encaja(c)) { Object.assign(c, v); return; } if (X.modo === 'escena') { apunta(a); recoge(); guarda(); } alumbra(); suena('paso'); }
-  function varia() { const c = X.sel; if (!c || !c.def.va) return; const a = foto2(); if (X.modo === 'escena') apunta(a); c.v = (c.v + 1) % c.def.va.length; suena('clic'); (c.lista = monta(c)).then(() => { if (c.fuera) return; if (!encaja(c)) { const h = c.def.pared ? null : enOtra(c); if (h) [c.x, c.z] = h; } if (X.modo !== 'mano') { recoge(); guarda(); } }).catch(() => { c.mal = false; }); B.hints(); }
+  // La forma que toca con X. Al acabar las de la peana van las de la pared, y al revés.
+  const otra = (c) => (c.v + 1 < c.def.va.length || !c.def.sigue ? { def: c.def, v: (c.v + 1) % c.def.va.length } : { def: c.def.sigue, v: 0 }), cambiando = new WeakSet();
+  // 4.2.0: a su tamaño, el de verdad o el de su réplica.
+  const suyo = (c) => c.e === 1 && (c.def.cat !== 'figuras' || !!c.t);
+  async function real() {
+    const c = X.sel; if (!c || !c.M || suyo(c) || cambiando.has(c)) return; if (c.def.cat !== 'figuras' || c.t) { ajusta(c, () => { c.e = 1; }); if (c.e !== 1) avisa('A su tamaño no cabe ahí: muévelo a otro sitio'); else B.hints(); return; }
+    await pasa(c, { t: 1, e: 1 }); B.hints();
+  }
+  // De la peana a la pared, o de los 23 cm de antes a su tamaño: cambia el modelo y, si donde está no cabe, se busca otro sitio.
+  async function pasa(c, otro) {
+    if (cambiando.has(c)) return; cambiando.add(c); const a = foto2(), era = { k: c.k, def: c.def, v: c.v, t: c.t, s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e }; suena('clic');
+    try {
+      await (c.lista = monta(c, otro)); if (c.fuera) return; const ok = encaja(c), h = ok ? null : c.def.pared ? lejos(c) : enOtra(c); if (h) { c.x = h[0]; c[c.def.pared ? 'y' : 'z'] = h[1]; } else if (!ok) { await (c.lista = monta(c, era)); avisa('No queda sitio: aparta o quita algo'); return; }
+      if (X.modo === 'mano' && X.sel === c) { mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; } else { apunta(a); recoge(); guarda(); }
+    } catch (e) { console.warn('setup:', c.k, e); } finally { cambiando.delete(c); }
+  }
+  function varia() { const c = X.sel; if (!c || !c.def.va || cambiando.has(c)) return; const o = otra(c); if (o.def !== c.def) { pasa(c, { ...o, k: o.def.k, t: 1, r: 0, e: 1, ...(o.def.pared ? { s: 'pared', y: 700, z: 0 } : { s: 'mesa', y: 0, z: 120 }) }).then(() => B.hints()); return; } const a = foto2(); if (X.modo === 'escena') apunta(a); c.v = o.v; suena('clic'); (c.lista = monta(c)).then(() => { if (c.fuera) return; if (!encaja(c)) { const h = c.def.pared ? null : enOtra(c); if (h) [c.x, c.z] = h; } if (X.modo !== 'mano') { recoge(); guarda(); } }).catch(() => { c.mal = false; }); B.hints(); }
   // Con el mando: el fondo del mueble sube a la tele o a una balda; el borde de delante baja a los huecos.
   function empuja(dx, dy, dt) {
     const c = X.sel; if (!c || !c.M || (!dx && !dy)) { mano.emp = 0; return; } raton = false; const v = 620 * dt; mano.x += dx * v; if (c.def.pared) { mano.x = lim(mano.x, -1500, 1700); mano.y = lim(mano.y - dy * v, 18, 1330); if (!mueve(c, FIJAS[0], mano.x, mano.y)) { mano.x = c.x; mano.y = c.y; } return; }
@@ -202,15 +221,16 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
       const l = lista(), c = cat(); if (a === 'der' || a === 'izq') { const i = lim(X.i[c] + (a === 'der' ? 1 : -1), 0, l.length - 1); if (i !== X.i[c]) { X.i[c] = i; suena('paso'); marca(1); } }
       if (a === 'lb' || a === 'rb') { X.cat = (X.cat + (a === 'rb' ? 1 : CATS.length - 1)) % CATS.length; suena('paso'); bandeja(1); B.hints(); } if (a === 'ok') usa(false); if (a === 'no') { va('ver'); suena('paso'); sale(); return; } if (a === 'y') deshaz(); if (porLetra() && (a === 'lt' || a === 'rt')) salta(a === 'rt' ? 1 : -1, letra); if (a === 'x' && porConsola()) salta(1, (q) => q.p); if (a === 'arr' && cosas.length) { X.sel = null; if (!busca(0, 1)) X.sel = cosas.find((o) => o.M); if (X.sel) va('escena'); }
     } else if (m === 'disco') { MUS.accion(a); return; } else if (m === 'escena' && X.sel && X.sel.def.usa && (a === 'ok' || a === 'x')) { a === 'ok' ? abreDisco(X.sel) : agarra(X.sel); return; } else if (m === 'escena') { if (D) { if (!busca(...D) && a === 'aba') { va('bandeja'); suena('paso'); } } if (a === 'ok' && X.sel) agarra(X.sel); if (a === 'no') { va('bandeja'); suena('paso'); } } else if (m === 'mano') { if (a === 'ok') suelta(); if (a === 'no') cancela(); }
-    if (m === 'escena' || m === 'mano') { if (a === 'lb') gira(1); if (a === 'rb') gira(-1); if (a === 'lt') crece(-1); if (a === 'rt') crece(1); if (a === 'x') varia(); if (a === 'y') quita(); }
+    if (m === 'escena' || m === 'mano') { if (a === 'lb') gira(1); if (a === 'rb') gira(-1); if (a === 'lt') crece(-1); if (a === 'rt') crece(1); if (a === 'x') varia(); if (a === 'y') quita(); if (a === 'real') real(); }
   };
   X.pistas = () => {
     if (X.modo === 'disco') return MUS.pistas();
     const c = X.sel, fijo = c && c.def.balda; if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', cat() === 'cuarto' || cat() === 'ejemplos' ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
-    const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ['LT RT', 'Tamaño'], ...(c && c.def.va ? [['X', c.def.va[(c.v + 1) % c.def.va.length]]] : []), ['Y', 'Quitar']];
+    const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ['LT RT', 'Tamaño'], ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => o.def.va[o.v])(otra(c))]] : []), ['Y', 'Quitar']];
     return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : c && c.def.usa ? [['◀ ▶ ▲ ▼', 'Elegir'], ['A', c.def.usa], ['X', 'Mover'], ...g.filter(([b]) => b !== 'X'), ['B', 'Volver']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
   };
-  const rotulo = () => { const c = X.sel, t = c && X.modo !== 'bandeja' && X.modo !== 'ver' && X.modo !== 'disco' ? c.def.t + (c.def.va ? ` · ${c.def.va[c.v]}` : '') : '', e = $('rotulo'); if (e.textContent !== t) e.textContent = t; };
+  const talla = (c) => { const q = c.M && c.M.talla; if (!q) return ''; const cm = dice(q.cm * c.e); return ` · ${q.aprox ? 'unos ' : ''}${cm}` + (c.e !== 1 ? ` (${Math.round(c.e * 100)} %)` : q.x > 1 ? `, réplica 1:${q.x}` : ', tamaño real'); };
+  const rotulo = () => { const c = X.sel, t = c && X.modo !== 'bandeja' && X.modo !== 'ver' && X.modo !== 'disco' ? c.def.t + (c.def.va ? ` · ${c.def.va[c.v]}` : '') + talla(c) : '', e = $('rotulo'); if (e.textContent !== t) e.textContent = t; };
 
   // ---------- Cámara ----------
   const K = { x: CX + 10, y: 205, d: 2650, sy: 0, sx: 0 }, W = { ...K };

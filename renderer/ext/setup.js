@@ -28,7 +28,7 @@
   const refresca = () => (Y ? Promise.resolve(window.RelicarioVitrina && window.RelicarioVitrina.lista()).then(() => Y.X.refresca()) : null);
 
   // ---------- Decorando ----------
-  const ACC = { left: 'izq', right: 'der', up: 'arr', down: 'aba', accept: 'ok', back: 'no', mark: 'x', music: 'y', prev: 'lb', next: 'rb', pagePrev: 'lt', pageNext: 'rt', menu: 'st' }, ejes = [0, 0], tec = {};
+  const ACC = { left: 'izq', right: 'der', up: 'arr', down: 'aba', accept: 'ok', back: 'no', mark: 'x', music: 'y', prev: 'lb', next: 'rb', pagePrev: 'lt', pageNext: 'rt', menu: 'st', profile: 'real' }, ejes = [0, 0], tec = {};
   function abre(host, fin, ir, sinBandeja) { if (!Y) return; irA = ir; if (!Y.escucha) Y.escucha = new WeakSet(); if (!Y.escucha.has(host)) { Y.escucha.add(host); Y.X.escucha(host); } else host.append(Y.X.ui); abierto = true; alSalir = fin; for (const k in tec) delete tec[k]; Y.X.disp = 'mando'; Y.X.entra(!hay(), sinBandeja); if (!hay()) guarda({ v: 1, c: { ...Y.C4.est }, l: [] }); }
   // 3.16.0: a poner música desde el cuarto. Con un tocadiscos puesto (c, o el primero que haya) se abre; si no hay, sale uno en la mano para colocarlo.
   function musica(host, fin, ir, c, raton) { const X = Y.X; c = c || X.disco(); abre(host, fin, ir, !!c); if (c) return X.abreDisco(c, true); B.toast('Coloca el tocadiscos donde quieras'); X.coge('tocadiscos', raton); }
@@ -38,7 +38,7 @@
   }
   function corta() { if (!abierto) return; Y.X.corta(); abierto = false; alSalir = null; }
   // Teclas que solo valen aquí: X, Y, Supr, + y −, y Ctrl+Z. Las flechas mantenidas mueven lo que llevas.
-  const TEC = { x: 'x', y: 'y', Delete: 'y', '+': 'rt', '=': 'rt', '-': 'lt' }, FL = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
+  const TEC = { x: 'x', y: 'y', Delete: 'y', '+': 'rt', '=': 'rt', '-': 'lt', '0': 'real' }, FL = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
   addEventListener('keydown', (e) => {
     if (!abierto) return; if (FL[e.key]) tec[FL[e.key]] = 1; const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, z = k === 'z' && (e.ctrlKey || e.metaKey); if (!z && (e.ctrlKey || e.metaKey || e.altKey || !TEC[k])) return;
     e.preventDefault(); e.stopImmediatePropagation(); if (e.repeat && !/^[lr]t$/.test(TEC[k] || '')) return; Y.X.disp = 'mando'; Y.X.accion(z ? 'deshaz' : TEC[k]); B.hints();

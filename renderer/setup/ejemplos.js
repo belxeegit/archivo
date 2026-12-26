@@ -25,6 +25,6 @@ function rellena(l, L) {
   return l.map((h, i) => {
     const { j, c, p, ca, vi, k, ...o } = h; let q = k;
     if (j) q = coge(L.juegos, (x) => c.test(x.p) && j.test(x.t) && x.img, (x) => c.test(x.p) && x.img); else if (p) q = coge(L.posters, (x) => p.test(txt(x)), () => true); else if (ca) q = coge(L.cartas, (x) => ca.test(txt(x)), () => true); else if (vi) q = coge(L.figuras, (x) => vi.test(txt(x)), () => true);
-    if (q && q.k) q = q.k; return q && { z: 0, y: 0, r: 0, e: 1, v: 0, s: p || /^balda/.test(q) ? 'pared' : 'mesa', ...o, id: h.id || 100 + i, k: q };
+    if (q && q.k) q = q.k; return q && { z: 0, y: 0, r: 0, e: 1, v: 0, ...(vi ? { t: 1 } : {}), s: p || /^balda/.test(q) ? 'pared' : 'mesa', ...o, id: h.id || 100 + i, k: q };
   }).filter(Boolean);
 }
