@@ -40,7 +40,7 @@
   function esconder() { marco.hidden = true; root.classList.remove('marco-puesto'); actual = puesto = null; }
   function cuadro(t) {
     raf = 0;
-    const dt = Math.min(0.034, Math.max(0.001, (t - antes) / 1000)), n = Math.ceil(dt / 0.006); antes = t;
+    const dt = Math.min(0.05, Math.max(0.001, (t - antes) / 1000)), n = Math.ceil(dt / 0.006); antes = t;
     let quieto = true;
     for (const f of filas) {
       if (!f.m.x && !f.m.v) continue;

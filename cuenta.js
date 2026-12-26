@@ -14,7 +14,7 @@ const { promisify } = require('util');
 const { mezcla, sinRutas, conRutas } = require('./mezcla');
 const scrypt = promisify(crypto.scrypt);
 const RAMA = 'yo', MAX = 3 * 1024 * 1024, CORTA_EN = 150;
-const FUERA = new Set(['moviles.json', 'deteccion.json', 'bingo-colores.json']);
+const FUERA = new Set(['moviles.json', 'deteccion.json', 'bingo-colores.json', 'colores.json']);
 const VALE = /^(usuario\/[^/]+\.json|config\.json|themes\/[^/]+\/.+)$/;
 const sha = (b) => crypto.createHash('sha1').update(b).digest('hex');
 const slash = (r) => r.split(path.sep).join('/');
