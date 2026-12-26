@@ -510,9 +510,12 @@
       if (section === 'cola' && !view) paintBody(true);
     }
     if (B.screen === 'musica-ahora') paintAhora();
-    const s = nowSong(); const a = s && albumOf(s.albumKey);
-    if (a && (B.screen === 'musica' || B.screen === 'musica-ahora')) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040');
+    fondoSuena();
   }
+  // El fondo es el del juego que suena. Al ir pasando por los juegos no cambia con cada uno: espera a que te pares.
+  let fondoT = 0;
+  const fondoDe = (a) => { if (a && (B.screen === 'musica' || B.screen === 'musica-ahora')) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040'); };
+  const fondoSuena = () => { const s = nowSong(); if (s) { clearTimeout(fondoT); fondoDe(albumOf(s.albumKey)); } };
   let tick = 0;
   function progress() {
     const t = M.time();
@@ -548,7 +551,8 @@
       b.addEventListener('bs-focus', () => {
         const sc = b.closest('.mu-row');
         if (sc) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-        if (b.dataset.k === 'al') { const a = albumOf(b.dataset.i); if (a) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040'); }
+        clearTimeout(fondoT);
+        if (b.dataset.k === 'al') fondoT = setTimeout(() => fondoDe(albumOf(b.dataset.i)), 700);
         B.hints();
       });
     });
@@ -559,12 +563,16 @@
   }
   function go(v) { // entra en una vista (álbum, compositor) guardando dónde estabas
     views.push({ view, section, focus: B.focused && B.focused.dataset.i, k: B.focused && B.focused.dataset.k, scroll: root.querySelector('.mu-body').scrollTop });
+    const luego = v.type === 'album' && window.Transiciones && Transiciones.musica(root); // antes de repintar
     view = v; paintBody(); root.querySelector('.mu-body').scrollTop = 0; focusFirst('.mu-btn');
+    if (luego) luego();
   }
   function goBack() {
     const p = views.pop(); if (!p) return false;
+    const luego = view && view.type === 'album' && p.k === 'al' && window.Transiciones && Transiciones.musica(root);
     view = p.view; section = p.section; paintBody(); root.querySelector('.mu-body').scrollTop = p.scroll || 0;
     focusFirst(p.focus != null ? `.mu-body [data-k="${p.k}"][data-i="${CSS.escape(String(p.focus))}"]` : null);
+    if (luego) luego();
     return true;
   }
   function act(b) {
@@ -707,7 +715,7 @@
   }
   B.registerScreen('musica-ahora', {
     render: (el) => { ahora = el; el.classList.add('mu-screen'); ahoraFresh = true; },
-    onShow: () => setTimeout(() => { if (B.screen === 'musica-ahora') paintAhora(); }),
+    onShow: () => { fondoSuena(); setTimeout(() => { if (B.screen === 'musica-ahora') paintAhora(); }); }, // sin fondoSuena, app.js deja rotando el del menú
     get crumb() { return ['Música', 'Ahora suena']; },
     hints: () => { const c = M.current(); return [['A', 'Elegir'], ['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['X', '♥ Favorita'], ['B', 'Volver']]; },
     onAction(a) {

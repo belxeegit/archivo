@@ -1,5 +1,19 @@
 # Novedades de relicario
 
+## 4.10.0
+
+- **Música fluye.** La carátula de un juego crece hasta su lista de canciones, y el disco de abajo hasta «Ahora suena». Al volver, encogen hasta
+  su sitio. Se quita, junto con la carátula que se convierte en ficha, en Ajustes → Pantalla y tema → «Transiciones entre pantallas».
+- **El color de cada juego en la ficha y en Música:** pestañas, botones y barras toman el tono de la carátula. El fondo de Música también va más
+  tranquilo: se queda en el juego que suena.
+- **Selección con peso:** el marco se desliza de una carátula a otra y la elegida se levanta un poco.
+- **Cargas sin huecos:** mientras llega una carátula se ven sus colores difuminados. La primera vez, el color de la consola.
+- **Sonidos finos** para moverte, entrar y volver, en vez de los pitidos.
+- **El mando vibra** al rasgar un sobre, al salir una carta dorada o mejor y al encenderse un objeto de la Vitrina. Nunca al moverte.
+- **Letras iguales en todas las pantallas:** títulos y rótulos con los mismos tamaños, y los titulares de Noticias ya no se pisan.
+- **Tu setup:** las cartas ya no se ven translúcidas; el dibujo sale con sus colores, tienen canto y el soporte no lo tapa.
+- Color, selección, cargas y transiciones se quitan en Ajustes → Pantalla y tema; sonidos y vibración, en Música y sonido.
+
 ## 4.9.0
 
 - **La carátula se convierte en la ficha.** Al elegir un juego, su carátula crece desde la fila hasta su sitio en la ficha, sin cortes, y al

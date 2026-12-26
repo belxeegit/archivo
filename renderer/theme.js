@@ -4,7 +4,7 @@
 (function () {
   let sounds = {};
   let j = {};
-  const prefs = { sounds: true, volume: 0.5 }; // ajustes del usuario (Ajustes → Sonidos de la interfaz)
+  const prefs = { sounds: true, volume: 0.5, finos: true }; // ajustes del usuario (Ajustes → Sonidos de la interfaz)
 
   // 2.25.2: los tamaños en vw de los temas usan la unidad de la app (--vw, ver base.css), también en los temas propios.
   const unit = (t) => String(t).replace(/(\/\*[^]*?\*\/|url\([^)]*\))|(?<![\w.#-])(-?)(\d*\.?\d+)vw\b/g, (m, skip, sign, n) => (skip || +n >= 80 ? m : `calc(${sign}${n} * var(--vw))`));
@@ -72,6 +72,29 @@
     // 1.0.2: al pulsar «entrar» en la pantalla de inicio. Un arpegio corto que sube (la-do#-mi-la) y se apaga despacio.
     enter: [[880, 0, 0.16, 0.8], [1109, 0.06, 0.18, 0.7], [1318, 0.12, 0.22, 0.7], [1760, 0.18, 0.55, 0.6], [440, 0, 0.5, 0.35]],
   };
+  // Sonidos finos: un clic seco y grave en vez de un pitido, distinto para moverse, entrar y volver. Cada uno es un golpecito
+  // de ruido filtrado (la «tecla») más un cuerpo grave que cae, y entrar lleva además una nota suave por encima.
+  // ruido: [frecuencia, segundos, volumen]; tono: [desde Hz, hasta Hz, empieza, dura, volumen].
+  const FINOS = {
+    move: { ruido: [2600, 0.016, 0.5], tonos: [[330, 210, 0, 0.05, 0.5]], varia: 0.05 },
+    accept: { ruido: [1700, 0.022, 0.6], tonos: [[210, 105, 0, 0.13, 1], [523, 523, 0.02, 0.3, 0.2], [784, 784, 0.055, 0.38, 0.15]] },
+    back: { ruido: [1100, 0.026, 0.55], tonos: [[300, 130, 0, 0.12, 0.8], [440, 330, 0.015, 0.22, 0.17]] },
+  };
+  // Pinta un sonido fino en un contexto de audio a partir del segundo t0.
+  function fino(c, name, t0, vol) {
+    const { ruido, tonos, varia = 0 } = FINOS[name], k = 1 + (Math.random() * 2 - 1) * varia;
+    const [f, dur, v] = ruido, n = Math.ceil(c.sampleRate * dur * 4), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * dur * 0.5));
+    const s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f * k; bp.Q.value = 0.9; g.gain.value = v * vol;
+    s.connect(bp).connect(g).connect(c.destination); s.start(t0);
+    for (const [a, z, at, len, tv] of tonos) {
+      const o = c.createOscillator(), og = c.createGain(), t = t0 + at;
+      o.frequency.setValueAtTime(a * k, t); o.frequency.exponentialRampToValueAtTime(z * k, t + len * 0.6);
+      og.gain.setValueAtTime(0, t); og.gain.linearRampToValueAtTime(tv * vol, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + len);
+      o.connect(og).connect(c.destination); o.start(t); o.stop(t + len + 0.02);
+    }
+  }
   // 1.0.3: el AudioContext se abre al arrancar (no al primer sonido). Abrir la salida de audio en Windows
   // tarda un poco, y por eso el sonido de «entrar» llegaba con retraso: era el primer sonido de la sesión.
   function warmAudio() {
@@ -102,6 +125,7 @@
       ctx = ctx || new AudioContext({ latencyHint: 'interactive' });
       if (ctx.state === 'suspended') ctx.resume();
       const t0 = ctx.currentTime, vol = prefs.volume * (j.soundVolume ?? 0.6) * 0.09;
+      if (prefs.finos && FINOS[name]) return fino(ctx, name, t0, prefs.volume * (j.soundVolume ?? 0.6) * 0.3);
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(ctx.destination);
       for (const [f, at, dur, k = 1] of notes) {
         const o = ctx.createOscillator(), g = ctx.createGain();

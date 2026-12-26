@@ -1683,6 +1683,9 @@
         config.ambient.volume = Math.max(0, Math.min(1, Math.round((config.ambient.volume + d * 0.05) * 100) / 100));
         Ambient.setVolume(config.ambient.volume);
       } },
+    { label: 'Sonidos finos', value: () => (config.ui.finos !== false ? 'Sí' : 'No'), change: () => {
+        config.ui.finos = config.ui.finos === false; Theme.setPrefs(config.ui); Theme.play('accept');
+      } },
     { label: 'Sonidos de la interfaz', value: () => (config.ui.sounds ? 'Sí' : 'No'), change: () => {
         config.ui.sounds = !config.ui.sounds; Theme.setPrefs(config.ui);
       } },
@@ -1770,7 +1773,7 @@
   const SECTION_OF = {
     'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes de Skraper': 'biblioteca', 'Borrar imágenes verdes': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
-    'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica',
+    'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica', 'Sonidos finos': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
     'Tema': 'pantalla', 'Editor de tema': 'pantalla', 'Pantalla completa': 'pantalla', 'Salvapantallas': 'pantalla',
     'Reducir animaciones': 'accesibilidad', 'Foco más visible': 'accesibilidad', 'Texto de las fichas': 'accesibilidad', 'Girar la caja con el stick': 'accesibilidad',

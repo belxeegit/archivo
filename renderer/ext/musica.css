@@ -150,3 +150,5 @@
 .mu-fx-song { font-size: calc(.85 * var(--vw)); padding: calc(.4 * var(--vw)) calc(1 * var(--vw)); opacity: .6; }
 .mu-fx-song.on { opacity: 1; background: rgba(255, 255, 255, .14); color: inherit; border-color: rgba(255, 255, 255, .6); }
 .mu-fx-now .mu-cov { box-shadow: 0 0 0 2px var(--bs-color-accent, #3ddc84); }
+/* El fondo pasa de un juego a otro despacio. */
+body:is([data-screen="musica"], [data-screen="musica-ahora"]) .bg-layer { transition-duration: 2s, .8s; }

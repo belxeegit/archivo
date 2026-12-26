@@ -352,6 +352,7 @@
   function pasoEntrada(dt) {
     const e = entrada;
     if (e.apaga) { e.foco = Math.max(0, e.foco - dt / 0.28); e.filo = Math.max(0, e.filo - dt / 0.34); } else if (e.on) {
+      if (window.RelicarioVibra && e.t < 0.75 && e.t + dt >= 0.75) RelicarioVibra('objeto'); // se enciende el foco
       e.t += dt; e.filo = suave(0.05, 0.6, e.t); e.foco = suave(0.65, 1.55, e.t); if (e.t >= DURA) { e.on = false; e.foco = e.filo = 1; }
     }
     ilumina(e.foco, e.filo);
@@ -621,6 +622,7 @@
     text: () => 'Tu álbum de cartas, los avatares que has ganado con logros y tu vitrina de modelos 3D.' });
   // 1.7.1: para las cartas «Objeto 3D» de los sobres (su imagen es la miniatura del modelo) y para abrir un modelo.
   window.RelicarioVitrina = {
+    tonoDe, // el color de una carátula, también para la ficha y Música (color-juego.js)
     thumbOfName: (name) => { const m = models.find((x) => x.name === name); return m ? thumbOf(m) : ''; },
     // 1.14.0: miniatura para el panel «Vitrina 3D» de Mi colección (la de uno que tengas; si no, una silueta).
     previewThumb: () => { const m = models.find((x) => owned(x) && thumbOf(x)) || models.find((x) => thumbOf(x)); return m ? { src: thumbOf(m), locked: !owned(m) } : null; },

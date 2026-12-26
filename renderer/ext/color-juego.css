@@ -1,0 +1,29 @@
+/* Color de cada juego (color-juego.js). Todo cuelga de html.color-juego: sin la clase no cambia nada.
+   --cj es el color de la carátula. Va aparte del acento del tema porque lo enfocado, con «Fino» y «Limpio», lo pone en blanco. */
+@property --cj { syntax: '<color>'; inherits: true; initial-value: #7cc4ff; }
+html.color-juego { transition: --bs-dyn var(--bs-anim-dyn-duration, 900ms) ease, --cj var(--bs-anim-dyn-duration, 900ms) ease; }
+html.color-juego body { --cj-texto: color-mix(in srgb, var(--cj) 45%, #fff); }
+
+/* ---------- Ficha: suave y sin mover nada ---------- */
+html.color-juego.acabado-fino.ficha-pestanas #tabs button.on { background: linear-gradient(90deg, color-mix(in srgb, var(--cj) 40%, transparent), color-mix(in srgb, var(--cj) 14%, transparent)); }
+html.color-juego.ficha-pestanas:not(.acabado-limpio) #tabs button.on::before { color: var(--cj-texto); }
+html.color-juego.ficha-pestanas .fe-art-big { filter: drop-shadow(0 calc(1.5 * var(--vw)) calc(2.5 * var(--vw)) rgba(0, 0, 0, .6)) drop-shadow(0 0 calc(2.6 * var(--vw)) color-mix(in srgb, var(--cj) 42%, transparent)); }
+html.color-juego.ficha-pestanas .fe-3d svg { color: var(--cj-texto); }
+html.color-juego [data-screen="detail"] :is(.info-meta dt, .ver-label, .detail-kicker) { color: var(--cj-texto); }
+html.color-juego body[data-screen="detail"] .bscroll i { background: var(--cj); }
+
+/* ---------- Música ---------- */
+html.color-juego .mu-sec.on { background: linear-gradient(90deg, color-mix(in srgb, var(--cj) 40%, transparent), color-mix(in srgb, var(--cj) 14%, transparent)); }
+html.color-juego .mu-sec.on span { color: var(--cj-texto); }
+html.color-juego .mu-prog em { background: var(--cj); }
+html.color-juego .mu-ic.on { color: var(--cj); }
+html.color-juego .mu-ic.play { background: var(--cj); color: #0b0c10; }
+html.color-juego .mu-btn.on:not(.focused) { background: var(--cj); color: #0b0c10; }
+html.color-juego .mu-song.now { background: linear-gradient(90deg, color-mix(in srgb, var(--cj) 30%, transparent), color-mix(in srgb, var(--cj) 6%, transparent)); }
+html.color-juego .mu-song.now b, html.color-juego .mu-song.now .mu-n { color: var(--cj-texto); }
+html.color-juego .mu-n .eq i { background: var(--cj); }
+html.color-juego .mu-player { background: linear-gradient(90deg, color-mix(in srgb, var(--cj) 26%, rgba(10, 12, 20, .8)), rgba(10, 12, 20, .8) 46%); border-color: color-mix(in srgb, var(--cj) 26%, transparent); }
+html.color-juego .mu-screen .mu-cov.huge { box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 calc(7 * var(--vw)) color-mix(in srgb, var(--cj) 45%, transparent); }
+html.color-juego .mu-ahora-info .hero-kicker { color: var(--cj-texto); }
+html.color-juego body:is([data-screen="musica"], [data-screen="musica-ahora"]) .bscroll i { background: var(--cj); }
+html.color-juego body:is([data-screen="musica"], [data-screen="musica-ahora"]) #music-indicator .eq { color: var(--cj); }

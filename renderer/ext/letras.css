@@ -1,0 +1,29 @@
+/* Letras y márgenes iguales en todas las pantallas (con el acabado Fino o Limpio). Cuatro tamaños:
+   --lt-titulo (el nombre de la pantalla), --lt-grupo (cada bloque), --lt-dato (etiquetas y pies) y --lt-min (lo más pequeño que se usa).
+   Sin mayúsculas ni letras separadas, y la primera línea siempre a la misma altura. */
+html.acabado { --lt-titulo: calc(3.7 * var(--vw)); --lt-grupo: calc(1.3 * var(--vw)); --lt-dato: calc(1 * var(--vw)); --lt-min: calc(.86 * var(--vw)); }
+
+/* Títulos de pantalla y la línea de encima */
+html.acabado :is(.mu-body > .mu-h1:first-child, .tk-home .tk-h1) { font-size: var(--lt-titulo); line-height: 1.05; letter-spacing: 0; }
+html.acabado :is(.tk-kick, .qz-kick) { font-size: 1em; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .72); }
+html.acabado .tk-home .tk-head { margin: 0 0 calc(2 * var(--vw)); }
+
+/* Nombre de cada bloque */
+html.acabado :is(.mu-h2, .tk-sec, .pf-h, .museo-h, .nt-rowh, .qz-sec) { font-size: var(--lt-grupo); font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--bs-color-text, #fff); }
+
+/* Etiquetas y pies */
+html.acabado :is(.pf-stat span, .pf-sub, .diary-label, .tk-new-tx span, .tk-sb, .mu-q small, .mu-card small, .mu-st small, .mu-count, .mu-prog, .mu-radio small, .mu-mini-btn) { font-size: var(--lt-dato); letter-spacing: 0; text-transform: none; }
+html.acabado :is(.nt-meta, .nt-it .nt-meta, .nt-tag, .qz-mode, .qz-step.cur > em, .mu-radio span, .mu-tag) { font-size: var(--lt-min); letter-spacing: 0; text-transform: none; }
+
+/* Noticias: con titulares de tres líneas, la columna de la derecha pisaba la noticia siguiente. */
+html.acabado .nt-it h3 { -webkit-line-clamp: 2; }
+
+/* Las demás pantallas: mismos rótulos, sin mover nada. La ficha, las cartas y los dibujos de los paneles se quedan como están. */
+html.acabado :is(.cr-kick, .hi-p-kicker, .sa-kick, .hl-kick, .tj-kicker, .tl-d-kicker) { letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .72); }
+html.acabado :is(.cr-h, .es-h, .vt-count, .hi-order > span, .hi-p-coms time, .sb-stat small, .sb-albumdock b, .pa-who small, .hq-label, .hq-time-v span, .tl-gap span, .hl-sec, .hl-chip, .hl-streak, .mg-timer .mg-t-k,
+  .ach-ref, .ach-badge, .tj-console span, .tj-stats span, .tj-body h2, .tj-foot, .filter-label, .tk-tray-t, .tk-lab span, .nt-panel-box h3, .nt-lbl, .diary-comment time, .cu-links small,
+  .pf-stat.ra-pf .ra-pf-u small) { letter-spacing: 0; text-transform: none; }
+/* Las que iban diminutas, algo más grandes: sin mayúsculas ocupan menos y caben igual. */
+html.acabado :is(.cr-text small, .cr-stats span, .cr-game small, .ju-c small, .bn-ch span, .bn-rh.txt span, .bn-cell.empty em, .bn-stat span, .hq-step > small, .rl-orb span, .ia-spend span,
+  .sa-node small, .sa-tag) { font-size: .74em; letter-spacing: 0; text-transform: none; }
+html.acabado .sb-stat small { font-size: var(--lt-min); }

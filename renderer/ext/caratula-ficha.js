@@ -1,7 +1,8 @@
 // Al elegir un juego, su carátula crece desde la fila hasta su sitio en la ficha, y al volver encoge hasta su hueco.
 // El logo no viaja (a Juanjo se le hacía raro): se apaga en un sitio y aparece ya puesto en el otro. Solo con la ficha «Pestañas laterales»; con las demás, el cambio es el de siempre.
 // Las dos pantallas no se tocan: se mide dónde está la carátula en cada una y una copia va de un sitio al otro, por
-// encima, solo con transform y opacity. Se quita en Ajustes → «La carátula se convierte en ficha».
+// encima, solo con transform y opacity. Más abajo, lo mismo en Música: la carátula de un juego crece hasta su lista y el disco
+// hasta el reproductor. Las consolas y los apartados, no: a Juanjo no le gustó. Se quita en Ajustes → «Transiciones entre pantallas».
 (function () {
   const B = window.Boxshelf;
   if (!B) return;
@@ -13,7 +14,7 @@
   const DUR = 620, EASE = 'cubic-bezier(.3, .05, .1, 1)', OUT = 'cubic-bezier(.2, .8, .2, 1)';
 
   B.registerSetting({
-    label: 'La carátula se convierte en ficha', section: 'pantalla',
+    label: 'Transiciones entre pantallas', section: 'pantalla',
     value: () => (on() ? 'Sí' : 'No'),
     change: () => { B.config.ui = B.config.ui || {}; B.config.ui.caratulaFicha = !on(); },
   });
@@ -54,25 +55,31 @@
     f.anims.forEach((a) => a.cancel());
     f.hidden.forEach((el) => el.classList.remove('cvf-oculta'));
     f.screens.forEach((el) => el.classList.remove('cvf-sale'));
-    f.layer.remove();
+    f.layer.remove(); if (f.extra) f.extra.remove();
   }
   const hide = (el) => { el.classList.add('cvf-oculta'); fly.hidden.add(el); };
   const unhide = (el) => { el.classList.remove('cvf-oculta'); fly.hidden.delete(el); };
   function anim(el, frames, opts) { const a = el.animate(frames, { fill: 'both', easing: OUT, ...opts }); fly.anims.push(a); return a; }
 
+  // Un nodo ya puesto en la capa, con el tamaño «big», que va de «a» hasta «b».
+  function travel(el, big, a, b) {
+    el.style.width = big.w + 'px'; el.style.height = big.h + 'px';
+    const at = (r) => { const s = r.w / big.w; return { transform: `translate(${r.x}px, ${r.y + (r.h - big.h * s) / 2}px) scale(${s})`, borderRadius: (r.radius || 0) / s + 'px' }; };
+    return anim(el, [at(a), at(b)], { duration: DUR, easing: EASE });
+  }
   // Una copia de la imagen, al tamaño del sitio más grande para que no se vea borrosa, que va de «a» hasta «b».
   function traveller(src, a, b, ringFrom, ringTo) {
     const big = a.w >= b.w ? a : b, el = document.createElement('div');
     el.className = 'cvf-caja';
-    el.style.width = big.w + 'px'; el.style.height = big.h + 'px';
     const im = document.createElement('img'); im.alt = ''; im.src = src; el.appendChild(im);
     fly.layer.appendChild(el);
-    const at = (r) => { const s = r.w / big.w; return { transform: `translate(${r.x}px, ${r.y + (r.h - big.h * s) / 2}px) scale(${s})`, borderRadius: (r.radius || 0) / s + 'px' }; };
-    const move = anim(el, [at(a), at(b)], { duration: DUR, easing: EASE });
+    const move = travel(el, big, a, b);
     if (ringFrom || ringTo) {
       const small = a.w < b.w ? a : b, aro = document.createElement('div');
       aro.className = 'cvf-aro';
-      aro.style.boxShadow = `0 0 0 ${innerWidth * .003 * big.w / small.w}px var(--bs-color-accent, #8af)`;
+      // El mismo marco que lleva la carátula elegida en la fila, según el acabado (seleccion.css).
+      const [ancho, color] = root.classList.contains('acabado-fino') ? [2, '#fff'] : root.classList.contains('acabado-limpio') ? [1, 'rgba(255, 255, 255, .4)'] : [innerWidth * .003, 'var(--bs-color-accent, #7cc4ff)'];
+      aro.style.boxShadow = `0 0 0 ${ancho * big.w / small.w}px ${color}`;
       el.appendChild(aro);
       anim(aro, [{ opacity: ringFrom }, { opacity: ringTo }], { duration: 240, delay: ringTo ? DUR - 240 : 0, easing: 'linear' });
     }
@@ -84,7 +91,7 @@
   function land(copy, real, fade) {
     const f = fly;
     return copy.move.finished.then(async () => {
-      for (let t = 0; f === fly && t < 40 && !(real.complete && real.naturalWidth); t++) await new Promise((r) => setTimeout(r, 25));
+      for (let t = 0; f === fly && t < 40 && real.tagName === 'IMG' && !(real.complete && real.naturalWidth); t++) await new Promise((r) => setTimeout(r, 25));
       if (f !== fly) return;
       real.style.transition = 'none'; unhide(real); void real.offsetWidth;
       await anim(copy.el, [{ opacity: 1 }, { opacity: 0 }], { duration: fade, easing: 'linear' }).finished;
@@ -95,11 +102,11 @@
   function start(from, to) {
     const layer = document.createElement('div');
     layer.id = 'cvf'; document.body.appendChild(layer);
-    fly = { layer, anims: [], hidden: new Set(), screens: [from, to] };
-    from.classList.add('cvf-sale');
+    fly = { layer, anims: [], hidden: new Set(), screens: [from, to].filter(Boolean) };
+    if (from) from.classList.add('cvf-sale');
     // Las entradas de siempre se dan por terminadas en las dos: en la nueva las sustituye esta, y en la que se va
     // volverían a empezar (al mostrarla otra vez) y sus textos y su logo parpadearían.
-    [from, to].forEach((scr) => scr.getAnimations({ subtree: true }).forEach((a) => {
+    fly.screens.forEach((scr) => scr.getAnimations({ subtree: true }).forEach((a) => {
       if (a instanceof CSSAnimation && isFinite(a.effect.getComputedTiming().endTime)) a.finish();
     }));
   }
@@ -155,7 +162,10 @@
     hide(hidden);
     const f = fly, copy = traveller(pic.src, pic, spot, 0, card ? 1 : 0);
     waits.push(land(copy, im, 140));
-    copy.move.finished.then(() => { if (fly === f) unhide(hidden); }).catch(() => {});
+    copy.move.finished.then(() => { // de golpe, debajo de la copia: con su fundido de siempre se vería oscurecerse
+      if (fly !== f) return;
+      hidden.style.transition = 'none'; unhide(hidden); void hidden.offsetWidth; hidden.style.transition = '';
+    }).catch(() => {});
 
     if (card) {
       railBits(to, card).forEach((n, i) => { const o = getComputedStyle(n).opacity; anim(n, [{ opacity: 0, transform: `translateX(${5 * vw}px)` }, { opacity: o, transform: 'none' }], { duration: 420, delay: 200 + Math.min(i, 6) * 30 }); });
@@ -167,6 +177,63 @@
     finish(waits);
   }
 
+  // ---------- Música: el disco crece hasta el reproductor, y la carátula de un juego hasta su lista ----------
+  function box(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }; }
+  function disc(target, a, b, atBig) { // la copia es siempre la grande, que es la que tiene más detalle
+    const el = atBig.cloneNode(true); el.classList.add('cvf-disco'); el.classList.remove('cvf-oculta');
+    el.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });
+    fly.layer.appendChild(el);
+    hide(target);
+    return land({ el, move: travel(el, a.w > b.w ? a : b, a, b) }, target, 160);
+  }
+  const rise = (list, delay) => list.forEach((n, i) => anim(n, [{ opacity: 0, transform: `translateY(${innerWidth * .012}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: delay + Math.min(i, 10) * 40 }));
+  function openPlayer(from, to, mini, r) {
+    start(from, to);
+    const f = fly;
+    if (mini) hide(mini);
+    anim(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'linear' });
+    setTimeout(() => { // «Ahora suena» se pinta justo después de mostrarse
+      const big = $('.mu-ahora .mu-cov.huge', to);
+      if (f !== fly) return;
+      if (!big) return stop();
+      rise([...$('.mu-ahora-info', to).children], 180);
+      finish([disc(big, r, box(big), big)]);
+    });
+  }
+  function closePlayer(from, to, big, r) {
+    const mini = $('.mu-player .mu-cov', to);
+    if (!mini) return;
+    start(from, to);
+    hide(big);
+    anim(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'linear' });
+    anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 140, easing: 'linear' });
+    finish([disc(mini, r, box(mini), big)]);
+  }
+  // Dentro de Música no se cambia de pantalla: musica.js avisa antes de repintar y, con lo que devuelve esto, después.
+  function dentroDeMusica(root) {
+    stop();
+    const body = usable() && $('.mu-body', root); if (!body) return () => {};
+    const src = $('.mu-album-head .mu-cov.big', body) || $('.focused .mu-cov', body); if (!src) return () => {};
+    const a = box(src), was = src.cloneNode(true), ghost = body.cloneNode(true), br = body.getBoundingClientRect(), top = body.scrollTop;
+    const at = [...body.querySelectorAll('.mu-cov')].indexOf(src);
+    return () => {
+      const dst = $('.mu-album-head .mu-cov.big', body) || $('.focused .mu-cov', body); if (!dst) return;
+      start(null, null);
+      ghost.classList.add('cvf-fantasma');
+      Object.assign(ghost.style, { left: br.left + 'px', top: br.top + 'px', width: br.width + 'px', height: br.height + 'px' });
+      ghost.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });
+      ghost.querySelectorAll('.mu-cov')[at].style.visibility = 'hidden';
+      root.appendChild(ghost); ghost.scrollTop = top; fly.extra = ghost;
+      const b = box(dst);
+      anim(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'linear' });
+      const head = $('.mu-album-head > div', body);
+      if (head) rise([...head.children, ...[...body.querySelectorAll('.mu-song')].slice(0, 12)], 160);
+      else rise([...body.children], 160);
+      finish([disc(dst, a, b, a.w > b.w ? was : dst)]);
+    };
+  }
+  window.Transiciones = { musica: dentroDeMusica };
+
   // Antes de cada cambio de pantalla se mide lo que hay; cuando la nueva ya está montada, empieza el viaje. Si había
   // otro a medias (entrar y salir muy rápido), el nuevo sale de donde estuviera la copia.
   B.on('screen-change', (from, to, dir) => {
@@ -174,18 +241,22 @@
     const mid = el && { ...now(el, im.getAttribute('src')), nw: im.naturalWidth, nh: im.naturalHeight };
     stop();
     const g = B.game, scr = $('.screen.active');
-    if (!usable() || !g || !scr || from === to) return;
+    if (!usable() || !scr || from === to) return;
+    const after = (fn) => queueMicrotask(() => { try { fn(); } catch (e) { console.error(e); stop(); } });
+    const dest = document.querySelector(`.screen[data-screen="${to}"]`);
     const measure = (im) => { const r = visible(im); return r && { ...r, el: im, src: im.getAttribute('src'), nw: im.naturalWidth, nh: im.naturalHeight }; };
     let pic = null, go = null;
+    if (from === 'musica' && to === 'musica-ahora') { const m = $('.mu-player .mu-cov', scr), r = m && box(m); if (r) after(() => openPlayer(scr, dest, m, r)); return; }
+    if (from === 'musica-ahora' && to === 'musica') { const m = $('.mu-cov.huge', scr), r = m && box(m); if (r) after(() => closePlayer(scr, dest, m, r)); return; }
+    if (!g) return;
     if (to === 'detail' && dir === 'forward' && g.cover) {
       pic = measure(coverIn(scr, g.cover));
       go = () => open(scr, g.cover, pic);
     } else if (from === 'detail' && dir === 'back') {
       pic = measure($('.fe-art-big', scr));
-      const dest = document.querySelector(`.screen[data-screen="${to}"]`);
       go = () => back(dest, pic);
     }
     if (mid && pic && mid.src === pic.src) Object.assign(pic, mid);
-    if (pic) queueMicrotask(() => { try { if (pestanas()) go(); } catch (e) { console.error(e); stop(); } });
+    if (pic) after(() => { if (pestanas()) go(); });
   });
 })();

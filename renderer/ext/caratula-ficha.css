@@ -8,3 +8,6 @@
 /* La pantalla que se va sigue pintada, debajo, mientras se deshace. */
 .screen.cvf-sale { display: flex !important; animation: none !important; pointer-events: none; }
 .cvf-oculta { opacity: 0 !important; transition: none !important; }
+/* Música */
+#cvf .cvf-disco { margin: 0; }
+.cvf-fantasma { position: fixed !important; z-index: 3; pointer-events: none; overflow: hidden !important; }
