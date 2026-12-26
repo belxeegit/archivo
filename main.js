@@ -1616,7 +1616,7 @@ ipcMain.handle('store-set', (_e, name, data) => {
   fs.mkdirSync(path.dirname(f), { recursive: true });
   fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
   fs.renameSync(tmp, f);
-  if (name !== 'deteccion' && name !== 'bingo-colores') getNube().cambio(name === 'sobres' ? undefined : 60e3); // 2.29.0: al móvil y a tus otros PCs
+  if (name !== 'deteccion' && name !== 'bingo-colores' && name !== 'colores') getNube().cambio(name === 'sobres' ? undefined : 60e3); // 2.29.0: al móvil y a tus otros PCs
   return true;
 });
 // 1.6: cartas especiales de los sobres, con tus imágenes en Relicario-datos/cartas/<carpeta> («Título - Juego.jpg»).

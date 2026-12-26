@@ -1,0 +1,10 @@
+/* Cargas sin huecos (cargas.js): .cg es el color difuminado de la carátula que está por llegar. */
+.cover > .cg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background-size: 100% 100%; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+.cover > .cg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .1) 50%, transparent 70%) 0 0 / 250% 100%; animation: bs-shimmer 1.8s linear infinite; }
+.cover.cg-espera { background: none !important; box-shadow: none !important; overflow: visible !important; }
+.cover.cg-espera::before { display: none; }
+.cover.cg-espera .cover-title { display: none; }
+.cover.cg-llega > img { animation: cg-enfoca .6s cubic-bezier(.2, .7, .2, 1) both; }
+.cover.cg-llega > .cg { animation: cg-fuera .25s linear .4s both; }
+@keyframes cg-enfoca { from { opacity: 0; filter: blur(14px); } to { opacity: 1; filter: none; } }
+@keyframes cg-fuera { to { opacity: 0; } }

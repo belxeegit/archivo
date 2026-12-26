@@ -1,0 +1,27 @@
+/* Selección con peso (seleccion.js). Sin html.seleccion-peso este archivo no cambia nada. */
+#marco { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; box-sizing: border-box; will-change: transform;
+  box-shadow: 0 0 0 calc(.3 * var(--vw)) var(--bs-color-accent, #7cc4ff); }
+#marco[hidden] { display: none; }
+html.acabado-fino #marco { box-shadow: 0 0 0 2px #fff; }
+html.acabado-limpio #marco { box-shadow: 0 0 0 1px rgba(255, 255, 255, .4); }
+
+/* Las tarjetas ya están en su sitio y se mueve la fila (#game-rail y #platform-rail con translate desde seleccion.js). */
+html.seleccion-peso .rail.con-peso .rail-item {
+  --hueco: calc(clamp(0, var(--d), 1) * var(--w) * (var(--scale) - 1));
+  left: calc(var(--d) * (var(--w) + var(--gap))); translate: var(--hueco) 0;
+  transition: translate 420ms cubic-bezier(.25, .9, .3, 1), transform 420ms cubic-bezier(.25, .9, .3, 1), opacity 300ms; }
+/* La elegida se levanta: un poco más tarde que el marco y pasándose apenas, como algo que pesa. */
+html.seleccion-peso .rail.con-peso .rail-item.focused { translate: 0 calc(-.75 * var(--vw));
+  transition: translate 460ms cubic-bezier(.3, 1.6, .5, 1) 70ms, transform 420ms cubic-bezier(.3, 1.35, .5, 1), opacity 200ms; }
+html.seleccion-peso:not(.reduce-motion) .bib-c { transition: transform 320ms cubic-bezier(.25, .9, .3, 1), translate 320ms cubic-bezier(.25, .9, .3, 1), box-shadow 320ms; }
+html.seleccion-peso:not(.reduce-motion) .bib-c.focused { translate: 0 calc(-.35 * var(--vw)); transition: transform 380ms cubic-bezier(.3, 1.5, .5, 1), translate 420ms cubic-bezier(.3, 1.6, .5, 1) 50ms, box-shadow 380ms; }
+
+/* Con el marco puesto, el elegido solo lleva su sombra, que se abre y cae más lejos al levantarse. */
+html.marco-puesto { --sombra-alta: 0 calc(2.2 * var(--vw)) calc(3 * var(--vw)) calc(-.5 * var(--vw)) rgba(0, 0, 0, .85), 0 calc(.7 * var(--vw)) calc(1.2 * var(--vw)) rgba(0, 0, 0, .4); }
+html.seleccion-peso body .rail-item .cover > img:not(.cover-logo) { transition: opacity .35s ease, box-shadow 380ms ease; }
+html.seleccion-peso .rail-item.platform-card { transition-property: translate, transform, opacity, box-shadow; }
+html.marco-puesto body:not(.cover-crop) .rail-item.game-card.focused .cover > img.ld:not(.cover-logo),
+html.marco-puesto body .rail-item.game-card.focused .cover:not(:has(> img.ld:not(.cover-logo))),
+html.marco-puesto body .rail-item.focused.platform-card,
+html.marco-puesto body .bib-c.focused { box-shadow: var(--sombra-alta) !important; }
+html.marco-puesto body .mg-panel.focused { outline: 0 !important; }
