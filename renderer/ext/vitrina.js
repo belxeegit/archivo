@@ -76,18 +76,34 @@
     if (!root) throw new Error('sin escena');
     return { root, clips: gltf.animations || [] };
   }
-  // Coloca el modelo de pie, centrado y de un tamaño fijo (lo más grande, «size»).
-  function fit(THREE, root, size) {
+  // Coloca el modelo de pie y centrado, lo más grande que se pueda sin salirse del pedestal al girar.
+  // 4.5.0 (Juanjo: «el lobo y tal los veo muy peques»): antes todos medían lo mismo de largo, y los alargados quedaban pequeños.
+  // Ahora cada uno crece hasta su tope de alto, de ancho al girar o de bulto, y se centra por donde tiene el cuerpo, no por lo que sobresale.
+  const ALTO = 2.2, ANCHO = 2.9, BULTO = 1.9;
+  function fit(THREE, root) {
     root.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(root);
-    const s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    const k = size / Math.max(s.x, s.y, s.z, 1e-6);
+    const box = new THREE.Box3().setFromObject(root), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const pts = [], q = [0, 1, 2].map(() => new THREE.Vector3()), u = new THREE.Vector3(), w = new THREE.Vector3(); let sx = 0, sz = 0, area = 0, tri = 0;
+    root.traverse((o) => { if (o.isMesh) tri += (o.geometry.index || o.geometry.attributes.position).count / 3; });
+    const paso = Math.max(1, Math.ceil(tri / 40000)) * 3; // en los modelos muy pesados basta con una parte de los triángulos
+    root.traverse((o) => {
+      if (!o.isMesh) return; const I = o.geometry.index, n = (I || o.geometry.attributes.position).count;
+      for (let i = 0; i + 2 < n; i += paso) {
+        q.forEach((v, k) => { o.getVertexPosition(I ? I.getX(i + k) : i + k, v); v.applyMatrix4(o.matrixWorld); pts.push(v.x, v.z); });
+        const a = u.subVectors(q[1], q[0]).cross(w.subVectors(q[2], q[0])).length(); if (!(a > 0)) continue;
+        area += a; sx += a * (q[0].x + q[1].x + q[2].x) / 3; sz += a * (q[0].z + q[1].z + q[2].z) / 3;
+      }
+    });
+    if (area) { c.x += (sx / area - c.x) * 0.6; c.z += (sz / area - c.z) * 0.6; }
+    let r = 0; for (let i = 0; i < pts.length; i += 2) r = Math.max(r, Math.hypot(pts[i] - c.x, pts[i + 1] - c.z));
+    const d = Math.max(2 * r, 1e-6), h = Math.max(s.y, 1e-6), k = Math.min(ALTO / h, ANCHO / d, BULTO / Math.sqrt(h * d));
     root.scale.multiplyScalar(k);
     root.position.sub(c.multiplyScalar(k));
     root.position.y += (s.y * k) / 2;
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const g = new THREE.Group(); g.add(root);
-    return { group: g, height: s.y * k };
+    // Lo que es más largo que ancho (un lobo, un cañón) empieza casi de lado: de frente no se le ve el largo.
+    return { group: g, height: s.y * k, yaw: s.z > s.x * 1.3 ? -1.05 : -0.6 };
   }
   // Bloqueado: solo se ve la silueta oscura sobre el pedestal.
   function silhouette(THREE, root) {
@@ -109,30 +125,42 @@
   }
 
   // ---------- Miniaturas (se guardan para que la fila salga al momento) ----------
-  const thumbKey = (m) => 'rel-vt-thumb:' + m.name + ':' + Math.round(m.date || 0);
+  const thumbKey = (m) => 'rel-vt-mini:' + m.name + ':' + Math.round(m.date || 0);
   const thumbOf = (m) => { try { return localStorage.getItem(thumbKey(m)) || ''; } catch (e) { return ''; } };
+  // 4.5.0: las miniaturas de antes (con el objeto más pequeño) ya no valen; se quitan para que no ocupen.
+  try { Object.keys(localStorage).filter((k) => k.startsWith('rel-vt-thumb:')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* nada */ }
   let thumbR = null, thumbQ = Promise.resolve();
+  // Recorta la foto a lo que ocupa el objeto, para que todos llenen su cuadro.
+  function recorta(de, a) {
+    const n = de.width, g = a.getContext('2d', { willReadFrequently: true }), t = 128; g.clearRect(0, 0, 256, 256); g.drawImage(de, 0, 0, t, t);
+    const p = g.getImageData(0, 0, t, t).data; let x0 = t, y0 = t, x1 = -1, y1 = -1;
+    for (let i = 0; i < t * t; i++) if (p[i * 4 + 3] > 12) { const x = i % t, y = (i / t) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    g.clearRect(0, 0, 256, 256); if (x1 < 0) { g.drawImage(de, 0, 0, 256, 256); return a; }
+    const f = n / t, l = (Math.max(x1 - x0, y1 - y0) + 3) * f, cx = (x0 + x1 + 1) / 2 * f, cy = (y0 + y1 + 1) / 2 * f; g.imageSmoothingQuality = 'high';
+    g.drawImage(de, cx - l / 2, cy - l / 2, l, l, 0, 0, 256, 256); return a;
+  }
   function makeThumb(m) {
     thumbQ = thumbQ.then(async () => {
       if (thumbOf(m)) return;
       const { THREE, RoomEnvironment } = await three();
       if (!thumbR) {
         const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-        r.setSize(256, 256); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+        r.setSize(512, 512); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
         const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
         const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(2, 3, 3); sc.add(l);
-        const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50); cam.position.set(0, 1.1, 4.2); cam.lookAt(0, 0.62, 0);
-        thumbR = { r, sc, cam };
+        const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50); cam.position.set(0, 1.5, 6.2); cam.lookAt(0, 0.95, 0);
+        const out = document.createElement('canvas'); out.width = out.height = 256;
+        thumbR = { r, sc, cam, out };
       }
       let md = null;
       try {
         md = await loadModel(m);
-        const { group } = fit(THREE, md.root, 1.3); group.rotation.y = -0.5;
+        const { group, yaw } = fit(THREE, md.root); group.rotation.y = yaw + 0.1;
         thumbR.sc.add(group); thumbR.r.render(thumbR.sc, thumbR.cam); thumbR.sc.remove(group);
-        const url = thumbR.r.domElement.toDataURL('image/webp', 0.85);
+        const url = recorta(thumbR.r.domElement, thumbR.out).toDataURL('image/webp', 0.85);
         try { localStorage.setItem(thumbKey(m), url); } catch (e) { /* sin sitio: se vuelve a hacer otro día */ }
         dispose(md.root);
-        document.querySelectorAll(`.vt-th[data-i]`).forEach((el) => { const mm = models[+el.dataset.i]; if (mm === m) { const im = el.querySelector('img'); if (im) im.src = url; el.classList.remove('vt-noimg'); } });
+        document.querySelectorAll(`.vt-th[data-i]`).forEach((el) => { const mm = models[+el.dataset.i]; if (mm === m) { const im = el.querySelector('img'); if (im) { im.classList.remove('ld-err'); im.src = url; } el.classList.remove('vt-noimg'); } });
         document.querySelectorAll('.sb-v3d[data-v3d]').forEach((c) => { if (c.dataset.v3d === m.name) { const box = c.querySelector('.sb-v3dimg'); if (box) box.innerHTML = `<img src="${url}" alt="">`; } });
         paintColPreview();
       } catch (e) { m.broken = true; if (md) dispose(md.root); }
@@ -250,7 +278,7 @@
   function encaja() {
     const box = el && el.querySelector('.vt-info'), st = el && el.querySelector('.vt-stage'), n = el && el.querySelector('.vt-count'); if (!box || !st || !st.clientWidth) return;
     const W = st.clientWidth, H = st.clientHeight, vw = Math.min(W / 100, H * 0.017778);
-    box.style.setProperty('--vt-ancho', Math.max(24 * vw, W * 0.655 - H * 0.37 - 7.5 * vw) + 'px');
+    box.style.setProperty('--vt-ancho', Math.max(24 * vw, W * 0.655 - H * 0.4 - 7.5 * vw) + 'px');
     const tope = n.getBoundingClientRect().bottom + 1.2 * vw;
     for (let k = 1; k >= 0.55; k -= 0.05) { box.style.setProperty('--vt-k', k.toFixed(2)); if (box.getBoundingClientRect().top >= tope) break; }
   }
@@ -280,12 +308,12 @@
     if (cur) { v.holder.remove(cur.group); dispose(cur.group); }
     if (v.mixer) { v.mixer.stopAllAction(); v.mixer = null; }
     if (!owned(m)) silhouette(v.THREE, md.root);
-    const f = fit(v.THREE, md.root, 1.75);
+    const f = fit(v.THREE, md.root);
     cur = { group: f.group, height: f.height };
     v.holder.add(f.group);
     // Si el modelo trae animación (un personaje que respira, una llama…), se reproduce la primera.
     if (md.clips.length && !reduce()) { v.mixer = new v.THREE.AnimationMixer(md.root); v.mixer.clipAction(md.clips[0]).play(); }
-    view.tYaw = view.yaw = -0.6; view.tPitch = view.pitch = 0; view.tZoom = view.zoom = 1;
+    view.tYaw = view.yaw = f.yaw; view.tPitch = view.pitch = 0; view.tZoom = view.zoom = 1;
     if (!reduce()) { f.group.scale.setScalar(0.85); cur.pop = performance.now(); }
     if (!thumbOf(m)) makeThumb(m);
   }

@@ -7,6 +7,8 @@
 - Vienen escritas las de tus objetos y las de muchos otros famosos, en español o en inglés: la Espada Maestra, el Estus, el cubo de compañía…
 - **También puedes poner la tuya:** un `.txt` que se llame igual que el modelo, a su lado. Manda sobre la de la app.
 - Los bloqueados siguen en «???» hasta que te toque su carta.
+- **Los objetos se ven más grandes y centrados,** sobre todo los alargados, como Sif o el Layton de oro. Las miniaturas de abajo también, y ya
+  salen la primera vez sin tener que volver a entrar.
 - El texto se ajusta al tamaño de la ventana para no pisar el pedestal ni los botones, y se aparta si acercas mucho el modelo.
 
 ## 4.4.0
