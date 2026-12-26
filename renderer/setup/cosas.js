@@ -6,6 +6,7 @@ import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { tabla } from './cuarto.js';
 import { tocadiscos } from './tocadiscos.js';
 import { vitrina, VITRINAS } from './vitrina.js';
+import { ikea } from './ikea.js';
 import { norma, mide, escala, enPared, dice } from './tamanos.js';
 export { norma, dice };
 const memo = {}, una = (k, f) => memo[k] || (memo[k] = f().catch((e) => { delete memo[k]; throw e; }));
@@ -143,6 +144,7 @@ async function consola(n) {
 }
 
 // ---------- Catálogo ----------
+const IK = ikea({ clon, apoya, std, pon }); // 4.4.0
 const NOMBRE = { nes: 'NES', snes: 'Super Nintendo', n64: 'Nintendo 64', gc: 'GameCube', wii: 'Wii', gb: 'Game Boy', gba: 'Game Boy Advance', nds: 'Nintendo DS Lite', '3ds': 'New Nintendo 3DS', switch: 'Nintendo Switch', ps1: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', x360: 'Xbox 360', dc: 'Dreamcast' };
 export function catalogo(B) {
   const S = window.RelicarioSobres, W = window.RelicarioVitrina, J = window.RelicarioTusJuegos, VJ = window.Visor3D, plats = (B.library.platforms || []), orden = new Map(plats.map((p, i) => [p.id, i])), nom = new Map(plats.map((p) => [p.id, p.name])), defs = new Map(), porId = new Map((B.library.games || []).map((g) => [String(g.id), g])); let porNombre = null;
@@ -162,8 +164,10 @@ export function catalogo(B) {
   for (const d of [{ k: 'lava', t: 'Lámpara de lava', s: 'Se mueve y da luz', va: LAVAS, haz: async (v) => lava(v) },
     { k: 'flexo', t: 'Flexo naranja', s: 'Da luz', haz: () => flexo('flexo', 620, -Math.PI / 2, 0xffb066, 190000) },
     { k: 'tubo', t: 'Lámpara de tubería', s: 'Da luz', haz: () => flexo('tubo', 1000, 0, 0xffa04a, 170000, 'bulb') },
-    { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => apoya(await clon('aloe'), 1000) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => apoya(await clon('planta'), 480) },
+    ...IK.lamparas,
+    { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => apoya(await clon('aloe'), 1000) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => apoya(await clon('planta'), 480) }, ...IK.plantas,
     { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
+  { const a = defs.get('rosquilla'), b = alta({ ...IK.pared, cat: 'luces' }); a.sigue = b; b.sigue = a; }
   for (const [k, t] of [['corazon', 'Neón de corazón'], ['mando', 'Neón de mando'], ['play', 'Neón «PLAY»']]) L.luces.push(alta({ k: 'neon-' + k, cat: 'luces', t, s: 'Va en la pared y da luz', pared: 1, va: NEONES, haz: async (v) => neon(k, v) })); // 4.1.0
   for (const [k, t, w] of [['balda-c', 'Balda corta', 520], ['balda-l', 'Balda larga', 900]]) L.baldas.push(alta({ k, cat: 'baldas', t, s: 'Va en la pared y aguanta cosas', pared: 1, balda: w, async haz(v, { mats }) { const G = new T.Group(), o = tabla(w, 26, 190, mats.mm); o.position.set(0, 0, 95); G.add(o); return { o: G, w, h: 26, d: 190 }; } }));
   L.baldas.unshift(alta({ k: 'vitrina', cat: 'baldas', t: 'Vitrina de cristal', s: 'De pie, 42 × 37 × 155 cm: caben cosas en cinco alturas', suelo: 1, va: VITRINAS, img: url('vitrina.webp'), a: 0.32, haz: async (v) => vitrina(v) })); // 4.3.0
@@ -174,4 +178,4 @@ export function catalogo(B) {
   };
   return { L, de };
 }
-export const CATS = [['juegos', 'Juegos'], ['posters', 'Pósters'], ['cartas', 'Cartas'], ['figuras', 'Vitrina'], ['consolas', 'Consolas'], ['luces', 'Lámparas y más'], ['baldas', 'Baldas y muebles'], ['cuarto', 'Cuarto y luz'], ['ejemplos', 'Ejemplos']];
+export const CATS = [['juegos', 'Juegos'], ['posters', 'Pósters'], ['cartas', 'Cartas'], ['figuras', 'Vitrina'], ['consolas', 'Consolas'], ['luces', 'Lámparas y más'], ['baldas', 'Baldas y muebles'], ['teles', 'Teles'], ['cuarto', 'Cuarto y luz'], ['ejemplos', 'Ejemplos']];

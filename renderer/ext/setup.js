@@ -15,15 +15,15 @@
       const base = new URL('setup/', document.baseURI).href, [C, D] = await Promise.all([import(base + 'cuarto.js'), import(base + 'deco.js')]); const { RelicarioSobres: S, RelicarioVitrina: W, RelicarioTusJuegos: J } = window;
       await Promise.all([S && S.ready(), W && W.lista(), J && J.load()].map((p) => Promise.resolve(p).catch(() => null)));
       const nuevo = new V.T.Group(); nuevo.visible = false; h.mundo.add(nuevo); const C4 = C.cuarto(h.sc, nuevo); for (const l of C4.luces) l.visible = false; await C.listas();
-      const X = await D.decora({ B, sc: h.sc, mundo: nuevo, r: V.r, cam: h.cam, tv: h.tubo, C4, guardaEn: (d) => guarda(d), avisa: (t) => B.toast(t), sale: () => { abierto = false; const f = alSalir; alSalir = null; f && f(); }, estante: () => { const f = irA; if (!abierto || !f) return; corta(); f(); }, // 3.12.0: Start, a por un juego a la estantería
+      const X = await D.decora({ B, sc: h.sc, mundo: nuevo, r: V.r, cam: h.cam, tv: h.tubo, ponTele: h.ponTele, C4, guardaEn: (d) => guarda(d), avisa: (t) => B.toast(t), sale: () => { abierto = false; const f = alSalir; alSalir = null; f && f(); }, estante: () => { const f = irA; if (!abierto || !f) return; corta(); f(); }, // 3.12.0: Start, a por un juego a la estantería
         suena: (n) => { if (n === 'paso') B.play('move'); else suena({ sube: 'toca', posa: 'posa', clic: 'clic', encaja: 'encaja', abre: 'vuela', aguja: 'aguja' }[n] || 'clic'); } });
       const d = B.config.setup || { c: { luz: 'dia', pared: 'gris', mueble: 'nogal', tira: 'no' }, l: [] }; X.cargando = true; await X.pone(d); X.cargando = false; X.mide();
       Y = { X, C4, nuevo, luces: [...C4.luces, ...X.luces] }; viste(false); return Y; // escondido hasta que toque: puede acabar cuando ya se ha entrado con el rincón de siempre
     })().catch((e) => { montando = null; throw e; }));
   }
   // Pone el rincón de siempre o el tuyo. Se llama antes de preparar la gráfica, para que cambiar de luces no dé tirones a la vista.
-  function viste(si, plana) {
-    if (!Y) return; Y.nuevo.visible = si; for (const o of H.fijo) o.visible = !si; for (const l of Y.luces) l.visible = si; for (const l of [H.lamp, H.pie, H.frio]) l.visible = !si; H.tubo.cristal.envMapIntensity = si ? 0.3 : 1; if (si) { Y.C4.pon({}); Y.X.tele(!!plana); } else H.sc.environmentIntensity = 0.2; H.setup = si ? Y : null;
+  function viste(si, tele) { // tele: la que toca con esta consola o la que hayas elegido
+    if (!Y) return; Y.nuevo.visible = si; for (const o of H.fijo) o.visible = !si; for (const l of Y.luces) l.visible = si; for (const l of [H.lamp, H.pie, H.frio]) l.visible = !si; H.tubo.cristal.envMapIntensity = si ? 0.3 : 1; if (si) { Y.C4.pon({}); Y.X.tele(tele); } else H.sc.environmentIntensity = 0.2; H.setup = si ? Y : null;
   }
   const refresca = () => (Y ? Promise.resolve(window.RelicarioVitrina && window.RelicarioVitrina.lista()).then(() => Y.X.refresca()) : null);
 

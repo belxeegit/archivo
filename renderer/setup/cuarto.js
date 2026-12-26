@@ -106,7 +106,7 @@ export function cuarto(sc, mundo) {
     noche: { sol: 1.6, cs: C3(0x7f9dff), pos: [-1900, 1500, 1500], cen: 0.55, cc: C3(0x9fadea), fr: 0.2, amb: 0.1, g: 'noche' },
   };
   const HORAS = [[0, 'noche'], [6.3, 'noche'], [8, 'amanece'], [10.5, 'dia'], [16, 'dia'], [18.2, 'tarde'], [20.5, 'noche'], [24, 'noche']];
-  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no' }, V = { sol: 0, cen: 0, noche: 0 };
+  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto' }, V = { sol: 0, cen: 0, noche: 0 };
   function luz(h) {
     let a = L[est.luz] || L.tarde, b = a, k = 0; if (est.luz === 'hora') { const d = new Date(), x = h ?? d.getHours() + d.getMinutes() / 60; for (let i = 1; i < HORAS.length; i++) if (x <= HORAS[i][0]) { a = L[HORAS[i - 1][1]]; b = L[HORAS[i][1]]; k = (x - HORAS[i - 1][0]) / (HORAS[i][0] - HORAS[i - 1][0]); break; } }
     sol.color.copy(a.cs).lerp(b.cs, k); cenital.color.copy(a.cc).lerp(b.cc, k); V.sol = lerp(a.sol, b.sol, k); V.cen = lerp(a.cen, b.cen, k); frio.intensity = lerp(a.fr, b.fr, k); sc.environmentIntensity = lerp(a.amb, b.amb, k); sol.map = gobo[(k < 0.5 ? a : b).g]; sol.position.set(...a.pos.map((v, i) => lerp(v, b.pos[i], k))); sol.target.position.set(CX + 60, 330, -420); sol.target.updateMatrixWorld();

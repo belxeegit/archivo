@@ -4,26 +4,35 @@ import { CX, MX, ZT, HU, SUELO, sombra, MADERAS, PAREDES, TIRAS, LUCES, ACABADOS
 import { catalogo, CATS, norma, dice, reloj as relojLava } from './cosas.js';
 import { ejemplos } from './ejemplos.js';
 import { usa as usaDiscos, panel } from './tocadiscos.js';
+import { TELES } from './teles.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
 // host: la pantalla de la estantería, donde va la bandeja; mundo: el grupo del cuarto; cam: su cámara; guarda(datos): a la configuración.
-export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sale, avisa, estante }) {
+export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, guardaEn, sale, avisa, estante }) {
   let { L: LISTA, de } = catalogo(B); const cosas = []; let perdidas = []; // perdidas: lo guardado que ahora no está (otro disco, carta quitada…); se conserva
-  const X = { modo: 'ver', cat: 0, i: {}, sel: null, disp: 'mando', cosas, C4, plana: false, vista: null }; let aire = null, sig = 1, pila = [], nuevo = null, antes = null, raton = false, toque = null;
+  const X = { modo: 'ver', cat: 0, i: {}, sel: null, disp: 'mando', cosas, C4, t: tv, sinTecho: false, vista: null }; let aire = null, sig = 1, pila = [], nuevo = null, antes = null, raton = false, toque = null;
   // ---------- La bandeja ----------
   const ui = document.createElement('div'); ui.className = 'su'; ui.dataset.modo = 'ver'; ui.innerHTML = '<button type="button" class="su-estante"><kbd>Start</kbd>Tu estantería</button><div class="su-rotulo"></div><div class="su-bandeja"><div class="su-cats"></div><div class="su-que"></div><div class="su-fila"></div></div>';
   const $ = (n) => ui.querySelector('.su-' + n), lienzo = r.domElement, rec = () => lienzo.getBoundingClientRect(); X.ui = ui; $('estante').onclick = () => { $('estante').blur(); X.accion('st'); };
   // ---------- Superficies ----------
-  const ray = new T.Raycaster(), alturaTele = (x, z) => { ray.set(V3(x, 2000, z), V3(0, -1, 0)); const h = ray.intersectObject(tv.R, true)[0]; return h ? h.point.y : 0; };
-  const bt = new T.Box3().setFromObject(tv.R), TV = { y: 0, z0: 0, z1: 0 }; { const l = []; for (let z = bt.min.z; z < bt.max.z; z += 12) l.push([z, alturaTele(CX + 7, z)]); TV.y = Math.max(...l.map((q) => q[1])); const p = l.filter((q) => q[1] > TV.y - 9); TV.z0 = p[0][0] + 4; TV.z1 = p[p.length - 1][0] - 4; }
-  X.TV = TV; X.bt = bt;
-  const paso = (MX[1] - MX[0] - 24) / 3, FIJAS = [{ id: 'mesa', y: 0, x0: MX[0] + 6, x1: MX[1] - 6, z0: -550, z1: 258, alto: 1e4 }, { id: 'tv', y: TV.y, x0: bt.min.x + 34, x1: bt.max.x - 34, z0: TV.z0, z1: TV.z1, alto: 1e4 }, ...[0, 1, 2].map((i) => ({ id: 'h' + i, y: HU[1], x0: MX[0] + 24 + i * paso, x1: MX[0] + (i + 1) * paso, z0: -178, z1: 248, alto: HU[0] - HU[1] - 6 }))];
+  const ray = new T.Raycaster(), TV = { y: 0, x0: 0, x1: 0, z0: 0, z1: 0 }, bt = new T.Box3();
+  // Lo que ocupa una tele sobre el mueble y, si se le pueden dejar cosas encima, dónde. Las antenas y el asa no cuentan como sitio ocupado.
+  function mideTele(t) {
+    const altura = (x, z) => { ray.set(V3(x, 2000, z), V3(0, -1, 0)); const h = ray.intersectObject(t.R, true)[0]; return h ? h.point.y : 0; }; bt.setFromObject(t.R); const l = [];
+    if (t.id === 'tubo' || t.techo) {
+      for (let z = bt.min.z; z < bt.max.z; z += 12) l.push([z, altura(CX + 7, z)]); TV.y = Math.max(...l.map((q) => q[1])); const p = l.filter((q) => q[1] > TV.y - 9); TV.z0 = p[0][0] + 4; TV.z1 = p[p.length - 1][0] - 4; TV.x0 = bt.min.x + 34; TV.x1 = bt.max.x - 34;
+      if (t.techo) { const z = (TV.z0 + TV.z1) / 2; while (TV.x0 < CX && altura(TV.x0, z) < TV.y - 9) TV.x0 += 6; while (TV.x1 > CX && altura(TV.x1, z) < TV.y - 9) TV.x1 -= 6; }
+    }
+    if (t.id === 'tubo' || t.plana) return; const top = t.donde.y + t.tam[1] / 2, v = V3(), b = new T.Box3(); t.R.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).y < top) b.expandByPoint(v); }); bt.min.x = b.min.x; bt.max.x = b.max.x; bt.min.z = b.min.z; bt.max.z = b.max.z;
+  }
+  mideTele(tv);
+  const paso = (MX[1] - MX[0] - 24) / 3, FIJAS = [{ id: 'mesa', y: 0, x0: MX[0] + 6, x1: MX[1] - 6, z0: -550, z1: 258, alto: 1e4 }, { id: 'tv', y: TV.y, x0: TV.x0, x1: TV.x1, z0: TV.z0, z1: TV.z1, alto: 1e4 }, ...[0, 1, 2].map((i) => ({ id: 'h' + i, y: HU[1], x0: MX[0] + 24 + i * paso, x1: MX[0] + (i + 1) * paso, z0: -178, z1: 248, alto: HU[0] - HU[1] - 6 }))];
   // 4.3.0: el suelo, a los lados del mueble, para lo que va de pie (la vitrina). Sus baldas («v», su número y la altura) son sitios como los demás.
   const FS = { id: 'suelo', y: SUELO, x0: -1950, x1: 2130, z0: ZT + 18, z1: 262, alto: 1e4 }, BORDES = [MX[0] - 14, MX[1] + 14], vits = () => cosas.filter((c) => c.def.suelo && c.M), sitios = (c) => (c.def.suelo ? [FS] : sups().filter((s) => s !== FS)), casaDe = (c) => sup(c.s) || (c.def.suelo ? FS : FIJAS[0]);
-  const sups = () => [...(X.plana ? FIJAS.filter((s) => s.id !== 'tv') : FIJAS), ...cosas.filter((c) => c.def.balda && c.M).map((c) => ({ id: 'b' + c.id, y: c.y + 13, x0: c.x - c.def.balda * c.e / 2 + 3, x1: c.x + c.def.balda * c.e / 2 - 3, z0: ZT + 6, z1: ZT + 188, alto: 1e4 })), ...cosas.filter((c) => c.def.suelo && c.M).flatMap((c) => c.M.estantes.map((s, i) => ({ ...s, id: `v${c.id}-${i}`, v: c, y: SUELO + s.y, x0: c.x + s.x0, x1: c.x + s.x1, z0: c.z + s.z0, z1: c.z + s.z1 }))), FS], sup = (id) => sups().find((s) => s.id === id);
+  const sups = () => [...(X.sinTecho ? FIJAS.filter((s) => s.id !== 'tv') : FIJAS), ...cosas.filter((c) => c.def.balda && c.M).map((c) => ({ id: 'b' + c.id, y: c.y + 13, x0: c.x - c.def.balda * c.e / 2 + 3, x1: c.x + c.def.balda * c.e / 2 - 3, z0: ZT + 6, z1: ZT + 188, alto: 1e4 })), ...cosas.filter((c) => c.def.suelo && c.M).flatMap((c) => (c.M.estantes || []).map((s, i) => ({ ...s, id: `v${c.id}-${i}`, v: c, y: SUELO + s.y, x0: c.x + s.x0, x1: c.x + s.x1, z0: c.z + s.z0, z1: c.z + s.z1 }))), FS], sup = (id) => sups().find((s) => s.id === id);
   // Lo que no se puede pisar encima del mueble: la tele, la consola y el sitio donde se queda la caja del juego.
-  // Con la tele plana, lo que ocupa ella.
-  const ZONA = [[CX - 200, CX + 180, -130, 262], [CX + 180, CX + 410, 30, 262]], FIJO = { suelo: [[...BORDES, -600, 290]], get mesa() { return X.plana ? [[CX - 348, CX + 348, -335, -205], [CX - 180, CX + 180, -335, -90], ...ZONA] : [[bt.min.x, bt.max.x, bt.min.z, bt.max.z], ...ZONA]; } };
+  // Con una tele plana, lo que ocupa ella.
+  const ocupa = () => (X.t.id === 'plana' ? [[CX - 348, CX + 348, -335, -205], [CX - 180, CX + 180, -335, -90]] : X.t.zona ? X.t.zona.map(([a, b, c, d]) => [CX + a, CX + b, c, d]) : [[bt.min.x, bt.max.x, bt.min.z, bt.max.z]]), ZONA = [[CX - 200, CX + 180, -130, 262], [CX + 180, CX + 410, 30, 262]], FIJO = { suelo: [[...BORDES, -600, 290]], get mesa() { return [...ocupa(), ...ZONA]; } };
   const caja = (c, x = c.x, z = c.z, y = c.y) => { const M = c.M; if (c.def.pared) return [x - M.w * c.e / 2, x + M.w * c.e / 2, y - M.h * (c.def.balda ? 1 : c.e) / 2, y + M.h * (c.def.balda ? 1 : c.e) / 2]; const co = Math.abs(Math.cos(c.r)), se = Math.abs(Math.sin(c.r)), a = (co * M.w + se * M.d) * c.e / 2, b = (se * M.w + co * M.d) * c.e / 2; return [x - a, x + a, z - b, z + b]; };
   const pisa = (a, b, g) => a[0] < b[1] + g && a[1] > b[0] - g && a[2] < b[3] + g && a[3] > b[2] - g;
   // Lo de pie, visto de frente, y si toca lo que cuelga en la pared justo detrás.
@@ -42,7 +51,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   }
 
   // ---------- Cosas puestas ----------
-  const G = new T.Group(); mundo.add(G); const somTele = sombra(bt.max.x - bt.min.x - 60, bt.max.z - bt.min.z - 60); somTele.position.set(CX, 0.8, (bt.min.z + bt.max.z) / 2); mundo.add(somTele);
+  const G = new T.Group(); mundo.add(G); const somTele = sombra(1, 1), ponSombra = () => { const q = sombra(bt.max.x - bt.min.x - 60, bt.max.z - bt.min.z - 60); somTele.scale.copy(q.scale); q.geometry.dispose(); somTele.position.set(CX, 0.8, (bt.min.z + bt.max.z) / 2); }; ponSombra(); mundo.add(somTele);
   const luces = Array.from({ length: 5 }, () => { const l = new T.PointLight(0xffffff, 0, 1300, 1.75); l.visible = false; sc.add(l); return l; }); X.grupos = [G, somTele]; X.luces = luces;
   // Una textura por vez a la gráfica, para que poner algo no dé un tirón.
   async function sube(o) { const l = new Set(); o.traverse((q) => { if (q.isMesh) for (const m of [].concat(q.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image) l.add(m[k]); }); for (const t of l) { r.initTexture(t); await new Promise((ok) => setTimeout(ok, 6)); } }
@@ -54,31 +63,38 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
     if (otro) Object.assign(c, otro); if (c.g) { G.remove(c.g); tira(c.M); } c.M = M; c.g = g; G.add(g); sitio(c, 1); alumbra();
   }
   const mira = V3(); function meta(c, v = mira) { if (c.def.pared) return v.set(c.x, c.y, ZT + 1); const s = sup(c.s); return v.set(c.x, s ? s.y : 0, c.z); }
-  function sitio(c, ya) { if (!c.g) return; const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.plana && c.s === 'tv'); C4.sucio(); }
-  function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.plana && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.distance = c.M.luz.lejos || 1300; q.decay = c.M.luz.cae || 1.75; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); C4.ancho(Math.max(1500, ...vits().map((v) => Math.abs(v.x - CX) + 260))); }
+  function sitio(c, ya) { if (!c.g) return; const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.sinTecho && c.s === 'tv'); C4.sucio(); }
+  function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.sinTecho && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.distance = c.M.luz.lejos || 1300; q.decay = c.M.luz.cae || 1.75; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); C4.ancho(Math.max(1500, ...vits().map((v) => Math.abs(v.x - CX) + 260))); }
   const pinta5 = () => luces.forEach((q) => { const c = q.userData.c; if (q.intensity && c && c.g) { q.position.set(...c.M.luz.p).multiplyScalar(c.e).applyAxisAngle(c.def.pared ? V3(0, 0, 1) : V3(0, 1, 0), c.r).add(c.g.position); } });
   function crea(d) { const def = de(d); if (!def) return null; const c = { id: d.id || sig++, k: d.k, def, s: d.s || (def.pared ? 'pared' : def.suelo ? 'suelo' : 'mesa'), x: d.x || 0, y: d.y || 0, z: d.z || 0, r: d.r || 0, e: d.e || 1, v: d.v || 0, t: d.t || 0, sube: 0 }; sig = Math.max(sig, c.id + 1); cosas.push(c); c.lista = monta(c).catch((e) => { console.warn('setup:', d.k, e); c.mal = true; }); return c; }
   function borra(c) { c.fuera = true; if (c.g) { G.remove(c.g); tira(c.M); } const i = cosas.indexOf(c); if (i >= 0) cosas.splice(i, 1); if (X.sel === c) X.sel = null; alumbra(); C4.sucio(); }
   // Al quitar o encoger una balda, lo que tenía encima baja al mueble; si no cabe, se quita.
-  function recoge() { for (const c of [...cosas]) if (!c.def.pared && c.M && !(X.plana && c.s === 'tv')) { const s = sup(c.s); if (s && c.x > s.x0 - 20 && c.x < s.x1 + 20) continue; const h = hueco(c, FIJAS[0], c.x, 150); if (h) { c.s = 'mesa'; [c.x, c.z] = h; } else borra(c); } }
+  function recoge() { for (const c of [...cosas]) if (!c.def.pared && c.M && !(X.sinTecho && c.s === 'tv')) { const s = sup(c.s); if (s && c.x > s.x0 - 20 && c.x < s.x1 + 20) continue; const h = hueco(c, FIJAS[0], c.x, 150); if (h) { c.s = 'mesa'; [c.x, c.z] = h; } else borra(c); } }
 
   // ---------- Guardar y deshacer ----------
   const num = (v, n) => +v.toFixed(n), deJuego = (c) => (c.def.g ? { p: c.def.g.platform, n: norma(c.def.g.title) } : {});
   const foto2 = () => JSON.stringify({ v: 1, c: C4.est, l: [...cosas.filter((c) => c !== nuevo).map((c) => { const q = c.era || c; return { id: c.id, k: c.k, ...deJuego(c), s: q.s, x: num(q.x, 1), y: num(c.y, 1), z: num(q.z, 1), r: num(c.r, 3), e: num(c.e, 2), v: c.v, ...(c.t ? { t: 1 } : {}) }; }), ...perdidas] });
   const guarda = () => guardaEn(JSON.parse(foto2())), apunta = (s = foto2()) => { if (pila[pila.length - 1] !== s) pila.push(s); if (pila.length > 60) pila.shift(); };
   async function pone(txt) {
-    const d = typeof txt === 'string' ? JSON.parse(txt) : txt, ids = new Map(d.l.map((q) => [q.id, q])); C4.pon(d.c); for (const c of [...cosas]) { if (!ids.has(c.id) || ids.get(c.id).k !== c.k) borra(c); else c.era = null; } perdidas = [];
+    const d = typeof txt === 'string' ? JSON.parse(txt) : txt, ids = new Map(d.l.map((q) => [q.id, q])); C4.pon(d.c); await traeTele(); for (const c of [...cosas]) { if (!ids.has(c.id) || ids.get(c.id).k !== c.k) borra(c); else c.era = null; } perdidas = [];
     for (const q of d.l) { const c = cosas.find((o) => o.id === q.id && o.k === q.k); if (!c) { if (!crea(q)) { perdidas.push(q); sig = Math.max(sig, (q.id || 0) + 1); } continue; } const v = c.v !== q.v || (c.t || 0) !== (q.t || 0); c.t = q.t || 0; for (const k of ['s', 'x', 'y', 'z', 'r', 'e', 'v']) c[k] = q[k]; if (v) c.lista = monta(c).catch(() => { c.mal = true; }); }
     alumbra(); C4.sucio(); await Promise.race([Promise.all([listas(), ...cosas.map((c) => c.lista)]), new Promise((ok) => setTimeout(ok, 12000))]); // si algo tarda mucho, ya aparecerá
     for (const c of cosas.filter((o) => o.mal && !o.M)) { perdidas.push({ id: c.id, k: c.k, ...deJuego(c), s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, v: c.v, ...(c.t ? { t: 1 } : {}) }); borra(c); } acomoda();
   }
-  // Con la tele plana, lo que se quede debajo de ella se aparta al hueco más cercano; al volver la de tubo, cada cosa a su sitio.
+  // Al cambiar de tele, lo que se quede debajo de ella o sin sitio encima se aparta al hueco más cercano; al volver la de antes, cada cosa a su
+  // sitio. Con la plana de las consolas nuevas, lo de encima de la de tubo se esconde y ya está: vuelve en cuanto cambias de consola.
   function acomoda() {
-    for (const c of cosas) if (c.era) { Object.assign(c, c.era); c.era = null; }
-    if (X.plana) for (const c of cosas) if (c.M && c.s === 'mesa' && !libre(c, FIJAS[0], c.x, c.z)) { const h = hueco(c, FIJAS[0], c.x + (c.x < CX ? -120 : 120), c.z); if (h) { c.era = { s: c.s, x: c.x, z: c.z }; [c.x, c.z] = h; } }
-    for (const c of cosas) sitio(c, 1); somTele.visible = !X.plana; alumbra();
+    const tubo = X.t.id === 'tubo', s = FIJAS[0], elegida = C4.est.tele !== 'auto', techo = FIJAS[1]; for (const c of cosas) if (c.era) { Object.assign(c, c.era); c.era = null; }
+    const aparta = (c, q, h) => { if (!h) return false; c.era = { s: c.s, x: c.x, z: c.z }; c.s = q.id; [c.x, c.z] = h; return true; };
+    for (const c of cosas) if (c.M && c.s === 'mesa' && (tubo ? pisa(caja(c), ocupa()[0], 0) : !libre(c, s, c.x, c.z))) aparta(c, s, hueco(c, s, c.x + (c.x < CX ? -120 : 120), c.z));
+    if (elegida || !X.sinTecho) for (const c of cosas) if (c.M && c.s === 'tv' && (X.sinTecho || !libre(c, techo, c.x, c.z))) (!X.sinTecho && aparta(c, techo, hueco(c, techo, c.x, c.z))) || aparta(c, s, hueco(c, s, c.x + (c.x < CX ? -330 : 330), c.z));
+    for (const c of cosas) sitio(c, 1); alumbra();
   }
-  X.tele = (plana) => { if (X.plana === plana) return; X.plana = plana; acomoda(); };
+  X.tele = (t) => {
+    if (X.t === t) return; X.t = t; X.sinTecho = !(t.id === 'tubo' || t.techo); mideTele(t); Object.assign(FIJAS[1], { y: TV.y, x0: TV.x0, x1: TV.x1, z0: TV.z0, z1: TV.z1 }); somTele.visible = !t.plana; ponSombra(); acomoda();
+  };
+  // La tele que diga la configuración. Si su modelo no carga, se queda la de cada consola.
+  async function traeTele() { X.tele((await ponTele(C4.est.tele || 'auto')) || (await ponTele('auto'))); }
   function deshaz() { const a = foto2(); let s = pila.pop(); if (s === a) s = pila.pop(); if (!s) return; X.sel = null; pone(s); guarda(); suena('paso'); if (X.modo === 'escena') va('bandeja'); bandeja(); }
 
   // ---------- Coger, mover y soltar ----------
@@ -98,13 +114,14 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
     if (c.def.balda) c.y = 720; else if (def.pared && def.cat === 'figuras') c.y = 700; const vi = def.pared || def.suelo ? null : aVitrina(c), h = def.suelo ? alLado(c) : vi || hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? lejos(c) : enOtra(c)); if (!h) { borra(c); nuevo = null; if (def.pared && def.sigue) { avisa('En la pared no cabe: va en réplica'); return toma({ ...def.sigue, ini: null }, conRaton); } avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; c.fuera1 = !vi; va('mano'); suena('sube');
     if (conRaton === 'toque') suelta(); else raton = !!conRaton;
   }
-  function suelta() { const c = X.sel; if (!c) return; c.agarrada = false; nuevo = null; apunta(antes); guarda(); if (c.def.suelo) X.us = `v${c.id}-2`; else if (!c.def.pared) X.us = /^v/.test(c.s) ? c.s : c.fuera1 ? X.us : null; c.fuera1 = false; if (!c.def.suelo && !/^v/.test(c.s)) X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
+  function suelta() { const c = X.sel; if (!c) return; c.agarrada = false; nuevo = null; apunta(antes); guarda(); if (c.def.suelo) X.us = c.M.estantes ? `v${c.id}-2` : X.us; else if (!c.def.pared) X.us = /^v/.test(c.s) ? c.s : c.fuera1 ? X.us : null; c.fuera1 = false; if (!c.def.suelo && !/^v/.test(c.s)) X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
   function cancela() { const c = X.sel; raton = false; if (!c) return va('bandeja'); c.agarrada = false; suena('paso'); if (nuevo === c) { nuevo = null; borra(c); return va('bandeja'); } const dx = c.de.x - c.x, dz = c.de.z - c.z; if (c.def.balda || c.def.suelo) hijos(c).forEach((h) => { h.x += dx; h.z += dz; }); const { k, def, v, t, ...sitio0 } = c.de; if (c.k !== k || c.v !== v || c.t !== t) c.lista = monta(c, { ...c.de }).then(() => B.hints()).catch(() => null); else Object.assign(c, sitio0); va('escena'); }
   function quita() { const c = X.sel; if (!c) return; if (nuevo !== c) apunta(X.modo === 'mano' ? antes : foto2()); nuevo = null; raton = false; borra(c); recoge(); guarda(); suena('abre'); va('bandeja'); }
   const hijos = (c) => cosas.filter((o) => o.s === 'b' + c.id || o.s.startsWith(`v${c.id}-`));
   function mueve(c, s, x, y) { const h = hueco(c, s, x, y); if (!h) return false; if (c.def.balda || c.def.suelo) { const dx = h[0] - c.x, dz = c.def.suelo ? h[1] - c.z : 0; hijos(c).forEach((o) => { o.x += dx; o.z += dz; }); } c.x = h[0]; if (c.def.pared) c.y = h[1]; else { c.s = s.id; c.z = h[1]; } return true; }
   function encaja(c, x = c.x, y = c.def.pared ? c.y : c.z) { return mueve(c, casaDe(c), x, y); }
-  function gira(d) { const c = X.sel; if (!c || c.def.balda || c.def.suelo) return; ajusta(c, () => { c.r += d * (c.def.pared ? 2.5 : 15) * GR; }); }
+  const fija = (c) => c.def.balda || (c.M && c.M.estantes); // lo que lleva cosas encima no se gira
+  function gira(d) { const c = X.sel; if (!c || fija(c)) return; ajusta(c, () => { c.r += d * (c.def.pared ? 2.5 : 15) * GR; }); }
   function crece(d) { const c = X.sel; if (!c || c.def.suelo) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
   function ajusta(c, f) { c.era = null; const v = { r: c.r, e: c.e, x: c.x, y: c.y, z: c.z, s: c.s }, a = foto2(); f(); if (!encaja(c)) { Object.assign(c, v); return; } if (X.modo === 'escena') { apunta(a); recoge(); guarda(); } alumbra(); suena('paso'); }
   // La forma que toca con X. Al acabar las de la peana van las de la pared, y al revés.
@@ -186,7 +203,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   // ---------- Bandeja ----------
   const cat = () => CATS[X.cat][0], hoja = $('fila'), EJ = ejemplos();
   const CUARTO = [...LUCES.map(([k, t, c]) => ({ g: 'Luz', q: 'luz', k, t, c })), ...TIRAS.map(([k, t, c]) => ({ g: 'Tira de detrás de la tele', q: 'tira', k, t, c })), ...PAREDES.map(([k, t, c]) => ({ g: 'Color de la pared', q: 'pared', k, t, c })), ...ACABADOS.map(([k, t, c]) => ({ g: 'Pared', q: 'acabado', k, t, c })), ...Object.entries(MADERAS).map(([k, m]) => ({ g: 'Mueble', q: 'mueble', k, t: m.t, c: m.c })), ...SUELOS.map(([k, t, c]) => ({ g: 'Suelo', q: 'suelo', k, t, c })), ...ALFOMBRAS.map(([k, t, c]) => ({ g: 'Alfombra', q: 'alfombra', k, t, c }))];
-  const lista = () => (cat() === 'cuarto' ? CUARTO : cat() === 'ejemplos' ? EJ : LISTA[cat()]);
+  const TEL = TELES.map((t) => ({ cat: 'teles', q: 'tele', k: t.k, t: t.t, s: t.s, img: t.img, a: t.a })), lista = () => (cat() === 'cuarto' ? CUARTO : cat() === 'teles' ? TEL : cat() === 'ejemplos' ? EJ : LISTA[cat()]);
   const HUECA = { juegos: 'Aquí salen los juegos que tienes en «Tus juegos»', posters: 'Aquí salen tus cartas de Arte, Escenas y Personajes: consíguelas en los sobres', cartas: 'Aquí salen tus cartas: consíguelas en los sobres', figuras: 'Aquí salen los modelos de tu Vitrina que ya has desbloqueado' };
   const dir = new URL('./arte/', import.meta.url).href, [atlas, REC] = await Promise.all([new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = dir + 'cosas.webp'; }), fetch(dir + 'cosas.json').then((x) => x.json()).catch(() => ({}))]);
   const corte = (im, m) => { const c = document.createElement('canvas'); c.width = m[2]; c.height = m[3]; c.getContext('2d').drawImage(im, m[0], m[1], m[2], m[3], 0, 0, m[2], m[3]); return c; };
@@ -194,8 +211,8 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   // Con miles de juegos solo existen los botones de alrededor; al acercarse a un borde se hacen más.
   let v0 = 0, v1 = 0; const MITAD = 26;
   function boton(q, i, l) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = q.q ? 'color' : q.ej ? 'ej' : 'mini'; b.dataset.i = i; b.setAttribute('aria-label', q.t);
-    if (q.q) { const m = document.createElement('span'); m.style.background = q.c || 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)'; b.append(m, q.t); } else if (q.ej) { const im = new Image(); im.alt = ''; im.src = dir + q.img; const n = document.createElement('span'); n.textContent = q.t; b.append(im, n); } else if (q.img) { const im = new Image(); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.style.aspectRatio = q.a; if (q.cat === 'cartas') im.className = 'carta'; else im.onload = () => { q.a = im.naturalWidth / im.naturalHeight || q.a; im.style.aspectRatio = q.a; if (X.disp !== 'raton' && i <= X.i[q.cat] && cat() === q.cat) marca(1, true); }; im.onerror = () => { im.replaceWith(Object.assign(document.createElement('em'), { textContent: q.t })); }; im.src = q.img; b.append(im); } else if (atlas && REC[q.k]) b.append(corte(atlas, REC[q.k])); else b.append(Object.assign(document.createElement('em'), { textContent: q.t }));
+    const b = document.createElement('button'); b.type = 'button'; b.className = q.q && !q.img ? 'color' : q.ej ? 'ej' : q.q ? 'mini tele' : 'mini'; b.dataset.i = i; b.setAttribute('aria-label', q.t);
+    if (q.q && !q.img) { const m = document.createElement('span'); m.style.background = q.c || 'repeating-linear-gradient(45deg,#333 0 4px,#555 4px 8px)'; b.append(m, q.t); } else if (q.ej) { const im = new Image(); im.alt = ''; im.src = dir + q.img; const n = document.createElement('span'); n.textContent = q.t; b.append(im, n); } else if (q.img) { const im = new Image(); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.style.aspectRatio = q.a; if (q.cat === 'cartas') im.className = 'carta'; else im.onload = () => { q.a = im.naturalWidth / im.naturalHeight || q.a; im.style.aspectRatio = q.a; if (X.disp !== 'raton' && i <= X.i[q.cat] && cat() === q.cat) marca(1, true); }; im.onerror = () => { im.replaceWith(Object.assign(document.createElement('em'), { textContent: q.t })); }; im.src = q.img; b.append(im); } else if (atlas && REC[q.k]) b.append(corte(atlas, REC[q.k])); else b.append(Object.assign(document.createElement('em'), { textContent: q.t }));
     b.onclick = (e) => { X.i[cat()] = i; const p = e.pointerType; if (p) X.disp = 'raton'; b.blur(); usa(p === 'touch' ? 'toque' : !!p); }; b.onpointerenter = (e) => { if (e.pointerType === 'mouse' && X.i[cat()] !== i) { X.i[cat()] = i; marca(); } };
     const g = q.g && q.q && (!i || l[i - 1].g !== q.g) ? Object.assign(document.createElement('i'), { textContent: q.g }) : null; return g ? [g, b] : [b];
   }
@@ -214,12 +231,15 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   function marca(lleva, ya) {
     const c = cat(), i = X.i[c], l = lista(), q = l[i]; if (q && (i < v0 || i >= v1)) { pinta(i); ya = true; }
     hoja.querySelectorAll('button').forEach((b) => { const j = +b.dataset.i, p = l[j]; if (!p) return; b.classList.toggle('foco', j === i); if (p.q) b.setAttribute('aria-pressed', C4.est[p.q] === p.k); if (j === i && lleva) hoja.scrollTo({ left: b.offsetLeft - (hoja.clientWidth - b.offsetWidth) / 2, behavior: ya || quieto() ? 'auto' : 'smooth' }); });
-    $('que').replaceChildren(Object.assign(document.createElement('b'), { textContent: q ? (q.q ? q.g : q.t) : '' }), q ? (q.q ? q.t : q.s || '') : '', ...(q && l.length > 70 ? [Object.assign(document.createElement('small'), { textContent: `${(i + 1).toLocaleString('es')} / ${l.length.toLocaleString('es')}` })] : []));
+    $('que').replaceChildren(Object.assign(document.createElement('b'), { textContent: q ? (q.q && q.g ? q.g : q.t) : '' }), q ? (q.q && q.g ? q.t : q.s || '') : '', ...(q && l.length > 70 ? [Object.assign(document.createElement('small'), { textContent: `${(i + 1).toLocaleString('es')} / ${l.length.toLocaleString('es')}` })] : []));
   }
   async function usa(rt) {
-    const q = lista()[X.i[cat()]]; if (!q || X.trae) return; if (q.q) { if (C4.est[q.q] === q.k) return; apunta(); C4.pon({ [q.q]: q.k }); alumbra(); guarda(); suena('clic'); marca(); return; }
+    const q = lista()[X.i[cat()]]; if (!q || X.trae) return; if (q.q) { if (C4.est[q.q] === q.k) return; if (q.q === 'tele') return cambiaTele(q); apunta(); C4.pon({ [q.q]: q.k }); alumbra(); guarda(); suena('clic'); marca(); return; }
     if (q.ej) { X.trae = true; apunta(); X.sel = null; suena('encaja'); try { await pone(q.haz(LISTA, de)); asienta(); guarda(); } finally { X.trae = false; } marca(); return; }
     toma(q, rt);
+  }
+  async function cambiaTele(q) {
+    X.trae = true; try { const t = await ponTele(q.k); if (!t) { avisa('No se ha podido cargar'); return; } apunta(); C4.pon({ tele: q.k }); X.tele(t); acomoda(); guarda(); suena('posa'); } finally { X.trae = false; } if (cat() === 'teles') marca();
   }
   // Un ejemplo lleva tus cosas, que miden lo que miden: cada una se queda en su sitio o en el hueco más cercano.
   function asienta() { for (const c of [...cosas]) { if (!c.M) continue; const s = c.def.pared ? FIJAS[0] : casaDe(c); let h = libre(c, s, c.x, c.def.pared ? c.y : c.z) ? null : hueco(c, s, c.x, c.def.pared ? c.y : c.z); if (h === null && !libre(c, s, c.x, c.def.pared ? c.y : c.z)) { h = c.def.pared ? null : enOtra(c); if (!h) { borra(c); continue; } } else if (!c.def.pared && s.id !== c.s) c.s = s.id; if (h) { c.x = h[0]; if (c.def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); } }
@@ -241,7 +261,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   };
   X.pistas = () => {
     if (X.modo === 'disco') return MUS.pistas();
-    const c = X.sel, pie = c && c.def.suelo, fijo = pie || (c && c.def.balda); if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', cat() === 'cuarto' || cat() === 'ejemplos' ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
+    const c = X.sel, pie = c && c.def.suelo, fijo = c && fija(c); if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', ['teles', 'cuarto', 'ejemplos'].includes(cat()) ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
     const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ...(pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => o.def.va[o.v])(otra(c))]] : []), ['Y', 'Quitar']];
     return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : c && c.def.usa ? [['◀ ▶ ▲ ▼', 'Elegir'], ['A', c.def.usa], ['X', 'Mover'], ...g.filter(([b]) => b !== 'X'), ['B', 'Volver']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
   };

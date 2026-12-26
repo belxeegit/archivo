@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 4.4.0
+
+- **Elige la tele de Tu setup.** En Decorar → «Teles» hay siete nuevas: una de los 50, una roja y una azul con antena de cuernos, una de
+  madera con asa, una crema de los 80, una negra de 29 pulgadas y una plana de 55. Todas a su tamaño.
+- Hacen lo mismo que la de siempre: salen tus vídeos al azar y se juega dentro. La que elijas se queda con todas las consolas.
+- «La de cada consola» es como hasta ahora: de tubo con las antiguas y plana con las nuevas. Viene puesta esa.
+- Si lo que tenías encima no cabe en la tele nueva, se aparta al mueble, y vuelve a su sitio si vuelves a la de antes.
+- **Cinco lámparas como las de IKEA:** globo de cristal, rosquilla (en el mueble o, con X, en la pared), columna de papel de arroz, lámpara de
+  brazo y quinqué. Todas dan luz.
+- **Cuatro plantas:** monstera en su cesto y ficus, que van en el suelo, y lengua de tigre y poto para el mueble.
+
 ## 4.3.0
 
 - **Una vitrina de cristal para Tu setup.** De pie al lado del mueble, de metal y cristal, con luz dentro y a su tamaño de verdad
