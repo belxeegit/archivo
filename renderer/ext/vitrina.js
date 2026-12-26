@@ -107,7 +107,9 @@
   }
   // Bloqueado: solo se ve la silueta oscura sobre el pedestal.
   function silhouette(THREE, root) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x040508, roughness: 1, metalness: 0 });
+    // Negra, sin relieve por dentro (con la luz de estudio se adivinaba qué era): solo un hilo de luz por el borde.
+    const mat = new THREE.MeshLambertMaterial({ color: 0x000000 });
+    mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.006, .007, .011) + vec3(.10, .13, .19) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 5.);'); };
     root.traverse((o) => {
       if (!o.isMesh) return;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
