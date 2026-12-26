@@ -6,9 +6,12 @@
 .vt-canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .vt-canvas:active { cursor: grabbing; }
 .vt-count { position: absolute; left: calc(6 * var(--vw)); top: calc(7 * var(--vw)); z-index: 1; font-weight: 700; font-size: calc(.9 * var(--vw)); letter-spacing: .3em; text-transform: uppercase; color: var(--bs-color-textDim, #aab2c8); pointer-events: none; }
-.vt-info { position: absolute; left: calc(6 * var(--vw)); bottom: calc(max(84px, calc(5 * var(--vw))) + calc(9.6 * var(--vw))); z-index: 1; max-width: calc(38 * var(--vw)); pointer-events: none; }
+.vt-info { position: absolute; left: calc(6 * var(--vw)); bottom: calc(max(84px, calc(5 * var(--vw))) + calc(9.6 * var(--vw))); z-index: 1; max-width: min(calc(38 * var(--vw)), var(--vt-ancho, 100vw)); pointer-events: none; }
 .vt-kick { color: var(--bs-color-accent, #7cc4ff); }
-.vt-title { font-family: var(--bs-font-title); font-size: calc(3.4 * var(--vw)); line-height: 1.08; margin: calc(.7 * var(--vw)) 0 calc(.9 * var(--vw)); text-shadow: 0 calc(.3 * var(--vw)) calc(2 * var(--vw)) rgba(0, 0, 0, .6); }
+.vt-title { font-family: var(--bs-font-title); font-size: calc(3.4 * var(--vw) * var(--vt-k, 1)); line-height: 1.08; margin: calc(.7 * var(--vw)) 0 calc(.9 * var(--vw)); text-shadow: 0 calc(.3 * var(--vw)) calc(2 * var(--vw)) rgba(0, 0, 0, .6); }
+.vt-desc { font-size: calc(1.25 * var(--vw) * max(.8, var(--vt-k, 1))); line-height: 1.5; color: #e2e7f3; max-width: calc(34 * var(--vw)); margin: 0 0 calc(1.3 * var(--vw)); text-wrap: pretty; overflow-wrap: anywhere;
+  text-shadow: 0 calc(.1 * var(--vw)) calc(.8 * var(--vw)) rgba(0, 0, 0, .8); transition: opacity .25s; }
+.vt-cerca .vt-desc { opacity: 0; }
 .vt-game { display: flex; align-items: center; gap: calc(.85 * var(--vw)); font-weight: 700; font-size: calc(.95 * var(--vw)); color: #cfd6e6; }
 .vt-game img { height: calc(4 * var(--vw)); max-width: calc(6 * var(--vw)); object-fit: contain; border-radius: calc(.2 * var(--vw)); box-shadow: 0 calc(.4 * var(--vw)) calc(1.2 * var(--vw)) rgba(0, 0, 0, .6); }
 .vt-row { position: absolute; left: calc(6 * var(--vw)); right: calc(6 * var(--vw)); bottom: max(84px, calc(5 * var(--vw))); z-index: 1; display: flex; gap: calc(1.1 * var(--vw)); padding: calc(.6 * var(--vw)); margin: calc(-.6 * var(--vw)); overflow: hidden; }

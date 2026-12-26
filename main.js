@@ -1703,6 +1703,9 @@ Vale el formato GLB (un solo archivo, el más cómodo). Si bajas el «glTF» (un
 carpeta con ese nombre:  Espada Maestra - Ocarina of Time\\scene.gltf (con su scene.bin y la carpeta textures).
 En «Tu setup» salen a su tamaño de verdad. Si relicario no acierta con alguno, pon lo que mide al final del nombre:
   Lámpara rara - Zelda (24 cm).glb
+Debajo del nombre sale una descripción corta. Para poner la tuya, deja junto al modelo un .txt que se llame igual:
+  Espada Maestra - Ocarina of Time.txt
+(si el modelo va en una carpeta, dentro de ella y con el nombre descripcion.txt).
 Mira la licencia de cada modelo: muchos son solo para uso personal.
 `;
 // 4.2.0: la medida del nombre, «… (24 cm)» o «… (1,2 m)», va aparte: así, al ponerla o quitarla, el modelo sigue siendo el mismo (su carta del sobre va por el nombre).
@@ -1722,7 +1725,10 @@ ipcMain.handle('vitrina-list', () => {
     const lee = path.join(d, 'LEEME.txt');
     if (!fs.existsSync(lee)) fs.writeFileSync(lee, VITRINA_LEEME);
     const out = [];
-    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+    // 4.5.0: tu descripción de un modelo: «Nombre - Juego.txt» a su lado, o descripcion.txt dentro de su carpeta. Manda sobre la de la app.
+    const texto = (f) => { try { return fs.statSync(f).size > 20000 ? '' : fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').replace(/\s+/g, ' ').trim().replace(/^(.{0,240})\s.{20,}$/, '$1…'); } catch (e) { return ''; } };
+    const ents = fs.readdirSync(d, { withFileTypes: true }), txts = new Map(ents.filter((f) => f.isFile() && /\.txt$/i.test(f.name)).map((f) => [f.name.replace(/\.txt$/i, '').toLowerCase(), f.name]));
+    for (const f of ents) {
       const full = path.join(d, f.name);
       if (f.isFile() && /\.glb$/i.test(f.name)) { const st = fs.statSync(full); out.push({ name: f.name.replace(/\.glb$/i, ''), url: fileUrl(d, f.name), size: st.size, date: st.mtimeMs }); continue; }
       if (f.isFile() && /\.gltf$/i.test(f.name)) {
@@ -1752,9 +1758,11 @@ ipcMain.handle('vitrina-list', () => {
       // Rutas relativas al .gltf (las texturas se nombran desde su carpeta).
       const baseRel = main.rel.includes('/') ? main.rel.slice(0, main.rel.lastIndexOf('/') + 1) : '';
       const rf = {}; for (const [k, v] of Object.entries(files)) rf[baseRel && k.startsWith(baseRel) ? k.slice(baseRel.length) : k] = v;
-      out.push({ name: f.name, url: main.url, files: rf, size, date: mtime || fs.statSync(full).mtimeMs }); // date: lo último que cambió dentro (para rehacer la miniatura)
+      out.push({ name: f.name, url: main.url, files: rf, texto: texto(path.join(full, 'descripcion.txt')), size, date: mtime || fs.statSync(full).mtimeMs }); // date: lo último que cambió dentro (para rehacer la miniatura)
     }
-    return conMedida(out).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+    const pon = () => { for (const m of out) { const t = !m.texto && txts.get(m.name.toLowerCase()); if (t) m.texto = texto(path.join(d, t)); } };
+    pon(); conMedida(out); pon(); // vale con la medida en el nombre o sin ella
+    return out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
   } catch (e) { return []; }
 });
 ipcMain.handle('vitrina-open-dir', () => { try { fs.mkdirSync(vitrinaDir(), { recursive: true }); return shell.openPath(vitrinaDir()); } catch (e) { return ''; } });

@@ -37,8 +37,10 @@
     m.game = m.gameName && S && S.gameOfName ? S.gameOfName(m.gameName) : null;
     return m.game;
   };
-  const loadList = () => (listed = (api.vitrinaList ? api.vitrinaList() : Promise.resolve([])).then((l) => {
-    models = (l || []).map((x) => ({ ...x, ...parseName(x.name) }));
+  // 4.5.0: descripción corta de cada objeto: la tuya (el .txt junto al modelo) o la que trae la app (renderer/vitrina-textos.js).
+  const textos = () => import(new URL('vitrina-textos.js', document.baseURI).href).catch((e) => { console.warn('vitrina: sin descripciones', e); return null; });
+  const loadList = () => (listed = Promise.all([api.vitrinaList ? api.vitrinaList() : [], textos()]).then(([l, D]) => {
+    models = (l || []).map((x) => { const n = parseName(x.name); return { ...x, ...n, desc: x.texto || (D ? D.descripcion(n.title, n.gameName) : '') }; });
     return models;
   }).catch((e) => { console.warn('vitrina: no se pudo leer la carpeta', e); models = []; return models; }));
   const ensureList = () => listed || loadList();
@@ -233,14 +235,26 @@
     if (!owned(m)) {
       put(box, `<div class="hero-kicker vt-kick">🔒 Bloqueado</div><h1 class="vt-title">???</h1>
         <div class="vt-game vt-hint"><span>Te puede tocar en un sobre. Cuando salga su carta, se desbloquea aquí.</span></div>`);
-      B.hints(); return;
+      encaja(); B.hints(); return;
     }
     const kick = ['◆ Modelo 3D', p && p.name, g && g.year].filter(Boolean).join(' · ');
     put(box, `<div class="hero-kicker vt-kick">${esc(kick)}</div><h1 class="vt-title">${esc(m.title)}</h1>
+      ${m.desc ? `<p class="vt-desc">${esc(m.desc)}</p>` : ''}
       ${g ? `<div class="vt-game">${g.cover ? `<img src="${esc(g.cover)}" alt="">` : ''}<span>${esc(nice(g.title))}</span></div>` : m.gameName ? `<div class="vt-game"><span>${esc(m.gameName)}</span></div>` : ''}`);
+    encaja();
     if (g) { const bd = B.backdropOf(g); B.setBackground('vt-' + g.id, (bd && bd.src) || g.cover, (p && p.color) || '#05060a', bd && bd.kind); }
     B.hints();
   }
+  // 4.5.0: que nada se solape. A lo ancho, el texto llega hasta el pedestal (que mide según el alto de la ventana); a lo alto, si entre el
+  // contador de arriba y la fila de abajo no cabe todo, encogen el título y la descripción. La carátula y el nombre del juego no se tocan.
+  function encaja() {
+    const box = el && el.querySelector('.vt-info'), st = el && el.querySelector('.vt-stage'), n = el && el.querySelector('.vt-count'); if (!box || !st || !st.clientWidth) return;
+    const W = st.clientWidth, H = st.clientHeight, vw = Math.min(W / 100, H * 0.017778);
+    box.style.setProperty('--vt-ancho', Math.max(24 * vw, W * 0.655 - H * 0.37 - 7.5 * vw) + 'px');
+    const tope = n.getBoundingClientRect().bottom + 1.2 * vw;
+    for (let k = 1; k >= 0.55; k -= 0.05) { box.style.setProperty('--vt-k', k.toFixed(2)); if (box.getBoundingClientRect().top >= tope) break; }
+  }
+  addEventListener('resize', () => { if (B.screen === 'vitrina') encaja(); });
   async function select(i, force) {
     if (!models.length) return;
     i = (i + models.length) % models.length;
@@ -301,6 +315,8 @@
     if (zoomHeld) { view.tZoom = Math.max(0.6, Math.min(2.6, view.tZoom * (1 + zoomHeld * dt * 1.4))); view.lastInput = t; }
     // Si no lo tocas en 3 s, gira despacito solo.
     if (opt().spin !== false && !reduce() && t - view.lastInput > 3000) view.tYaw += dt * 0.35;
+    // Al acercar mucho el modelo, la descripción se aparta para no quedar encima de él.
+    el.classList.toggle('vt-cerca', view.tZoom > 1.12);
     const k = reduce() ? 1 : 1 - Math.pow(0.001, dt);
     view.yaw += (view.tYaw - view.yaw) * k; view.pitch += (view.tPitch - view.pitch) * k; view.zoom += (view.tZoom - view.zoom) * k;
     if (cur) {
