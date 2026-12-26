@@ -147,7 +147,9 @@
     return { src: list[0] || '', portrait: false };
   }
   // 2.26.4: portada tan alta que cabe a su tamaño completo en la columna estrecha de Pestañas laterales (.fe-narrow).
-  const fitsNarrow = (src) => imgSize(src).then((z) => !!z && z.w <= z.h * .82);
+  const narrow = (w, h) => w <= h * .82;
+  const fitsNarrow = (src) => imgSize(src).then((z) => !!z && narrow(z.w, z.h));
+  window.FichaEstilos.narrow = narrow; // también la usa caratula-ficha.js
   const isTall = (src) => imgSize(src).then((z) => !!z && z.h > z.w * 1.12);
 
   // ---------- 3 · Scroll de cine ----------

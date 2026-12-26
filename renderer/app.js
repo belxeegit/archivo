@@ -27,7 +27,7 @@
     // 1.5.3: teclado en pantalla para escribir (el de las estanterías). nameEditorAction(a) devuelve true si se lo queda.
     nameEditor: (host, opts, done) => nameEditor(host, opts, done), nameEditorAction: (a) => nameEditorAction(a), nameEditorOpen: () => !!nameEd,
     back: () => pop(),
-    on: (ev, fn) => (ext.events[ev] = ext.events[ev] || []).push(fn), // 'action' (devuelve true para quedársela), 'platform-select', 'game-select', 'game-open', 'tab'
+    on: (ev, fn) => (ext.events[ev] = ext.events[ev] || []).push(fn), // 'action' (devuelve true para quedársela), 'platform-select', 'game-select', 'game-open', 'tab', 'screen-change' (antes de cambiar de pantalla)
     refresh: () => refreshAll(),
     store: { get: (name) => api.storeGet(name), set: (name, data) => api.storeSet(name, data) },
     // Archivos de Relicario-datos/usuario/ (avatares, etc.). En la web no hay: '' y [].
@@ -286,6 +286,7 @@
     }, delay);
   }
   function show(name, dir) {
+    emit('screen-change', document.body.dataset.screen, name, dir); // antes de cambiar: la de antes aún está pintada
     if (config.music && config.music.screenDip !== false) Music.dip();
     musicContext(name === 'platforms' ? 900 : 300);
     document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active', 'enter-forward', 'enter-back'));
