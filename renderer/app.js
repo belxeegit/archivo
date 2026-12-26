@@ -2177,6 +2177,7 @@
     { group: 'Animaciones', label: 'Visor 3D: cartucho modelado', get: (j) => (j.cart3d !== false ? 'Sí' : 'No'), set: (j) => { j.cart3d = j.cart3d === false; } }, // 1.15.0
     // 1.7.0: Vitrina 3D (renderer/ext/vitrina.js)
     { group: 'Animaciones', label: 'Vitrina: el modelo gira solo', get: (j) => ((j.vitrina || {}).spin !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.spin = j.vitrina.spin === false; } },
+    { group: 'Animaciones', label: 'Vitrina: los objetos entran a oscuras', get: (j) => ((j.vitrina || {}).entrada !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.entrada = j.vitrina.entrada === false; } },
     { group: 'Animaciones', label: 'Vitrina: haz de luz del foco', get: (j) => ((j.vitrina || {}).beam !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.beam = j.vitrina.beam === false; } },
     { group: 'Animaciones', label: 'Vitrina: polvo en la luz', get: (j) => ((j.vitrina || {}).dust !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.dust = j.vitrina.dust === false; } },
     { group: 'Animaciones', label: 'Vitrina: aro del pedestal', get: (j) => ({ juego: 'Color del juego', tema: 'Color del tema', oro: 'Dorado', blanco: 'Blanco', no: 'No' })[(j.vitrina || {}).ring || 'juego'] || 'Color del juego',

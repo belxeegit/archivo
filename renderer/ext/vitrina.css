@@ -28,6 +28,15 @@
 .vt-empty p { font-size: calc(1.15 * var(--vw)); line-height: 1.6; color: var(--bs-color-textDim, #aab2c8); margin: calc(1 * var(--vw)) 0 calc(2 * var(--vw)); }
 .vt-empty b { color: #fff; }
 
+/* El texto de cada objeto aparece a la vez que él. */
+.vt-info > * { animation: vt-sale .7s ease .15s both; }
+@keyframes vt-sale { from { opacity: 0; } }
+.reduce-motion .vt-info > * { animation: none; }
+/* Modo admirar: solo el objeto. Las ayudas de abajo se quedan 3 s y se van. */
+.vt-count, .vt-info, .vt-row, #hints { transition: opacity .45s ease; }
+.vt-admira :is(.vt-count, .vt-info, .vt-row, .vt-load, #topbar, #music-ctl, #now-playing) { opacity: 0; pointer-events: none; }
+.vt-admira.vt-quieto #hints { opacity: 0; }
+
 /* ---------- Mi colección ---------- */
 .screen.col-screen { padding: calc(7 * var(--vw)) calc(6 * var(--vw)) max(84px, calc(5 * var(--vw))); overflow: hidden; }
 .col-h1 { font-family: var(--bs-font-title); font-size: calc(4 * var(--vw)); line-height: 1.05; margin: 0; }

@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 4.8.0
+
+- **Los objetos de la Vitrina hacen su entrada.** Al cambiar de uno a otro se apaga la luz, el nuevo llega girando casi a oscuras y se enciende
+  el foco. Se quita en Editor de tema → Animaciones → «Vitrina: los objetos entran a oscuras».
+- **Modo admirar:** con ▲ se van los textos y las miniaturas y el objeto pasa al centro, a toda pantalla. Ahí lo giras, te acercas y cambias de
+  objeto con ◀ ▶. Las ayudas se van solas a los 3 segundos, y con B vuelves.
+
 ## 4.7.0
 
 - **La Vitrina, más bonita.** Los objetos salen con luz de estudio: los metales brillan, un contraluz les recorta la silueta y tienen una sombra
