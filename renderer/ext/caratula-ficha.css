@@ -8,4 +8,3 @@
 /* La pantalla que se va sigue pintada, debajo, mientras se deshace. */
 .screen.cvf-sale { display: flex !important; animation: none !important; pointer-events: none; }
 .cvf-oculta { opacity: 0 !important; transition: none !important; }
-#cvf .cvf-logo img { filter: drop-shadow(0 calc(.6 * var(--vw)) calc(1.4 * var(--vw)) rgba(0, 0, 0, .6)); }

@@ -1,5 +1,5 @@
 // Al elegir un juego, su carátula crece desde la fila hasta su sitio en la ficha, y al volver encoge hasta su hueco.
-// El logo hace el mismo viaje. Solo con la ficha «Pestañas laterales»; con las demás, el cambio es el de siempre.
+// El logo no viaja (a Juanjo se le hacía raro): se apaga en un sitio y aparece ya puesto en el otro. Solo con la ficha «Pestañas laterales»; con las demás, el cambio es el de siempre.
 // Las dos pantallas no se tocan: se mide dónde está la carátula en cada una y una copia va de un sitio al otro, por
 // encima, solo con transform y opacity. Se quita en Ajustes → «La carátula se convierte en ficha».
 (function () {
@@ -34,9 +34,9 @@
     return { x, y, w, h, radius: px(cs.borderTopLeftRadius) };
   }
   // El mismo cálculo para una imagen que todavía no ha terminado de cargar en su sitio.
-  function fitIn(box, nw, nh, { left = false, grow = true } = {}) {
-    const s = Math.min(box.w / nw, box.h / nh, grow ? Infinity : 1), w = nw * s, h = nh * s;
-    return { x: box.x + (left ? 0 : (box.w - w) / 2), y: box.y + (box.h - h) / 2, w, h, radius: 0 };
+  function fitIn(box, nw, nh) {
+    const s = Math.min(box.w / nw, box.h / nh), w = nw * s, h = nh * s;
+    return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h, radius: 0 };
   }
   function contentBox(el) {
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el), n = (v) => parseFloat(v) || 0;
@@ -61,9 +61,9 @@
   function anim(el, frames, opts) { const a = el.animate(frames, { fill: 'both', easing: OUT, ...opts }); fly.anims.push(a); return a; }
 
   // Una copia de la imagen, al tamaño del sitio más grande para que no se vea borrosa, que va de «a» hasta «b».
-  function traveller(src, a, b, cls, ringFrom, ringTo) {
+  function traveller(src, a, b, ringFrom, ringTo) {
     const big = a.w >= b.w ? a : b, el = document.createElement('div');
-    el.className = cls;
+    el.className = 'cvf-caja';
     el.style.width = big.w + 'px'; el.style.height = big.h + 'px';
     const im = document.createElement('img'); im.alt = ''; im.src = src; el.appendChild(im);
     fly.layer.appendChild(el);
@@ -97,8 +97,11 @@
     layer.id = 'cvf'; document.body.appendChild(layer);
     fly = { layer, anims: [], hidden: new Set(), screens: [from, to] };
     from.classList.add('cvf-sale');
-    // La entrada de siempre de la pantalla nueva se da por terminada: la sustituye esta y descolocaría las medidas.
-    to.getAnimations({ subtree: true }).forEach((a) => { if (a instanceof CSSAnimation && isFinite(a.effect.getComputedTiming().endTime)) a.finish(); });
+    // Las entradas de siempre se dan por terminadas en las dos: en la nueva las sustituye esta, y en la que se va
+    // volverían a empezar (al mostrarla otra vez) y sus textos y su logo parpadearían.
+    [from, to].forEach((scr) => scr.getAnimations({ subtree: true }).forEach((a) => {
+      if (a instanceof CSSAnimation && isFinite(a.effect.getComputedTiming().endTime)) a.finish();
+    }));
   }
   function finish(list) {
     const f = fly;
@@ -108,7 +111,7 @@
   const railBits = (scr, card) => [...scr.querySelectorAll('.rail-item')].filter((n) => n !== card).sort((a, b) => a.dataset.index - b.dataset.index);
 
   // ---------- Ida: de la fila a la ficha ----------
-  function open(from, src, pic, logo) {
+  function open(from, src, pic) {
     const det = $('.screen[data-screen="detail"]'), d = $('.detail', det), art = $('.fe-art', det), big = $('.fe-art-big', det);
     if (!big || !det.classList.contains('active')) return;
     d.classList.toggle('fe-narrow', FichaEstilos.narrow(pic.nw, pic.nh)); // la columna ya con su ancho final antes de medir
@@ -124,26 +127,20 @@
     else anim(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'linear' });
 
     hide(big);
-    const copy = traveller(src, pic, fitIn(contentBox(big), pic.nw, pic.nh), 'cvf-caja', card ? 1 : 0, 0);
+    const copy = traveller(src, pic, fitIn(contentBox(big), pic.nw, pic.nh), card ? 1 : 0, 0);
     waits.push(land(copy, big, 180));
     anim(art, [{ opacity: 0 }, { opacity: 1 }], { duration: 480, delay: 60, easing: 'linear' });
     const b3 = $('.fe-3d', art);
     if (b3) anim(b3, [{ opacity: 0, transform: `translateY(${vw}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 520 });
 
-    const fl = $('.fe-logo', det), fi = fl && $('img', fl);
-    if (fi) {
-      if (logo && logo.src === fi.getAttribute('src')) {
-        if (logo.el) hide(logo.el);
-        hide(fi);
-        waits.push(land(traveller(logo.src, logo, fitIn(contentBox(fl), logo.nw, logo.nh, { left: true, grow: false }), 'cvf-logo'), fi, 120));
-      } else anim(fl, [{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 180 });
-    }
+    const fl = $('.fe-logo', det);
+    if (fl) anim(fl, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 240, easing: 'linear' });
     panelBits(det).forEach((el, i) => anim(el, [{ opacity: 0, transform: `translateX(${2.2 * vw}px)` }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 200 + i * 55 }));
     finish(waits);
   }
 
   // ---------- Vuelta: de la ficha a su hueco ----------
-  function back(to, pic, logo) {
+  function back(to, pic) {
     const det = $('.screen[data-screen="detail"]'), g = B.game;
     const im = g && to.classList.contains('active') && coverIn(to, g.cover), spot = visible(im);
     if (!spot) return;
@@ -156,7 +153,7 @@
 
     const hidden = card || im;
     hide(hidden);
-    const f = fly, copy = traveller(pic.src, pic, spot, 'cvf-caja', 0, card ? 1 : 0);
+    const f = fly, copy = traveller(pic.src, pic, spot, 0, card ? 1 : 0);
     waits.push(land(copy, im, 140));
     copy.move.finished.then(() => { if (fly === f) unhide(hidden); }).catch(() => {});
 
@@ -166,35 +163,29 @@
     } else anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 120, easing: 'linear' });
 
     const fl = $('.fe-logo', det);
-    const hl = $('.hero.has-logo .hero-logo', to), hs = logo && hl && hl.getAttribute('src') === logo.src && visible(hl);
-    if (hs) {
-      if (logo.el) hide(logo.el);
-      hide(hl);
-      waits.push(land(traveller(logo.src, logo, hs, 'cvf-logo'), hl, 120));
-    } else if (fl) anim(fl, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'linear' });
+    if (fl) anim(fl, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'linear' });
     finish(waits);
   }
 
   // Antes de cada cambio de pantalla se mide lo que hay; cuando la nueva ya está montada, empieza el viaje. Si había
   // otro a medias (entrar y salir muy rápido), el nuevo sale de donde estuviera la copia.
   B.on('screen-change', (from, to, dir) => {
-    const mid = fly && { pic: $('.cvf-caja', fly.layer), logo: $('.cvf-logo', fly.layer) };
-    const grab = (el) => { if (!el) return null; const im = $('img', el); return { ...now(el, im.getAttribute('src')), nw: im.naturalWidth, nh: im.naturalHeight }; };
-    const m = mid && { pic: grab(mid.pic), logo: grab(mid.logo) };
+    const el = fly && $('.cvf-caja', fly.layer), im = el && $('img', el);
+    const mid = el && { ...now(el, im.getAttribute('src')), nw: im.naturalWidth, nh: im.naturalHeight };
     stop();
     const g = B.game, scr = $('.screen.active');
     if (!usable() || !g || !scr || from === to) return;
     const measure = (im) => { const r = visible(im); return r && { ...r, el: im, src: im.getAttribute('src'), nw: im.naturalWidth, nh: im.naturalHeight }; };
-    let pic = null, logo = null, go = null;
+    let pic = null, go = null;
     if (to === 'detail' && dir === 'forward' && g.cover) {
-      pic = measure(coverIn(scr, g.cover)); logo = measure($('.hero.has-logo .hero-logo', scr));
-      go = () => open(scr, g.cover, pic, logo);
+      pic = measure(coverIn(scr, g.cover));
+      go = () => open(scr, g.cover, pic);
     } else if (from === 'detail' && dir === 'back') {
-      pic = measure($('.fe-art-big', scr)); logo = measure($('.fe-logo img', scr));
+      pic = measure($('.fe-art-big', scr));
       const dest = document.querySelector(`.screen[data-screen="${to}"]`);
-      go = () => back(dest, pic, logo);
+      go = () => back(dest, pic);
     }
-    if (m && m.pic && pic && m.pic.src === pic.src) { Object.assign(pic, m.pic); if (logo && m.logo && m.logo.src === logo.src) Object.assign(logo, m.logo); }
+    if (mid && pic && mid.src === pic.src) Object.assign(pic, mid);
     if (pic) queueMicrotask(() => { try { if (pestanas()) go(); } catch (e) { console.error(e); stop(); } });
   });
 })();
