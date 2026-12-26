@@ -26,3 +26,4 @@ html.acabado :is(.cr-h, .es-h, .vt-count, .hi-order > span, .hi-p-coms time, .sb
 /* Las que iban diminutas, algo más grandes: sin mayúsculas ocupan menos y caben igual. */
 html.acabado :is(.cr-text small, .cr-stats span, .cr-game small, .ju-c small, .bn-ch span, .bn-rh.txt span, .bn-cell.empty em, .bn-stat span, .hq-step > small, .rl-orb span, .ia-spend span,
   .sa-node small, .sa-tag) { font-size: .74em; letter-spacing: 0; text-transform: none; }
+html.acabado .sb-stat small { font-size: var(--lt-min); }
