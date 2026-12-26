@@ -45,14 +45,18 @@ async function poster(c, v = 0) {
   for (const s of [-1, 1]) { const x = tabla(b, H + 2 * b, p, m, 1.6), y = tabla(W, b, p, m, 1.6); x.position.set(s * (W + b) / 2, 0, p / 2); y.position.set(0, s * (H + b) / 2, p / 2); G.add(x, y); }
   const v2 = pon(new T.PlaneGeometry(W, H), cristal, 0, 0, 9); v2.castShadow = false; v2.renderOrder = 3; G.add(v2); return { o: G, w: W + 2 * b, h: H + 2 * b, d: p, tira };
 }
+const mDorso = std({ color: 0x0b0b0d, roughness: 0.5 }), mAtril = new T.MeshPhysicalMaterial({ color: 0x1a1f22, roughness: 0.06, transparent: true, blending: T.AdditiveBlending, depthWrite: false, envMapIntensity: 0.8 });
 async function carta(c) {
   const G = new T.Group(), H = 128, W = H * 5 / 7, I = new T.Group(), { t: map, a: ap } = await foto(c.url, 720), a = ap / (5 / 7); if (a > 1) { map.repeat.x = 1 / a; map.offset.x = (1 - 1 / a) / 2; } else { map.repeat.y = a; map.offset.y = (1 - a) / 2; }
   const s = new T.Shape(), r = 5, x = W / 2, y = H / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
   const g = new T.ShapeGeometry(s, 8), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / H + 0.5);
-  I.add(pon(g, new T.MeshPhysicalMaterial({ map, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.15 }), 0, 0, 1.2)); const at = pon(g, std({ color: 0x0b0b0d, roughness: 0.5 }), 0, 0, 0); at.rotation.y = Math.PI; I.add(at);
+  // Papel satinado: con barniz reflejaba el cuarto entero de frente y parecía que se veía la pared a través. Y con canto, que sin grosor era una lámina.
+  const cara = new T.MeshPhysicalMaterial({ map, roughness: 0.62, specularIntensity: 0.35 }), canto = std({ color: 0xe4e1da, roughness: 0.8 }), GR = 1.6;
+  I.add(pon(g, cara, 0, 0, GR + 0.05)); const at = pon(g, mDorso, 0, 0, -0.05); at.rotation.y = Math.PI; I.add(at, pon(new T.ExtrudeGeometry(s, { depth: GR, bevelEnabled: false, curveSegments: 8 }), canto));
   I.position.set(0, H / 2 * Math.cos(0.2) + 7, -6); I.rotation.x = -0.2; G.add(I);
-  const ac = new T.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1 }); const ba = tabla(W * 0.8, 9, 46, ac, 2); ba.position.set(0, 4.5, 2); const l = tabla(W * 0.8, 20, 4, ac, 1.4); l.position.set(0, 12, 14); G.add(ba, l);
-  return { o: G, w: W, h: H + 6, d: 50, tira: () => map.dispose() };
+  // El atril, transparente de verdad (solo brilla) y con el labio bajo, para no tapar el dibujo con un velo blanco.
+  const ba = tabla(W * 0.8, 7, 46, mAtril, 2); ba.position.set(0, 3.5, 2); const l = tabla(W * 0.8, 9, 3, mAtril, 1.4); l.position.set(0, 9, 19); for (const o of [ba, l]) { o.castShadow = false; o.renderOrder = 3; } G.add(ba, l);
+  return { o: G, w: W, h: H + 6, d: 50, tira: () => { map.dispose(); cara.dispose(); canto.dispose(); } };
 }
 
 // ---------- Lámpara de lava ----------
