@@ -510,9 +510,12 @@
       if (section === 'cola' && !view) paintBody(true);
     }
     if (B.screen === 'musica-ahora') paintAhora();
-    const s = nowSong(); const a = s && albumOf(s.albumKey);
-    if (a && (B.screen === 'musica' || B.screen === 'musica-ahora')) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040');
+    fondoSuena();
   }
+  // El fondo es el del juego que suena. Al ir pasando por los juegos no cambia con cada uno: espera a que te pares.
+  let fondoT = 0;
+  const fondoDe = (a) => { if (a && (B.screen === 'musica' || B.screen === 'musica-ahora')) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040'); };
+  const fondoSuena = () => { const s = nowSong(); if (s) { clearTimeout(fondoT); fondoDe(albumOf(s.albumKey)); } };
   let tick = 0;
   function progress() {
     const t = M.time();
@@ -548,7 +551,8 @@
       b.addEventListener('bs-focus', () => {
         const sc = b.closest('.mu-row');
         if (sc) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-        if (b.dataset.k === 'al') { const a = albumOf(b.dataset.i); if (a) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040'); }
+        clearTimeout(fondoT);
+        if (b.dataset.k === 'al') fondoT = setTimeout(() => fondoDe(albumOf(b.dataset.i)), 700);
         B.hints();
       });
     });
@@ -707,7 +711,7 @@
   }
   B.registerScreen('musica-ahora', {
     render: (el) => { ahora = el; el.classList.add('mu-screen'); ahoraFresh = true; },
-    onShow: () => setTimeout(() => { if (B.screen === 'musica-ahora') paintAhora(); }),
+    onShow: () => { fondoSuena(); setTimeout(() => { if (B.screen === 'musica-ahora') paintAhora(); }); }, // sin fondoSuena, app.js deja rotando el del menú
     get crumb() { return ['Música', 'Ahora suena']; },
     hints: () => { const c = M.current(); return [['A', 'Elegir'], ['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['X', '♥ Favorita'], ['B', 'Volver']]; },
     onAction(a) {
