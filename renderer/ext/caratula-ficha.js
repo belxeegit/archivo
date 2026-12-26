@@ -162,7 +162,10 @@
     hide(hidden);
     const f = fly, copy = traveller(pic.src, pic, spot, 0, card ? 1 : 0);
     waits.push(land(copy, im, 140));
-    copy.move.finished.then(() => { if (fly === f) unhide(hidden); }).catch(() => {});
+    copy.move.finished.then(() => { // de golpe, debajo de la copia: con su fundido de siempre se vería oscurecerse
+      if (fly !== f) return;
+      hidden.style.transition = 'none'; unhide(hidden); void hidden.offsetWidth; hidden.style.transition = '';
+    }).catch(() => {});
 
     if (card) {
       railBits(to, card).forEach((n, i) => { const o = getComputedStyle(n).opacity; anim(n, [{ opacity: 0, transform: `translateX(${5 * vw}px)` }, { opacity: o, transform: 'none' }], { duration: 420, delay: 200 + Math.min(i, 6) * 30 }); });

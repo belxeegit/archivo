@@ -37,7 +37,13 @@
   }
 
   let actual = null, puesto = null, raf = 0, antes = 0, calma = 0, salto = true;
-  function esconder() { marco.hidden = true; root.classList.remove('marco-puesto'); actual = puesto = null; }
+  // El borde blanco de siempre pasa a ser sombra de golpe: fundiéndose de uno a otra se vería un resplandor blanco.
+  function relevo(el, pon) {
+    if (root.classList.contains('marco-puesto') === pon) return;
+    root.classList.toggle('marco-puesto', pon);
+    if (el) el.getAnimations({ subtree: true }).forEach((a) => { if (a.transitionProperty === 'box-shadow') a.finish(); });
+  }
+  function esconder() { marco.hidden = true; relevo(actual, false); actual = puesto = null; }
   function cuadro(t) {
     raf = 0;
     const dt = Math.min(0.05, Math.max(0.001, (t - antes) / 1000)), n = Math.ceil(dt / 0.006); antes = t;
@@ -65,7 +71,7 @@
     marco.style.width = p[2] + 'px'; marco.style.height = p[3] + 'px';
     marco.style.borderRadius = c.radio + 'px';
     if (marco.hidden) { marco.hidden = false; marco.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' }); }
-    root.classList.add('marco-puesto');
+    relevo(el, true);
     if (calma < 12) pedir(); // ya no se mueve nada: se para hasta el próximo cambio
   }
   function pedir() { if (!raf) raf = requestAnimationFrame(cuadro); }
