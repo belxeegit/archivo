@@ -58,7 +58,8 @@ const TABLA = `
 ~200|c|kart@mario|standard kart|pipe frame
 ~30|o|mario cap|mario hat|gorra mario|gorra luigi|luigi cap|cappy
 ~25|o|yoshi egg|huevo yoshi
-~30|o|dk barrel|poltergust
+~30|o|dk barrel
+~60|o|poltergust
 ~20|o|banana@donkey|platano@donkey|banana@kong
 ~90|c|barrel@donkey|barril@donkey
 # Kirby
@@ -179,12 +180,18 @@ const TABLA = `
 ~120|a|hunter axe|hacha cazador
 ~85|a|saw cleaver|cuchilla dentada|sierra cuchilla|saw spear
 ~180|a|ludwig holy blade|kirkhammer
-~200|a|moonlight greatsword|moonlight sword|greatsword|espadon|zweihander|claymore|moonlight
+~185|a|moonlight greatsword|moonlight sword
+~200|a|greatsword|espadon|zweihander|claymore|moonlight
 ~30|a|blood vial|vial sangre
 ~20|p|messengers|mensajeros@bloodborne
 ~60|e|grass crest shield|sunlight shield|escudo solaire
 ~185|p|solaire|siegmeyer|siegward|hunter@bloodborne|cazador@bloodborne|lady maria|tarnished|sinluz|chosen undead|melina|patches|ashen one|fire keeper|guardiana fuego
 ~150|p|ranni|plain doll|muneca@bloodborne
+~378|c|great grey wolf sif|sif|gran lobo gris sif
+~630|c|primordial serpent|frampt|kaathe|serpiente primordial
+~10|o|human effigy|efigie humana
+~203|a|smough hammer|martillo smough
+~45|o|catarina helm|catarina helmet|casco catarina
 ~250|p|malenia|artorias|black knight@souls|ornstein|smough|gwyn|radagon|margit
 ~600|c|radahn|asylum demon|nito
 ~100|p|pot boy|alexander@elden|warrior jar|hombre tarro

@@ -82,9 +82,11 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   function agarra(c) { antes = foto2(); c.era = null; X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; mano.emp = 0; c.de = { s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e, k: c.k, def: c.def, v: c.v, t: c.t }; va('mano'); suena('sube'); }
   // Si encima del mueble no cabe, a la primera superficie donde sí.
   function enOtra(c) { for (const s of sups()) { const h = s.id === 'mesa' ? null : hueco(c, s, c.x, (s.z0 + s.z1) / 2); if (h) { c.s = s.id; return h; } } return null; }
+  // Algo grande para la pared: si cerca no cabe, en cualquier otro trozo de pared.
+  function lejos(c) { for (const x of [-1200, 1400, -400, 500]) for (const y of [700, 350, 1050]) { const h = hueco(c, FIJAS[0], x, y); if (h) return h; } return null; }
   async function toma(def, conRaton) {
     if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const [d0, v0] = def.ini ? def.ini() : [def, 0], c = crea({ k: d0.k, v: v0, t: d0.cat === 'figuras' ? 1 : 0, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; } def = c.def;
-    if (c.def.balda) c.y = 720; else if (def.pared && def.cat === 'figuras') c.y = 700; const h = hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? null : enOtra(c)); if (!h) { borra(c); nuevo = null; avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; va('mano'); suena('sube');
+    if (c.def.balda) c.y = 720; else if (def.pared && def.cat === 'figuras') c.y = 700; const h = hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? lejos(c) : enOtra(c)); if (!h) { borra(c); nuevo = null; if (def.pared && def.sigue) { avisa('En la pared no cabe: va en réplica'); return toma({ ...def.sigue, ini: null }, conRaton); } avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; va('mano'); suena('sube');
     if (conRaton === 'toque') suelta(); else raton = !!conRaton;
   }
   function suelta() { const c = X.sel; if (!c) return; c.agarrada = false; nuevo = null; apunta(antes); guarda(); X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
@@ -108,7 +110,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, C4, suena, guardaEn, sa
   async function pasa(c, otro) {
     if (cambiando.has(c)) return; cambiando.add(c); const a = foto2(), era = { k: c.k, def: c.def, v: c.v, t: c.t, s: c.s, x: c.x, y: c.y, z: c.z, r: c.r, e: c.e }; suena('clic');
     try {
-      await (c.lista = monta(c, otro)); if (c.fuera) return; const h = encaja(c) ? null : c.def.pared ? 0 : enOtra(c); if (h) [c.x, c.z] = h; else if (h !== null) { await (c.lista = monta(c, era)); avisa('No queda sitio: aparta o quita algo'); return; }
+      await (c.lista = monta(c, otro)); if (c.fuera) return; const ok = encaja(c), h = ok ? null : c.def.pared ? lejos(c) : enOtra(c); if (h) { c.x = h[0]; c[c.def.pared ? 'y' : 'z'] = h[1]; } else if (!ok) { await (c.lista = monta(c, era)); avisa('No queda sitio: aparta o quita algo'); return; }
       if (X.modo === 'mano' && X.sel === c) { mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; } else { apunta(a); recoge(); guarda(); }
     } catch (e) { console.warn('setup:', c.k, e); } finally { cambiando.delete(c); }
   }
