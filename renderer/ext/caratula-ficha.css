@@ -8,14 +8,6 @@
 /* La pantalla que se va sigue pintada, debajo, mientras se deshace. */
 .screen.cvf-sale { display: flex !important; animation: none !important; pointer-events: none; }
 .cvf-oculta { opacity: 0 !important; transition: none !important; }
-/* Consolas y apartados: la tarjeta crece hasta ser la pantalla, con la foto de la consola en el centro. */
-#cvf .cvf-panel { inset: 0; background: linear-gradient(160deg, color-mix(in srgb, var(--platform-color) 34%, #101014), #08080b 78%); will-change: clip-path, opacity; }
-#cvf .cvf-foto img { filter: drop-shadow(0 calc(1 * var(--vw)) calc(2 * var(--vw)) rgba(0, 0, 0, .55)); }
-#cvf .cvf-logo-c { inset: 0; }
-#cvf .cvf-logo { position: absolute; left: 35%; top: 68%; width: 30%; height: 13%; object-fit: contain; filter: brightness(0) invert(1); }
-#cvf .cvf-logo.solo { left: 30%; top: 38%; width: 40%; height: 24%; }
 /* Música */
 #cvf .cvf-disco { margin: 0; }
 .cvf-fantasma { position: fixed !important; z-index: 3; pointer-events: none; overflow: hidden !important; }
-#cvf.debajo { z-index: 2; }
-.screen.cvf-encima { z-index: 3; }
