@@ -202,23 +202,26 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
   const noteCover = (p, key, x) => { const pd = platData(p); (pd.covers = pd.covers || {})[key] = x; dirty.add(p); };
   // Tamaño de la portada actual: del disco o, si aún no se ha bajado, leyendo solo el principio (no gasta cupo de
-  // ScreenScraper). { w: 0 } = ya no existe; null = no se ha podido saber (se deja para otro día).
+  // ScreenScraper). { w: 0 } = ya no existe o no es una imagen; null = no se ha podido saber (se deja para otro día).
+  // 4.5.1: null es solo para fallos de conexión. Una portada rara daba null siempre y el juego se quedaba «por bajar» sin
+  // remedio: Mario Party 4 (el tamaño va detrás de 9 KB de datos de cámara) y Bob Esponja (en libretro hay un texto de error).
   async function coverSize(c) {
     let buf = null; try { buf = fs.readFileSync(c.file); } catch (e) { /* aún no está en el disco */ }
-    if (buf) return imageSize(buf);
-    let url = c.url;
+    const local = buf && imageSize(buf); if (local) return local;
+    let url = c.url, whole = false; // whole: con el principio no bastó y se pide entera
     for (let hop = 0, tries = 0; hop < 4;) {
       let r;
-      try { r = await net.fetch(url, { headers: { 'User-Agent': SOFT, Range: 'bytes=0-1023' }, signal: AbortSignal.timeout(30e3) }); buf = Buffer.from(await r.arrayBuffer()); }
+      try { r = await net.fetch(url, { headers: { 'User-Agent': SOFT, ...(whole ? {} : { Range: 'bytes=0-1023' }) }, signal: AbortSignal.timeout(30e3) }); buf = Buffer.from(await r.arrayBuffer()); }
       catch (e) { r = null; }
       if (r && r.status === 404) return { w: 0, h: 0 };
       if (!r || !r.ok) { if (++tries > 2) return null; await wait(tries * 3000); continue; }
       const d = imageSize(buf); if (d) return d;
       const t = buf.length < 400 ? buf.toString('utf8').trim() : ''; // enlace simbólico de libretro (ver fetchArtBuf)
-      if (!t || /[\r\n<>]/.test(t)) return null;
+      if (!t || /[\r\n<>]/.test(t)) { if (whole) return { w: 0, h: 0 }; whole = true; continue; }
+      whole = false;
       url = new URL(t.split('/').map(encodeURIComponent).join('/'), url).href; hop++;
     }
-    return null;
+    return { w: 0, h: 0 }; // enlaces que no llevan a ninguna imagen
   }
   // De las que quedan por mirar, las que son pequeñas de verdad (las demás se apuntan y no gastan ninguna petición).
   async function smallCovers(g) {

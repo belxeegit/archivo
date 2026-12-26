@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 4.5.1
+
+- **GameCube ya no se queda con dos juegos «por bajar» para siempre** en Descargar de ScreenScraper. Eran Mario Party 4 y la película de Bob
+  Esponja: relicario no sabía leer el tamaño de su portada y los dejaba para otro día una y otra vez. Con darle a «Empezar» se completan.
+
 ## 4.5.0
 
 - **Descripciones en la Vitrina.** Debajo del nombre de cada objeto salen una o dos frases con algo de su historia. La carátula y el nombre del
