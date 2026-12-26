@@ -5,6 +5,7 @@ import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { tabla } from './cuarto.js';
 import { tocadiscos } from './tocadiscos.js';
+import { vitrina, VITRINAS } from './vitrina.js';
 import { norma, mide, escala, enPared, dice } from './tamanos.js';
 export { norma, dice };
 const memo = {}, una = (k, f) => memo[k] || (memo[k] = f().catch((e) => { delete memo[k]; throw e; }));
@@ -165,6 +166,7 @@ export function catalogo(B) {
     { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
   for (const [k, t] of [['corazon', 'Neón de corazón'], ['mando', 'Neón de mando'], ['play', 'Neón «PLAY»']]) L.luces.push(alta({ k: 'neon-' + k, cat: 'luces', t, s: 'Va en la pared y da luz', pared: 1, va: NEONES, haz: async (v) => neon(k, v) })); // 4.1.0
   for (const [k, t, w] of [['balda-c', 'Balda corta', 520], ['balda-l', 'Balda larga', 900]]) L.baldas.push(alta({ k, cat: 'baldas', t, s: 'Va en la pared y aguanta cosas', pared: 1, balda: w, async haz(v, { mats }) { const G = new T.Group(), o = tabla(w, 26, 190, mats.mm); o.position.set(0, 0, 95); G.add(o); return { o: G, w, h: 26, d: 190 }; } }));
+  L.baldas.unshift(alta({ k: 'vitrina', cat: 'baldas', t: 'Vitrina de cristal', s: 'De pie, 42 × 37 × 155 cm: caben cosas en cinco alturas', suelo: 1, va: VITRINAS, img: url('vitrina.webp'), a: 0.32, haz: async (v) => vitrina(v) })); // 4.3.0
   // De lo guardado a la cosa: el juego, por su número y, si el catálogo ha cambiado, por consola y nombre.
   const de = (q) => {
     if (!q.k.startsWith('j:')) return defs.get(q.k) || null; const g = porId.get(q.k.slice(2)); if (g && (!q.n || norma(g.title) === q.n)) return defJuego(g);
@@ -172,4 +174,4 @@ export function catalogo(B) {
   };
   return { L, de };
 }
-export const CATS = [['juegos', 'Juegos'], ['posters', 'Pósters'], ['cartas', 'Cartas'], ['figuras', 'Vitrina'], ['consolas', 'Consolas'], ['luces', 'Lámparas y más'], ['baldas', 'Baldas'], ['cuarto', 'Cuarto y luz'], ['ejemplos', 'Ejemplos']];
+export const CATS = [['juegos', 'Juegos'], ['posters', 'Pósters'], ['cartas', 'Cartas'], ['figuras', 'Vitrina'], ['consolas', 'Consolas'], ['luces', 'Lámparas y más'], ['baldas', 'Baldas y muebles'], ['cuarto', 'Cuarto y luz'], ['ejemplos', 'Ejemplos']];

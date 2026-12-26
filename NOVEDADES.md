@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 4.3.0
+
+- **Una vitrina de cristal para Tu setup.** De pie al lado del mueble, de metal y cristal, con luz dentro y a su tamaño de verdad
+  (42 × 37 × 155 cm). Está en Decorar → «Baldas y muebles».
+- **Cinco alturas para tus cosas:** la bandeja de abajo, tres dentro y encima. Caben objetos, consolas, juegos, cartas y plantas.
+- Al ponerla, lo siguiente que coges va directo dentro, y si una balda se llena pasa a otra. Con el mando pasas del mueble a la vitrina
+  empujando hacia el lado, y subes y bajas de balda con arriba y abajo.
+- Si la mueves, va con todo lo que tiene dentro. Puedes poner una a cada lado.
+- Con X la cambias: antracita o blanca, con luz o sin ella.
+- La vista se aleja lo justo para que se vea entera, y al elegir algo de dentro se acerca.
+
 ## 4.2.0
 
 - **Los modelos de tu Vitrina, a su tamaño de verdad en Tu setup.** relicario sabe lo que miden más de mil objetos y personajes, y todos los
