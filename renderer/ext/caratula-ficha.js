@@ -273,7 +273,7 @@
     start(from, to);
     const f = fly;
     if (mini) hide(mini);
-    anim(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'linear' });
+    anim(from, [{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'linear' });
     setTimeout(() => { // «Ahora suena» se pinta justo después de mostrarse
       const big = $('.mu-ahora .mu-cov.huge', to);
       if (f !== fly) return;
