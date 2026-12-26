@@ -559,12 +559,16 @@
   }
   function go(v) { // entra en una vista (álbum, compositor) guardando dónde estabas
     views.push({ view, section, focus: B.focused && B.focused.dataset.i, k: B.focused && B.focused.dataset.k, scroll: root.querySelector('.mu-body').scrollTop });
+    const luego = v.type === 'album' && window.Transiciones && Transiciones.musica(root); // antes de repintar
     view = v; paintBody(); root.querySelector('.mu-body').scrollTop = 0; focusFirst('.mu-btn');
+    if (luego) luego();
   }
   function goBack() {
     const p = views.pop(); if (!p) return false;
+    const luego = view && view.type === 'album' && p.k === 'al' && window.Transiciones && Transiciones.musica(root);
     view = p.view; section = p.section; paintBody(); root.querySelector('.mu-body').scrollTop = p.scroll || 0;
     focusFirst(p.focus != null ? `.mu-body [data-k="${p.k}"][data-i="${CSS.escape(String(p.focus))}"]` : null);
+    if (luego) luego();
     return true;
   }
   function act(b) {
