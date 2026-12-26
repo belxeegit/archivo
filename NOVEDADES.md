@@ -9,6 +9,9 @@
 - Los bloqueados siguen en «???» hasta que te toque su carta.
 - **Los objetos se ven más grandes y centrados,** sobre todo los alargados, como Sif o el Layton de oro. Las miniaturas de abajo también, y ya
   salen la primera vez sin tener que volver a entrar.
+- **Vuelven las carátulas de los juegos de PlayStation de varios discos,** en la Vitrina y en toda la app: Metal Gear Solid, Final Fantasy VII,
+  VIII y IX, Chrono Cross, Xenogears… No se podían bajar.
+- **Cada objeto, con su juego:** Tidus ya enlaza con Final Fantasy X, y la aspiradora con el Luigi's Mansion de GameCube.
 - El texto se ajusta al tamaño de la ventana para no pisar el pedestal ni los botones, y se aparta si acercas mucho el modelo.
 
 ## 4.4.0

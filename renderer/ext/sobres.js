@@ -105,6 +105,8 @@
   const normG = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/&/g, ' and ')
     .replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim();
   const gameCache = new Map();
+  // Desempate por consola: muy pequeño, para no pasar por delante de un juego con año. De tres en tres años, para que PS3 y Xbox 360 empaten.
+  const genOf = (id) => { const p = (B.library.platforms || []).find((x) => x.id === id); return p && p.year ? (2100 - Math.floor(p.year / 3) * 3) / 10000 : 0; };
   function gameOfName(name) {
     const n = normG(name); if (!n) return null;
     if (gameCache.has(n)) return gameCache.get(n);
@@ -118,6 +120,7 @@
       if (sc < 90) partial.add(t);
       if (g.cover) sc += 2;
       if (g.year) sc += 1 - (g.year - 1970) / 1000; // ante empate, el más antiguo (el original)
+      else sc += genOf(g.platform); // 4.5.0: sin año en el catálogo, el de la consola más antigua («Luigi's Mansion» de GameCube, no el de 3DS)
       if (sc > bestScore) { best = g; bestScore = sc; }
     }
     // Si solo hay coincidencias parciales y son de juegos distintos, no se adivina (mejor sin juego que uno equivocado).

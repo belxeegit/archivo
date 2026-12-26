@@ -40,7 +40,7 @@
   // 4.5.0: descripción corta de cada objeto: la tuya (el .txt junto al modelo) o la que trae la app (renderer/vitrina-textos.js).
   const textos = () => import(new URL('vitrina-textos.js', document.baseURI).href).catch((e) => { console.warn('vitrina: sin descripciones', e); return null; });
   const loadList = () => (listed = Promise.all([api.vitrinaList ? api.vitrinaList() : [], textos()]).then(([l, D]) => {
-    models = (l || []).map((x) => { const n = parseName(x.name); return { ...x, ...n, desc: x.texto || (D ? D.descripcion(n.title, n.gameName) : '') }; });
+    models = (l || []).map((x) => { const n = parseName(x.name); if (D && !n.gameName) n.gameName = D.juegoDe(n.title); return { ...x, ...n, desc: x.texto || (D ? D.descripcion(n.title, n.gameName) : '') }; });
     return models;
   }).catch((e) => { console.warn('vitrina: no se pudo leer la carpeta', e); models = []; return models; }));
   const ensureList = () => listed || loadList();
@@ -269,6 +269,7 @@
     put(box, `<div class="hero-kicker vt-kick">${esc(kick)}</div><h1 class="vt-title">${esc(m.title)}</h1>
       ${m.desc ? `<p class="vt-desc">${esc(m.desc)}</p>` : ''}
       ${g ? `<div class="vt-game">${g.cover ? `<img src="${esc(g.cover)}" alt="">` : ''}<span>${esc(nice(g.title))}</span></div>` : m.gameName ? `<div class="vt-game"><span>${esc(m.gameName)}</span></div>` : ''}`);
+    const im = box.querySelector('.vt-game img'); if (im) im.onerror = () => { im.remove(); }; // sin carátula (sin internet, por ejemplo): solo el nombre, sin hueco
     encaja();
     if (g) { const bd = B.backdropOf(g); B.setBackground('vt-' + g.id, (bd && bd.src) || g.cover, (p && p.color) || '#05060a', bd && bd.kind); }
     B.hints();

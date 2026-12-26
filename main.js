@@ -329,7 +329,10 @@ const isVideoBuf = (b) => b && b.length > 12 && (b.slice(4, 8).toString() === 'f
 async function fetchArtBuf(url, video) {
   let u = url, buf = null;
   for (let hop = 0; hop < 4; hop++) {
-    const res = await net.fetch(u, { headers: { 'User-Agent': 'Relicario/' + app.getVersion() } });
+    const pide = (x) => net.fetch(x, { headers: { 'User-Agent': 'Relicario/' + app.getVersion() } });
+    let res = await pide(u);
+    // 4.5.0: los juegos de varios discos (Metal Gear Solid, Final Fantasy VII…) están en libretro con « (Disc 1)» al final y el catálogo no lo dice.
+    if (res.status === 404 && /\/libretro-thumbnails\/.*\.png$/i.test(u) && !/%28Disc(%20| )/i.test(u)) { u = u.replace(/\.png$/i, '%20%28Disc%201%29.png'); res = await pide(u); }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     buf = Buffer.from(await res.arrayBuffer());
     if (isImageBuf(buf) || (video && isVideoBuf(buf))) return buf;

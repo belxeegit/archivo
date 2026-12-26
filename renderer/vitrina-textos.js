@@ -126,3 +126,6 @@ export function descripcion(nombre, juego) {
   const q = L.find((x) => (!x.j || j.includes(x.j)) && x.w.every((p) => t.includes(p)) && t.every((p) => x.w.includes(p) || DA_IGUAL.has(p) || dj.has(p)));
   return q ? q.t : '';
 }
+// Modelos sin « - Juego» en el nombre (renombrarlos los volvería a bloquear): el juego de los que solo pueden ser de uno.
+const JUEGO = { tidus: 'Final Fantasy X' };
+export const juegoDe = (nombre) => JUEGO[norma(nombre)] || '';
