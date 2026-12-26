@@ -36,4 +36,24 @@ Tocadiscos y altavoces de «Tu setup» (renderer/setup/arte/), de Sketchfab, [CC
 | tocadiscos.glb | Record Player (Philips GF-623), sin sus altavoces | AleixoAlonso | https://sketchfab.com/3d-models/d8c332152d8841e8b0122bc483682434 |
 | altavoz.glb | Jamo S803 speakers (uno de los dos) | gorzi90 | https://sketchfab.com/3d-models/47c1da3925ee41a39befc061997d8291 |
 
+Teles, lámparas y plantas de la 4.4.0 (renderer/setup/arte/), de Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligeradas:
+
+| Archivo | Modelo | Autor | Original |
+|---|---|---|---|
+| teles/50.glb | Retro TV "Radium" | aizseday | https://sketchfab.com/3d-models/5559c6ad5f7b4b55b4ba9566d5db6e32 |
+| teles/60.glb | Cartoon TV | Temirgalin | https://sketchfab.com/3d-models/92ac67af3ba248cb8176765cebd3ac5b |
+| teles/azul.glb | Retro TV | alanaguidry05 | https://sketchfab.com/3d-models/761751dc61d34ecc86617458c51c5b97 |
+| teles/70.glb | Retro Television | bloodmeat08 | https://sketchfab.com/3d-models/e938241a182a4229ad48a1fc589e676e |
+| teles/80.glb | Sony Trinitron PRL | Bexxie | https://sketchfab.com/3d-models/dce3f599de634388aef1eaf49e3606bf |
+| teles/90.glb | Retro Television - Mitsubishi | alfking49 | https://sketchfab.com/3d-models/6a9de08e17204d7692b3d9f6927c7b6d |
+| lampara-pie.glb | IKEA desk-lamp | szymon.burek | https://sketchfab.com/3d-models/4809e04a904044adb4e690980f155d9e |
+| tarro.glb | IKEA TÄRNABY - desk lamp (el cristal es de relicario) | shannen_art | https://sketchfab.com/3d-models/6b3e5f7635294badb43b1eee2306ce54 |
+| cesto.glb | IKEA FLÅDIS Seagrass basket | jacekjaskolski | https://sketchfab.com/3d-models/2cd59181404c4aaa995a0ea55f89e212 |
+| monstera.glb | House plant (sin su maceta) | Lahcen.el | https://sketchfab.com/3d-models/ff00360145c444ef9b63ec27644e9a58 |
+| ficus.glb | Ficus (con la maceta en blanco) | gilles.schaeck | https://sketchfab.com/3d-models/e4999d6251ba42ac8ee2cea7d3e30596 |
+| sansevieria.glb | Sansevieria | thesidekick | https://sketchfab.com/3d-models/2118ba211bac47d1a56c2ef5b4a645f3 |
+| poto.glb | Pothos Potted Plant - Money Plant | AllQuad | https://sketchfab.com/3d-models/e9832f38484f4f85b3f9081b51fa3799 |
+
+La plana de 55 pulgadas, el globo, la rosquilla y la lámpara de papel están modelados para relicario. IKEA es una marca de su dueño y no tiene nada que ver con esta app.
+
 Los nombres y logotipos de las consolas son marcas de sus dueños.

@@ -64,7 +64,7 @@
       const bm = new T.CanvasTexture(cv); bm.wrapS = bm.wrapT = T.RepeatWrapping; bm.repeat.set(16, 9); const pared = new T.Mesh(new T.PlaneGeometry(5000, 2600), new T.MeshStandardMaterial({ color: 0x3f4a55, roughness: 0.95, bumpMap: bm, bumpScale: 1.2 })); pared.position.set(0, 700, -590); pared.receiveShadow = true; mundo.add(pared);
       const lamp = new T.SpotLight(0xffdfbf, 8.5, 0, 0.8, 0.95, 0); lamp.position.set(-520, 1250, 820); lamp.target.position.set(130, 20, -20); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.camera.near = 500; lamp.shadow.camera.far = 2600; lamp.shadow.bias = -0.0004; lamp.shadow.normalBias = 0.8; lamp.shadow.radius = 9;
       const pie = new T.PointLight(0xff9a4a, 260000, 1500, 2); pie.position.set(-700, 480, -440); const frio = new T.DirectionalLight(0xa9bcff, 0.7); frio.position.set(700, 500, 500); const brillo = new T.PointLight(0xffffff, 0, 1600, 1.6); sc.add(lamp, lamp.target, pie, frio, brillo);
-      const tubo = await teleTubo(dir), plana = telePlana(); for (const q of [tubo, plana]) { q.R.position.x = CX; mundo.add(q.R); q.R.updateMatrixWorld(true); q.donde = q.centro.clone().add(q.R.position); q.dir = new T.Vector3(0, 0, 1); }
+      const tubo = await teleTubo(dir), plana = telePlana(); for (const q of [tubo, plana]) { q.R.position.x = CX; mundo.add(q.R); q.R.updateMatrixWorld(true); q.donde = q.centro.clone().add(q.R.position); q.dir = new T.Vector3(0, 0, 1); } tubo.id = 'tubo'; plana.id = 'plana'; plana.plana = true;
       // Cables de vídeo de la tele de tubo.
       const cables = new T.Group(); mundo.add(cables);
       [[0xd9a81c, 57], [0xd8d8d6, 75], [0xb3221c, 93]].forEach(([col, cx], i) => {
@@ -74,7 +74,7 @@
       });
       // Velo negro entre el fondo y la caja: la estantería se apaga y el cuarto se enciende alrededor de ella.
       const velo = new T.Scene(), vm = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), vq = new T.Mesh(new T.PlaneGeometry(2, 2), vm); vq.frustumCulled = false; velo.add(vq);
-      return (H = { sc, mundo, fijo: [mesa, bajo, pared], cam: new T.PerspectiveCamera(26, 16 / 9, 20, 6000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
+      return (H = { V, ponTele, teles: new Map(), elegida: null, C: null, sc, mundo, fijo: [mesa, bajo, pared], cam: new T.PerspectiveCamera(26, 16 / 9, 20, 6000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
     })().catch((e) => { montando = null; throw e; }));
   }
   async function teleTubo(dir) {
@@ -119,7 +119,7 @@
   }
   // DS y 3DS: una captura de las dos pantallas juntas se reparte entre la de arriba y la de abajo.
   function emite(C, tx) {
-    const P = C.pantallas || [C.plana ? H.plana : H.tubo], dos = P.length === 2 && tx.ima < 1;
+    const P = C.pantallas || [teleDe(C)], dos = P.length === 2 && tx.ima < 1;
     P.forEach((p, i) => { p.U.map.value = tx.t; p.U.tro.value.set(0, dos ? (i ? 0 : 0.5) : 0, 1, dos ? 0.5 : 1); p.U.ima.value = dos ? tx.ima * 2 : tx.ima; p.vale = dos || !i; });
   }
 
@@ -135,7 +135,7 @@
   // 3.8.0: tu setup (setup.js) en lugar del rincón de siempre. Si algo falla, el de siempre.
   const ST = () => window.RelicarioSetup, puedeDecorar = () => !!(ST() && activa() && window.RelicarioConsolas);
   async function cuarto(V, C, si, tope) { // tope: lo que se espera a tu setup antes de entrar con el rincón de siempre
-    const s = ST(); if (!s) return; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, si && C.plana && C.tipo !== 'mano'); H.cam.far = si ? 9000 : 6000;
+    const s = ST(); if (!s) return; H.C = C; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, H.elegida || porConsola(C)); H.cam.far = si ? 9000 : 6000;
   }
   function prepara(V, g) {
     if (!puede(g)) return Promise.resolve(null); if (prep && prep.id === g.id) return prep.p;
@@ -164,7 +164,7 @@
     const { C, tx, medios } = x; if (ST() && !!H.setup !== ST().activo()) await cuarto(V, C, ST().activo(), 1500); if (S !== espera) return true; // por si has cambiado el ajuste con la caja abierta
     if (D) D.n = C.n; S = { V, f, g, rom, C, tx, medios, alSalir, t: -ANTES, v: 1, fase: 'va', cuarto: false, sin: 0, col: tx.col, ini: 0, ox: 0, oy: 0 };
     teles(C);
-    for (const p of H.cons.values()) p.then((o) => { o.R.visible = S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; emite(C, tx);
+    for (const p of H.cons.values()) p.then((o) => { o.R.visible = S && o === S.C; }); C.R.visible = true; for (const p of [...todas(), ...(C.pantallas || [])]) p.U.on.value = 0; emite(C, tx);
     if (rom && window.RelicarioRA && RelicarioRA.plan) RelicarioRA.plan(g).then((p) => { const s = S; if (s && s.g === g) { s.ra = !!(p && p.emu && /^ra:/.test(p.emu.id)); if (s.fase === 'quieta') elegir(); } });
     if (ui().setupConsola !== C.n) { B.config.ui.setupConsola = C.n; if (api && api.saveConfig) api.saveConfig(B.config); } // la que te encuentras puesta al entrar a tu setup
     f.gu.add(f.sop); luces(); suena('luces'); B.hints(); return true;
@@ -210,7 +210,7 @@
   async function vuelve(V, g, alSalir) { // de la estantería al cuarto
     if (S || !D) return; const espera = { V, g, fase: 'espera' }; S = espera; B.play('back'); B.hints(); let C;
     try { C = await consola(V, D.n); await cuarto(V, C, true); if (!H.setup) throw new Error('sin cuarto'); } catch (e) { console.error('Volver al setup:', e); if (S === espera) { S = null; D = null; suelta(V); B.hints(); } return; }
-    if (S !== espera) return; ST().enciende(); teles(C); for (const p of H.cons.values()) p.then((o) => { o.R.visible = !!S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0;
+    if (S !== espera) return; ST().enciende(); teles(C); for (const p of H.cons.values()) p.then((o) => { o.R.visible = !!S && o === S.C; }); C.R.visible = true; for (const p of [...todas(), ...(C.pantallas || [])]) p.U.on.value = 0;
     S = { V, g, C, solo: true, directo, alSalir, t: 0, v: 0, fase: 'vuelve', sin: 0, col: [0, 0, 0], ox: 0, oy: 0, dk: 1 }; prep = null; A || nuevos(); pose(0, 0); D.dir = -1; luces(); B.hints();
   }
   const suelta = (V) => { if (V) { baldaBajo(V, 0); V.r.autoClear = true; V.r.setClearColor(0, 0); } };
@@ -220,7 +220,7 @@
     if (S) return true; const espera = { V, g, fase: 'espera', directo: !!dir, alSalir }; S = espera; directo = !!dir; prepara2(espera, 'Preparando tu setup…'); const ult = ui().setupConsola, n = dir && ult && RelicarioConsolas.hay(ult) ? ult : puede(g) ? con(g) : 'snes'; let C;
     try { await habitacion(V); C = await consola(V, n); await cuarto(V, C, true); if (!H.setup) throw new Error('sin cuarto'); teles(C); if (V.r.compileAsync) await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); V.r.compile(H.velo, H.vc); await sube(V.r); } catch (e) { console.error('Decorar el setup:', e); if (S === espera) S = null; return false; }
     if (S !== espera) return true; ST().enciende(); S = { V, g, C, solo: true, directo, alSalir, t: directo ? -ANTES / 2 : -ANTES, v: 1, fase: 'va', sin: 0, col: [0, 0, 0], ox: 0, oy: 0, dk: 1 }; prep = null; // la próxima vez, preparado con lo que pongas
-    for (const p of H.cons.values()) p.then((o) => { o.R.visible = !!S && o === S.C; }); C.R.visible = true; for (const p of [H.tubo, H.plana, ...(C.pantallas || [])]) p.U.on.value = 0; luces(); suena('luces'); B.hints(); return true;
+    for (const p of H.cons.values()) p.then((o) => { o.R.visible = !!S && o === S.C; }); C.R.visible = true; for (const p of [...todas(), ...(C.pantallas || [])]) p.U.on.value = 0; luces(); suena('luces'); B.hints(); return true;
   }
   const abreDeco = () => { const s = S; s.fase = 'deco'; s.suelta = false; elegir(); ST().abre(s.V.r.domElement.closest('.e3-screen'), () => { if (S !== s) return; if (s.directo) estar(); else if (s.solo) { s.fase = 'va'; s.v = -1.6; B.hints(); } else reposo(); }, aEstanteria); H.setup.X.vista = VISTA; B.hints(); };
   // ---------- 3.16.0: en tu cuarto, sin decorar ----------
@@ -247,7 +247,7 @@
   let rayo = null; function debajo(x, y) {
     const V = S.V, q = V.r.domElement.getBoundingClientRect(), c = H.setup.X.encima(x, y); if (c) return { q: c.def.usa ? 'musica' : 'decorar', c };
     if (!rayo) rayo = new T.Raycaster(); rayo.setFromCamera(new T.Vector2(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2), H.cam);
-    return rayo.intersectObjects([S.C.R, H.tubo.R, H.plana.R].filter((o) => o.visible), true).length ? { q: 'jugar' } : null;
+    return rayo.intersectObjects([S.C.R, teleDe(S.C).R], true).length ? { q: 'jugar' } : null;
   }
   function clic(x, y) { if (S && S.fase === 'libre') return clicLibre(x, y); if (!estando()) return false; const d = debajo(x, y); if (d) { hacer = HACER.findIndex(([id]) => id === d.q); haz(d.q, d.c, true); } return true; }
   let puntero = 0; function apunta(x, y) { const l = S && S.fase === 'libre'; if (!(l || estando()) || performance.now() - puntero < 80) return; puntero = performance.now(); if (l) { tocado(); S.V.r.domElement.style.cursor = S.arr ? 'grabbing' : enTele(x, y) && tv.hay() ? 'pointer' : 'grab'; return; } S.V.r.domElement.style.cursor = debajo(x, y) ? 'pointer' : ''; }
@@ -257,23 +257,40 @@
     const s = S; s.fase = 'viste'; elegir(); B.hints(); if (!H.setup) { await cuarto(s.V, s.C, true); if (S !== s) return; if (!H.setup) { reposo(); B.toast('No se pudo preparar el setup'); return; } if (s.V.r.compileAsync) await s.V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); await sube(s.V.r); if (S !== s) return; }
     ST().enciende(); H.setup.C4.sucio(); abreDeco();
   }
-  function teles(C) { const mano = C.tipo === 'mano'; H.tubo.R.visible = mano || !C.plana; H.plana.R.visible = !mano && !!C.plana; H.cables.visible = !mano && !C.plana; }
+  function teles(C) { const t = teleDe(C); for (const q of todas()) q.R.visible = q === t; H.cables.visible = t === H.tubo && C.tipo !== 'mano' && !C.plana; }
+  // ---------- 4.4.0: la tele que elijas para tu setup ----------
+  // Los modelos están en setup/teles.js. H.elegida es la que has puesto; sin ninguna, la de cada consola: de tubo o plana, como siempre.
+  const porConsola = (C) => (C.plana && C.tipo !== 'mano' ? H.plana : H.tubo), teleDe = (C) => (H.setup && H.elegida) || porConsola(C), todas = () => [H.tubo, H.plana, ...H.teles.values()];
+  // Pone la tele k ('auto': la de cada consola) y la devuelve; null si no se ha podido cargar. Lo que se estaba viendo pasa a la nueva.
+  let turno = 0;
+  async function ponTele(k) {
+    const mio = ++turno; let t = null; if (k === 'tubo' || k === 'plana') t = H[k]; else if (k !== 'auto') { try { t = await traeTele(k); } catch (e) { console.error('Tele del setup:', k, e); return null; } if (mio !== turno) return H.elegida || porConsola(H.C); }
+    const de = teleDe(H.C); H.elegida = t; const a = t || porConsola(H.C); if (a !== de) { for (const n of ['map', 'on', 'nieve', 't', 'ima']) a.U[n].value = de.U[n].value; a.U.tro.value.copy(de.U.tro.value); a.vale = de.vale; de.U.on.value = 0; }
+    if (H.setup && S && S.C) teles(S.C); for (const [n, q] of H.teles) { if (H.teles.size <= 2) break; if (q !== H.elegida) { H.teles.delete(n); tiraTele(q); } } return a;
+  }
+  async function traeTele(k) {
+    let t = H.teles.get(k); if (t) { H.teles.delete(k); H.teles.set(k, t); return t; } const M = await import(new URL('setup/teles.js', document.baseURI).href); t = await M.carga(k); if (!t) throw new Error('no existe'); t.R.visible = false; t.R.position.x = CX;
+    // El frente, a la altura del de la tele de siempre, para que la consola quepa igual delante; si es muy honda, sin tocar la pared.
+    if (t.z == null) { const b = new T.Box3().setFromObject(t.R), f = new T.Box3().setFromObject(H.tubo.R).max.z; t.z = Math.max(f - b.max.z, -582 - b.min.z); } t.R.position.z = t.z; H.mundo.add(t.R); t.R.updateMatrixWorld(true); t.donde = t.centro.clone().add(t.R.position); t.dir = new T.Vector3(0, 0, 1);
+    const r = H.V.r; if (r.compileAsync) await r.compileAsync(t.R, H.cam, H.sc).catch(() => null); await sube(r); H.teles.set(k, t); return t;
+  }
+  function tiraTele(t) { H.mundo.remove(t.R); t.R.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [].concat(o.material)) { for (const q in m) if (m[q] && m[q].isTexture) m[q].dispose(); m.dispose(); } }); }
   // ---------- 4.1.0: quedarte en tu cuarto y moverte por él ----------
   // Desde los botones de tu cuarto o con un juego ya metido, se esconde todo y la cámara es tuya (setup-libre.js). B vuelve a donde estabas.
   // Mientras, en la tele salen vídeos de tus juegos (setup-tele.js). Decorando también se puede girar y acercar, sin soltar lo que haces.
-  let L = null, tv = null, notaL = null, titulo = null; const libre = () => !!(S && S.fase === 'libre'), teleDe = (C) => (C.plana && C.tipo !== 'mano' ? H.plana : H.tubo);
+  let L = null, tv = null, notaL = null, titulo = null; const libre = () => !!(S && S.fase === 'libre');
   function piezas() { if (!L) L = RelicarioLibre.camara(T); if (!tv) tv = RelicarioTele.tele(T, imagenTele, volumen); }
   function imagenTele(q) { // lo que se ve en la tele, o en la portátil si es el vídeo de su juego
     if (!S || !S.C) return; const t = teleDe(S.C); if (q && q.propio) return emite(S.C, q); if (S.tx) emite(S.C, S.tx); else if (!q) t.U.map.value = null; if (q) { t.U.map.value = q.t; t.U.tro.value.set(0, 0, 1, 1); t.U.ima.value = q.ima; }
   }
-  function apagaTele() { if (tv) tv.para(); if (H) for (const t of [H.tubo, H.plana]) t.U.on.value = 0; }
+  function apagaTele() { if (tv) tv.para(); if (H) for (const t of todas()) t.U.on.value = 0; }
   // Cajas de lo que hay en el cuarto, para no atravesarlo y para saber qué tienes delante.
   function cajas(C) {
     const de = (o, m = 0) => { const b = new T.Box3().setFromObject(o); return { x: [b.min.x, b.max.x], y: [b.min.y - m, b.max.y], z: [b.min.z, b.max.z] }; }, Y = H.setup, l = [de(teleDe(C).R)];
     if (S.lk > 0.99 || C.tipo !== 'mano') l.push(de(C.R)); if (S.f && S.f.grp && S.f.grp.parent === H.sc) l.push(de(S.f.grp)); if (Y) l.push({ x: [-972, 1152], y: [-440, 0], z: [-590, 268] }, ...Y.X.bultos()); else l.push({ x: [-1800, 1800], y: [-540, 0], z: [-590, 270] }); return l;
   }
   const casa = () => { const as = H.cam.aspect; if (H.setup) H.setup.X.camara(PA, PB, as, 0, 0, true); else { PA.set(CX - 70, 575, 1600 * (as < 1 ? 0.99 / as : Math.max(1, 1.62 / as))); PB.set(CX + 20, 180, 0); } return { p: PA, m: PB }; };
-  function limites() { const z = Math.max(casa().p.z * (H.setup ? 1.4 : 1.12), H.cam.position.z), c = cajas(S.C); return H.setup ? { x: [-1950, 2130], y: [-380, 1750], z: [-430, z], yaw: 0.92, pit: [-0.35, 1.05], mira: { x: [-1350, 1530], y: [-330, 1150] }, pared: -590, suelo: -440, lados: [CX - 2500, CX + 2500], cajas: c } : { x: [-620, 800], y: [70, 1000], z: [-300, z], yaw: 0.4, pit: [-0.15, 0.8], mira: { x: [-760, 940], y: [0, 760] }, pared: -590, suelo: 0, cajas: c }; }
+  function limites() { const z = Math.max(casa().p.z * (H.setup ? 1.4 : 1.12), H.cam.position.z), c = cajas(S.C); return H.setup ? { x: [-1950, 2130], y: [-380, 1750], z: [-430, z], yaw: 0.92, pit: [-0.35, 1.05], mira: { x: H.setup.X.lados(), y: [-330, 1150] }, pared: -590, suelo: -440, lados: [CX - 2500, CX + 2500], cajas: c } : { x: [-620, 800], y: [70, 1000], z: [-300, z], yaw: 0.4, pit: [-0.15, 0.8], mira: { x: [-760, 940], y: [0, 760] }, pared: -590, suelo: 0, cajas: c }; }
   function quedarse(lejos, de) { // lejos: la cámara se echa atrás a ver el cuarto entero; si no, empieza donde está
     const s = S; if (!s || !(s.fase === 'estar' || s.fase === 'quieta')) return false; piezas(); lejos = lejos || s.C.tipo === 'mano' && !s.solo; s.desde = s.fase; s.fase = 'libre'; s.tl = lejos ? 1.2 : 0.5; s.arr = false; s.hecho = false; L.entra(H.cam, limites(), lejos && casa());
     menu(); elegir(); s.V.r.domElement.style.cursor = de === 'raton' ? 'grab' : ''; tocado(); ayuda(de || (RelicarioLibre.teclado ? 'tecla' : '')); B.hints(); return true;
@@ -326,7 +343,7 @@
     if (!fina) fina = RelicarioNitidez.quieta(T, V.r); const e = V.r.domElement, n = RelicarioNitidez.llena(), Y = H.setup, w = Math.floor(e.clientWidth * n), h = Math.floor(e.clientHeight * n);
     // Lo que no para nunca (el disco que gira, la lava, un modelo animado) se dibuja encima de la foto, solo en su trocito. Si ocupa mucho y el equipo va justo, todo como siempre.
     const l = Y.X.vivos(w, h); if (l && tv && teleDe(S.C).U.on.value > 0) { const q = zonaTele(w, h); if (q) l.push(q); } const mucho = V.nitidez < n - 0.01 && l && l.reduce((a, q) => a + q[2] * q[3], 0) > 0.3 * w * h;
-    if (!fina.igual(H.cam, [w, h, S.C.n, H.plana.R.visible, Y.C4.cambios, Y.X.modo, Y.X.sel ? Y.X.sel.id : '', S.fase === 'libre', tv ? [tv.k, tv.n, ...tv.col.map(Math.round)] : ''].join()) || !l || mucho) { quietos = 0; if (V.hd) { V.hd = false; V.talla(); } return false; }
+    if (!fina.igual(H.cam, [w, h, S.C.n, teleDe(S.C).id, Y.C4.cambios, Y.X.modo, Y.X.sel ? Y.X.sel.id : '', S.fase === 'libre', tv ? [tv.k, tv.n, ...tv.col.map(Math.round)] : ''].join()) || !l || mucho) { quietos = 0; if (V.hd) { V.hd = false; V.talla(); } return false; }
     if (Y.X.rehaz) { Y.X.rehaz = false; fina.repite(); } if (++quietos < 8) return false; if (!fina.lista) { V.r.shadowMap.needsUpdate = true; if (!fina.dibuja(H.sc, H.cam, w, h) && !V.hd) return true; } if (!V.hd) { V.hd = true; V.talla(); } fina.pinta();
     const r = V.r; r.setScissorTest(l.length > 0); for (const [x, y, a, b] of l) { r.setScissor(x / n, y / n, a / n, b / n); r.clear(); r.render(H.sc, H.cam); } r.setScissorTest(false); return true;
   }
@@ -358,11 +375,11 @@
     } else { C.R.position.set(CX, -Math.abs(gol) * (C.disco ? 0.5 : 2.4), C.abre1 === 'bandeja' || C.traga ? 12 : 55); C.R.rotation.set(gol * (C.disco ? 0.001 : 0.008), 0, 0); }
     C.R.updateMatrixWorld(true);
     // Pantallas.
-    const enc = tr(K.tv, K.tv + (mano || C.plana ? 0.5 : 0.75), t), P = C.pantallas || [C.plana ? H.plana : H.tubo];
-    P.forEach((p) => { p.U.on.value = p.vale === false ? 0 : enc; p.U.t.value = reloj; p.U.nieve.value = mano || C.plana ? 0 : 1 - ss(K.tv + 0.75, K.tv + 1.05, t); }); if (!mano && !C.plana) H.tubo.cristal.specularIntensity = Math.max(0, 1 - enc * 8);
+    const TV = teleDe(C), lisa = mano || !!TV.plana, enc = tr(K.tv, K.tv + (lisa ? 0.5 : 0.75), t), P = C.pantallas || [teleDe(C)];
+    P.forEach((p) => { p.U.on.value = p.vale === false ? 0 : enc; p.U.t.value = reloj; p.U.nieve.value = lisa ? 0 : 1 - ss(K.tv + 0.75, K.tv + 1.05, t); }); if (!lisa) TV.cristal.specularIntensity = Math.max(0, 1 - enc * 8);
     // 4.1.0: la tele del cuarto, con sus vídeos, y la luz que echa.
-    const TV = teleDe(C), tk = tv ? tv.k : 0, az = tk > 0 && !(mano && S.fase === 'quieta'); if (tk > 0 || mano || S.solo) { TV.U.on.value = Math.max(mano ? 0 : enc, tk); TV.U.t.value = reloj; TV.U.nieve.value = C.plana && !mano ? 0 : tk > 0 ? tv.n : 1; if (TV === H.tubo) H.tubo.cristal.specularIntensity = Math.max(0, 1 - TV.U.on.value * 8); }
-    const col = az || (tv && tv.propio && tv.modo === 'propio') ? tv.col : S.col, par = az || quieto() || C.plana || mano ? 1 : 0.95 + 0.05 * Math.sin(reloj * 23) * Math.sin(reloj * 7.3); H.brillo.color.setRGB(0.25 + (col[0] / 255) ** 1.5, 0.27 + (col[1] / 255) ** 1.5, 0.34 + (col[2] / 255) ** 1.5);
+    const tk = tv ? tv.k : 0, az = tk > 0 && !(mano && S.fase === 'quieta'); if (tk > 0 || mano || S.solo) { TV.U.on.value = Math.max(mano ? 0 : enc, tk); TV.U.t.value = reloj; TV.U.nieve.value = TV.plana ? 0 : tk > 0 ? tv.n : 1; if (TV.cristal) TV.cristal.specularIntensity = Math.max(0, 1 - TV.U.on.value * 8); }
+    const col = az || (tv && tv.propio && tv.modo === 'propio') ? tv.col : S.col, par = az || quieto() || lisa ? 1 : 0.95 + 0.05 * Math.sin(reloj * 23) * Math.sin(reloj * 7.3); H.brillo.color.setRGB(0.25 + (col[0] / 255) ** 1.5, 0.27 + (col[1] / 255) ** 1.5, 0.34 + (col[2] / 255) ** 1.5);
     const cp = mano ? centroMano(C) : P[0].donde; H.brillo.position.copy(cp); H.brillo.position.z += mano ? 90 : 120; H.brillo.intensity = enc * par * (mano ? 5000 : 60000); if (az) { H.brillo.position.copy(TV.donde); H.brillo.position.z += 120; H.brillo.intensity = Math.max(mano ? 0 : enc, tk) * 60000; }
     H.lamp.intensity = lerp(8.5, 6, enc); const Y = H.setup, dk = S.dk || 0; if (Y) Y.C4.brillo(lerp(1, 0.72, enc * (1 - dk)));
     // Cámara: el conjunto, un acercamiento a la jugada y dentro de la pantalla.
@@ -472,7 +489,7 @@
   if (api && api.onJugarCerrado) api.onJugarCerrado(() => { if (S && S.juego) sale(S, true); else if (api.retro) api.retro('suelta', true); if (S && S.fase === 'jugando') { luces(); reposo(); } });
 
   function hitos() {
-    const { C } = S, K = C.K, l = [[K.vuela[0] + 0.1, 'vuela'], [K.pow, 'clic'], [K.tv, C.tipo === 'mano' || C.plana ? 'nada' : 'tele']];
+    const { C } = S, K = C.K, l = [[K.vuela[0] + 0.1, 'vuela'], [K.pow, 'clic'], [K.tv, C.tipo === 'mano' || teleDe(C).plana ? 'nada' : 'tele']];
     if (C.tapa) l.push([0.02, 'clic'], [K.golpe, 'posa'], [K.cierra[1] - 0.03, 'tapa']); else if (C.abre1 === 'bandeja') l.push([0.02, 'motor'], [K.golpe, 'posa'], [K.cierra[0], 'motor']); else if (C.traga) l.push([K.mete[0] + 0.1, 'traga']);
     else { l.push([K.mete[0] + (K.mete[1] - K.mete[0]) * 0.45, 'toca'], [K.golpe, C.tipo === 'mano' ? 'clip' : 'encaja']); if (C.abre1) l.push([0.02, 'abre'], [K.cierra[1] - 0.03, 'tapa']); if (K.hunde) l.push([K.hunde[1], 'encaja']); if (C.concha) l.push([K.abre[1] - 0.1, 'clip']); }
     if (C.disco) l.push([K.pow + 0.1, 'gira']); return l;

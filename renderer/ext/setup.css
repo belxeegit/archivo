@@ -20,6 +20,10 @@
 .su-fila button { flex: none; border-radius: calc(.45 * var(--vw)); color: #fff; transition: transform .18s; }
 .su-fila .mini canvas, .su-fila .mini img { display: block; height: calc(6.6 * var(--vw)); width: auto; max-width: none; border-radius: inherit; object-fit: cover; }
 .su-fila .mini img { background: rgba(255, 255, 255, .06); }
+/* 4.4.0: la tele que está puesta. */
+.su-fila .mini.tele img { background: rgba(255, 255, 255, .13); }
+.su-fila .mini.tele[aria-pressed="true"] { position: relative; }
+.su-fila .mini.tele[aria-pressed="true"]::after { content: '✓'; position: absolute; right: calc(.35 * var(--vw)); top: calc(.35 * var(--vw)); width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; font-size: .8em; background: #fff; color: #0b0c10; }
 .su-fila em { display: grid; place-items: center; width: calc(7.4 * var(--vw)); height: calc(7.4 * var(--vw)); padding: .4em; box-sizing: border-box; font-style: normal; font-size: .8em; text-align: center; overflow: hidden; background: rgba(255, 255, 255, .1); border-radius: inherit; }
 .su-fila .foco { transform: scale(1.09); box-shadow: 0 0 0 2px #fff; background: rgba(255, 255, 255, .1); }
 .su-fila .color { display: flex; flex-direction: column; align-items: center; gap: .4em; padding: .5em .7em; font-size: .86em; white-space: nowrap; }

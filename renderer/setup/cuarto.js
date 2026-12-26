@@ -2,7 +2,7 @@
 import * as T from '../vendor/three/three.module.min.js';
 export const CX = 90, MX = [-960, 1140], ZF = 268, ZT = -590, HU = [-34, -312]; // mueble de lado a lado, canto de delante, pared, techo y suelo de los huecos
 export const LADO = 2500; // del centro a las paredes de los lados
-const SUELO = -440, lerp = (a, b, k) => a + (b - a) * k;
+export const SUELO = -440; const lerp = (a, b, k) => a + (b - a) * k;
 
 const carga = new T.TextureLoader(), esperas = [], url = (n) => new URL(n.startsWith('mesa-') ? `../consolas3d/${n}.webp` : `./arte/${n}.webp`, import.meta.url).href;
 export const listas = () => Promise.all(esperas); // todas las texturas del cuarto, ya leídas
@@ -106,7 +106,7 @@ export function cuarto(sc, mundo) {
     noche: { sol: 1.6, cs: C3(0x7f9dff), pos: [-1900, 1500, 1500], cen: 0.55, cc: C3(0x9fadea), fr: 0.2, amb: 0.1, g: 'noche' },
   };
   const HORAS = [[0, 'noche'], [6.3, 'noche'], [8, 'amanece'], [10.5, 'dia'], [16, 'dia'], [18.2, 'tarde'], [20.5, 'noche'], [24, 'noche']];
-  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no' }, V = { sol: 0, cen: 0, noche: 0 };
+  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto' }, V = { sol: 0, cen: 0, noche: 0 };
   function luz(h) {
     let a = L[est.luz] || L.tarde, b = a, k = 0; if (est.luz === 'hora') { const d = new Date(), x = h ?? d.getHours() + d.getMinutes() / 60; for (let i = 1; i < HORAS.length; i++) if (x <= HORAS[i][0]) { a = L[HORAS[i - 1][1]]; b = L[HORAS[i][1]]; k = (x - HORAS[i - 1][0]) / (HORAS[i][0] - HORAS[i - 1][0]); break; } }
     sol.color.copy(a.cs).lerp(b.cs, k); cenital.color.copy(a.cc).lerp(b.cc, k); V.sol = lerp(a.sol, b.sol, k); V.cen = lerp(a.cen, b.cen, k); frio.intensity = lerp(a.fr, b.fr, k); sc.environmentIntensity = lerp(a.amb, b.amb, k); sol.map = gobo[(k < 0.5 ? a : b).g]; sol.position.set(...a.pos.map((v, i) => lerp(v, b.pos[i], k))); sol.target.position.set(CX + 60, 330, -420); sol.target.updateMatrixWorld();
@@ -114,6 +114,7 @@ export function cuarto(sc, mundo) {
   }
   const api = {
     R, est, V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira],
+    ancho(m) { const k = cenital.shadow.camera; if (k.right === m) return; k.left = -m; k.right = m; k.updateProjectionMatrix(); api.sucio(); }, // 4.3.0: hasta dónde llegan las sombras, si hay algo de pie a los lados
     brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; }, cambios: 0, sucio() { api.cambios++; sol.shadow.needsUpdate = cenital.shadow.needsUpdate = true; },
     pon(c) {
       Object.assign(est, c); if (est.luz !== 'hora' && !L[est.luz]) est.luz = 'tarde'; const M = MADERAS[est.mueble] || MADERAS.nogal; for (const [m, k] of [[mm, 1], [ms, 0.8]]) { m.map = M.m[0]; m.roughnessMap = M.m[1]; m.normalMap = M.nor ? M.m[2] : null; m.normalScale.setScalar(M.nor); m.color.set(M.col).multiplyScalar(k); m.roughness = M.rug; m.needsUpdate = true; }
