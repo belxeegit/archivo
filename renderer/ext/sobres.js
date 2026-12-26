@@ -653,6 +653,7 @@
     const slot = packEl.querySelector(`.sb-slot[data-i="${i}"]`); if (!slot) return;
     const card = slot.querySelector('.sb-card'), c = t.cards[i], st = starsOfCard(c);
     B.play(isGold(c) || st >= 3 ? 'accept' : 'move');
+    if (window.RelicarioVibra && (isGold(c) || st >= 3)) RelicarioVibra('dorada');
     const reveal = () => {
       const back = slot.querySelector('.sb-back'); if (back) back.remove();
       // 1.12.1: sb-turned evita que vuelva a arrancar la animación de reparto (sb-flip), que la dejaba en negro y la escondía un momento.
@@ -742,7 +743,7 @@
     B.play('accept');
     if (b && !reduce && tearOn() && b.querySelector('.sb-foilwrap')) {
       // Se rasga la tira de arriba, sale un poco de luz por el corte y el sobre baja para dejar salir las cartas.
-      b.classList.add('sb-tearing', 'sb-cutdone'); B.play('move');
+      b.classList.add('sb-tearing', 'sb-cutdone'); B.play('move'); if (window.RelicarioVibra) RelicarioVibra('sobre');
       setTimeout(() => { if (B.screen === 'sobres') b.classList.add('sb-tear-down'); }, 950);
       setTimeout(() => { if (B.screen === 'sobres') paintPack(packEl, true); }, 1500);
     } else if (b && !reduce) { b.classList.add('sb-tear'); setTimeout(() => { if (B.screen === 'sobres') paintPack(packEl, true); }, 650); }
