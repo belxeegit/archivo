@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 4.9.0
+
+- **La carátula se convierte en la ficha.** Al elegir un juego, su carátula crece desde la fila hasta su sitio en la ficha, sin cortes, y al
+  volver encoge hasta su hueco. Las demás se apartan y los textos entran después.
+- Funciona con la ficha de Pestañas laterales; con las demás, el cambio es el de siempre. Se quita en Ajustes → Pantalla y tema → «La carátula se
+  convierte en ficha».
+
 ## 4.8.0
 
 - **Los objetos de la Vitrina hacen su entrada.** Al cambiar de uno a otro se apaga la luz, el nuevo llega girando casi a oscuras y se enciende
