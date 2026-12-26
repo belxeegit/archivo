@@ -103,7 +103,7 @@
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     const g = new THREE.Group(); g.add(root);
     // Lo que es más largo que ancho (un lobo, un cañón) empieza casi de lado: de frente no se le ve el largo.
-    return { group: g, height: s.y * k, yaw: s.z > s.x * 1.3 ? -1.05 : -0.6 };
+    return { group: g, height: s.y * k, ancho: d * k, yaw: s.z > s.x * 1.3 ? -1.05 : -0.6 };
   }
   // Bloqueado: solo se ve la silueta oscura sobre el pedestal.
   function silhouette(THREE, root) {
@@ -320,7 +320,7 @@
     const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff1dc, size: 0.012, transparent: true, opacity: 0.4, depthWrite: false }));
     scene.add(dust);
     const holder = new THREE.Group(); scene.add(holder);
-    V = { THREE, renderer, scene, cam, ped, espejo, ring, glow, rim, beam, dust, holder, mixer: null, clock: new THREE.Clock() };
+    V = { THREE, renderer, scene, cam, ped, espejo, ring, glow, spot, rim, rim2, fill, beam, dust, holder, mixer: null, clock: new THREE.Clock() };
     return V;
   }
   function accent() {
@@ -331,10 +331,37 @@
     if (!V) return;
     const o = opt(), ring = o.ring || 'juego';
     const col = ring === 'oro' ? '#ffd36b' : ring === 'blanco' ? '#ffffff' : (ring === 'juego' && tono) || accent();
-    try { V.ring.material.color.set(col); V.glow.material.color.set(col); V.rim.color.set(ring === 'blanco' ? '#c8d4ff' : col); } catch (e) { /* color raro del tema */ }
+    try { V.ring.material.color.set(col); V.ringCol = V.ring.material.color.clone(); V.glow.material.color.set(col); V.rim.color.set(ring === 'blanco' ? '#c8d4ff' : col); } catch (e) { /* color raro del tema */ }
     V.ring.visible = V.glow.visible = ring !== 'no';
     V.beam.visible = o.beam !== false;
     V.dust.visible = o.dust !== false && !reduce();
+  }
+
+  // Entrada de cada objeto: se apaga la luz, el nuevo llega girando a oscuras, solo con el filo de los contraluces, y se enciende el foco.
+  // foco y filo van de 0 (apagado) a 1 (como siempre).
+  const LUZ = { spot: 95, rim: 120, rim2: 80, fill: 0.3, env: 0.8, glow: 0.5, beam: 0.3 };
+  const entrada = { on: false, t: 0, foco: 1, filo: 1, apaga: false };
+  const suave = (a, b, x) => { const p = Math.max(0, Math.min(1, (x - a) / (b - a))); return p * p * (3 - 2 * p); };
+  const conEntrada = () => opt().entrada !== false && !reduce();
+  function ilumina(foco, filo) {
+    const v = V; v.spot.intensity = LUZ.spot * foco; v.fill.intensity = LUZ.fill * foco; v.rim.intensity = LUZ.rim * filo; v.rim2.intensity = LUZ.rim2 * filo;
+    v.scene.environmentIntensity = LUZ.env * (0.03 + 0.97 * foco); v.glow.material.opacity = LUZ.glow * (0.12 + 0.88 * filo); v.beam.material.uniforms.fuerza.value = LUZ.beam * foco;
+    v.ring.material.color.copy(v.ringCol || v.ring.material.color).multiplyScalar(0.15 + 0.85 * filo); v.dust.material.opacity = 0.4 * foco;
+  }
+  const GIRO = 2.3, DURA = 2.4; // cuánto gira al llegar (radianes) y en cuántos segundos se frena
+  function pasoEntrada(dt) {
+    const e = entrada;
+    if (e.apaga) { e.foco = Math.max(0, e.foco - dt / 0.28); e.filo = Math.max(0, e.filo - dt / 0.34); } else if (e.on) {
+      e.t += dt; e.filo = suave(0.05, 0.6, e.t); e.foco = suave(0.65, 1.55, e.t); if (e.t >= DURA) { e.on = false; e.foco = e.filo = 1; }
+    }
+    ilumina(e.foco, e.filo);
+    return e.on ? -GIRO * Math.pow(1 - Math.min(1, e.t / DURA), 3) : 0;
+  }
+  // Modo admirar: fuera textos y miniaturas, y el objeto en el centro, a toda pantalla.
+  let admira = false, admK = 0, quieto = 0;
+  function ponAdmira(si) {
+    if (admira === si) return; admira = si; quieto = 0; view.tZoom = 1; view.tPitch = 0;
+    document.documentElement.classList.toggle('vt-admira', si); document.documentElement.classList.remove('vt-quieto'); B.play(si ? 'accept' : 'back'); B.hints();
   }
 
   // ---------- Pantalla Vitrina ----------
@@ -403,12 +430,14 @@
     idx = i;
     const th = el && el.querySelector(`.vt-th[data-i="${i}"]`); if (th && B.focused !== th) B.focus(th);
     paintInfo();
-    const v = await stage(), tok = ++loadTok, m = models[i];
+    const v = await stage(), tok = ++loadTok, m = models[i], viva = conEntrada();
+    if (viva && cur) entrada.apaga = true;
     const ld = el && el.querySelector('.vt-load'); if (ld) ld.hidden = false;
     let md = null;
     try { md = await loadModel(m); } catch (e) {
       console.warn('vitrina: no se pudo abrir', m.name, e);
       if (tok === loadTok) {
+        entrada.apaga = false; entrada.foco = entrada.filo = 1;
         if (ld) ld.hidden = true; B.toast(`No se pudo abrir «${m.title}». ¿Es un .glb o un glTF completo?`);
         // Que no se quede en el pedestal el modelo anterior con el nombre de este.
         if (cur) { v.holder.remove(cur.group); dispose(cur.group); cur = null; }
@@ -417,19 +446,23 @@
       return;
     }
     if (tok !== loadTok || !el || !el.isConnected) { dispose(md.root); return; }
+    const t0 = await colorDe(m);
+    // El cambio se hace a oscuras: se espera a que la luz termine de bajar.
+    while (tok === loadTok && viva && cur && entrada.filo > 0 && B.screen === 'vitrina') await new Promise((ok) => requestAnimationFrame(ok));
+    if (tok !== loadTok || !el || !el.isConnected) { dispose(md.root); return; }
     if (ld) ld.hidden = true;
     if (cur) { v.holder.remove(cur.group); dispose(cur.group); }
     if (v.mixer) { v.mixer.stopAllAction(); v.mixer = null; }
     if (owned(m)) materiales(md.root, m); else silhouette(v.THREE, md.root);
-    const t0 = await colorDe(m); if (tok !== loadTok) { dispose(md.root); return; } tono = t0; applyOptions();
+    tono = t0; applyOptions();
     const f = fit(v.THREE, md.root);
-    cur = { group: f.group, height: f.height };
+    cur = { group: f.group, height: f.height, ancho: f.ancho };
     v.holder.add(f.group);
     // Si el modelo trae animación (un personaje que respira, una llama…), se reproduce la primera.
     if (md.clips.length && !reduce()) { v.mixer = new v.THREE.AnimationMixer(md.root); v.mixer.clipAction(md.clips[0]).play(); }
     sombraDe(v, f.group);
     view.tYaw = view.yaw = f.yaw; view.tPitch = view.pitch = 0; view.tZoom = view.zoom = 1;
-    if (!reduce()) { f.group.scale.setScalar(0.85); cur.pop = performance.now(); }
+    Object.assign(entrada, { apaga: false, on: viva, t: 0, foco: viva ? 0 : 1, filo: viva ? 0 : 1 });
     if (!thumbOf(m)) makeThumb(m);
   }
   // Ratón: arrastrar gira, la rueda acerca.
@@ -462,20 +495,25 @@
     el.classList.toggle('vt-cerca', view.tZoom > 1.12);
     const k = reduce() ? 1 : 1 - Math.pow(0.001, dt);
     view.yaw += (view.tYaw - view.yaw) * k; view.pitch += (view.tPitch - view.pitch) * k; view.zoom += (view.tZoom - view.zoom) * k;
+    const extra = pasoEntrada(dt);
     if (cur) {
-      cur.group.rotation.y = view.yaw;
-      if (cur.pop) { const p = Math.min(1, (t - cur.pop) / 500); cur.group.scale.setScalar(0.85 + 0.15 * (1 - Math.pow(1 - p, 3))); if (p >= 1) cur.pop = 0; }
+      cur.group.rotation.y = view.yaw + extra;
     }
     if (v.mixer) v.mixer.update(dt);
     if (v.dust.visible) { v.dust.rotation.y += dt * 0.03; v.dust.position.y = Math.sin(t / 4000) * 0.05; }
     // Cámara: el pedestal a la derecha, la información a la izquierda (como en el tema Cine).
-    const H = cur ? cur.height : 2, dist = 6.4 / view.zoom, lookY = Math.min(1.25, 0.2 + H * 0.4);
-    v.cam.aspect = w && h ? w / h : 16 / 9;
+    // En el modo admirar pasa al centro y se acerca hasta llenar la pantalla.
+    admK = reduce() ? +admira : admK + (+admira - admK) * (1 - Math.pow(0.004, dt)); if (Math.abs(admira - admK) < 0.0005) admK = +admira;
+    const H = cur ? cur.height : 2, A = cur ? cur.ancho : 2, mez = (a, b) => a + (b - a) * admK, asp = w && h ? w / h : 16 / 9;
+    const dist = mez(6.4, Math.max(H, A / Math.min(1.5, asp * 0.85)) / 0.43 + A * 0.25) / view.zoom, lookY = mez(Math.min(1.25, 0.2 + H * 0.4), H * 0.47);
+    v.cam.aspect = asp;
     v.cam.position.set(0, lookY + 0.3 + Math.sin(view.pitch) * dist, Math.cos(view.pitch) * dist);
     v.cam.lookAt(0, lookY, 0);
-    if (w && h) v.cam.setViewOffset(w, h, -w * 0.155, h * 0.12, w, h); else v.cam.clearViewOffset();
+    if (w && h) v.cam.setViewOffset(w, h, -w * 0.155 * (1 - admK), h * mez(0.12, 0.01), w, h); else v.cam.clearViewOffset();
+    // Las ayudas de abajo se van solas a los 3 s; vuelven al pulsar un botón.
+    if (admira) { quieto += dt; document.documentElement.classList.toggle('vt-quieto', quieto > 3); }
     v.cam.updateProjectionMatrix();
-    v.espejo.u.giro.value = cur ? view.yaw : 0; if (!cur) v.espejo.u.hay.value = 0;
+    v.espejo.u.giro.value = cur ? view.yaw + extra : 0; if (!cur) v.espejo.u.hay.value = 0;
     const fin = v.espejo.dibuja(v.renderer, v.scene, v.cam, [v.ped, v.beam, v.dust]);
     v.renderer.render(v.scene, v.cam); fin();
     raf = requestAnimationFrame(loop);
@@ -484,8 +522,9 @@
   function zoomPulse(d) { zoomHeld = d; clearTimeout(zoomTimer); zoomTimer = setTimeout(() => { zoomHeld = 0; }, 180); }
 
   B.registerScreen('vitrina', {
-    render: (host) => { const S = window.RelicarioSobres; Promise.all([ensureList(), S && S.ready ? S.ready().catch(() => null) : null]).then(() => { paintVitrina(host); B.hints(); }); },
+    render: (host) => { ponAdmira(false); const S = window.RelicarioSobres; Promise.all([ensureList(), S && S.ready ? S.ready().catch(() => null) : null]).then(() => { paintVitrina(host); B.hints(); }); },
     onShow: (host) => {
+      ponAdmira(false);
       if (!models.length || el !== host) return;
       // Si te ha tocado un modelo en un sobre mientras estabas fuera, se vuelve a pintar ya desbloqueado.
       if (lockSig() !== paintedSig) { paintVitrina(host); B.hints(); return; }
@@ -493,11 +532,16 @@
     },
     get crumb() { return ['Mi colección', 'Vitrina']; },
     hints: () => (!models.length ? [['A', 'Abrir carpeta'], ['B', 'Volver']]
-      : [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
+      : admira ? [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['B', 'Salir']]
+      : [['▲', 'Admirar'], ['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
     onAction: (a) => {
       if (!models.length) return false;
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { select(idx + (a === 'right' || a === 'next' ? 1 : -1)); B.play('move'); return true; }
-      if (a === 'up' || a === 'down') return true;
+      quieto = 0;
+      if (a === 'up' || (admira && (a === 'down' || a === 'back' || a === 'accept'))) { ponAdmira(a === 'up'); return true; }
+      if (a === 'down') return true;
+      if (admira && (a === 'menu' || a === 'profile')) { ponAdmira(false); return false; }
+      if (admira && a === 'mark') return true;
       if (a === 'pagePrev' || a === 'pageNext') { zoomPulse(a === 'pageNext' ? 1 : -1); return true; }
       if (a === 'accept' && !owned(models[idx])) { B.toast('Aún no lo tienes: te puede tocar en un sobre'); return true; }
       if (a === 'accept') { const g = gameOf(models[idx]); if (g) { B.play('accept'); B.openGame(g); } else B.toast('Este modelo no está relacionado con ningún juego del archivo. Llámalo «Nombre - Juego»'); return true; }
