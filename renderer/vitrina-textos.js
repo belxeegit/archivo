@@ -20,6 +20,11 @@ fierce deity mask, mascara fiera deidad|La consigue quien regala todas las demá
 sheikah slate, tableta sheikah, piedra sheikah|Lo primero que coge Link al despertar tras cien años dormido. Hace de mapa, de catalejo, de cámara y hasta de imán.
 hookshot, gancho@zelda|Se clava en la madera y tira de Link hasta el otro lado. Medio Templo del Agua se cruza a golpe de cadena.
 treasure chest@zelda, cofre@zelda, cofre tesoro@zelda, chest@zelda|Link se asoma, la música sube y sube, y por fin lo levanta por encima de la cabeza. A veces, solo eran cinco rupias.
+dark beast ganon, beast ganon, ganon beast, bestia ganon, ganon bestia|Ganondorf convertido en bestia dentro del castillo de Hyrule. Link lo frena transformado en lobo, con Midna agarrándolo en plena embestida.
+zant mask, zant helmet, mascara zant, casco zant|El casco del rey usurpador del Crepúsculo. Con él puesto impone muchísimo; cuando por fin se lo quita, se le acaba la calma.
+ooccoo, ucucu|Una ave con cara de persona que Link encuentra dentro de las mazmorras. Con ayuda de su hijo te saca fuera y te vuelve a dejar donde estabas.
+yeta|Vive con Yeto en una mansión helada. Enferma desde que tiene un trozo de espejo, y él le prepara sopa mientras Link busca la llave del dormitorio.
+paraglider, paravela|Se la da a Link el anciano de la Meseta de los Albores a cambio de visitar cuatro santuarios. Sin ella no hay forma de bajar de allí.
 # Mario
 power star, superestrella|El poder del castillo de Peach está en sus estrellas, y Bowser las ha escondido dentro de los cuadros. Hay 120.
 mario cap, mario hat, gorra mario|Un cóndor y un mono se la intentan quitar a Mario. Sin ella, cada golpe le hace más daño.
@@ -37,6 +42,9 @@ chain chomp, chomp cadenas|Muerde todo lo que se le acerca. Miyamoto lo sacó de
 warp star, estrella remolque|El transporte de Kirby. Se sube encima, sale volando y aterriza de golpe en la siguiente fase.
 maxim tomato, maxitomate|Un tomate con una M que le devuelve a Kirby toda la vida de un bocado.
 poltergust 3000, poltergust, succionaentes 3000|El invento del profesor Fesor para cazar fantasmas. Luigi los deslumbra con la linterna, aspira y no suelta aunque lo arrastren por la mansión.
+fludd, f l u d d, acuac, a c u a c|La mochila de agua del profesor Fesor. Mario la encuentra en el aeropuerto de Isla Delfino, y con ella limpia las pintadas de las que le culpan.
+standard kart@mario kart, kart estandar@mario kart, standard kart, kart estandar|El kart de toda la vida, el que no destaca en nada y tampoco falla en nada. En Wii se lleva girando el mando como un volante.
+dk barrel, barril dk|Dentro está tu compañero. Lo rompes, sale Diddy o Donkey y tienes un golpe más antes de volver a empezar.
 # Metroid, Star Fox, F-Zero, EarthBound
 samus helmet, casco samus, samus hat|La visera por la que ves el mundo en Metroid Prime. Si hay un destello fuerte, se refleja la cara de Samus.
 morph ball, morfosfera|Samus se hace una bola y rueda por huecos en los que no cabría. Es lo primero que recoge en el Metroid de 1986.
@@ -55,6 +63,10 @@ gunblade, sable pistola, revolver@final fantasy|Mitad sable, mitad revólver. No
 materia@final fantasy|Energía del planeta hecha cristal. Se encaja en el arma o en la protección, y con ella cualquiera puede lanzar magia.
 brotherhood@final fantasy, hermandad@final fantasy|Wakka la compró para su hermano Chappu, que se marchó sin ella y no volvió. Ahora la lleva Tidus.
 tidus|Estrella del blitzbol en Zanarkand. Una noche, Sinh arrasa su ciudad y él aparece en Spira, donde le dicen que eso pasó hace mil años.
+vivi, vivi ornitier|Un mago negro pequeñito que llega a Alexandria con una entrada falsa para el teatro. Luego descubre que hay muchos más como él.
+regent cid, regente cid, cid fabool|El regente de Lindblum, que construye aeronaves. Su mujer, Hilda, lo pilló tonteando con otra, lo convirtió en bicho y se llevó la mejor.
+regent cid frog, cid frog, regente cid rana, cid rana|Zidane y los demás le preparan una poción para que deje de ser un bicho. Funciona a medias: ahora es una rana, y conserva el bigote.
+tonberry king, king tonberry, rey tomberi, rey tonberry|Aparece en las ruinas de Centra cuando has tumbado a unos veinte tomberis. Si le ganas, el pequeño Tomberi se une a ti.
 slime@dragon quest, limo@dragon quest, slime, limo|El primer enemigo de Dragon Quest y su cara más famosa. Akira Toriyama partió de un pegote de baba y le salió una gota con sonrisa.
 kingdom key, keyblade, llave reino, llave espada|La primera llave espada de Sora. Le llega la noche en que los sincorazón se tragan su isla, y con ella puede cerrar los mundos para protegerlos.
 # Souls y Bloodborne
@@ -68,7 +80,9 @@ estus flask, frasco estus, estus|El tesoro de los no muertos: un trago cura, y s
 bonfire, hoguera|El único sitio donde descansar en Lordran. Te cura y te rellena el Estus, pero también devuelve a casi todos los enemigos.
 messenger lamp, messenger lamp@bloodborne, farol mensajero, farol mensajeros|Los mensajeros se asoman a su luz desde el suelo. Al encenderlo puedes volver al Sueño del Cazador, el único sitio tranquilo de Bloodborne.
 hunter axe, hacha cazador|Una de las tres primeras armas entre las que eliges en Bloodborne. Con un gesto se le alarga el mango, y entonces barre todo lo que tienes alrededor.
+saw cleaver, cuchilla dentada, sierra cuchilla|La sierra con la que empiezan muchos cazadores en Yharnam. Plegada es una sierra rápida; abierta, una cuchilla que llega mucho más lejos.
 # Metal Gear
+patriot@metal gear, patriot|El arma de The Boss, que la dispara con una sola mano. No se le acaban las balas: Snake dice que es porque el cargador tiene por dentro forma de infinito.
 metal gear rex, rex@metal gear|Un tanque con patas capaz de lanzar una cabeza nuclear desde casi cualquier sitio. Otacon lo diseñó convencido de que era para defenderse.
 metal gear ray, ray@metal gear|Lo construyeron para cazar a los demás Metal Gear. Nada, salta fuera del agua y se mueve casi como un animal.
 cardboard box, cardboard box@metal gear, caja carton, caja@metal gear, box@metal gear|El mejor escondite de Snake. Mientras no te muevas delante de un guardia, solo eres una caja.
@@ -84,6 +98,10 @@ wumpa fruit, fruta wumpa|Crash no sabe pasar de largo sin comérselas. Cada cien
 crate@crash, caja@crash, wooden crate@crash, caja crash|Dentro hay fruta, vidas o una máscara. Rómpelas todas y el nivel te da una gema; déjate una y toca repetirlo.
 blades of chaos, espadas caos|Van encadenadas a los brazos de Kratos. Se las dio Ares a cambio de su alma, y le recuerdan lo que hizo con ellas.
 leviathan axe, hacha leviatan|La forjaron Brok y Sindri, y fue de Faye antes que de Kratos. La lanzas, congela lo que toca y vuelve a la mano.
+ratchet ship, nave ratchet|Ratchet la montó él solo en Veldin, pero le faltaba el arranque. Se lo pone Clank, y así empieza el viaje de los dos.
+punk backpack, ellie backpack, ellie punk backpack, mochila ellie, mochila punk ellie|La mochila vaquera de Ellie, con sus parches y sus chapas. Cruza medio Estados Unidos a su espalda, llena de cómics y de chistes malos.
+feisar@wipeout, feisar|La nave del equipo europeo. No es la más rápida de la liga, pero gira como ninguna, y casi todo el mundo aprende a correr con ella.
+katamari|El Rey de Todo el Cosmos rompió las estrellas una noche de fiesta. Su hijo, de cinco centímetros, tiene que rehacerlas rodando esta bola, que lo pega todo.
 # Resident Evil
 green herb, hierba verde|Una maceta que cura. Mezclada con la roja cura del todo, y nadie en Raccoon City se pregunta por qué crecen por los pasillos.
 typewriter@resident evil, maquina escribir@resident evil|Aquí se guarda la partida, si te queda cinta de tinta. Oír la música de esta sala es respirar tranquilo.
@@ -94,12 +112,16 @@ rebellion@devil may cry, rebellion, rebelion|La espada que Sparda le dejó a Dan
 # Valve, Halo, Gears y compañía
 companion cube, weighted companion cube, cubo compania|Un cubo con corazones que te acompaña en una sola sala de pruebas. Al final, GLaDOS te obliga a tirarlo al incinerador.
 portal gun, aperture science handheld portal device, pistola portales|Abre una puerta naranja y otra azul, y lo que entra por una sale por la otra. Con la misma velocidad con la que entró.
+sentry turret@portal, portal turret, turret@portal, torreta@portal, sentry turret@orange, turret@orange, torreta@orange|Pregunta con voz dulce si sigues ahí, y en cuanto te ve, dispara. Si la tumbas, te dice que no te guarda rencor.
+cake@portal, tarta@portal, portal cake, cake@orange, tarta@orange|El premio que GLaDOS te promete al acabar las pruebas. Alguien que pasó por allí antes que tú dejó escrito en la pared que es mentira.
 crowbar@half life, palanca@half life|Lo primero que coge Gordon Freeman tras el desastre de Black Mesa. Abre cajas, rompe cristales y calla cangrejos.
 gravity gun, pistola gravedad|Coge lo que haya cerca y lo lanza. En Ravenholm, con sierras y bidones, casi no hace falta otra cosa.
 master chief helmet, casco jefe maestro|Nunca se lo quita delante de ti. En la primera entrega, lo hace justo cuando la cámara se aparta.
 energy sword@halo, espada energia@halo|El arma de los élites, dos hojas de plasma. De cerca basta un tajo, así que mejor no doblar esa esquina.
 big daddy helmet@bioshock, big daddy@bioshock, big daddy|Un hombre dentro de una escafandra que ya no se puede quitar. No ataca a nadie, hasta que alguien toca a su Little Sister.
 pip boy, pip boy 3000|El ordenador de muñeca de los refugios. Lleva el mapa, el inventario, la radio y una luz verde que se agradece a oscuras.
+radaway, rad away|Una bolsa de suero que te limpia la radiación de la sangre. En el Yermo hace falta a menudo, porque hasta el agua te la vuelve a meter.
+fat man@fallout, fat man|Una catapulta de hombro que lanza bombas atómicas de bolsillo. Conviene estar lejos cuando cae, también si la has lanzado tú.
 nuka cola|El refresco favorito de antes de las bombas. En el Yermo se bebe todavía, y sus chapas se usan como dinero.
 elder scroll@skyrim, elder scroll@elder scrolls|Nadie sabe quién escribió estos pergaminos. Cuentan el pasado y el futuro, y leerlos puede dejarte sin vista.
 frostmourne, agonia escarcha|La espada maldita que Arthas coge para salvar a su pueblo. Le roba el alma, y con ella acaba matando a su padre.

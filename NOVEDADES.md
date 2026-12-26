@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 4.6.0
+
+- **Descripción para tus objetos nuevos de la Vitrina:** Vivi, los dos Cid, Yeta, Ooccoo, el Ganon bestia, la torreta y la tarta de Portal, la
+  mochila de Ellie, el katamari… Todos cuentan algo de su historia.
+- **Y su tamaño en Tu setup:** el katamari mide cinco centímetros, Vivi 121 y la paravela dos metros. Donde no hay medida oficial, es aproximada.
+- Ganon, el Rey Tomberi y las naves salen en réplica, porque enteros no caben en el cuarto.
+
 ## 4.5.1
 
 - **GameCube ya no se queda con dos juegos «por bajar» para siempre** en Descargar de ScreenScraper. Eran Mario Party 4 y la película de Bob
