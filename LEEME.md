@@ -249,7 +249,8 @@ En Explorar → **Sobres**, cada día que abres relicario te toca un sobre con 5
     Poké Ball… (21). Los dibujos son de relicario, no arte oficial. A en la carta lo enseña en grande.
   - **Objetos 3D** (marco dorado, 1.7.1): uno por cada modelo de `Relicario-datos\\vitrina`. Los modelos de la
     Vitrina empiezan bloqueados (silueta y candado) y se desbloquean cuando te toca su carta. A en la carta lo abre en
-    la Vitrina.
+    la Vitrina. Ahí cada objeto lleva una descripción corta (`renderer/vitrina-textos.js`); un `.txt` con el mismo nombre que el
+    modelo, a su lado, pone la tuya.
 - La carta seleccionada se mueve: se inclina con el stick derecho o el ratón (se apaga en Editor de tema).
 - Con Y vas a **Mi álbum**: todas tus cartas por consola y por tipo (LB/RB), con huecos para las que faltan.
 - Se guarda en `usuario\sobres.json`.

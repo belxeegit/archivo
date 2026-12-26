@@ -1,5 +1,19 @@
 # Novedades de relicario
 
+## 4.5.0
+
+- **Descripciones en la Vitrina.** Debajo del nombre de cada objeto salen una o dos frases con algo de su historia. La carátula y el nombre del
+  juego siguen donde estaban.
+- Vienen escritas las de tus objetos y las de muchos otros famosos, en español o en inglés: la Espada Maestra, el Estus, el cubo de compañía…
+- **También puedes poner la tuya:** un `.txt` que se llame igual que el modelo, a su lado. Manda sobre la de la app.
+- Los bloqueados siguen en «???» hasta que te toque su carta.
+- **Los objetos se ven más grandes y centrados,** sobre todo los alargados, como Sif o el Layton de oro. Las miniaturas de abajo también, y ya
+  salen la primera vez sin tener que volver a entrar.
+- **Vuelven las carátulas de los juegos de PlayStation de varios discos,** en la Vitrina y en toda la app: Metal Gear Solid, Final Fantasy VII,
+  VIII y IX, Chrono Cross, Xenogears… No se podían bajar.
+- **Cada objeto, con su juego:** Tidus ya enlaza con Final Fantasy X, y la aspiradora con el Luigi's Mansion de GameCube.
+- El texto se ajusta al tamaño de la ventana para no pisar el pedestal ni los botones, y se aparta si acercas mucho el modelo.
+
 ## 4.4.0
 
 - **Elige la tele de Tu setup.** En Decorar → «Teles» hay siete nuevas: una de los 50, una roja y una azul con antena de cuernos, una de
