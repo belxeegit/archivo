@@ -31,6 +31,11 @@ const TABLA = `
 ~80|p|midna|skull kid|tingle
 ~100|p|korok|kolog|deku scrub
 ~600|c|king red lions|mascaron rojo
+~600|c|dark beast ganon|beast ganon|ganon beast|bestia ganon|ganon bestia
+~50|o|zant mask|zant helmet|mascara zant|casco zant
+~45|p|ooccoo|ucucu
+~170|p|yeta
+~200|e|paraglider|paravela
 # Mario
 155|p|mario|dr mario
 175|p|luigi
@@ -60,6 +65,7 @@ const TABLA = `
 ~25|o|yoshi egg|huevo yoshi
 ~30|o|dk barrel
 ~60|o|poltergust
+~70|o|fludd|f l u d d|acuac|a c u a c
 ~20|o|banana@donkey|platano@donkey|banana@kong
 ~90|c|barrel@donkey|barril@donkey
 # Kirby
@@ -119,7 +125,10 @@ const TABLA = `
 175|p|squall|squall leonhart|leon@kingdom
 163|p|rinoa
 173|p|zidane|yitan
-121|p|vivi
+121|p|vivi|vivi ornitier
+~150|p|regent cid|regente cid|cid fabool
+~50|p|regent cid frog|cid frog|regente cid rana|cid rana
+~400|c|tonberry king|king tonberry|rey tomberi|rey tonberry
 164|p|garnet|dagger@final
 190|p|steiner
 187|p|freya crescent|freya@final
@@ -264,6 +273,7 @@ const TABLA = `
 2400|c|sahelanthropus
 ~45|o|codec|metal gear mk ii
 ~160|a|high frequency blade|hf blade
+~53|a|patriot|patriot@metal gear
 # Acción
 94|a|leviathan axe|hacha leviatan|leviatan
 ~95|a|blade chaos|espada caos|blades chaos|espadas caos
@@ -298,6 +308,7 @@ const TABLA = `
 ~22|o|uncharted compass|idol|idolo
 182|p|joel@last of us|joel miller
 160|p|ellie
+~45|o|punk backpack|ellie backpack|mochila ellie|backpack@last of us|mochila@last of us
 ~180|p|clicker|chasqueador
 ~185|p|geralt|arthur morgan|john marston|ezio|altair|jin sakai|adam jensen
 168|p|aloy
@@ -322,10 +333,12 @@ const TABLA = `
 ~70|o|companion cube|cubo compania|weighted cube|storage cube|weighted storage cube|aperture cube
 ~70|o|portal gun|pistola portal|handheld portal device
 ~45|o|wheatley
-~100|o|portal turret|sentry turret@portal|torreta@portal|turret@portal
-~30|o|portal cake|cake@portal|tarta@portal
+~100|o|portal turret|sentry turret@portal|torreta@portal|turret@portal|sentry turret@orange|torreta@orange|turret@orange
+~30|o|portal cake|cake@portal|tarta@portal|cake@orange|tarta@orange
 15|o|pip boy|pipboy
 ~20|o|nuka cola
+~28|o|radaway|rad away
+~120|a|fat man@fallout|fat man
 ~4|o|bottle cap|chapa@fallout
 ~25|o|vault boy|bobblehead|muneco vault boy
 ~220|p|power armor|servoarmadura|t 51|t 60
@@ -375,6 +388,7 @@ const TABLA = `
 ~25|o|dragon egg|huevo dragon
 150|p|ratchet
 75|p|clank
+~800|c|ratchet ship|nave ratchet
 ~50|o|omniwrench|llave inglesa@ratchet
 178|p|jak
 86|p|daxter
@@ -451,6 +465,8 @@ const TABLA = `
 186|p|majima|goro majima
 185|p|ichiban
 # Otros
+5|o|katamari
+~600|c|feisar
 ~220|a|vampire killer|castlevania whip|latigo@castlevania
 ~185|p|alucard|simon belmont|richter|trevor belmont|dracula
 ~20|o|heart@castlevania|corazon@castlevania|holy water|agua bendita
