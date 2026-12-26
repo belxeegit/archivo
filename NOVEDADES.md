@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 4.7.0
+
+- **La Vitrina, más bonita.** Los objetos salen con luz de estudio: los metales brillan, un contraluz les recorta la silueta y tienen una sombra
+  suave debajo.
+- **Pedestal nuevo:** un disco fino que parece flotar, con el objeto reflejado en la superficie.
+- **El color de cada juego:** el aro y la luz toman el tono de su carátula. Si lo prefieres como antes, en Editor de tema → Animaciones →
+  «Vitrina: aro del pedestal» sigue estando el color del tema, dorado, blanco o ninguno.
+- Los objetos bloqueados son ahora una silueta negra de verdad, para no destripar la sorpresa.
+
 ## 4.6.0
 
 - **Descripción para tus objetos nuevos de la Vitrina:** Vivi, los dos Cid, Yeta, Ooccoo, el Ganon bestia, la torreta y la tarta de Portal, la

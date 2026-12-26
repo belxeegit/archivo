@@ -107,7 +107,9 @@
   }
   // Bloqueado: solo se ve la silueta oscura sobre el pedestal.
   function silhouette(THREE, root) {
-    const mat = new THREE.MeshStandardMaterial({ color: 0x0c0e15, roughness: 0.85, metalness: 0.1 });
+    // Negra, sin relieve por dentro (con la luz de estudio se adivinaba qué era): solo un hilo de luz por el borde.
+    const mat = new THREE.MeshLambertMaterial({ color: 0x000000 });
+    mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(.006, .007, .011) + vec3(.10, .13, .19) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 5.);'); };
     root.traverse((o) => {
       if (!o.isMesh) return;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -120,7 +122,7 @@
     obj.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-      for (const mt of ms) { for (const v of Object.values(mt)) if (v && v.isTexture) v.dispose(); mt.dispose(); }
+      for (const mt of ms) { for (const [k, v] of Object.entries(mt)) if (v && v.isTexture && k !== 'envMap') v.dispose(); mt.dispose(); }
     });
   }
 
@@ -168,47 +170,157 @@
     return thumbQ;
   }
 
+  // ---------- Luz, materiales y color ----------
+  function estudio(THREE) {
+    const sc = new THREE.Scene(), caja = new THREE.BoxGeometry(1, 1, 1);
+    const sala = new THREE.Mesh(caja, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.055, 0.07), side: THREE.BackSide })); sala.scale.set(14, 10, 14); sc.add(sala);
+    const panel = (x, y, z, w, h, f, c = [1, 1, 1]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0] * f, c[1] * f, c[2] * f), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); sc.add(m); };
+    panel(-4.5, 2.6, 3.4, 3.2, 3.6, 7, [1, 0.95, 0.87]); // ventana grande, a la izquierda
+    panel(5.2, 1.2, 1.6, 0.8, 5.5, 8, [0.88, 0.94, 1]); // tira alta, a la derecha
+    panel(-5.4, 0.8, -3, 0.9, 5.5, 9, [0.88, 0.94, 1]); // contraluces
+    panel(4.6, 1.6, -4.2, 1.2, 5, 9);
+    panel(0, 4.8, -0.5, 4.5, 2.2, 4); // techo
+    return sc;
+  }
+  function halo(THREE) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 40, 128, 128, 128);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.42)'); g.addColorStop(0.55, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  // Superficie de la peana: refleja el objeto. Se dibuja otra vez, a media resolución, con la cámara puesta del revés bajo la peana.
+  function reflejo(THREE) {
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), cam = new THREE.PerspectiveCamera(), clip = new THREE.Vector2();
+    const u = { espejo: { value: rt.texture }, pant: { value: new THREE.Vector2(1, 1) }, sombra: { value: null }, giro: { value: 0 }, hay: { value: 0 } };
+    const material = new THREE.MeshStandardMaterial({ color: 0x2b2e38, metalness: 0.35, roughness: 0.42 });
+    material.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'varying vec2 vPlano;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlano = vec2(position.x, -position.y);');
+      sh.fragmentShader = 'uniform sampler2D espejo, sombra; uniform vec2 pant; uniform float giro, hay; varying vec2 vPlano;\n' + sh.fragmentShader
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float cg = cos(giro), sg = sin(giro); vec2 q = vec2(cg * vPlano.x - sg * vPlano.y, sg * vPlano.x + cg * vPlano.y);
+          float som = hay * texture2D(sombra, q / 3.2 + .5).a; diffuseColor.rgb *= 1. - .9 * som;`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          vec2 uvE = vec2(gl_FragCoord.x / pant.x, 1. - gl_FragCoord.y / pant.y); vec4 re = vec4(0.);
+          for (int i = 0; i < 16; i++) { float a = float(i) * 2.39996, d = sqrt(float(i) / 16.) * .0065; re += texture2D(espejo, uvE + vec2(cos(a) * pant.y / pant.x, sin(a)) * d); }
+          re /= 16.; totalEmissiveRadiance += re.rgb * .42 * (1. - .75 * smoothstep(.55, 1.12, length(vPlano)));`)
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 1. - som; reflectedLight.indirectSpecular *= 1. - .8 * som;');
+    };
+    return { rt, material, u,
+      dibuja(r, scene, main, ocultar) {
+        r.getDrawingBufferSize(clip); u.pant.value.copy(clip); const w = Math.max(4, clip.x >> 1), h = Math.max(4, clip.y >> 1); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+        main.updateMatrixWorld(); // cámara reflejada en el suelo, con la imagen dada la vuelta en vertical
+        cam.matrixAutoUpdate = false; cam.matrix.makeScale(1, -1, 1).multiply(main.matrixWorld).multiply(new THREE.Matrix4().makeScale(1, -1, 1)); cam.matrixWorldNeedsUpdate = true; cam.updateMatrixWorld();
+        cam.projectionMatrix.copy(main.projectionMatrix); cam.projectionMatrix.elements[9] *= -1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+        const vis = ocultar.map((o) => o.visible), sm = r.shadowMap.autoUpdate; ocultar.forEach((o) => { o.visible = false; });
+        r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(scene, cam); r.setRenderTarget(null); r.shadowMap.autoUpdate = false;
+        ocultar.forEach((o, i) => { o.visible = vis[i]; }); return () => { r.shadowMap.autoUpdate = sm; };
+      } };
+  }
+  // Sombra de contacto: el objeto visto desde debajo de la peana, más oscuro cuanto más cerca del suelo, y difuminado.
+  function sombraDe(v, group) {
+    const { THREE, renderer: r } = v, N = 256, c0 = new THREE.OrthographicCamera(-1.6, 1.6, 1.6, -1.6, 0, 0.7); c0.position.set(0, -0.02, 0); c0.up.set(0, 0, 1); c0.lookAt(0, 1, 0);
+    const sc = new THREE.Scene(), rt = new THREE.WebGLRenderTarget(N, N), y = group.rotation.y, padre = group.parent; group.rotation.y = 0;
+    sc.overrideMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvarying float z; void main(){\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\nz = gl_Position.z * .5 + .5; }',
+      fragmentShader: 'varying float z; void main(){ float a = 1. - clamp(z, 0., 1.); gl_FragColor = vec4(0., 0., 0., a * a); }' });
+    sc.add(group); r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(sc, c0); const px = new Uint8Array(N * N * 4); r.readRenderTargetPixels(rt, 0, 0, N, N, px); r.setRenderTarget(null);
+    sc.remove(group); if (padre) padre.add(group); group.rotation.y = y; rt.dispose(); sc.overrideMaterial.dispose();
+    const a = document.createElement('canvas'), b = document.createElement('canvas'); a.width = a.height = b.width = b.height = N;
+    const im = a.getContext('2d').createImageData(N, N); // vista desde abajo: x va al revés
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) im.data[(j * N + (N - 1 - i)) * 4 + 3] = px[(j * N + i) * 4 + 3];
+    a.getContext('2d').putImageData(im, 0, 0); const g = b.getContext('2d'); g.filter = 'blur(9px)'; g.drawImage(a, 0, 0); g.filter = 'blur(3px)'; g.globalAlpha = 0.6; g.drawImage(a, 0, 0);
+    const u = v.espejo.u; if (u.sombra.value) u.sombra.value.dispose(); const t = new THREE.CanvasTexture(b); t.flipY = false; u.sombra.value = t; u.hay.value = 1;
+  }
+  // Los modelos vienen casi todos con el mismo material mate. Lo que es de metal brilla como metal, y lo demás gana un poco de lustre.
+  const METAL = /\b(sword|greatsword|espada|shield|escudo|key|keyblade|llave|helm|helmet|casco|yelmo|badge|insignia|ring|anillo|blades?|espadas|hammer|martillo|cleaver|gear|rex|ray|feisar|ship|nave|kart|gun|pistola|arwing|falcon|layton|patriot|turret|torreta|pip boy|fat man)\b/;
+  function materiales(root, m) {
+    const metal = METAL.test(m.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' '));
+    const vistos = new Set();
+    root.traverse((o) => { if (o.isMesh) for (const mt of Array.isArray(o.material) ? o.material : [o.material]) if (mt && mt.isMeshStandardMaterial) vistos.add(mt); });
+    vistos.forEach((mt) => {
+      if (mt.metalness < 0.2 && mt.roughness < 0.3) mt.envMap = V.scene.environment, mt.envMapIntensity = 0.12, mt.roughness = 0.3; // cristales y pantallas: un reflejo suave, que apagadas no parezcan encendidas
+      if (mt.metalness > 0.2 || mt.roughness < 0.3) return; // ya venía con su brillo puesto a propósito
+      if (!metal) { if (!mt.roughnessMap) mt.roughness = Math.min(mt.roughness, 0.6); return; }
+      mt.roughnessMap = mt.metalnessMap = null; mt.metalness = 0.7; mt.roughness = 0.36;
+      // Dentro de un objeto de metal, lo gris es acero y lo de color es pintura, cuero o madera.
+      mt.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nfloat mx = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), mn = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)); float pint = smoothstep(.22, .6, (mx - mn) / max(mx, .02)); metalnessFactor *= 1. - .65 * pint; roughnessFactor = mix(roughnessFactor, .45, pint);'); };
+      mt.needsUpdate = true;
+    });
+  }
+  // Color de cada juego: el tono vivo que más se ve en su carátula. Sin carátula, el del propio objeto.
+  const tonos = new Map();
+  async function tonoDe(src) {
+    if (tonos.has(src)) return tonos.get(src);
+    let out = '';
+    try {
+      const im = new Image(); im.crossOrigin = 'anonymous'; im.src = src; await im.decode(); const N = 48, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(im, im.width * 0.06, im.height * 0.1, im.width * 0.88, im.height * 0.84, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data, B0 = Array.from({ length: 24 }, () => [0, 0, 0]);
+      for (let i = 0; i < d.length; i += 4) {
+        const [r, g, b] = [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255], M = Math.max(r, g, b), n = M - Math.min(r, g, b); if (d[i + 3] < 128 || M < 0.16 || n / M < 0.22) continue;
+        const h = (M === r ? (g - b) / n + 6 : M === g ? (b - r) / n + 2 : (r - g) / n + 4) % 6, k = B0[Math.floor(h * 4) % 24], w = (n / M) * M; k[0] += w; k[1] += h * w; k[2] += (n / M) * w;
+      }
+      const s = B0.map((k, i) => k[0] + 0.5 * (B0[(i + 1) % 24][0] + B0[(i + 23) % 24][0])), i = s.indexOf(Math.max(...s)), k = B0[i];
+      if (k[0] > 12) out = `hsl(${Math.round((k[1] / k[0]) * 60)}, ${Math.round(Math.min(90, 45 + (k[2] / k[0]) * 50))}%, 62%)`;
+    } catch (e) { /* carátula que no se deja leer */ }
+    tonos.set(src, out); return out;
+  }
+  async function colorDe(m) {
+    if (!owned(m)) return '';
+    const g = gameOf(m);
+    return (g && g.cover && await tonoDe(g.cover)) || (thumbOf(m) ? tonoDe(thumbOf(m)) : '');
+  }
+
   // ---------- La escena del pedestal ----------
   let V = null; // { THREE, renderer, scene, cam, ped, ring, beam, dust, holder, mixer }
   async function stage() {
     if (V) return V;
-    const { THREE, RoomEnvironment } = await three();
+    const { THREE } = await three();
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.className = 'vt-canvas';
     const scene = new THREE.Scene();
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.55;
-    scene.add(new THREE.HemisphereLight(0x9fb8ff, 0x080810, 0.35));
+    // Estudio de fotos: cuarto oscuro con paneles de luz. Es lo que se ve reflejado en los metales y lo que recorta la silueta.
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(estudio(THREE), 0.02).texture; pm.dispose();
+    scene.environmentIntensity = 0.8;
     const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.05, 100);
-    // Pedestal
+    // Peana: un disco fino con el canto redondeado, sobre un pie más estrecho que casi no se ve, para que parezca que flota.
     const ped = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.4, 96), new THREE.MeshStandardMaterial({ color: 0x101218, metalness: 0.6, roughness: 0.35 }));
-    body.position.y = -0.2; body.receiveShadow = true; ped.add(body);
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.02, 96), new THREE.MeshStandardMaterial({ color: 0x1a1d26, metalness: 0.3, roughness: 0.25 }));
-    top.receiveShadow = true; ped.add(top);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.012, 8, 160), new THREE.MeshBasicMaterial({ color: 0x7cc4ff }));
-    ring.rotation.x = Math.PI / 2; ring.position.y = 0.005; ped.add(ring);
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(3.2, 64), new THREE.MeshBasicMaterial({ color: 0x7cc4ff, transparent: true, opacity: 0.07, depthWrite: false }));
-    glow.rotation.x = -Math.PI / 2; glow.position.y = -0.399; ped.add(glow);
+    const canto = [[0, -0.075], [1.1, -0.075], [1.135, -0.068], [1.15, -0.05], [1.15, -0.022], [1.142, -0.007], [1.125, 0]].map(([x, y]) => new THREE.Vector2(x, y));
+    const body = new THREE.Mesh(new THREE.LatheGeometry(canto, 160), new THREE.MeshStandardMaterial({ color: 0x23262f, metalness: 0.9, roughness: 0.28 }));
+    ped.add(body);
+    const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.9, 0.07, 96), new THREE.MeshStandardMaterial({ color: 0x07080b, metalness: 0.4, roughness: 0.6 }));
+    pie.position.y = -0.11; ped.add(pie);
+    const espejo = reflejo(THREE);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(1.126, 160), espejo.material);
+    top.rotation.x = -Math.PI / 2; top.position.y = 0.0005; top.receiveShadow = true; ped.add(top);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.128, 0.0055, 8, 200), new THREE.MeshBasicMaterial({ color: 0x7cc4ff, toneMapped: false }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.002; ped.add(ring);
+    // Luz que se derrama por debajo de la peana, difuminada hasta perderse.
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), new THREE.MeshBasicMaterial({ color: 0x7cc4ff, map: halo(THREE), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    glow.rotation.x = -Math.PI / 2; glow.position.y = -0.146; ped.add(glow);
     scene.add(ped);
-    // Luces: foco cálido desde arriba y contraluz del color del tema.
-    const spot = new THREE.SpotLight(0xfff1dc, 90, 14, 0.42, 0.55, 1.4);
-    spot.position.set(0.4, 5.5, 1.5); spot.castShadow = true; spot.shadow.mapSize.set(2048, 2048); spot.shadow.bias = -0.0004;
+    // Luces: principal cálida de lado, dos contraluces por detrás (uno del color del juego) y un relleno muy suave.
+    const spot = new THREE.SpotLight(0xffeed8, 95, 16, 0.36, 0.9, 1.5);
+    spot.position.set(-2.4, 5.2, 3.2); spot.target.position.set(0, 0.6, 0); spot.castShadow = true;
+    spot.shadow.mapSize.set(2048, 2048); spot.shadow.bias = -0.0004; spot.shadow.normalBias = 0.012; spot.shadow.radius = 6;
     scene.add(spot); scene.add(spot.target);
-    const rim = new THREE.DirectionalLight(0x7cc4ff, 1.4); rim.position.set(-3, 2, -3); scene.add(rim);
-    const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(2, 1.5, 4); scene.add(fill);
-    // Haz de luz y polvo
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.5, 5, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff1dc, transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false }));
-    beam.position.y = 2.2; scene.add(beam);
+    const rim = new THREE.SpotLight(0x7cc4ff, 120, 16, 0.42, 0.9, 1.4); rim.position.set(3.4, 2.6, -3.6); rim.target.position.set(0, 0.9, 0); scene.add(rim, rim.target);
+    const rim2 = new THREE.SpotLight(0xdfe8ff, 80, 16, 0.42, 0.9, 1.4); rim2.position.set(-3, 3.8, -3.4); rim2.target.position.set(0, 0.9, 0); scene.add(rim2, rim2.target);
+    const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(2, 1.2, 4); scene.add(fill);
+    // Haz de luz: se apaga hacia los bordes y hacia abajo, sin que se le vea el corte.
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 1.35, 5, 96, 1, true), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending, uniforms: { color: { value: new THREE.Color(0xfff1dc) }, fuerza: { value: 0.3 } },
+      vertexShader: 'varying vec3 n; varying vec3 v; varying float y; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); y = uv.y; gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform vec3 color; uniform float fuerza; varying vec3 n; varying vec3 v; varying float y; void main(){ float b = pow(abs(dot(normalize(n), normalize(v))), 2.6); float a = fuerza * b * smoothstep(0., .55, y); gl_FragColor = vec4(color * a, a); }' }));
+    beam.position.y = 2.5; scene.add(beam);
     const pts = []; for (let i = 0; i < 260; i++) pts.push((Math.random() - 0.5) * 2.2, Math.random() * 3.4, (Math.random() - 0.5) * 2.2);
     const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff1dc, size: 0.012, transparent: true, opacity: 0.5, depthWrite: false }));
+    const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff1dc, size: 0.012, transparent: true, opacity: 0.4, depthWrite: false }));
     scene.add(dust);
     const holder = new THREE.Group(); scene.add(holder);
-    V = { THREE, renderer, scene, cam, ped, ring, glow, rim, beam, dust, holder, mixer: null, clock: new THREE.Clock() };
+    V = { THREE, renderer, scene, cam, ped, espejo, ring, glow, rim, beam, dust, holder, mixer: null, clock: new THREE.Clock() };
     return V;
   }
   function accent() {
@@ -217,8 +329,8 @@
   }
   function applyOptions() {
     if (!V) return;
-    const o = opt(), ring = o.ring || 'tema';
-    const col = ring === 'oro' ? '#ffd36b' : ring === 'blanco' ? '#ffffff' : accent();
+    const o = opt(), ring = o.ring || 'juego';
+    const col = ring === 'oro' ? '#ffd36b' : ring === 'blanco' ? '#ffffff' : (ring === 'juego' && tono) || accent();
     try { V.ring.material.color.set(col); V.glow.material.color.set(col); V.rim.color.set(ring === 'blanco' ? '#c8d4ff' : col); } catch (e) { /* color raro del tema */ }
     V.ring.visible = V.glow.visible = ring !== 'no';
     V.beam.visible = o.beam !== false;
@@ -226,7 +338,7 @@
   }
 
   // ---------- Pantalla Vitrina ----------
-  let el = null, idx = 0, cur = null, loadTok = 0, raf = 0;
+  let el = null, idx = 0, cur = null, loadTok = 0, raf = 0, tono = '';
   const view = { yaw: -0.6, pitch: 0, zoom: 1, tYaw: -0.6, tPitch: 0, tZoom: 1, lastInput: 0 };
   function paintVitrina(host) {
     el = host; el.classList.add('vt-screen');
@@ -308,12 +420,14 @@
     if (ld) ld.hidden = true;
     if (cur) { v.holder.remove(cur.group); dispose(cur.group); }
     if (v.mixer) { v.mixer.stopAllAction(); v.mixer = null; }
-    if (!owned(m)) silhouette(v.THREE, md.root);
+    if (owned(m)) materiales(md.root, m); else silhouette(v.THREE, md.root);
+    const t0 = await colorDe(m); if (tok !== loadTok) { dispose(md.root); return; } tono = t0; applyOptions();
     const f = fit(v.THREE, md.root);
     cur = { group: f.group, height: f.height };
     v.holder.add(f.group);
     // Si el modelo trae animación (un personaje que respira, una llama…), se reproduce la primera.
     if (md.clips.length && !reduce()) { v.mixer = new v.THREE.AnimationMixer(md.root); v.mixer.clipAction(md.clips[0]).play(); }
+    sombraDe(v, f.group);
     view.tYaw = view.yaw = f.yaw; view.tPitch = view.pitch = 0; view.tZoom = view.zoom = 1;
     if (!reduce()) { f.group.scale.setScalar(0.85); cur.pop = performance.now(); }
     if (!thumbOf(m)) makeThumb(m);
@@ -361,7 +475,9 @@
     v.cam.lookAt(0, lookY, 0);
     if (w && h) v.cam.setViewOffset(w, h, -w * 0.155, h * 0.12, w, h); else v.cam.clearViewOffset();
     v.cam.updateProjectionMatrix();
-    v.renderer.render(v.scene, v.cam);
+    v.espejo.u.giro.value = cur ? view.yaw : 0; if (!cur) v.espejo.u.hay.value = 0;
+    const fin = v.espejo.dibuja(v.renderer, v.scene, v.cam, [v.ped, v.beam, v.dust]);
+    v.renderer.render(v.scene, v.cam); fin();
     raf = requestAnimationFrame(loop);
   }
   let zoomHeld = 0, zoomTimer = 0;
