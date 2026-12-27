@@ -2250,6 +2250,7 @@
     { group: 'Animaciones', label: 'Vitrina: los objetos entran a oscuras', get: (j) => ((j.vitrina || {}).entrada !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.entrada = j.vitrina.entrada === false; } },
     { group: 'Animaciones', label: 'Vitrina: haz de luz del foco', get: (j) => ((j.vitrina || {}).beam !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.beam = j.vitrina.beam === false; } },
     { group: 'Animaciones', label: 'Vitrina: polvo en la luz', get: (j) => ((j.vitrina || {}).dust !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.dust = j.vitrina.dust === false; } },
+    { group: 'Animaciones', label: 'Vitrina: la miniatura cambia sola', get: (j) => ((j.vitrina || {}).cambia !== false ? 'Sí' : 'No'), set: (j) => { j.vitrina = j.vitrina || {}; j.vitrina.cambia = j.vitrina.cambia === false; } },
     { group: 'Animaciones', label: 'Vitrina: aro del pedestal', get: (j) => ({ juego: 'Color del juego', tema: 'Color del tema', oro: 'Dorado', blanco: 'Blanco', no: 'No' })[(j.vitrina || {}).ring || 'juego'] || 'Color del juego',
       set: (j, d) => { j.vitrina = j.vitrina || {}; const l = ['juego', 'tema', 'oro', 'blanco', 'no']; j.vitrina.ring = l[(Math.max(0, l.indexOf(j.vitrina.ring || 'juego')) + d + l.length) % l.length]; } },
     { group: 'Animaciones', label: 'Carga: el logo se rellena', get: (j) => (j.bootFill !== false ? 'Sí' : 'No'), set: (j) => { j.bootFill = j.bootFill === false; } },

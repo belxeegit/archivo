@@ -11,6 +11,9 @@
 - **Usa la clave y el perfil que ya tienes en Ajustes → Cuentas → Steam.** Para ver cuáles tienes, «Detalles del juego» tiene que estar en Público en la
   privacidad de tu perfil de Steam.
 - **«Jugar», a la altura de «Ver en 3D».** También en los juegos de emulador, donde salía algo más abajo.
+- **La miniatura de Vitrina 3D va cambiando.** En Mi colección salía siempre la insignia Franklin. Ahora sale un objeto distinto de los que tienes
+  cada vez que entras y, si te quedas ahí, cambia cada pocos segundos. No repite hasta que han salido todos. Si prefieres que se quede quieta:
+  Editor de tema → Animaciones → «Vitrina: la miniatura cambia sola».
 
 ## 4.17.1
 
