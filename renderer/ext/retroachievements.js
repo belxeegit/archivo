@@ -227,7 +227,7 @@
   // ---------- Pantalla Emuladores y ROMs ----------
   let ov = null;
   async function renderJugar(el, focusSel) {
-    const plats = (B.library.platforms || []).map((p) => p.id);
+    const plats = [...new Set([...(B.library.platforms || []).map((p) => p.id), 'arcade'])]; // 4.17.0: y las recreativas de Tu setup
     ov = await R('overview', plats);
     if (!ov || ov.error) { el.innerHTML = `<p class="empty">${esc((ov && ov.error) || 'No disponible')}</p>`; return; }
     el.innerHTML = `<div class="ju">
@@ -240,7 +240,7 @@
       </div>
       <button type="button" class="ju-root" data-nav data-act="root"><span>Carpeta de tus ROMs</span><b>${esc(ov.romRoot || 'Sin elegir')}</b><small>con una subcarpeta por consola, como la de Skraper</small></button>
       <div class="ju-tb"><div class="ju-r ju-h"><span>Consola</span><span>Emulador</span><span>Carpeta de tus ROMs</span><span>Encontradas</span></div>
-        ${ov.rows.map((r) => `<button type="button" class="ju-r" data-nav data-p="${esc(r.platform)}"><span>${esc(platName(r.platform))}${r.ach ? ' <i title="Con logros de RetroAchievements">🏆</i>' : ''}</span>
+        ${ov.rows.map((r) => `<button type="button" class="ju-r" data-nav data-p="${esc(r.platform)}"><span>${esc(r.platform === 'arcade' ? 'Recreativas' : platName(r.platform))}${r.ach ? ' <i title="Con logros de RetroAchievements">🏆</i>' : ''}</span>
           <span>${esc(r.emuName)}${r.emuSub ? ` <small>· ${esc(r.emuSub)}</small>` : ''}${r.emuName !== 'RetroArch' && !r.exe ? ' <small class="warn">· elige el programa</small>' : ''}</span>
           <span class="ju-path">${esc(r.dir || '— sin elegir —')}</span><span class="ju-n${r.n ? '' : ' z'}">${nf(r.n)}</span></button>`).join('')}
       </div>

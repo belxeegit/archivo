@@ -221,7 +221,15 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   function abreDisco(c, nadaMas) { if (!c || !c.M || !c.M.foco) return; solo = !!nadaMas; cerca.c = c; suena('clic'); va('disco'); MUS.abre(c.M, { v: () => c.v, pon: (v) => tinta(c, v) }); }
   function tinta(c, v) { apunta(foto2()); c.v = v; c.M.pinta(v); suena('clic'); guarda(); } // 4.13.0
   X.tieneDisco = () => cosas.some((c) => c.def.usa && c.g); X.abreDisco = abreDisco; X.disco = () => cosas.find((c) => c.def.usa && c.g && c.g.visible && c.M && c.M.foco) || null; X.encima = encima; X.coge = (k, conRaton) => toma(de({ k }), conRaton);
-  const cp = V3(), cm = V3(); function deCerca(p, m, as) {
+  // 4.17.0: la recreativa. Al ponerse delante se ve la máquina; jugando, la pantalla llena la vista. Un poco desde arriba, por encima de la palanca.
+  const maq = { c: null, k: 0, j: 0, si: false, juega: false }; X.recreativa = () => cosas.find((c) => c.def.maquina && c.g && c.g.visible && c.M && c.M.imagen) || null;
+  X.delante = (c, juega) => { if (c) maq.c = c; maq.si = !!c; maq.juega = !!c && !!juega; };
+  const cp = V3(), cm = V3(); function anteMaquina(p, m, as) {
+    const s = (x) => x * x * (3 - 2 * x), k = s(maq.k), j = s(maq.j), c = maq.c; if (!k || !c || !c.g || !c.M.centro) return; const el = lerp(9, 24, j) * GR, d = lerp(1900, 640, j) * c.e * Math.max(1, 1.25 / as);
+    cm.set(0, lerp(c.M.h * 0.34, c.M.centro[1] - 2, j), lerp(40, c.M.centro[2], j)).multiplyScalar(c.e).applyAxisAngle(V3(0, 1, 0), c.r).add(c.g.position); cp.set(Math.sin(c.r) * Math.cos(el), Math.sin(el), Math.cos(c.r) * Math.cos(el)).multiplyScalar(d).add(cm); p.lerp(cp, k); m.lerp(cm, k);
+  }
+  function deCerca(p, m, as) {
+    anteMaquina(p, m, as);
     const c = cerca.c, k = cerca.k * cerca.k * (3 - 2 * cerca.k); if (!k || !c || !c.g || !c.M.foco) return; const h = /^h/.test(c.s), el = lerp(h ? 17 : 38, h ? 14 : 24, c.M.cerca ? c.M.cerca().k : 0) * GR, a = lim(Math.atan2(Math.sin(c.r), Math.cos(c.r)), -1, 1) * 0.6, z = c.M.cerca ? c.M.cerca() : { k: 0 }, d = 1330 * lerp(1, 0.42, z.k) * Math.max(0.8, c.e) * Math.max(1, 1.62 / as), lado = d * 0.2309 * as * 0.33;
     cm.set(...c.M.foco); if (z.k) cm.lerp(V3(...z.p), z.k); cm.multiplyScalar(c.e).applyAxisAngle(V3(0, 1, 0), c.r).add(c.g.position); cm.x += Math.cos(a) * lado; cm.z -= Math.sin(a) * lado; cm.y -= d * 0.02; cp.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).multiplyScalar(d).add(cm); p.lerp(cp, k); m.lerp(cm, k);
   }
@@ -346,7 +354,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   X.paso = (dt, t, ejes) => {
     relojLava.value = quieto() ? 40 : t; if (X.modo === 'mano' && ejes) empuja(ejes[0], ejes[1], dt); const k = 1 - Math.exp(-dt * 16);
     for (const c of cosas) { if (!c.g) continue; if (c.M.anima) c.M.anima(dt); const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
-    cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
+    maq.k = quieto() ? +!!maq.si : lim(maq.k + (maq.si ? dt : -dt) / 0.9, 0, 1); maq.j = quieto() ? +!!maq.juega : lim(maq.j + (maq.juega ? dt : -dt) / 0.8, 0, 1); cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };
   X.entra = (vacio, sinBandeja) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; if (!sinBandeja) va('bandeja'); };
