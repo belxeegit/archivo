@@ -475,7 +475,9 @@
   }
   // Al empezar, cómo se sale; se quita solo.
   let nota = null;
-  function avisa() { const host = S.V.r.domElement.closest('.e3-screen'); if (!host) return; if (!nota) { nota = document.createElement('div'); nota.className = 'e3-nota'; } nota.innerHTML = (S.maq ? '<b>Select</b> echa la moneda y <b>Start</b> empieza. ' : '') + 'Para salir, mantén <b>Select</b> + <b>Start</b> un segundo'; if (nota.parentNode !== host) host.append(nota); nota.getBoundingClientRect(); nota.classList.add('on'); clearTimeout(avisa.t); avisa.t = setTimeout(() => nota.classList.remove('on'), 5000); }
+  // 4.17.1: en la recreativa, con las teclas de RetroArch y más rato, que Neo Geo tarda en arrancar. «Un toque»: manteniendo Start, FinalBurn Neo abre el
+  // menú de servicio de la máquina.
+  function avisa() { const host = S.V.r.domElement.closest('.e3-screen'); if (!host) return; if (!nota) { nota = document.createElement('div'); nota.className = 'e3-nota'; } nota.innerHTML = (S.maq ? '<b>Select</b> (Mayús derecha) echa la moneda. <b>Start</b> (Intro) empieza: un toque, sin mantenerlo.<br>' : '') + 'Para salir, mantén <b>Select</b> + <b>Start</b> un segundo' + (S.maq ? ', o usa <b>Esc</b>' : ''); if (nota.parentNode !== host) host.append(nota); nota.getBoundingClientRect(); nota.classList.add('on'); clearTimeout(avisa.t); avisa.t = setTimeout(() => nota.classList.remove('on'), S.maq ? 14000 : 5000); }
   const callaBoot = () => { if (S && S.boot) { S.boot.fin(); S.boot = null; } };
   // 3.6.1: con la consola encendida eliges si el emulador se abre a pantalla completa o en su ventana. Se recuerda (config.ui.jugarPantalla).
   const PANTALLA = [['escena', 'En la consola'], ['completa', 'Pantalla completa'], ['ventana', 'En ventana']];
