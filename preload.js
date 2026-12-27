@@ -147,6 +147,8 @@ contextBridge.exposeInMainWorld('boxshelf', {
   steamInfo: () => invoke('steam-info'),
   onSteamProgress: (cb) => ipcRenderer.on('steam-progress', (_e, t) => cb(t)),
   onSteamSynced: (cb) => ipcRenderer.on('steam-synced', (_e, r) => cb(r)),
+  steamJuego: (que, appid, force) => invoke('steam-juego', que, appid, force), // 4.18.0: 'estado', 'abrir' o 'logros'
+  onSteamPartida: (cb) => ipcRenderer.on('steam-partida', (_e, r) => cb(r)),
   // 2.5: RetroAchievements y Jugar (retro.js)
   retro: (method, ...args) => invoke('retro', method, ...args),
   onJugarCerrado: (cb) => ipcRenderer.on('jugar-cerrado', (_e, r) => cb(r)),

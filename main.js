@@ -875,6 +875,41 @@ setTimeout(async () => {
   const r = await steamSync();
   if (r && r.ok) sendWin('steam-synced', { ...r, first: !i });
 }, 25000);
+// 4.18.0: jugar (o instalar) un juego de Steam desde su ficha, y tus logros. Quien abre el juego es Steam; aquí solo se mira
+// si está abierto, para callar la música mientras juegas y poner al día horas y logros al cerrarlo.
+let steamPartida = null;
+function steamVigila(appid) {
+  if (steamPartida) clearInterval(steamPartida.reloj);
+  const p = { t0: Date.now(), abierto: 0, fuera: 0, mirando: false };
+  const fin = () => {
+    clearInterval(p.reloj); if (steamPartida === p) steamPartida = null;
+    sendWin('steam-partida', { appid, estado: 'cerrado', jugado: !!p.abierto, minutos: p.abierto ? Math.round((Date.now() - p.abierto) / 6e4) : 0 });
+    if (p.abierto) setTimeout(() => { if (!steamPartida) steamSync(); }, 15000); // las horas nuevas, para la próxima vez que abras relicario
+  };
+  p.reloj = setInterval(async () => {
+    if (p.mirando) return; p.mirando = true;
+    try {
+      const a = await detector.steamAbierto();
+      if (steamPartida !== p) return;
+      if (a === appid) { p.fuera = 0; if (!p.abierto) { p.abierto = Date.now(); sendWin('steam-partida', { appid, estado: 'abierto' }); } }
+      else if (p.abierto ? ++p.fuera >= 2 : Date.now() - p.t0 > 10 * 60e3) fin(); // 10 min por si Steam lo actualiza antes de abrirlo
+    } finally { p.mirando = false; }
+  }, 3000);
+  steamPartida = p;
+}
+ipcMain.handle('steam-juego', async (_e, que, id, force) => {
+  const appid = +id;
+  if (!Number.isInteger(appid) || appid <= 0) return { error: 'Juego de Steam desconocido' };
+  try {
+    if (que === 'logros') { const e = accountsEnv(); return await steam.logros({ key: e.RELICARIO_STEAM_KEY, who: e.RELICARIO_STEAM_ID }, appid, !!force); }
+    const st = await detector.steamJuego({ dataDir: dataDir() }, appid);
+    if (que !== 'abrir' || !st.steam) return st;
+    await shell.openExternal(st.estado === 'si' ? `steam://rungameid/${appid}` : st.estado === 'bajando' ? 'steam://open/downloads' : `steam://install/${appid}`);
+    logLine('Steam:', st.estado === 'si' ? 'jugar' : st.estado === 'bajando' ? 'descargas' : 'instalar', appid);
+    if (st.estado === 'si') steamVigila(appid);
+    return { ...st, ok: true };
+  } catch (e) { return { error: e.message }; }
+});
 
 // ---------- RetroAchievements y Jugar (2.5): retro.js ----------
 const retro = require('./retro').createRetro({ net, dataDir, log: logLine, version: app.getVersion(), accounts: () => accountsEnv(), win: () => win });

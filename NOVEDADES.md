@@ -1,5 +1,17 @@
 # Novedades de relicario
 
+## 4.18.0
+
+- **Juega a tus juegos de Steam desde su ficha.** Al lado de «Ver en 3D» sale «Jugar», y Steam lo abre. Si no lo tienes instalado pone «Instalar», y mientras
+  se baja ves por qué porcentaje va. En los demás estilos de ficha el botón está arriba de Info.
+- **La música se calla mientras juegas** y vuelve al cerrar el juego. Las horas de la ficha se ponen al día.
+- **Tus logros de Steam, en la pestaña «Logros».** Cada uno con su icono, cuáles tienes y cuándo los conseguiste, cuánto llevas del total y qué porcentaje de
+  jugadores tiene cada uno. Al cerrar el juego te dice si has ganado alguno.
+- **Sin destripes.** Los logros que el juego esconde salen tapados hasta que los consigas; con A los destapas.
+- **Usa la clave y el perfil que ya tienes en Ajustes → Cuentas → Steam.** Para ver cuáles tienes, «Detalles del juego» tiene que estar en Público en la
+  privacidad de tu perfil de Steam.
+- **«Jugar», a la altura de «Ver en 3D».** También en los juegos de emulador, donde salía algo más abajo.
+
 ## 4.17.1
 
 - **Sin la barra de Windows al jugar.** Jugando en la recreativa o en la consola de Tu setup, la barra de tareas ya no se queda delante, abajo.
