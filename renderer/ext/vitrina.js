@@ -331,7 +331,9 @@
     const dust = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xfff1dc, size: 0.012, transparent: true, opacity: 0.4, depthWrite: false }));
     scene.add(dust);
     const holder = new THREE.Group(); scene.add(holder);
-    V = { THREE, renderer, scene, cam, ped, espejo, ring, glow, spot, rim, rim2, fill, beam, dust, holder, mixer: null, clock: new THREE.Clock() };
+    // Luz de los objetos que hacen algo (vitrina-vivos.js). Está siempre, apagada: ponerla y quitarla obligaría a rehacer los materiales.
+    const destello = new THREE.PointLight(0xffffff, 0, 6, 1.6); scene.add(destello);
+    V = { THREE, renderer, scene, cam, ped, espejo, ring, glow, spot, rim, rim2, fill, beam, dust, holder, destello, mixer: null, clock: new THREE.Clock() };
     return V;
   }
   function accent() {
@@ -366,13 +368,18 @@
       if (window.RelicarioVibra && e.t < 0.75 && e.t + dt >= 0.75) RelicarioVibra('objeto'); // se enciende el foco
       e.t += dt; e.filo = suave(0.05, 0.6, e.t); e.foco = suave(0.65, 1.55, e.t); if (e.t >= DURA) { e.on = false; e.foco = e.filo = 1; }
     }
-    ilumina(e.foco, e.filo);
+    ilumina(e.foco * luzVivo, e.filo * (0.45 + 0.55 * luzVivo));
     return e.on ? -GIRO * Math.pow(1 - Math.min(1, e.t / DURA), 3) : 0;
   }
   // Modo admirar: fuera textos y miniaturas, y el objeto en el centro, a toda pantalla.
-  let admira = false, admK = 0, quieto = 0;
+  let admira = false, admK = 0, quieto = 0, luzVivo = 1, vivia = false;
+  // Un objeto que hace algo: se pone de frente, y mientras dura no gira solo.
+  function daVida() {
+    const a = cur && cur.vivo; if (!a || entrada.on || entrada.apaga || !a.dale()) return;
+    const v = 2 * Math.PI; view.tYaw = a.mira + Math.round((view.tYaw - a.mira) / v) * v; view.tPitch = 0; view.tZoom = Math.min(view.tZoom, a.zoom); if (window.RelicarioVibra) RelicarioVibra('objeto');
+  }
   function ponAdmira(si) {
-    if (admira === si) return; admira = si; quieto = 0; view.tZoom = 1; view.tPitch = 0;
+    if (admira === si) return; admira = si; if (!si && cur && cur.vivo) cur.vivo.para(); quieto = 0; view.tZoom = 1; view.tPitch = 0;
     document.documentElement.classList.toggle('vt-admira', si); document.documentElement.classList.remove('vt-quieto'); B.play(si ? 'accept' : 'back'); B.hints();
   }
 
@@ -442,7 +449,7 @@
     idx = i;
     const th = el && el.querySelector(`.vt-th[data-i="${i}"]`); if (th && B.focused !== th) B.focus(th);
     paintInfo();
-    const v = await stage(), tok = ++loadTok, m = models[i], viva = conEntrada();
+    const v = await stage(), tok = ++loadTok, m = models[i], viva = conEntrada(); if (cur && cur.vivo) cur.vivo.para();
     if (viva && cur) entrada.apaga = true;
     const ld = el && el.querySelector('.vt-load'); if (ld) ld.hidden = false;
     let md = null;
@@ -470,6 +477,8 @@
     const f = fit(v.THREE, md.root);
     cur = { group: f.group, height: f.height, ancho: f.ancho };
     v.holder.add(f.group);
+    if (owned(m) && window.RelicarioVivos) cur.vivo = RelicarioVivos.prepara(v.THREE, md.root, m);
+    B.hints();
     // Si el modelo trae animación (un personaje que respira, una llama…), se reproduce la primera.
     if (md.clips.length && !reduce()) { v.mixer = new v.THREE.AnimationMixer(md.root); v.mixer.clipAction(md.clips[0]).play(); }
     sombraDe(v, f.group);
@@ -511,6 +520,7 @@
     if (cur) {
       cur.group.rotation.y = view.yaw + extra;
     }
+    luzVivo = 1; if (cur && cur.vivo) { luzVivo = cur.vivo.paso(dt, v.destello); if (cur.vivo.activo) { view.lastInput = t; vivia = true; } else if (vivia) { vivia = false; if (view.tZoom === cur.vivo.zoom) view.tZoom = 1; } } else v.destello.intensity = 0;
     if (v.mixer) v.mixer.update(dt);
     if (v.dust.visible) { v.dust.rotation.y += dt * 0.03; v.dust.position.y = Math.sin(t / 4000) * 0.05; }
     // Cámara: el pedestal a la derecha, la información a la izquierda (como en el tema Cine).
@@ -544,12 +554,13 @@
     },
     get crumb() { return ['Mi colección', 'Vitrina']; },
     hints: () => (!models.length ? [['A', 'Abrir carpeta'], ['B', 'Volver']]
-      : admira ? [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['B', 'Salir']]
+      : admira ? [...(cur && cur.vivo ? [['A', cur.vivo.nombre]] : []), ['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['B', 'Salir']]
       : [['▲', 'Admirar'], ['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
     onAction: (a) => {
       if (!models.length) return false;
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { select(idx + (a === 'right' || a === 'next' ? 1 : -1)); B.play('move'); return true; }
       quieto = 0;
+      if (admira && a === 'accept' && cur && cur.vivo) { daVida(); return true; }
       if (a === 'up' || (admira && (a === 'down' || a === 'back' || a === 'accept'))) { ponAdmira(a === 'up'); return true; }
       if (a === 'down') return true;
       if (admira && (a === 'menu' || a === 'profile')) { ponAdmira(false); return false; }
