@@ -14,6 +14,9 @@
 - **La miniatura de Vitrina 3D va cambiando.** En Mi colección salía siempre la insignia Franklin. Ahora sale un objeto distinto de los que tienes
   cada vez que entras y, si te quedas ahí, cambia cada pocos segundos. No repite hasta que han salido todos. Si prefieres que se quede quieta:
   Editor de tema → Animaciones → «Vitrina: la miniatura cambia sola».
+- **Entrar en la Biblioteca es más suave.** El inicio se abre y se apaga mientras llegan las consolas, y el título se desliza de un sitio a otro. Al volver,
+  al revés. Se quita, como las demás, en Ajustes → Pantalla y tema → «Transiciones entre pantallas».
+- **Las fotos de las consolas salen todas a la vez.** Se preparan al arrancar y en segundo plano, así que al entrar ya están.
 
 ## 4.17.1
 
