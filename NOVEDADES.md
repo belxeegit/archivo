@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 4.11.1
+
+- **Más suelto recién abierto.** La 4.11.0 dejaba preparadas las listas largas nada más arrancar, aunque te estuvieras moviendo, y le quitaba fuerza a las
+  filas y a las fichas durante el primer minuto. Ahora solo las prepara cuando no estás tocando nada.
+
 ## 4.11.0
 
 - **25 objetos más para la Vitrina, con su descripción y su tamaño:** Pyramid Head, Funky Kong, Midna, Lugia, el metroid, Ornstein, Smough, Ori,

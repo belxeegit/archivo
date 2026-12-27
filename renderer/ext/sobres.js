@@ -145,7 +145,7 @@
   }
   const gameOfSpecial = (s) => (s && s.game ? gameOfName(s.game) : null);
   // El juego de cada carta, también a ratos en cuanto se sabe qué cartas hay.
-  escenasLeidas.then(() => B.preparado(() => 1, function* () { for (const l of [scenes, chars, arts, anims, models3d]) for (const s of l) { gameOfSpecial(s); yield; } }, { prisa: true })).catch(() => {});
+  escenasLeidas.then(() => B.preparado(() => 1, function* () { while (!nombres.paso()) yield; for (const l of [scenes, chars, arts, anims, models3d]) for (const s of l) { gameOfSpecial(s); yield; } }, { prisa: true })).catch(() => {});
 
   // ---------- Rareza de cada juego ----------
   // Legendarias: los muy queridos. Raras: las sagas conocidas y los juegos con curiosidades. Comunes: el resto.
