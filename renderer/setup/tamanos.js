@@ -4,6 +4,7 @@
 // grande (siempre en réplica). Detrás de @ va el juego, para los nombres que valen para varias cosas («ring@sonic»).
 // Los nombres van sin acentos ni artículos y da igual el orden de las palabras: «Casco de Samus» encuentra «casco samus».
 // Las alturas de los Pokémon son las de la Pokédex (en decímetros; «_» delante: es de largo, no de alto), vía pokeapi.co.
+// Los de Midna, Funky Kong y Ornstein cuentan hasta la mano, el brazo o la lanza que llevan en alto en su modelo.
 const TABLA = `
 # Zelda
 105|a|master sword|espada maestra
@@ -28,7 +29,8 @@ const TABLA = `
 ~130|p|young link|toon link|link nino|link joven
 ~170|p|zelda|princess zelda|princesa zelda|sheik|impa
 ~230|p|ganondorf|ganon
-~80|p|midna|skull kid|tingle
+~130|p|midna
+~80|p|skull kid|tingle
 ~100|p|korok|kolog|deku scrub
 ~600|c|king red lions|mascaron rojo
 ~600|c|dark beast ganon|beast ganon|ganon beast|bestia ganon|ganon bestia
@@ -36,6 +38,9 @@ const TABLA = `
 ~45|p|ooccoo|ucucu
 ~170|p|yeta
 ~200|e|paraglider|paravela
+~110|p|link grandma|abuela link
+~110|p|beedle|terri
+~1200|c|helmaroc king|helmaroc|rey helmaroc
 # Mario
 155|p|mario|dr mario
 175|p|luigi
@@ -50,6 +55,15 @@ const TABLA = `
 216|p|waluigi
 ~190|p|donkey kong
 ~120|p|diddy kong|dixie kong
+~230|p|funky kong
+~180|p|pauline
+~110|p|nabbit|caco gazapo
+~600|c|honey queen|queen bee|reina abeja
+~500|c|dino piranha|dino pirana
+~500|c|guppy@mario
+~150|p|tostarenan
+~60|o|t rex model|t rex@mario
+~150|e|wedding poster|wedding announcement poster|cartel boda
 ~90|p|goomba|koopa troopa|koopa@mario|shy guy|boo@mario|bob omb|buzzy beetle|hammer bro
 ~100|p|chain chomp|chomp cadenas
 ~45|o|question block|bloque interrogacion|bloque sorpresa|item block|brick block@mario
@@ -201,7 +215,10 @@ const TABLA = `
 ~10|o|human effigy|efigie humana
 ~203|a|smough hammer|martillo smough
 ~45|o|catarina helm|catarina helmet|casco catarina
-~250|p|malenia|artorias|black knight@souls|ornstein|smough|gwyn|radagon|margit
+~250|p|malenia|artorias|black knight@souls|gwyn|radagon|margit
+~455|p|ornstein|dragonslayer ornstein
+~490|p|smough|executioner smough
+~1000|c|aava|aava king pet
 ~600|c|radahn|asylum demon|nito
 ~100|p|pot boy|alexander@elden|warrior jar|hombre tarro
 ~100|a|kusabimaru|mortal blade
@@ -241,6 +258,7 @@ const TABLA = `
 ~20|o|camera obscura|camara oscura
 ~190|p|freddy fazbear|freddy@freddy|bonnie@freddy|chica@freddy|foxy@freddy
 # Misterio
+~30|o|dr kawashima|kawashima
 1.5|o|attorney badge|insignia abogado|insignia fiscal|prosecutor badge
 ~10|o|magatama
 176|p|phoenix wright|phoenix|ryunosuke
@@ -432,6 +450,7 @@ const TABLA = `
 ~160|p|madeline|celeste@celeste
 ~15|o|celeste strawberry|strawberry@celeste|fresa@celeste
 ~120|p|ori
+~100|p|moki
 ~130|p|shovel knight
 ~120|a|shovel blade|shovel@shovel knight|pala@shovel knight
 ~90|p|isaac@binding|cult lamb|lamb@cult|cordero@cult

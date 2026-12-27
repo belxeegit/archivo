@@ -54,25 +54,26 @@
   // Clave para unir los títulos de Wikipedia con los del catálogo («Legend of Zelda, The - …» = «The Legend of Zelda: …»).
   const key = (t) => ' ' + B.norm(cleanTitle(t)).replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ') + ' ';
   const tidy = (k) => k.replace(/ (the|a|an) /g, ' ').replace(/\s+/g, ' ').trim();
-  let pool = null, poolSize = -1;
-  function build() {
+  // 4.10.2: se prepara a ratos (B.preparado, app.js); build() lo deja hecho ya si aún no lo está.
+  const lista = B.preparado(() => B.library.games.length, function* () {
     const lib = B.library, src = window.RELICARIO_HIGHERLOWER || [];
-    if (pool && poolSize === lib.games.length) return pool;
-    poolSize = lib.games.length;
-    const idx = new Map();
+    const idx = new Map(); let n = 0;
     for (const g of lib.games) {
+      if (++n % 100 === 0) yield;
       if (!g.cover || /nocover|placeholder/i.test(g.cover)) continue;
       const k = g.platform + '|' + tidy(key(g.title));
       const o = idx.get(k);
       if (!o || (g.versions || []).length > (o.versions || []).length) idx.set(k, g);
     }
-    pool = [];
+    const pool = [];
     for (const d of src) {
+      if (++n % 100 === 0) yield;
       const g = idx.get(d.p + '|' + tidy(key(d.ct || d.t)));
       if (g) pool.push({ d, g, id: d.p + '|' + d.t });
     }
     return pool;
-  }
+  });
+  const build = () => lista.ya();
   const has = (e, c) => CATS[c].val(e) != null;
 
   // ---------- IGDB (nota de la prensa y horas) ----------
@@ -259,7 +260,7 @@
       root = el; clearTimeout(timer);
       el.classList.add('hl-screen');
       el.innerHTML = '<div class="hl-loading">Preparando la partida…</div>';
-      ready.then(() => {
+      ready.then(() => lista.pronto()).then(() => {
         if (root !== el) return;
         G = newGame();
         if (!G) { el.innerHTML = '<div class="hl-loading">Hacen falta juegos famosos con carátula en tu archivo (los de las listas de más vendidos).</div>'; return; }

@@ -51,11 +51,13 @@
   const platName = (id) => { const p = plat(id); return (p && p.name) || id || ''; };
   const platShort = (id) => { const p = plat(id); return (p && (p.short || p.name)) || id || ''; };
   const cleanTitle = (t) => String(t || '').replace(/\s*[([].*?[)\]]/g, '').trim();
-  const key = (t) => B.norm(cleanTitle(t)).replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^(the|a) /, '').replace(/ the$/, '').trim();
+  // 4.10.2: hacer un cartón pregunta miles de veces lo mismo de cada juego (su nombre limpio, su saga, su letra…): se guarda.
+  const guarda = (fn) => { const m = new Map(); return (x) => { let v = m.get(x); if (v === undefined) m.set(x, (v = fn(x))); return v; }; };
+  const key = guarda((t) => B.norm(cleanTitle(t)).replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^(the|a) /, '').replace(/ the$/, '').trim());
   const JUNK = /\b(demo|beta|proto(type)?|sample|kiosk|test ?cart|competition|powerfest|menu program|bios|unl|pirate|hack|homebrew|aftermarket|collection|compilation|anthology|\d+\s*-?in\s*-?\d+|vol(ume)?\.?\s*\d)\b/i;
   // Lo famoso (como en el quiz): para dar más puntos a lo poco conocido y elegir las consolas y sagas del cartón.
   const FAMOUS = /\b(zelda|mario|luigi|yoshi|wario|donkey kong|kirby|metroid|pok[eé]mon|star ?fox|starwing|f-zero|smash bros|pikmin|animal crossing|fire emblem|earthbound|mother|golden ?eye|perfect dark|banjo|conker|sonic|final fantasy|dragon quest|kingdom hearts|chrono|secret of mana|seiken|castlevania|mega ?man|rockman|street fighter|tekken|mortal kombat|resident evil|biohazard|silent hill|metal gear|crash bandicoot|spyro|gran turismo|tomb raider|tony hawk|ratchet|jak|sly cooper|god of war|okami|devil may cry|halo|souls|ace attorney|phoenix wright|layton|tetris|pac-man|bomberman|contra|ninja gaiden|double dragon|prince of persia|rayman|spider-man|grand theft auto|need for speed|fifa|pro evolution|winning eleven|persona|xenoblade|splatoon|wave race|pilotwings|crazy taxi|shenmue|soul ?calibur|virtua|ridge racer|wipeout|parappa|klonoa|monster hunter|doom|quake|tales of|suikoden|wild arms|breath of fire|star ocean|valkyrie profile|vagrant story|xenogears|parasite eve|dino crisis|onimusha|kid icarus|punch-out|excitebike|dr\. mario)\b/i;
-  function fame(g) {
+  const fame = guarda((g) => {
     let s = 1;
     s += Math.min(6, (g.versions || []).length) * 0.6;
     s += Math.min(8, (g.art || []).filter((a) => a.type === 'box_front').length) * 0.5;
@@ -66,7 +68,7 @@
     if (g.developer) s += 0.3;
     if (FAMOUS.test(g.title || '')) s += 6;
     return s;
-  }
+  });
 
   // ---------- Color de la portada (2.27.0) ----------
   // Cuenta la portada que enseña la app para ese juego (la de su ficha; si cambias la carátula, se vuelve a mirar).
@@ -122,7 +124,7 @@
     const persist = () => { try { Promise.resolve(B.store.set('bingo-colores', { v: 1, c: data })).catch(() => {}); } catch (e) { /* sin disco */ } };
     const SHIP = window.RelicarioBingoColores || {}, LETTER = { r: 'roja', a: 'azul', v: 'verde', y: 'amarilla', n: 'negra', b: 'blanca' };
     // ¿Es la portada del catálogo de GitHub? (…/catalogos/Archivo-biblioteca-x/media/x/box_front/<archivo>)
-    const catFile = (src) => { let p = ''; try { p = decodeURIComponent(String(src || '')); } catch (e) { p = String(src || ''); } const m = p.match(/[\\/]catalogos[\\/]Archivo-biblioteca-[^\\/]+[\\/]media[\\/][^\\/]+[\\/]box_front[\\/]([^\\/]+)\.\w+$/); return m ? m[1] : null; };
+    const catFile = guarda((src) => { let p = ''; try { p = decodeURIComponent(String(src || '')); } catch (e) { p = String(src || ''); } const m = p.match(/[\\/]catalogos[\\/]Archivo-biblioteca-[^\\/]+[\\/]media[\\/][^\\/]+[\\/]box_front[\\/]([^\\/]+)\.\w+$/); return m ? m[1] : null; });
     const entry = (g) => {
       const e = data[g.id]; if (e && e[1] === sig(g.cover)) return e;
       const f = catFile(g.cover); if (f == null) return null;
@@ -144,9 +146,9 @@
       if (running || !loaded || !B.library.games.length) return;
       running = true;
       try {
-        build();
-        const by = new Map();
-        for (const t of titles) for (const g of t.games) if (g.cover && local(g.cover) && !entry(g)) { if (!by.has(g.platform)) by.set(g.platform, []); by.get(g.platform).push([t.fame, g]); }
+        await lista.pronto();
+        const by = new Map(); let n = 0;
+        for (const t of titles) { if (++n % 100 === 0) await new Promise((ok) => setTimeout(ok)); for (const g of t.games) if (g.cover && local(g.cover) && !entry(g)) { if (!by.has(g.platform)) by.set(g.platform, []); by.get(g.platform).push([t.fame, g]); } }
         const lanes = [...by.values()].map((l) => l.sort((a, b) => b[0] - a[0]).map((x) => x[1]));
         const queue = [];
         for (let i = 0; lanes.some((l) => i < l.length); i++) for (const l of lanes) if (l[i]) queue.push(l[i]);
@@ -234,7 +236,7 @@
     ['banpresto', 'Banpresto', /banpresto/i], ['ocean', 'Ocean', /\bocean\b/i], ['virgin', 'Virgin', /virgin/i],
   ];
   const LETTERS = 'ABCDEFGHIJKLMNOPRSTUVW'.split('');
-  const firstLetter = (t) => (cleanTitle(t).match(/[\p{L}\p{N}]/u) || [''])[0].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const firstLetter = guarda((t) => (cleanTitle(t).match(/[\p{L}\p{N}]/u) || [''])[0].toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
   const sagaKey = (g) => { const s = B.sagaOf ? B.sagaOf(g) : null; return s ? s.key : ''; };
   const sagaByKey = (k) => { try { return B.sagas().byKey.get(k) || null; } catch (e) { return null; } };
   // 2.27.0 (Juanjo: «más variedad» y «más grande»). Categorías nuevas que se pueden comprobar en TODAS las consolas,
@@ -256,20 +258,28 @@
   const WORDS = ['super', 'dragon', 'star', 'world', 'legend', 'adventure', 'battle', 'dark', 'monster', 'king', 'island', 'ninja', 'quest', 'wars', 'party', 'street', 'space', 'magic', 'tales'];
   const wordRe = (w) => new RegExp(`(^| )${w}s?( |$)`);
   // Una categoría guardada es { k, v }: plat, genre, studio, saga, decade, letter, group, multi, word, score, color.
+  // 4.10.2: de cada categoría se saca una vez cómo se comprueba, y ya no se vuelve a buscar con cada juego.
+  const pruebas = new Map();
   function test(c, g) {
+    const id = c.k + ':' + c.v; let p = pruebas.get(id);
+    if (!p) pruebas.set(id, (p = prueba(c)));
+    return p(g);
+  }
+  function prueba(c) {
+    const v = c.v;
     switch (c.k) {
-      case 'plat': return g.platform === c.v;
-      case 'genre': { const G = GENRES.find((x) => x[0] === c.v); return !!(G && g.genre && G[3].test(g.genre)); }
-      case 'studio': { const S = STUDIOS.find((x) => x[0] === c.v); return !!(S && (S[2].test(g.developer || '') || S[2].test(g.publisher || ''))); }
-      case 'saga': return sagaKey(g) === c.v;
-      case 'decade': return !!g.year && Math.floor(g.year / 10) * 10 === c.v;
-      case 'letter': return firstLetter(g.title) === c.v;
-      case 'group': { const G = GROUPS.find((x) => x[0] === c.v); return !!G && inGroup(G, g.platform); }
-      case 'multi': { const t = tByKey && tByKey.get(key(g.title)); return !!t && t.pids.size >= 3; }
-      case 'word': return wordRe(c.v).test(key(g.title));
-      case 'score': return SCORES.has(g.id);
-      case 'color': return COVERS.color(g) === c.v;
-      default: return false;
+      case 'plat': return (g) => g.platform === v;
+      case 'genre': { const G = GENRES.find((x) => x[0] === v); if (!G) return () => false; const es = guarda((t) => G[3].test(t)); return (g) => !!g.genre && es(g.genre); }
+      case 'studio': { const S = STUDIOS.find((x) => x[0] === v); if (!S) return () => false; const es = guarda((t) => S[2].test(t)); return (g) => es(g.developer || '') || es(g.publisher || ''); }
+      case 'saga': return (g) => sagaKey(g) === v;
+      case 'decade': return (g) => !!g.year && Math.floor(g.year / 10) * 10 === v;
+      case 'letter': return (g) => firstLetter(g.title) === v;
+      case 'group': { const G = GROUPS.find((x) => x[0] === v); return (g) => !!G && inGroup(G, g.platform); }
+      case 'multi': return (g) => { const t = tByKey && tByKey.get(key(g.title)); return !!t && t.pids.size >= 3; };
+      case 'word': { const re = wordRe(v); return (g) => re.test(key(g.title)); }
+      case 'score': return (g) => SCORES.has(g.id);
+      case 'color': return (g) => COVERS.color(g) === v;
+      default: return () => false;
     }
   }
   function label(c) {
@@ -302,38 +312,50 @@
   // ---------- El archivo, por títulos ----------
   // Un título junta el mismo juego en todas sus consolas: al responder se elige el título y vale si alguna de sus
   // versiones encaja en la casilla.
-  let titles = null, tByKey = null, poolSize = -1;
-  function build() {
-    const lib = B.library;
-    if (titles && poolSize === lib.games.length) return;
-    poolSize = lib.games.length;
-    tByKey = new Map();
+  // 4.10.2: se prepara a ratos (B.preparado, app.js); build() lo deja hecho ya si aún no lo está.
+  let titles = null, tByKey = null, limpios = null; // limpios: todos menos demos, prototipos, recopilatorios…
+  const lista = B.preparado(() => B.library.games.length, hazLista);
+  const build = () => { lista.ya(); };
+  function* hazLista() {
+    const lib = B.library, porClave = new Map(), buenos = [];
+    let n = 0;
     for (const g of lib.games) {
+      if (++n % 100 === 0) yield;
       if (JUNK.test(g.title || '')) continue;
+      buenos.push(g); firstLetter(g.title); sagaKey(g);
       const k = key(g.title); if (!k) continue;
-      let t = tByKey.get(k);
-      if (!t) tByKey.set(k, (t = { k, title: cleanTitle(g.title), games: [], plats: new Set(), pids: new Set(), fame: 0 }));
+      let t = porClave.get(k);
+      if (!t) porClave.set(k, (t = { k, title: cleanTitle(g.title), games: [], plats: new Set(), pids: new Set(), fame: 0 }));
       t.games.push(g); t.plats.add(platShort(g.platform)); t.pids.add(g.platform); t.fame = Math.max(t.fame, fame(g));
     }
-    titles = [...tByKey.values()];
-    for (const t of titles) t.n = B.norm(t.title);
+    const todos = [...porClave.values()];
+    for (const t of todos) { if (++n % 500 === 0) yield; t.n = B.norm(t.title); }
+    titles = todos; tByKey = porClave; limpios = buenos; answersDe.clear();
   }
   const fits = (t, r, c) => t.games.some((g) => test(r, g) && test(c, g));
   // Los juegos de cada categoría se miran una vez y se guardan (para que hacer un cartón sea rápido con 40.000 juegos).
   let catCache = new Map(), catSize = -1;
+  const answersDe = new Map(); // «fila × columna» → sus respuestas
+  const catId = (c) => c.k + ':' + c.v + (c.k === 'color' ? ':' + COVERS.st.ver : c.k === 'score' ? ':' + SCORES.st.ver : '');
   function catGames(c) {
+    build();
     if (catSize !== B.library.games.length) { catCache = new Map(); catSize = B.library.games.length; }
     // Lo de color y nota cambia mientras se van mirando portadas o llega la lista de IGDB: va con su número de versión.
-    const k = c.k + ':' + c.v + (c.k === 'color' ? ':' + COVERS.st.ver : c.k === 'score' ? ':' + SCORES.st.ver : '');
+    const k = catId(c);
     let set = catCache.get(k);
-    if (!set) { set = new Set(B.library.games.filter((g) => !JUNK.test(g.title || '') && test(c, g))); catCache.set(k, set); }
+    if (!set) { set = new Set(limpios.filter(prueba(c))); catCache.set(k, set); }
     return set;
   }
   function answers(r, c) {
+    const id = catId(r) + '×' + catId(c), ya = answersDe.get(id);
+    if (ya) return ya;
     const A = catGames(r), C = catGames(c), [sm, bg] = A.size <= C.size ? [A, C] : [C, A];
     const out = new Map();
     for (const g of sm) if (bg.has(g)) { const t = tByKey.get(key(g.title)); if (t) out.set(t.k, t); }
-    return [...out.values()].sort((a, b) => b.fame - a.fame);
+    const l = [...out.values()].sort((a, b) => b.fame - a.fame);
+    if (answersDe.size > 300) answersDe.clear();
+    answersDe.set(id, l);
+    return l;
   }
   // La versión que se enseña en la casilla: la que encaja y tiene carátula.
   const gameFor = (t, r, c) => { const gs = t.games.filter((g) => test(r, g) && test(c, g)); return gs.find((g) => g.cover) || gs[0] || t.games[0]; };
@@ -351,17 +373,19 @@
   const BASEK = { color: 3, genre: 2, letter: 1.5, decade: 1.5, score: 0.8, word: 1, multi: 0.4 };
   const BASELIM = { color: 2 };
   const minFor = (a, b) => Math.min(MIN[a.k] || 4, MIN[b.k] || 4);
-  function makeBoard(seed, N = sizePref()) {
-    build();
+  // A trozos (los yield), para que la pantalla no se quede parada mientras sale. El tiempo que se le da cuenta solo lo
+  // que está trabajando, no los descansos.
+  function* hazCarton(seed, N = sizePref()) {
+    while (!lista.paso()) yield;
     const r = rng(seed);
     const games = B.library.games;
     const count = new Map();
-    for (const g of games) if (!JUNK.test(g.title || '')) count.set(g.platform, (count.get(g.platform) || 0) + 1);
+    for (const g of limpios) count.set(g.platform, (count.get(g.platform) || 0) + 1);
     const plats = [...count.entries()].filter(([id, n]) => n >= 60 && plat(id) && !/steam|pc/i.test(id)).map(([id, n]) => ({ id, n }));
     if (plats.length < N) return null;
     const groups = GROUPS.filter((G) => plats.filter((p) => inGroup(G, p.id)).length >= (G[3] ? 2 : 3));
-    const t0 = Date.now();
-    for (let tries = 0; tries < 700 && Date.now() - t0 < 2500; tries++) {
+    for (let tries = 0; tries < 700; tries++) {
+      yield;
       // Qué va en cada lado: consolas a la izquierda, consolas arriba, grupos de consolas, o ninguna consola.
       const type = wpick(r, ['cons', 'cross', 'group', 'free'], (x) => ({ cons: 4, cross: 3, group: groups.length >= N ? 2 : 0, free: 7 }[x]));
       const pickCat = (k, list) => {
@@ -369,9 +393,9 @@
         const c = wpick(r, list[k], (x) => x.w); return { k, v: c.v };
       };
       let cons = [];
-      const base = (consGames) => {
-        const sagas = new Map();
-        for (const g of consGames) { const k = sagaKey(g); if (k) { const x = sagas.get(k) || sagas.set(k, { c: new Set(), f: 0 }).get(k); cons.forEach((c, i) => { if (test(c, g)) x.c.add(i); }); x.f = Math.max(x.f, fame(g)); } }
+      const base = function* (consGames) {
+        const sagas = new Map(), tocan = cons.map(prueba); let n = 0;
+        if (cons.length) for (const g of consGames) { if (++n % 200 === 0) yield; const k = sagaKey(g); if (k) { const x = sagas.get(k) || sagas.set(k, { c: new Set(), f: 0 }).get(k); tocan.forEach((es, i) => { if (es(g)) x.c.add(i); }); x.f = Math.max(x.f, fame(g)); } }
         const decs = new Map(); for (const g of consGames) if (g.year) { const d = Math.floor(g.year / 10) * 10; decs.set(d, (decs.get(d) || 0) + 1); }
         return {
           genre: GENRES.map((x) => ({ v: x[0], w: 1 })),
@@ -385,14 +409,17 @@
           color: COLORS.filter((x) => COVERS.count(x[0]) >= 60).map((x) => ({ v: x[0], w: 1 })),
         };
       };
+      // Las respuestas de una casilla, con un respiro si hay que buscarlas.
+      const cruza = function* (a, b) { if (!answersDe.has(catId(a) + '×' + catId(b))) { yield; catGames(a); yield; catGames(b); yield; } return answers(a, b); };
       if (type === 'group') {
         const left = [...groups];
         while (cons.length < N && left.length) { const G = left[Math.floor(r() * left.length)]; cons.push({ k: 'group', v: G[0] }); left.splice(left.indexOf(G), 1); }
       } else if (type === 'free') {
         // Un eje de categorías anchas, de tipos distintos, cada una con juegos de sobra.
-        const all = base(games);
+        const all = yield* base(games);
         const n = {};
         for (let i = 0; i < 30 && cons.length < N; i++) {
+          yield;
           const k = wpick(r, Object.keys(BASEK), (x) => (all[x].length && (n[x] || 0) < (BASELIM[x] || 1) ? BASEK[x] : 0));
           if (!all[k].length || (n[k] || 0) >= (BASELIM[k] || 1)) continue;
           const c = pickCat(k, all);
@@ -405,7 +432,9 @@
       }
       if (cons.length < N) continue;
       // Candidatas para el otro lado.
-      const cand = base(games.filter((g) => cons.some((c) => test(c, g))));
+      const delEje = [], vale1 = cons.map(prueba); let vistos = 0;
+      for (const g of games) { if (++vistos % 200 === 0) yield; if (vale1.some((es) => es(g))) delEje.push(g); }
+      const cand = yield* base(delEje);
       const other = [], used = new Map();
       for (const c of cons) if (!isCons(c)) used.set(c.k, 99); // en los cartones sin consolas, sin repetir tipo entre ejes
       // Se elige una a una, y solo entra si cruzada con TODO el otro eje da juegos de sobra.
@@ -414,7 +443,9 @@
         if ((used.get(k) || 0) >= (LIM[k] || 1) || !cand[k].length) continue;
         const o = pickCat(k, cand);
         if (other.some((x) => x.k === k && x.v === o.v)) continue;
-        if (!cons.every((x) => answers(x, o).length >= minFor(x, o))) continue;
+        let vale = true;
+        for (const x of cons) if ((yield* cruza(x, o)).length < minFor(x, o)) { vale = false; break; }
+        if (!vale) continue;
         other.push(o); used.set(k, (used.get(k) || 0) + 1);
       }
       if (other.length < N) continue;
@@ -423,9 +454,22 @@
       // Cada casilla tiene que tener juegos de sobra, y el cartón tiene que poder completarse con juegos distintos.
       const lists = [];
       let ok = true;
-      for (const row of rows) { for (const col of cols) { const a = answers(row, col); if (a.length < minFor(row, col)) { ok = false; break; } lists.push(a); } if (!ok) break; }
+      for (const row of rows) { for (const col of cols) { const a = yield* cruza(row, col); if (a.length < minFor(row, col)) { ok = false; break; } lists.push(a); } if (!ok) break; }
       if (!ok || !solvable(lists)) continue;
       return { n: N, rows, cols };
+    }
+    return null;
+  }
+  // Hace un cartón sin parar la pantalla: trabaja como mucho 10 ms seguidos, hasta 6 s en total.
+  async function makeBoard(seed) {
+    const pasos = hazCarton(seed);
+    await lista.pronto();
+    for (let usado = 0; usado < 6000;) {
+      const t0 = performance.now(); let x;
+      do { x = pasos.next(); } while (!x.done && performance.now() - t0 < 10);
+      if (x.done) return x.value;
+      usado += performance.now() - t0;
+      await new Promise((ok) => setTimeout(ok));
     }
     return null;
   }
@@ -448,20 +492,21 @@
   // 3.4.0: cartones ya hechos, para que el PC y el móvil jueguen el mismo. Van como texto: así, al juntar dos PCs, no se mezclan.
   const deCal = (d) => { try { const [r, c] = JSON.parse((Q.cal || {})[d]), f = (l) => l.map(([k, v]) => ({ k, v })); return r.length === sizePref() ? { n: r.length, rows: f(r), cols: f(c) } : null; } catch (e) { return null; } };
   const aCal = (b) => JSON.stringify([b.rows, b.cols].map((l) => l.map((c) => [c.k, c.v])));
-  function dailyGame() {
+  async function dailyGame() {
     const today = iso();
     // Si cambias el tamaño en Ajustes antes de empezar el de hoy, el cartón de hoy se rehace con el tamaño nuevo.
     const fresh = Q.daily && Q.daily.date === today && !Q.daily.done && !(Q.daily.cells || []).some(Boolean) && (Q.daily.n || 3) !== sizePref();
     if (!Q.daily || Q.daily.date !== today || !Q.daily.rows || fresh) {
-      const bd = deCal(today) || makeBoard('relicario-bingo-' + today);
+      const bd = deCal(today) || await makeBoard('relicario-bingo-' + today);
       if (!bd) return null;
+      if (Q.daily && Q.daily.date === today && Q.daily.rows && !fresh) return { daily: true, num: dayNum(today), s: Q.daily }; // ha llegado mientras tanto
       Q.daily = { date: today, ...blank(bd) };
       save();
     }
     return { daily: true, num: dayNum(today), s: Q.daily };
   }
-  function freeGame() {
-    const bd = makeBoard(Date.now() + ':' + Math.random());
+  async function freeGame() {
+    const bd = await makeBoard(Date.now() + ':' + Math.random());
     return bd ? { daily: false, s: blank(bd) } : null;
   }
   const rc = (i) => [G.s.rows[Math.floor(i / NN())], G.s.cols[i % NN()]];
@@ -590,7 +635,7 @@
       };
     });
     if (!done) wireAnswer(el);
-    else el.querySelector('[data-act="free"]').onclick = () => { const f = freeGame(); if (f) { G = f; sel = 0; paint(); focusMain(); } else B.toast('No hay juegos de sobra para otro cartón'); };
+    else el.querySelector('[data-act="free"]').onclick = async () => { const g0 = G, f = await freeGame(); if (G !== g0 || root !== el) return; if (f) { G = f; sel = 0; paint(); focusMain(); } else B.toast('No hay juegos de sobra para otro cartón'); };
     B.hints();
   }
   function focusMain() {
@@ -675,13 +720,14 @@
   // ---------- Registro ----------
   B.registerScreen('bingo', {
     render: (el) => {
-      root = el; typed = ''; sugs = []; kbOpen = false; giveUp = 0;
+      root = el; G = null; typed = ''; sugs = []; kbOpen = false; giveUp = 0;
       el.innerHTML = '<div class="qz-loading">Preparando el cartón…</div>';
-      Promise.all([ready, SCORES.ready()]).then(() => {
+      Promise.all([ready, SCORES.ready(), lista.pronto()]).then(async () => {
         if (root !== el) return;
         setTimeout(() => COVERS.run(), 3000);
-        const d = dailyGame();
-        G = d || freeGame();
+        const g = await dailyGame() || await freeGame();
+        if (root !== el) return;
+        G = g;
         if (!G) { el.innerHTML = '<div class="qz-loading">Hacen falta más juegos con año y género en tu archivo para el bingo.</div>'; return; }
         sel = G.s.done ? -1 : firstEmpty();
         paint(); focusMain();
@@ -750,7 +796,7 @@
       for (let i = 0; i < dias; i++) {
         const d = mas(hoy, i); if (deCal(d)) continue;
         while (!quieto()) await new Promise((ok) => setTimeout(ok, 3000));
-        const b = makeBoard('relicario-bingo-' + d); if (!b) return; // pocos juegos en la biblioteca
+        const b = await makeBoard('relicario-bingo-' + d); if (!b) return; // pocos juegos en la biblioteca
         Q.cal[d] = aCal(b); if (++n % 40 === 0) save();
         await new Promise((ok) => setTimeout(ok, 350));
       }

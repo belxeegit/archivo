@@ -132,6 +132,15 @@
   // 4.5.0: las miniaturas de antes (con el objeto más pequeño) ya no valen; se quitan para que no ocupen.
   try { Object.keys(localStorage).filter((k) => k.startsWith('rel-vt-thumb:')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* nada */ }
   let thumbR = null, thumbQ = Promise.resolve();
+  // 4.10.2: hacer una miniatura dejaba la pantalla parada un momento. Ahora la tarjeta gráfica prepara el dibujo por su cuenta
+  // (compileAsync), se guardan los últimos materiales para no volver a prepararlo con cada modelo y se espera a un hueco.
+  const hueco = () => new Promise((ok) => requestIdleCallback(ok, { timeout: 1000 }));
+  function sueltaMini(root) {
+    const mats = new Set();
+    root.traverse((o) => { if (o.geometry) o.geometry.dispose(); for (const mt of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) mats.add(mt); });
+    for (const mt of mats) { for (const [k, v] of Object.entries(mt)) if (v && v.isTexture && k !== 'envMap') v.dispose(); thumbR.mats.push(mt); }
+    while (thumbR.mats.length > 24) thumbR.mats.shift().dispose();
+  }
   // Recorta la foto a lo que ocupa el objeto, para que todos llenen su cuadro.
   function recorta(de, a) {
     const n = de.width, g = a.getContext('2d', { willReadFrequently: true }), t = 128; g.clearRect(0, 0, 256, 256); g.drawImage(de, 0, 0, t, t);
@@ -144,24 +153,26 @@
   function makeThumb(m) {
     thumbQ = thumbQ.then(async () => {
       if (thumbOf(m)) return;
+      await hueco();
       const { THREE, RoomEnvironment } = await three();
       if (!thumbR) {
-        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+        const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.debug.checkShaderErrors = false;
         r.setSize(512, 512); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
         const sc = new THREE.Scene(); sc.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
         const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(2, 3, 3); sc.add(l);
         const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 50); cam.position.set(0, 1.5, 6.2); cam.lookAt(0, 0.95, 0);
         const out = document.createElement('canvas'); out.width = out.height = 256;
-        thumbR = { r, sc, cam, out };
+        thumbR = { r, sc, cam, out, mats: [] };
       }
       let md = null;
       try {
         md = await loadModel(m);
         const { group, yaw } = fit(THREE, md.root); group.rotation.y = yaw + 0.1;
+        await hueco(); await thumbR.r.compileAsync(group, thumbR.cam, thumbR.sc);
         thumbR.sc.add(group); thumbR.r.render(thumbR.sc, thumbR.cam); thumbR.sc.remove(group);
         const url = recorta(thumbR.r.domElement, thumbR.out).toDataURL('image/webp', 0.85);
         try { localStorage.setItem(thumbKey(m), url); } catch (e) { /* sin sitio: se vuelve a hacer otro día */ }
-        dispose(md.root);
+        sueltaMini(md.root);
         document.querySelectorAll(`.vt-th[data-i]`).forEach((el) => { const mm = models[+el.dataset.i]; if (mm === m) { const im = el.querySelector('img'); if (im) { im.classList.remove('ld-err'); im.src = url; } el.classList.remove('vt-noimg'); } });
         document.querySelectorAll('.sb-v3d[data-v3d]').forEach((c) => { if (c.dataset.v3d === m.name) { const box = c.querySelector('.sb-v3dimg'); if (box) box.innerHTML = `<img src="${url}" alt="">`; } });
         paintColPreview();

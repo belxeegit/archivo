@@ -21,6 +21,10 @@ sheikah slate, tableta sheikah, piedra sheikah|Lo primero que coge Link al despe
 hookshot, gancho@zelda|Se clava en la madera y tira de Link hasta el otro lado. Medio Templo del Agua se cruza a golpe de cadena.
 treasure chest@zelda, cofre@zelda, cofre tesoro@zelda, chest@zelda|Link se asoma, la música sube y sube, y por fin lo levanta por encima de la cabeza. A veces, solo eran cinco rupias.
 dark beast ganon, beast ganon, ganon beast, bestia ganon, ganon bestia|Ganondorf convertido en bestia dentro del castillo de Hyrule. Link lo frena transformado en lobo, con Midna agarrándolo en plena embestida.
+midna|La princesa del Crepúsculo, encogida por un hechizo de Zant. Monta en el lobo como si fuera suyo, y su pelo es una mano que coge lo que haga falta.
+link grandma, abuela link, grandma@wind waker|Le da a Link la ropa verde el día de su cumpleaños. Cuando vuelve a casa a verla, ella le prepara la mejor sopa del Gran Mar.
+beedle, beedle figurine, terri|Vende cebo y bombas en una barca que aparece por todo el Gran Mar. Esta es su figura de la Galería Nintendo, sentado en calzones junto a la mochila.
+helmaroc king, rey helmaroc|El pájaro que se lleva a la hermana de Link porque la confunde con otra. Debajo de la máscara no es tan duro: se la parte Link a martillazos.
 zant mask, zant helmet, mascara zant, casco zant|El casco del rey usurpador del Crepúsculo. Con él puesto impone muchísimo; cuando por fin se lo quita, se le acaba la calma.
 ooccoo, ucucu|Una ave con cara de persona que Link encuentra dentro de las mazmorras. Con ayuda de su hijo te saca fuera y te vuelve a dejar donde estabas.
 yeta|Vive con Yeto en una mansión helada. Enferma desde que tiene un trozo de espejo, y él le prepara sopa mientras Link busca la llave del dormitorio.
@@ -45,6 +49,15 @@ poltergust 3000, poltergust, succionaentes 3000|El invento del profesor Fesor pa
 fludd, f l u d d, acuac, a c u a c|La mochila de agua del profesor Fesor. Mario la encuentra en el aeropuerto de Isla Delfino, y con ella limpia las pintadas de las que le culpan.
 standard kart@mario kart, kart estandar@mario kart, standard kart, kart estandar|El kart de toda la vida, el que no destaca en nada y tampoco falla en nada. En Wii se lleva girando el mando como un volante.
 dk barrel, barril dk|Dentro está tu compañero. Lo rompes, sale Diddy o Donkey y tienes un golpe más antes de volver a empezar.
+pauline|La primera a la que Mario tuvo que rescatar, antes que a Peach, en 1981. Con los años acaba de alcaldesa, y cantando.
+funky kong|Tiene avión, gafas de sol y ninguna prisa. En el primer Donkey Kong Country te lleva volando a las zonas por las que ya has pasado.
+nabbit, caco gazapo|Entra en las casas de los Toads y sale con el saco lleno. Hay que correr detrás de él para recuperar lo robado.
+honey queen, queen bee, reina abeja|Le pica todo y no llega a rascarse. Mario se disfraza de abeja, trepa por su pelaje y encuentra los trozos de estrella que la molestaban.
+dino piranha, dino pirana|El primer jefe de Super Mario Galaxy, recién salido del huevo. Un golpe a la bola de su cola, y le rebota en la cabeza.
+guppy@mario|Una orca con una cicatriz y muchos humos que se cree dueña del agua. A Mario lo reta a seguirla a nado por los aros.
+tostarenan|Los vecinos del desierto de Tostarena, siempre con las maracas en la mano. Bowser les roba el anillo sagrado para su boda.
+t rex model@mario|Un recuerdo para decorar la Odyssey. El de verdad duerme entre cascadas, y basta con lanzarle a Cappy para convertirse en él.
+wedding poster, wedding announcement poster, cartel boda|Bowser anuncia por todas partes su boda con Peach. A ella no le ha preguntado nadie.
 # Metroid, Star Fox, F-Zero, EarthBound
 samus helmet, casco samus, samus hat|La visera por la que ves el mundo en Metroid Prime. Si hay un destello fuerte, se refleja la cara de Samus.
 morph ball, morfosfera|Samus se hace una bola y rueda por huecos en los que no cabría. Es lo primero que recoge en el Metroid de 1986.
@@ -52,10 +65,12 @@ arwing|La nave del equipo Star Fox. Con un giro sobre sí misma desvía los disp
 blue falcon|El coche de Captain Falcon, con el número 7. No tiene ruedas: flota sobre la pista a más de mil kilómetros por hora.
 s s dolphin, ss dolphin, dolphin@pikmin, nave olimar|La nave de Olimar choca con un meteorito y pierde treinta piezas. Tiene treinta días de aire para recuperarlas con sus Pikmin.
 franklin badge, insignia franklin|Devuelve los rayos a quien los lanza. Paula se la da a Ness para que pueda plantarle cara a Carpainter.
+metroid@metroid, metroid larva|Se pega a la cabeza y absorbe la vida. Con el frío se queda tieso, y aun así una cría salvó a Samus.
 # Pokémon
 poke ball, pokeball|Cabe en la mano, y dentro cabe un Pokémon entero. La roja y blanca es la más sencilla, con la que empieza todo entrenador.
 master ball, masterball|Atrapa cualquier Pokémon a la primera, sin fallar nunca. Casi todo el mundo la guarda para algo mejor y acaba sin usarla.
 pokedex|El profesor te la da para que la rellenes con todos los Pokémon que encuentres. Es la excusa para recorrer la región entera.
+lugia|Duerme en el fondo del mar por prudencia: si bate las alas con ganas, levanta tormentas que duran cuarenta días.
 # Final Fantasy y Kingdom Hearts
 buster sword, espada mortal|Cloud la lleva a la espalda desde la primera misión. Antes fue de su amigo Zack, y por eso le pesa el doble.
 masamune@final fantasy|La katana de Sefirot, más larga que él. Solo él sabe manejarla.
@@ -81,6 +96,10 @@ bonfire, hoguera|El único sitio donde descansar en Lordran. Te cura y te rellen
 messenger lamp, messenger lamp@bloodborne, farol mensajero, farol mensajeros|Los mensajeros se asoman a su luz desde el suelo. Al encenderlo puedes volver al Sueño del Cazador, el único sitio tranquilo de Bloodborne.
 hunter axe, hacha cazador|Una de las tres primeras armas entre las que eliges en Bloodborne. Con un gesto se le alarga el mango, y entonces barre todo lo que tienes alrededor.
 saw cleaver, cuchilla dentada, sierra cuchilla|La sierra con la que empiezan muchos cazadores en Yharnam. Plegada es una sierra rápida; abierta, una cuchilla que llega mucho más lejos.
+asylum demon, demonio refugio|Te cae encima cuando solo tienes una espada rota. La primera vez, lo más sensato es buscar la puerta y correr.
+ornstein, dragonslayer ornstein|El capitán de los caballeros de Gwyn, guardián de la catedral de Anor Londo. Si su compañero cae antes, se queda con su fuerza y crece.
+smough, executioner smough|El verdugo de Anor Londo. Quería ser caballero de Gwyn, pero era tan cruel que nunca lo admitieron. Pelea junto a Ornstein, y se turnan para no dejarte respirar.
+aava, aava king pet|El tigre que guarda el camino a la gran catedral de Eleum Loyce. Sin el Ojo de la sacerdotisa, no se le ve venir.
 # Metal Gear
 patriot@metal gear, patriot|El arma de The Boss, que la dispara con una sola mano. No se le acaban las balas: Snake dice que es porque el cargador tiene por dentro forma de infinito.
 metal gear rex, rex@metal gear|Un tanque con patas capaz de lanzar una cabeza nuclear desde casi cualquier sitio. Otacon lo diseñó convencido de que era para defenderse.
@@ -109,6 +128,7 @@ item box@resident evil, item box, baul@resident evil|Lo que guardas en un baúl 
 great knife, gran cuchillo, cuchillo pyramid head|Pyramid Head lo lleva a rastras, así que lo oyes antes de verlo. Es tan pesado que, cuando James lo coge, casi no puede con él.
 plasma cutter, cortadora plasma|Una herramienta de mina en manos de un ingeniero. Isaac descubre pronto que con los necromorfos hay que apuntar a los brazos y a las piernas.
 rebellion@devil may cry, rebellion, rebelion|La espada que Sparda le dejó a Dante. A su hermano Vergil le tocó otra, la Yamato, y las dos acaban cruzándose.
+pyramid head, cabeza piramide|Arrastra un cuchillo enorme por los pasillos de Silent Hill. No está ahí por casualidad: James lo necesitaba para que alguien lo castigara.
 # Valve, Halo, Gears y compañía
 companion cube, weighted companion cube, cubo compania|Un cubo con corazones que te acompaña en una sola sala de pruebas. Al final, GLaDOS te obliga a tirarlo al incinerador.
 portal gun, aperture science handheld portal device, pistola portales|Abre una puerta naranja y otra azul, y lo que entra por una sale por la otra. Con la misma velocidad con la que entró.
@@ -133,6 +153,11 @@ pac man, pacman|Come puntos y huye de cuatro fantasmas. Toru Iwatani contaba que
 diamond sword@minecraft, espada diamante@minecraft|Dos diamantes y un palo. Lo difícil es bajar a buscarlos y volver a casa sin caerte en la lava.
 nail@hollow knight, aguijon@hollow knight|El aguijón del pequeño caballero, viejo y mellado. El herrero de la Ciudad de Lágrimas lo va dejando como nuevo a cambio de mineral pálido.
 shovel blade, pala@shovel knight|Vale para cavar, para pelear y para ir rebotando de enemigo en enemigo. Al caballero de la pala no le hace falta espada.
+ori|Un espíritu de luz que cayó del Árbol del Espíritu siendo una hoja. Lo crio Naru, y ahora busca a su amiga Ku en las tierras de Niwen.
+moki|Los vecinos pequeños de Niwen, con más cola que cuerpo. Casi todos tienen un encargo para Ori.
+dr kawashima, kawashima|Una cabeza sonriente que te pone sumas y te dice la edad de tu cerebro. El doctor existe de verdad, y es neurocientífico.
+spyro|Un dragón morado, pequeño y muy seguro de sí mismo. Aquí Ripto le ha desperdigado las libélulas, y toca ir cazándolas con burbujas.
+monado|La espada de luz que solo unos pocos pueden empuñar. A Shulk le enseña trozos del futuro, y él se empeña en cambiarlos.
 `;
 // Palabras del nombre del archivo que no cambian de qué objeto se trata.
 const DA_IGUAL = new Set('3d model modelo hd low poly lowpoly remake remaster fan art fanart game juego videogame prop replica cloud squall sephiroth sefirot kratos samus isaac dante sora snake phoenix wright'.split(' '));

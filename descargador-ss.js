@@ -681,7 +681,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     running = true; stopAsked = false; lastError = ''; fails = 0; rounds = 0;
     try {
       await wait(0);
-      const games = rawGames();
+      const games = await rawGames();
       counts = await tally(games);
       empiezaTiempo(); push();
       for (const p of [...st.platforms]) {
@@ -726,7 +726,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return status();
   }
   async function info() {
-    if (!counts && !running) counts = await tally(rawGames());
+    if (!counts && !running) counts = await tally(await rawGames());
     return status();
   }
   // Al abrir relicario: si estaba en marcha, sigue sola.

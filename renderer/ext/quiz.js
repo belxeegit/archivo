@@ -68,7 +68,7 @@
   const JUNK = /\b(demo|beta|proto(type)?|sample|kiosk|test ?cart|competition|powerfest|menu program|bios|unl|pirate|hack|homebrew|aftermarket|collection|compilation|anthology|\d+\s*-?in\s*-?\d+|vol(ume)?\.?\s*\d)\b/i;
   // Sagas y juegos muy conocidos (y los que más le gustan a Juanjo): suben mucho la probabilidad.
   const FAMOUS = /\b(zelda|mario|luigi|yoshi|wario|donkey kong|kirby|metroid|pok[eé]mon|star ?fox|lylat|starwing|f-zero|smash bros|pikmin|animal crossing|fire emblem|earthbound|mother|golden ?eye|perfect dark|banjo|conker|sonic|final fantasy|dragon quest|kingdom hearts|chrono|secret of mana|seiken|castlevania|mega ?man|rockman|street fighter|tekken|mortal kombat|resident evil|biohazard|silent hill|metal gear|crash bandicoot|spyro|gran turismo|tomb raider|tony hawk|ratchet|jak|sly cooper|god of war|shadow of the colossus|ico|okami|devil may cry|halo|fable|gears of war|souls|bloodborne|elden ring|sekiro|ace attorney|phoenix wright|gyakuten|layton|tetris|pac-man|bomberman|contra|ninja gaiden|double dragon|prince of persia|rayman|spider-man|grand theft auto|gta|need for speed|fifa|pro evolution|winning eleven|persona|shin megami|xenoblade|splatoon|wave race|pilotwings|paper mario|mario kart|mario party|street racer|crazy taxi|shenmue|jet set radio|soul ?calibur|virtua|ridge racer|wipeout|parappa|klonoa|monster hunter|hollow knight|celeste|undertale|portal|half-life|bioshock|minecraft|doom|quake|tales of|suikoden|wild arms|breath of fire|star ocean|valkyrie profile|vagrant story|xenogears|parasite eve|dino crisis|onimusha|kid icarus|punch-out|excitebike|ice climber|duck hunt|dr\. mario|wii (sports|fit))\b/i;
-  let pool = null, titles = null, poolSize = 0;
+  let pool = null, titles = null;
   function fame(g) {
     let s = 1;
     s += Math.min(6, (g.versions || []).length) * 0.6;                                  // regiones y revisiones
@@ -81,27 +81,35 @@
     if (FAMOUS.test(g.title || '')) s += 6;
     return s;
   }
-  function build() {
+  // 4.10.2: se prepara a ratos (B.preparado, app.js); build() lo deja hecho ya si aún no lo está.
+  const lista = B.preparado(() => B.library.games.length, hazLista);
+  const build = () => { lista.ya(); };
+  function* hazLista() {
     const lib = B.library;
-    if (pool && poolSize === lib.games.length) return;
-    poolSize = lib.games.length;
+    let n = 0;
     // Una entrada por título (el mismo juego en varias consolas cuenta como uno al responder).
     const byKey = new Map();
     for (const g of lib.games) {
+      if (++n % 100 === 0) yield;
       const k = key(g.title); if (!k) continue;
       let t = byKey.get(k);
       if (!t) byKey.set(k, (t = { k, title: cleanTitle(g.title), games: [], plats: new Set() }));
       t.games.push(g); t.plats.add(platName(g)); t.fame = Math.max(t.fame || 0, fame(g));
     }
-    titles = [...byKey.values()];
-    for (const t of titles) t.n = B.norm(t.title);
-    const cand = lib.games.filter((g) => g.cover && !/nocover|placeholder/i.test(g.cover) && !JUNK.test(g.title || '') && key(g.title));
+    const nombres = [...byKey.values()];
+    for (const t of nombres) { if (++n % 500 === 0) yield; t.n = B.norm(t.title); }
     // Del mismo título, solo la versión más famosa (para que no salga Ocarina tres veces).
     const best = new Map();
-    for (const g of cand) { const k = key(g.title), f = fame(g); const b = best.get(k); if (!b || f > b.f) best.set(k, { g, f, k }); }
-    pool = [...best.values()].sort((a, b) => b.f - a.f);
+    for (const g of lib.games) {
+      if (++n % 100 === 0) yield;
+      if (!g.cover || /nocover|placeholder/i.test(g.cover) || JUNK.test(g.title || '')) continue;
+      const k = key(g.title); if (!k) continue;
+      const f = fame(g); const b = best.get(k); if (!b || f > b.f) best.set(k, { g, f, k });
+    }
+    const orden = [...best.values()].sort((a, b) => b.f - a.f);
     // Peso: fama al cuadrado. Los 1.500 más famosos llevan casi todo; el resto sale de vez en cuando.
-    pool.forEach((p, i) => { p.w = p.f * p.f * (i < 1500 ? 1 : 0.15); });
+    orden.forEach((p, i) => { p.w = p.f * p.f * (i < 1500 ? 1 : 0.15); });
+    titles = nombres; pool = orden;
   }
   const byId = (id) => B.library.games.find((g) => g.id === id);
   function pick(r, avoid) {
@@ -444,7 +452,7 @@
     render: (el) => {
       root = el; typed = ''; sugs = []; kbOpen = false; view = -1;
       el.innerHTML = '<div class="qz-loading">Preparando el reto…</div>';
-      ready.then(() => {
+      ready.then(() => lista.pronto()).then(() => {
         if (root !== el) return;
         const d = dailyGame();
         G = d && d.g ? d : freeGame();
