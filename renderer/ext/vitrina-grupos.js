@@ -1,4 +1,4 @@
-// relicario 4.19.0 — Orden de la Vitrina: a qué saga pertenece cada objeto y en qué orden salen.
+// relicario 5.0.0 — Orden de la Vitrina: a qué saga pertenece cada objeto y en qué orden salen.
 // Se mira el nombre del juego que lleva el archivo («Nombre - Juego»), así vale también para los juegos que no están en el archivo.
 // Lo que no sale en la lista va con la saga que le dé la app (Explorar → Sagas); las sagas con un solo objeto se juntan en «Más juegos».
 (() => {

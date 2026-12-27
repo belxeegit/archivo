@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 4.19.0
+## 5.0.0
 
 - **La Vitrina, ordenada por sagas.** Zelda con Zelda, Mario con Mario… La fila de abajo enseña solo la saga en la que estás, con los nombres de las sagas
   encima. Con LB y RB pasas de una a otra, y con ◀ ▶ sigues de objeto en objeto como siempre. Van primero las sagas con más objetos, los que aún no tienes

@@ -90,7 +90,7 @@
 .vt-th.vt-locked::before { content: "🔒"; position: absolute; right: calc(.35 * var(--vw)); top: calc(.3 * var(--vw)); font-size: calc(.8 * var(--vw)); }
 .vt-hint { font-weight: 400; color: var(--bs-color-textDim, #aab2c8); max-width: calc(30 * var(--vw)); line-height: 1.5; }
 
-/* ---------- 4.19.0: por sagas. Los nombres de las sagas, encima de la fila y sin llegar al pedestal ---------- */
+/* ---------- 5.0.0: por sagas. Los nombres de las sagas, encima de la fila y sin llegar al pedestal ---------- */
 .vt-tabs { position: absolute; z-index: 1; left: calc(6 * var(--vw)); bottom: calc(max(84px, calc(5 * var(--vw))) + calc(8.1 * var(--vw))); width: min(calc(39 * var(--vw)), var(--vt-ancho, 100vw)); display: flex; gap: calc(1.7 * var(--vw)); overflow: hidden; padding-bottom: calc(.5 * var(--vw));
   -webkit-mask: linear-gradient(90deg, #000 82%, transparent); mask: linear-gradient(90deg, #000 82%, transparent); }
 .vt-tabs.vt-tabs-mas { -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 14%, #000 82%, transparent); }

@@ -377,7 +377,7 @@
   }
 
   // ---------- Pantalla Vitrina ----------
-  // 4.19.0 (Juanjo: «hay mucha cosa ya»): los objetos van por sagas (vitrina-grupos.js). La fila enseña solo la saga en la que estás, con los
+  // 5.0.0 (Juanjo: «hay mucha cosa ya»): los objetos van por sagas (vitrina-grupos.js). La fila enseña solo la saga en la que estás, con los
   // nombres de las sagas encima; LB/RB cambia de saga y ▼ abre todos los objetos de un vistazo (pantalla «vitrina-todo», más abajo).
   let grupos = [], gi = 0, elegido = ''; // elegido: el nombre del modelo en el pedestal (la lista se vuelve a leer a menudo y cambia de orden)
   function ordena() {
