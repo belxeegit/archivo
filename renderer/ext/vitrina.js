@@ -377,6 +377,31 @@
   }
 
   // ---------- Pantalla Vitrina ----------
+  // Muestra: tres formas de ordenarla. 'fila' = apartados sobre la fila; 'muro' = todo de un vistazo; 'salas' = una sala por saga.
+  let grupos = [], gi = 0;
+  const forma = () => opt().orden || 'fila';
+  function ordena() {
+    const m = grupos.length || idx ? models[idx] : null, G = window.RelicarioVitrinaGrupos; if (!G || !models.length) return;
+    grupos = G.agrupa(models, gameOf, (x) => +owned(x)); models = grupos.flatMap((g) => g.modelos); idx = Math.max(0, models.indexOf(m));
+  }
+  const grupoDe = (i) => { let n = 0; for (let k = 0; k < grupos.length; k++) { n += grupos[k].modelos.length; if (i < n) return k; } return 0; };
+  const primero = (k) => grupos.slice(0, k).reduce((n, g) => n + g.modelos.length, 0);
+  const thHtml = (m, i) => { const t = thumbOf(m); return `<button type="button" class="vt-th${t ? '' : ' vt-noimg'}${owned(m) ? '' : ' vt-locked'}" data-nav data-i="${i}"><img src="${esc(t)}" alt=""><span>${esc(m.title)}</span></button>`; };
+  const cuenta = (g) => { const n = g.modelos.filter(owned).length; return n === g.modelos.length ? `${n}` : `${n} de ${g.modelos.length}`; };
+  function pintaFila() {
+    const row = el && el.querySelector('.vt-row'); if (!row) return;
+    gi = grupoDe(idx); const g = grupos[gi], n = primero(gi);
+    put(row, g.modelos.map((m, i) => thHtml(m, n + i)).join('')); row.scrollLeft = 0; row.dataset.g = gi;
+    row.querySelectorAll('.vt-th').forEach((b) => { b.onclick = () => select(+b.dataset.i); });
+    const tabs = el.querySelector('.vt-tabs'), c = el.querySelector('.vt-count');
+    if (forma() === 'fila') {
+      put(tabs, grupos.map((x, k) => `<button type="button" class="vt-tab${k === gi ? ' on' : ''}" data-k="${k}">${esc(x.nombre)}<small>${x.modelos.length}</small></button>`).join(''));
+      tabs.querySelectorAll('.vt-tab').forEach((b) => { b.onclick = () => select(primero(+b.dataset.k)); });
+      const on = tabs.querySelector('.on'); tabs.scrollTo({ left: on.offsetLeft - (gi ? tabs.clientWidth * 0.16 : 0), behavior: 'instant' });
+      tabs.classList.toggle('vt-tabs-mas', gi > 0);
+    }
+    c.textContent = forma() === 'fila' ? `${models.filter(owned).length} de ${models.length} modelos desbloqueados` : `${g.nombre} · ${cuenta(g)}`;
+  }
   let el = null, idx = 0, cur = null, loadTok = 0, raf = 0, tono = '';
   const view = { yaw: -0.6, pitch: 0, zoom: 1, tYaw: -0.6, tPitch: 0, tZoom: 1, lastInput: 0 };
   function paintVitrina(host) {
@@ -389,14 +414,14 @@
       setTimeout(() => B.focus(el.querySelector('[data-nav]')));
       return;
     }
-    idx = Math.max(0, Math.min(idx, models.length - 1));
+    idx = Math.max(0, Math.min(idx, models.length - 1)); ordena(); el.classList.toggle('vt-con-tabs', forma() === 'fila');
     paintedSig = lockSig();
     put(el, `<div class="vt-stage"></div>
       <div class="vt-count">${models.filter(owned).length} de ${models.length} ${models.length === 1 ? 'modelo' : 'modelos'} desbloqueados</div>
       <div class="vt-info"></div>
-      <div class="vt-row">${models.map((m, i) => { const t = thumbOf(m); return `<button type="button" class="vt-th${t ? '' : ' vt-noimg'}${owned(m) ? '' : ' vt-locked'}" data-nav data-i="${i}"><img src="${esc(t)}" alt=""><span>${esc(m.title)}</span></button>`; }).join('')}</div>
+      <div class="vt-tabs"></div><div class="vt-row"></div>
       <div class="vt-load" hidden>Cargando el modelo…</div>`);
-    el.querySelectorAll('.vt-th').forEach((b) => { b.onclick = () => select(+b.dataset.i); });
+    pintaFila();
     stage().then((v) => {
       if (!el || !el.isConnected) return;
       el.querySelector('.vt-stage').appendChild(v.renderer.domElement);
@@ -439,7 +464,7 @@
     if (!models.length) return;
     i = (i + models.length) % models.length;
     if (i === idx && cur && !force) return;
-    idx = i;
+    idx = i; if (grupoDe(i) !== gi) pintaFila();
     const th = el && el.querySelector(`.vt-th[data-i="${i}"]`); if (th && B.focused !== th) B.focus(th);
     paintInfo();
     const v = await stage(), tok = ++loadTok, m = models[i], viva = conEntrada();
@@ -545,9 +570,10 @@
     get crumb() { return ['Mi colección', 'Vitrina']; },
     hints: () => (!models.length ? [['A', 'Abrir carpeta'], ['B', 'Volver']]
       : admira ? [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['B', 'Salir']]
-      : [['▲', 'Admirar'], ['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
+      : [['▲', 'Admirar'], ['◀ ▶', 'Modelo'], ['LB RB', forma() === 'salas' ? 'Otra sala' : 'Otra saga'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
     onAction: (a) => {
       if (!models.length) return false;
+      if ((a === 'prev' || a === 'next') && !admira) { const k = (gi + (a === 'next' ? 1 : -1) + grupos.length) % grupos.length; select(primero(k)); B.play('move'); return true; }
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { select(idx + (a === 'right' || a === 'next' ? 1 : -1)); B.play('move'); return true; }
       quieto = 0;
       if (a === 'up' || (admira && (a === 'down' || a === 'back' || a === 'accept'))) { ponAdmira(a === 'up'); return true; }
@@ -560,6 +586,34 @@
       if (a === 'mark') { if (api.vitrinaOpenDir) api.vitrinaOpenDir(); return true; }
       return false;
     },
+  });
+
+  // Todos los objetos de un vistazo («muro») o una tarjeta por saga («salas»). Con A se va al pedestal.
+  function pintaTodo(host) {
+    const sig = host.querySelector('.focused'), quien = sig && (sig.dataset.n || sig.dataset.g); ordena();
+    const tengo = models.filter(owned).length, salas = forma() === 'salas';
+    host.classList.add('vt-todo'); host.classList.toggle('vt-salas', salas);
+    const cab = `<div class="vt-tcab"><h1>Vitrina</h1><p>${tengo} de ${models.length} modelos desbloqueados</p></div>`;
+    if (salas) put(host, cab + `<div class="vt-slista">${grupos.map((g, k) => {
+      const ls = g.modelos.filter((m) => owned(m) && thumbOf(m)), t = ls.length ? ls : g.modelos, j = t.map(gameOf).filter(Boolean), bd = [...j].reverse().map((x) => B.backdropOf(x)).find((x) => x && x.src), f = bd ? bd.src : (j[j.length - 1] || {}).cover;
+      // En la portada de la sala, objetos de juegos distintos si los hay.
+      const vis = [], js = new Set(); for (const m of t) if (!js.has(m.gameName) && vis.length < 3) { js.add(m.gameName); vis.push(m); } for (const m of t) if (vis.length < 3 && !vis.includes(m)) vis.push(m);
+      return `<button type="button" class="vt-sala" data-nav data-g="${k}">${f && g.nombre !== 'Más juegos' ? `<img class="vt-sfondo" src="${esc(f)}" alt="">` : ''}<div class="vt-sobj vt-sobj-${vis.length}">${vis.map((m) => `<img src="${esc(thumbOf(m))}" alt=""${owned(m) ? '' : ' class="vt-sil"'}>`).join('')}</div><h2>${esc(g.nombre)}</h2><small>${cuenta(g)}</small></button>`; }).join('')}</div>`);
+    else put(host, cab + `<div class="vt-muro">${grupos.map((g) => `<section style="--n:${g.modelos.length}"><h2>${esc(g.nombre)}<small>${cuenta(g)}</small></h2><div>${g.modelos.map((m) => thHtml(m, models.indexOf(m)).replace('data-nav', `data-nav data-n="${esc(m.name)}"`)).join('')}</div></section>`).join('')}</div><div class="vt-tnom"></div>`);
+    host.querySelectorAll('[data-nav]').forEach((b) => {
+      b.onclick = () => { idx = b.dataset.g ? primero(+b.dataset.g) : +b.dataset.i; B.play('accept'); B.openScreen('vitrina'); };
+      b.onmouseenter = () => B.focus(b);
+      if (!salas) b.addEventListener('bs-focus', () => { const m = models[+b.dataset.i], g = gameOf(m), n = host.querySelector('.vt-tnom'); put(n, owned(m) ? `<b>${esc(m.title)}</b><span>${esc(g ? nice(g.title) : m.gameName)}</span>` : '<b>???</b><span>Te puede tocar en un sobre</span>'); });
+    });
+    B.setBackground('vt-todo', '', '#05060a'); // fondo liso: aquí mandan los objetos
+    setTimeout(() => B.focus([...host.querySelectorAll('[data-nav]')].find((b) => (b.dataset.n || b.dataset.g) === quien) || host.querySelector('[data-nav]')));
+  }
+  B.registerScreen('vitrina-todo', {
+    render: (host) => { const S = window.RelicarioSobres; Promise.all([ensureList(), S && S.ready ? S.ready().catch(() => null) : null]).then(() => { pintaTodo(host); B.hints(); models.forEach((m) => { if (!thumbOf(m)) makeThumb(m); }); }); },
+    onShow: (host) => { if (host.firstChild) pintaTodo(host); },
+    get crumb() { return ['Mi colección', 'Vitrina']; },
+    hints: () => [['▲ ▼ ◀ ▶', 'Elegir'], ['A', forma() === 'salas' ? 'Entrar en la sala' : 'Ver en el pedestal'], ['B', 'Volver']],
+    onAction: (a) => { if (a === 'accept' && B.focused) { B.focused.click(); return true; } return false; },
   });
 
   // ---------- Pantalla Mi colección ----------
@@ -637,7 +691,7 @@
     B.play('accept');
     if (where === 'album') B.openScreen('sobres-album');
     else if (where === 'avatares') B.openScreen('logros');
-    else B.openScreen('vitrina');
+    else B.openScreen(forma() === 'fila' ? 'vitrina' : 'vitrina-todo');
   }
   B.registerScreen('coleccion', {
     render: (host) => {
