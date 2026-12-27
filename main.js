@@ -184,6 +184,7 @@ function ensureDataDir() {
   fs.mkdirSync(path.join(d, 'music'), { recursive: true });
   fs.mkdirSync(path.join(d, 'ambient'), { recursive: true });
   fs.mkdirSync(path.join(d, 'fondos'), { recursive: true }); // 2.16.0: vídeos de la pantalla Relax
+  fs.mkdirSync(path.join(d, 'recreativas'), { recursive: true }); // 4.16.0: imágenes de la recreativa de Tu setup
   fs.mkdirSync(path.join(d, 'logos'), { recursive: true });
   fs.mkdirSync(path.join(d, 'usuario', 'avatares'), { recursive: true });
   const cfg = path.join(d, 'config.json');
@@ -1713,6 +1714,39 @@ ipcMain.handle('vitrina-list', () => {
   } catch (e) { return []; }
 });
 ipcMain.handle('vitrina-open-dir', () => { try { fs.mkdirSync(vitrinaDir(), { recursive: true }); return shell.openPath(vitrinaDir()); } catch (e) { return ''; } });
+// 4.16.0: las imágenes que pones tú a la recreativa pequeña de Tu setup, en Relicario-datos/recreativas/. Vale una carpeta por máquina
+// («Mi juego/lateral.jpg») o todo suelto con el nombre delante («Mi juego - lateral.jpg»).
+const RECREATIVAS_LEEME = `Recreativas (relicario)
+
+Aquí van las imágenes para vestir la recreativa pequeña de Tu setup.
+Haz una carpeta con el nombre del juego y mete dentro las que tengas:
+
+  lateral      el vinilo de los lados, de frente y entero (más alto que ancho)
+  marquesina   el cartel alargado de arriba
+  panel        lo que va debajo de la palanca y los botones
+  pantalla     una captura
+
+Todas son opcionales: lo que falte se queda liso. Valen .jpg, .png y .webp.
+Si cada lado lleva un dibujo, llámalos «lateral izquierdo» y «lateral derecho».
+
+También puedes dejarlas sueltas aquí con el nombre delante: «Mi juego - lateral.jpg».
+Cada juego sale como una recreativa más en Tu setup, Decorar, Lámparas y más.
+`;
+const recreativasDir = () => path.join(dataDir(), 'recreativas');
+ipcMain.handle('recreativas-list', () => {
+  const d = recreativasDir(), m = new Map();
+  const parte = (t) => { const s = t.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim(); if (/^(lateral|side ?art)( (izquierd[oa]|izq|left))$/.test(s)) return 'izquierdo'; if (/^(lateral|side ?art)( (derech[oa]|der|right))$/.test(s)) return 'derecho'; return { lateral: 'lateral', sideart: 'lateral', 'side art': 'lateral', marquesina: 'marquesina', marquee: 'marquesina', panel: 'panel', 'panel de mandos': 'panel', cpo: 'panel', pantalla: 'pantalla', captura: 'pantalla' }[s]; };
+  const mete = (juego, p, dir, f) => { const k = juego.toLowerCase(); if (!m.has(k)) m.set(k, { name: juego }); const q = m.get(k); if (!q[p]) q[p] = fileUrl(dir, f); };
+  try {
+    fs.mkdirSync(d, { recursive: true }); const lee = path.join(d, 'LEEME.txt'); if (!fs.existsSync(lee)) fs.writeFileSync(lee, RECREATIVAS_LEEME);
+    const foto = /\.(jpe?g|png|webp)$/i;
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (e.isDirectory()) { const s = path.join(d, e.name); for (const f of fs.readdirSync(s)) { if (!foto.test(f)) continue; const b = f.replace(foto, ''), p = parte(b) || parte(b.slice(b.lastIndexOf(' - ') + 3)); if (p) mete(e.name, p, s, f); } continue; }
+      if (!e.isFile() || !foto.test(e.name)) continue; const b = e.name.replace(foto, ''), i = b.lastIndexOf(' - '), p = i > 0 && parte(b.slice(i + 3)); if (p) mete(b.slice(0, i).trim(), p, d, e.name);
+    }
+  } catch (e) { /* sin carpeta, la lisa */ }
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+});
 // Extensiones de la interfaz: renderer/ext/*.js y *.css
 ipcMain.handle('list-ext', () => {
   const dir = path.join(__dirname, 'renderer', 'ext');

@@ -7,13 +7,13 @@
   const ui = () => (B.config && B.config.ui) || {}, hay = () => !!(B.config && B.config.setup), activo = () => hay() && ui().setup !== false;
   const guarda = (d) => { B.config.setup = d; if (api && api.saveConfig) api.saveConfig(B.config); };
   const FOTO = 'relicario.setup.foto'; // 3.16.0: tu cuarto, como lo dejaste, para la tarjeta de Descubrir
-  let Y = null, montando = null, H = null, abierto = false, alSalir = null, irA = null;
+  let leeRec = null, Y = null, montando = null, H = null, abierto = false, alSalir = null, irA = null;
   // Monta el cuarto una vez, dentro de la escena de meter-consola.js.
   function monta(h, V, { suena }) {
     if (montando) return montando; H = h;
     return (montando = (async () => {
-      const base = new URL('setup/', document.baseURI).href, [C, D] = await Promise.all([import(base + 'cuarto.js'), import(base + 'deco.js')]); const { RelicarioSobres: S, RelicarioVitrina: W, RelicarioTusJuegos: J } = window;
-      await Promise.all([S && S.ready(), W && W.lista(), J && J.load()].map((p) => Promise.resolve(p).catch(() => null)));
+      const base = new URL('setup/', document.baseURI).href, [C, D, K] = await Promise.all([import(base + 'cuarto.js'), import(base + 'deco.js'), import(base + 'cosas.js')]); const { RelicarioSobres: S, RelicarioVitrina: W, RelicarioTusJuegos: J } = window;
+      leeRec = K.leeRecreativas; await Promise.all([S && S.ready(), W && W.lista(), J && J.load(), leeRec()].map((p) => Promise.resolve(p).catch(() => null)));
       const nuevo = new V.T.Group(); nuevo.visible = false; h.mundo.add(nuevo); const C4 = C.cuarto(h.sc, nuevo); for (const l of C4.luces) l.visible = false; await C.listas();
       const X = await D.decora({ B, sc: h.sc, mundo: nuevo, r: V.r, cam: h.cam, tv: h.tubo, ponTele: h.ponTele, C4, guardaEn: (d) => guarda(d), avisa: (t) => B.toast(t), sale: () => { abierto = false; const f = alSalir; alSalir = null; f && f(); }, estante: () => { const f = irA; if (!abierto || !f) return; corta(); f(); }, // 3.12.0: Start, a por un juego a la estantería
         suena: (n) => { if (n === 'paso') B.play('move'); else suena({ sube: 'toca', posa: 'posa', clic: 'clic', encaja: 'encaja', abre: 'vuela', aguja: 'aguja', saca: 'saca', mete: 'mete', carton: 'carton', disco: 'disco' }[n] || 'clic'); } });
@@ -25,7 +25,7 @@
   function viste(si, tele) { // tele: la que toca con esta consola o la que hayas elegido
     if (!Y) return; Y.nuevo.visible = si; for (const o of H.fijo) o.visible = !si; for (const l of Y.luces) l.visible = si; for (const l of [H.lamp, H.pie, H.frio]) l.visible = !si; H.tubo.cristal.envMapIntensity = si ? 0.3 : 1; if (si) { Y.C4.pon({}); Y.X.tele(tele); } else H.sc.environmentIntensity = 0.2; H.setup = si ? Y : null;
   }
-  const refresca = () => (Y ? Promise.resolve(window.RelicarioVitrina && window.RelicarioVitrina.lista()).then(() => Y.X.refresca()) : null);
+  const refresca = () => (Y ? Promise.all([window.RelicarioVitrina && window.RelicarioVitrina.lista(), leeRec && leeRec()]).then(() => Y.X.refresca()) : null);
 
   // ---------- Decorando ----------
   const ACC = { left: 'izq', right: 'der', up: 'arr', down: 'aba', accept: 'ok', back: 'no', mark: 'x', music: 'y', prev: 'lb', next: 'rb', pagePrev: 'lt', pageNext: 'rt', menu: 'st', profile: 'real' }, ejes = [0, 0], tec = {};

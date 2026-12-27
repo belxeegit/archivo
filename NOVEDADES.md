@@ -2,11 +2,19 @@
 
 ## 4.16.0
 
+- **Una ventana en Tu setup.** Va en una pared lateral y se ve una calle real de Ámsterdam, de día, al atardecer o de noche. La luz entra de lado, y de
+  noche el cuarto se queda con las lámparas. Está en Decorar → «Baldas y muebles», y en la repisa caben cosas.
+- **A tu gusto.** X cambia las cortinas (nueve colores, o sin ellas), LT y RT el marco (ocho) y LB o RB la pasan a la pared de enfrente.
+- **Lluvia en el cristal,** si la eliges en «Cuarto y luz» → «Por la ventana». Con la luz en «La de ahora», la calle sigue tu reloj.
+- **Con la ventana, el cuarto se ve algo girado y desde más lejos,** para que quepa. Sin ella, todo sigue igual.
 - **Las imágenes verdes se borran según aparecen.** Eliges una consola y cada verde va a la papelera nada más encontrarla, sin esperar a leerlas
   todas. También en una carpeta de Skraper.
 - **Sin quedarte encerrado en esa pantalla.** Sales con B y sigue por detrás; al acabar te avisa. Puedes poner varias consolas en cola, y pararla
   pulsando otra vez: lo ya borrado se queda en la papelera.
 - **Sin recargar al terminar.** Lo borrado desaparece de las fichas solo, también si cierras relicario a medias.
+- **Viste la recreativa pequeña con tus imágenes.** En `Relicario-datos\recreativas` haz una carpeta con el nombre del juego y mete dentro `lateral`,
+  `marquesina`, `panel` y `pantalla` (.jpg, .png o .webp). Todas son opcionales y lo que falte se queda liso.
+- **Cada juego sale como una recreativa más** en Tu setup → Decorar → «Lámparas y más». La lisa sigue ahí. Tras meter imágenes, reinicia relicario.
 
 ## 4.15.0
 
