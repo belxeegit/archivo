@@ -82,7 +82,7 @@
       });
       // Velo negro entre el fondo y la caja: la estantería se apaga y el cuarto se enciende alrededor de ella.
       const velo = new T.Scene(), vm = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), vq = new T.Mesh(new T.PlaneGeometry(2, 2), vm); vq.frustumCulled = false; velo.add(vq);
-      return (H = { V, ponTele, teles: new Map(), elegida: null, C: null, sc, mundo, fijo: [mesa, bajo, pared], cam: new T.PerspectiveCamera(26, 16 / 9, 20, 6000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
+      return (H = { V, ponTele, teles: new Map(), elegida: null, C: null, sc, mundo, fijo: [mesa, bajo, pared], cam: new T.PerspectiveCamera(26, 16 / 9, 20, 9000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
     })().catch((e) => { montando = null; throw e; }));
   }
   async function teleTubo(dir) {

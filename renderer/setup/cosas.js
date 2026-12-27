@@ -7,6 +7,8 @@ import { tabla } from './cuarto.js';
 import { tocadiscos, COLORES } from './tocadiscos.js';
 import { vitrina, VITRINAS } from './vitrina.js';
 import { ikea } from './ikea.js';
+import { MUEBLES } from './muebles.js';
+import { recreativa } from './recreativa.js';
 import { norma, mide, escala, enPared, dice } from './tamanos.js';
 export { norma, dice };
 const memo = {}, una = (k, f) => memo[k] || (memo[k] = f().catch((e) => { delete memo[k]; throw e; }));
@@ -51,8 +53,9 @@ async function carta(c) {
   const s = new T.Shape(), r = 5, x = W / 2, y = H / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y); s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y);
   const g = new T.ShapeGeometry(s, 8), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / H + 0.5);
   // Papel satinado: con barniz reflejaba el cuarto entero de frente y parecía que se veía la pared a través. Y con canto, que sin grosor era una lámina.
+  // La cara va separada del canto casi medio milímetro: con menos, de lejos se mezclan y sale a rayas blancas (4.15.0).
   const cara = new T.MeshPhysicalMaterial({ map, roughness: 0.62, specularIntensity: 0.35 }), canto = std({ color: 0xe4e1da, roughness: 0.8 }), GR = 1.6;
-  I.add(pon(g, cara, 0, 0, GR + 0.05)); const at = pon(g, mDorso, 0, 0, -0.05); at.rotation.y = Math.PI; I.add(at, pon(new T.ExtrudeGeometry(s, { depth: GR, bevelEnabled: false, curveSegments: 8 }), canto));
+  I.add(pon(g, cara, 0, 0, GR + 0.4)); const at = pon(g, mDorso, 0, 0, -0.4); at.rotation.y = Math.PI; I.add(at, pon(new T.ExtrudeGeometry(s, { depth: GR, bevelEnabled: false, curveSegments: 8 }), canto));
   I.position.set(0, H / 2 * Math.cos(0.2) + 7, -6); I.rotation.x = -0.2; G.add(I);
   // El atril, transparente de verdad (solo brilla) y con el labio bajo, para no tapar el dibujo con un velo blanco.
   const ba = tabla(W * 0.8, 7, 46, mAtril, 2); ba.position.set(0, 3.5, 2); const l = tabla(W * 0.8, 9, 3, mAtril, 1.4); l.position.set(0, 9, 19); for (const o of [ba, l]) { o.castShadow = false; o.renderOrder = 3; } G.add(ba, l);
@@ -170,11 +173,12 @@ export function catalogo(B) {
     { k: 'tubo', t: 'Lámpara de tubería', s: 'Da luz', haz: () => flexo('tubo', 1000, 0, 0xffa04a, 170000, 'bulb') },
     ...IK.lamparas,
     { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => apoya(await clon('aloe'), 1000) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => apoya(await clon('planta'), 480) }, ...IK.plantas,
-    { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
+    { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'recreativa', t: 'Recreativa pequeña', s: 'De sobremesa, 59 cm de alto', img: url('mini/recreativa.webp'), a: 1, haz: async () => recreativa() }, { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
   { const a = defs.get('rosquilla'), b = alta({ ...IK.pared, cat: 'luces' }); a.sigue = b; b.sigue = a; }
   for (const [k, t] of [['corazon', 'Neón de corazón'], ['mando', 'Neón de mando'], ['play', 'Neón «PLAY»']]) L.luces.push(alta({ k: 'neon-' + k, cat: 'luces', t, s: 'Va en la pared y da luz', pared: 1, va: NEONES, haz: async (v) => neon(k, v) })); // 4.1.0
   for (const [k, t, w] of [['balda-c', 'Balda corta', 520], ['balda-l', 'Balda larga', 900]]) L.baldas.push(alta({ k, cat: 'baldas', t, s: 'Va en la pared y aguanta cosas', pared: 1, balda: w, async haz(v, { mats }) { const G = new T.Group(), o = tabla(w, 26, 190, mats.mm); o.position.set(0, 0, 95); G.add(o); return { o: G, w, h: 26, d: 190 }; } }));
   L.baldas.unshift(alta({ k: 'vitrina', cat: 'baldas', t: 'Vitrina de cristal', s: 'De pie, 42 × 37 × 155 cm: caben cosas en cinco alturas', suelo: 1, va: VITRINAS, img: url('vitrina.webp'), a: 0.32, haz: async (v) => vitrina(v) })); // 4.3.0
+  for (const m of MUEBLES) L.baldas.push(alta({ ...m, cat: 'baldas', img: url(`mini/${m.k}.webp`), a: 1 })); // 4.15.0
   // De lo guardado a la cosa: el juego, por su número y, si el catálogo ha cambiado, por consola y nombre.
   const de = (q) => {
     if (!q.k.startsWith('j:')) return defs.get(q.k) || null; const g = porId.get(q.k.slice(2)); if (g && (!q.n || norma(g.title) === q.n)) return defJuego(g);
