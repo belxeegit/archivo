@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 4.11.0
+
+- **25 objetos más para la Vitrina, con su descripción y su tamaño:** Pyramid Head, Funky Kong, Midna, Lugia, el metroid, Ornstein, Smough, Ori,
+  la Monado, Spyro y compañía. Los modelos van aparte, en un zip para tu carpeta `vitrina`.
+- **Ornstein y Smough, a la altura que tienen en el juego** cuando los pones en Tu setup. Antes medían lo mismo que los demás caballeros.
+
 ## 4.10.1
 
 - **Leer y escuchar, Noticias y Revistas abren al momento.** Con el archivo entero, la app se quedaba parada varios segundos al entrar: Noticias
