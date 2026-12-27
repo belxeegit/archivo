@@ -28,7 +28,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   mideTele(tv);
   const paso = (MX[1] - MX[0] - 24) / 3, FIJAS = [{ id: 'mesa', y: 0, x0: MX[0] + 6, x1: MX[1] - 6, z0: -550, z1: 258, alto: 1e4 }, { id: 'tv', y: TV.y, x0: TV.x0, x1: TV.x1, z0: TV.z0, z1: TV.z1, alto: 1e4 }, ...[0, 1, 2].map((i) => ({ id: 'h' + i, y: HU[1], x0: MX[0] + 24 + i * paso, x1: MX[0] + (i + 1) * paso, z0: -178, z1: 248, alto: HU[0] - HU[1] - 6 }))];
   // 4.3.0: el suelo, a los lados del mueble, para lo que va de pie (la vitrina). Sus baldas («v», su número y la altura) son sitios como los demás.
-  const FS = { id: 'suelo', y: SUELO, x0: CX - 2470, x1: CX + 2470, z0: ZT + 18, z1: 262, alto: 1e4 }, BORDES = [MX[0] - 14, MX[1] + 14], vits = () => cosas.filter((c) => c.def.suelo && c.M), carga = (c) => !!(c.def.balda || c.def.suelo || (c.M && c.M.estantes)), // carga: puede llevar cosas encima
+  const FS = { id: 'suelo', y: SUELO, x0: -1950, x1: 2130, z0: ZT + 18, z1: 262, alto: 1e4 }, BORDES = [MX[0] - 14, MX[1] + 14], vits = () => cosas.filter((c) => c.def.suelo && c.M), carga = (c) => !!(c.def.balda || c.def.suelo || (c.M && c.M.estantes)), // carga: puede llevar cosas encima
      sitios = (c) => (c.def.suelo ? [FS] : sups().filter((s) => s !== FS)), casaDe = (c) => sup(c.s) || (c.def.suelo ? FS : FIJAS[0]);
   const sups = () => [...(X.sinTecho ? FIJAS.filter((s) => s.id !== 'tv') : FIJAS), ...cosas.filter((c) => c.def.balda && c.M).map((c) => ({ id: 'b' + c.id, y: c.y + 13, x0: c.x - c.def.balda * c.e / 2 + 3, x1: c.x + c.def.balda * c.e / 2 - 3, z0: ZT + 6, z1: ZT + 188, alto: 1e4 })), ...cosas.filter((c) => c.M && c.M.estantes).flatMap((c) => { const y = c.def.pared ? c.y : SUELO, z = c.def.pared ? ZT : c.z; return c.M.estantes.map((s, i) => ({ ...s, id: `v${c.id}-${i}`, v: c, y: y + s.y, x0: c.x + s.x0, x1: c.x + s.x1, z0: z + s.z0, z1: z + s.z1 })); }), FS], sup = (id) => sups().find((s) => s.id === id);
   // Lo que no se puede pisar encima del mueble: la tele, la consola y el sitio donde se queda la caja del juego.
@@ -124,11 +124,11 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // Llenando la vitrina: lo siguiente que coges va a la misma balda o, si no cabe, a otra de la misma.
   function aVitrina(c) { const a = X.us && sup(X.us); if (!a || !a.v) return null; const l = sups().filter((s) => s.v === a.v); for (const s of [a, ...(a.v.M.orden || [2, 1, 3, 0, 4]).map((i) => l[i]).filter((s) => s !== a)]) { const h = hueco(c, s, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2); if (h) { c.s = s.id; return h; } } return null; }
   async function toma(def, conRaton) {
-    if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const [d0, v0] = def.ini ? def.ini() : [def, 0], c = crea({ k: d0.k, v: v0, t: d0.cat === 'figuras' ? 1 : 0, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; } def = c.def;
+    if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const [d0, v0] = def.ini ? def.ini() : [def, 0], c = crea({ k: d0.k, v: v0, t: d0.cat === 'figuras' ? 1 : 0, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } if (c && c.M && def.g && X.ur) c.r = X.ur; X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; } def = c.def;
     if (c.def.balda) c.y = 720; else if (def.pared && def.cat === 'figuras') c.y = 700; const vi = def.pared || def.suelo ? null : aVitrina(c), h = def.suelo ? alLado(c) : vi || hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? lejos(c) : enOtra(c)); if (!h) { borra(c); nuevo = null; if (def.pared && def.sigue) { avisa('En la pared no cabe: va en réplica'); return toma({ ...def.sigue, ini: null }, conRaton); } avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; c.fuera1 = !vi; va('mano'); suena('sube');
     if (conRaton === 'toque') suelta(); else raton = !!conRaton;
   }
-  function suelta() { const c = X.sel; if (!c) return; c.agarrada = false; nuevo = null; apunta(antes); guarda(); if (c.def.suelo || c.M.estantes) X.us = c.M.estantes ? `v${c.id}-${(c.M.orden || [2])[0]}` : X.us; else if (!c.def.pared) X.us = /^v/.test(c.s) ? c.s : c.fuera1 ? X.us : null; c.fuera1 = false; if (!c.def.suelo && !/^v/.test(c.s)) X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
+  function suelta() { const c = X.sel; if (!c) return; if (c.def.g) X.ur = c.r; c.agarrada = false; nuevo = null; apunta(antes); guarda(); if (c.def.suelo || c.M.estantes) X.us = c.M.estantes ? `v${c.id}-${(c.M.orden || [2])[0]}` : X.us; else if (!c.def.pared) X.us = /^v/.test(c.s) ? c.s : c.fuera1 ? X.us : null; c.fuera1 = false; if (!c.def.suelo && !/^v/.test(c.s)) X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
   function cancela() { const c = X.sel; raton = false; if (!c) return va('bandeja'); c.agarrada = false; suena('paso'); if (nuevo === c) { nuevo = null; borra(c); return va('bandeja'); } const dx = c.de.x - c.x, dz = c.de.z - c.z; if (carga(c)) hijos(c).forEach((h) => { h.x += dx; h.z += dz; }); const { k, def, v, t, ...sitio0 } = c.de; if (c.k !== k || c.v !== v || c.t !== t) c.lista = monta(c, { ...c.de }).then(() => B.hints()).catch(() => null); else Object.assign(c, sitio0); va('escena'); }
   function quita() { const c = X.sel; if (!c) return; if (nuevo !== c) apunta(X.modo === 'mano' ? antes : foto2()); nuevo = null; raton = false; borra(c); recoge(); guarda(); suena('abre'); va('bandeja'); }
   const hijos = (c) => cosas.filter((o) => o.s === 'b' + c.id || o.s.startsWith(`v${c.id}-`));
@@ -136,15 +136,22 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   function encaja(c, x = c.x, y = c.def.pared ? c.y : c.z) { return mueve(c, casaDe(c), x, y); }
   const fija = (c) => c.def.balda || (c.M && c.M.estantes); // lo que lleva cosas encima no se gira
   function gira(d) { const c = X.sel; if (!c || fija(c)) return; ajusta(c, () => { c.r += d * (c.def.pared ? 2.5 : 15) * GR; }); }
-  function crece(d) { const c = X.sel; if (!c || !c.M || c.def.suelo || c.M.estantes) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
+  function crece(d) { const c = X.sel; if (!c || !c.M || c.def.suelo || c.M.estantes) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0, c.e); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
   function ajusta(c, f) { c.era = null; const v = { r: c.r, e: c.e, x: c.x, y: c.y, z: c.z, s: c.s }, a = foto2(); f(); if (!encaja(c)) { Object.assign(c, v); return; } if (X.modo === 'escena') { apunta(a); recoge(); guarda(); } alumbra(); suena('paso'); }
   // La forma que toca con X. Al acabar las de la peana van las de la pared, y al revés.
   const otra = (c) => (c.v + 1 < c.def.va.length || !c.def.sigue ? { def: c.def, v: (c.v + 1) % c.def.va.length } : { def: c.def.sigue, v: 0 }), cambiando = new WeakSet();
   // 4.2.0: a su tamaño, el de verdad o el de su réplica.
   const suyo = (c) => c.e === 1 && (c.def.cat !== 'figuras' || !!c.t);
   async function real() {
-    const c = X.sel; if (!c || !c.M || suyo(c) || cambiando.has(c)) return; if (c.def.cat !== 'figuras' || c.t) { ajusta(c, () => { c.e = 1; }); if (c.e !== 1) avisa('A su tamaño no cabe ahí: muévelo a otro sitio'); else B.hints(); return; }
+    const c = X.sel; if (!c || !c.M || cambiando.has(c)) return; if (puedeLlenar(c)) return llena(c); if (suyo(c)) return; if (c.def.cat !== 'figuras' || c.t) { ajusta(c, () => { c.e = 1; }); if (c.e !== 1) avisa('A su tamaño no cabe ahí: muévelo a otro sitio'); else B.hints(); return; }
     await pasa(c, { t: 1, e: 1 }); B.hints();
+  }
+  // 4.15.0: ya a su tamaño, el mismo botón agranda la figura hasta donde quepa en su balda sin tocar lo de al lado; otra vez, y vuelve a su tamaño.
+  const puedeLlenar = (c) => c.def.cat === 'figuras' && !c.def.pared && c.M && suyo(c);
+  function llena(c) {
+    const s = sup(c.s); if (!s) return; const { w, h, d } = c.M, max = Math.min((s.alto - 6) / h, (s.alto < 1e3 ? 420 : 320) / Math.max(w, h, d)); let e = max;
+    for (; e > 1.05; e *= 0.95) { c.e = e; const q = hueco(c, s, c.x, c.z); c.e = 1; if (q && Math.hypot(q[0] - c.x, q[1] - c.z) < 45) break; }
+    if (e <= 1.05) { avisa('Ahí ya no puede ser más grande'); return; } ajusta(c, () => { c.e = Math.floor(e * 100) / 100; }); B.hints();
   }
   // De la peana a la pared, o de los 23 cm de antes a su tamaño: cambia el modelo y, si donde está no cabe, se busca otro sitio.
   async function pasa(c, otro) {
@@ -277,7 +284,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   X.pistas = () => {
     if (X.modo === 'disco') return MUS.pistas();
     const c = X.sel, pie = c && (c.def.suelo || (c.M && c.M.estantes)), fijo = c && fija(c); if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', ['teles', 'cuarto', 'ejemplos'].includes(cat()) ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
-    const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ...(pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => o.def.va[o.v])(otra(c))]] : []), ['Y', 'Quitar']];
+    const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ...(pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : c && puedeLlenar(c) ? [['Select', 'Más grande']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => o.def.va[o.v])(otra(c))]] : []), ['Y', 'Quitar']];
     return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : c && c.def.usa ? [['◀ ▶ ▲ ▼', 'Elegir'], ['A', c.def.usa], ['X', 'Mover'], ...g.filter(([b]) => b !== 'X'), ['B', 'Volver']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
   };
   const talla = (c) => { const q = c.M && c.M.talla; if (!q) return ''; const cm = dice(q.cm * c.e); return ` · ${q.aprox ? 'unos ' : ''}${cm}` + (c.e !== 1 ? ` (${Math.round(c.e * 100)} %)` : q.x > 1 ? `, réplica 1:${q.x}` : ', tamaño real'); };
@@ -289,7 +296,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // Con algo de pie a los lados, lo justo más lejos para que se vea entero.
   function encuadra() {
     const l = vits(); Object.assign(QUIETA, { x: CX + 10, y: 270, d: 3050 }); if (!l.length) return QUIETA; const as = 0.2309 * Math.max(1.5, cam.aspect || 1.6), q = [[MX[0] - 40, 268], [MX[1] + 40, 268]]; let arr = 0; // los bordes, con su fondo, y lo más alto
-    for (const v of l) { for (const s of [-1, 1]) q.push([v.x + s * (v.M.w / 2 + 50), v.z + v.M.d / 2]); arr = Math.max(arr, SUELO + v.M.h + 45, ...hijos(v).filter((o) => o.M && o.s === `v${v.id}-${v.M.estantes.length - 1}`).map((o) => SUELO + v.M.h + 100 + Math.min(420, o.M.h * o.e))); }
+    for (const v of l) { for (const s of [-1, 1]) q.push([v.x + s * (v.M.w / 2 + (v.M.orden ? 24 : 50)), v.z + v.M.d / 2]); arr = Math.max(arr, SUELO + v.M.h + 45, ...hijos(v).filter((o) => o.M && o.s === `v${v.id}-${v.M.estantes.length - 1}`).map((o) => SUELO + v.M.h + 100 + Math.min(420, o.M.h * o.e))); }
     const x = (Math.min(...q.map((e) => e[0])) + Math.max(...q.map((e) => e[0]))) / 2; let d = Math.max(3400, ...q.map(([a, z]) => Math.abs(a - x) / as + z + 90)), y, p; // y de alto: atrás hasta que quepan los pies y lo de arriba
     for (;;) { p = Math.atan(265 / (d + 40)); y = Math.max(250, arr - 265 - (d - 35) * Math.tan(13 * GR - p)); if (d > 5200 || y + 265 - (d - 60) * Math.tan(13 * GR + p) < SUELO - 70) break; d += 40; } Object.assign(QUIETA, { x, y, d }); return QUIETA;
   }

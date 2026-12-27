@@ -178,7 +178,7 @@ export function catalogo(B) {
   for (const [k, t] of [['corazon', 'Neón de corazón'], ['mando', 'Neón de mando'], ['play', 'Neón «PLAY»']]) L.luces.push(alta({ k: 'neon-' + k, cat: 'luces', t, s: 'Va en la pared y da luz', pared: 1, va: NEONES, haz: async (v) => neon(k, v) })); // 4.1.0
   for (const [k, t, w] of [['balda-c', 'Balda corta', 520], ['balda-l', 'Balda larga', 900]]) L.baldas.push(alta({ k, cat: 'baldas', t, s: 'Va en la pared y aguanta cosas', pared: 1, balda: w, async haz(v, { mats }) { const G = new T.Group(), o = tabla(w, 26, 190, mats.mm); o.position.set(0, 0, 95); G.add(o); return { o: G, w, h: 26, d: 190 }; } }));
   L.baldas.unshift(alta({ k: 'vitrina', cat: 'baldas', t: 'Vitrina de cristal', s: 'De pie, 42 × 37 × 155 cm: caben cosas en cinco alturas', suelo: 1, va: VITRINAS, img: url('vitrina.webp'), a: 0.32, haz: async (v) => vitrina(v) })); // 4.3.0
-  for (const m of MUEBLES) L.baldas.push(alta({ ...m, cat: 'baldas', img: url(`mini/${m.k}.webp`), a: 1 })); // 4.15.0
+  for (const m of MUEBLES) { const d = alta({ ...m, cat: 'baldas', img: url(`mini/${m.k}.webp`), a: 1 }); if (m.v0) d.ini = () => [d, m.v0]; L.baldas.push(d); } // 4.15.0
   // De lo guardado a la cosa: el juego, por su número y, si el catálogo ha cambiado, por consola y nombre.
   const de = (q) => {
     if (!q.k.startsWith('j:')) return defs.get(q.k) || null; const g = porId.get(q.k.slice(2)); if (g && (!q.n || norma(g.title) === q.n)) return defJuego(g);
