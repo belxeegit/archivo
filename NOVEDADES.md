@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 4.17.1
+
+- **Sin la barra de Windows al jugar.** Jugando en la recreativa o en la consola de Tu setup, la barra de tareas ya no se queda delante, abajo.
+
 ## 4.17.0
 
 - **Juega en la recreativa de Tu setup.** Con la recreativa pequeña puesta sale el botón «Recreativa» (o haz clic en ella). La cámara se acerca, eliges
