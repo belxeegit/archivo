@@ -679,7 +679,7 @@
   // Que la tarjeta tenga noticias que contar sin esperar: se miran un poco después de arrancar.
   // Y se dejan preparadas (nombres del archivo y noticias juntadas) a ratos libres, para que entrar sea inmediato.
   function prepara() {
-    requestIdleCallback(() => {
+    B.enCalma(() => { // 4.11.1: y con la app quieta
       const until = performance.now() + 6;
       if (!(idx && idxLib === B.library)) {
         if (!making || making.lib !== B.library) making = { lib: B.library, steps: makeIndex(B.library) };
@@ -687,7 +687,7 @@
         return prepara();
       }
       if (raw.items.length) sectionStories('portada');
-    }, { timeout: 200 });
+    });
   }
   setTimeout(() => { load(false).then(prepara).catch(() => {}); }, 8000);
 })();
