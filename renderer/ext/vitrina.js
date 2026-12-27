@@ -377,30 +377,26 @@
   }
 
   // ---------- Pantalla Vitrina ----------
-  // Muestra: tres formas de ordenarla. 'fila' = apartados sobre la fila; 'muro' = todo de un vistazo; 'salas' = una sala por saga.
-  let grupos = [], gi = 0;
-  const forma = () => opt().orden || 'fila';
+  // 4.19.0 (Juanjo: «hay mucha cosa ya»): los objetos van por sagas (vitrina-grupos.js). La fila enseña solo la saga en la que estás, con los
+  // nombres de las sagas encima; LB/RB cambia de saga y ▼ abre todos los objetos de un vistazo (pantalla «vitrina-todo», más abajo).
+  let grupos = [], gi = 0, elegido = ''; // elegido: el nombre del modelo en el pedestal (la lista se vuelve a leer a menudo y cambia de orden)
   function ordena() {
-    const m = grupos.length || idx ? models[idx] : null, G = window.RelicarioVitrinaGrupos; if (!G || !models.length) return;
-    grupos = G.agrupa(models, gameOf, (x) => +owned(x)); models = grupos.flatMap((g) => g.modelos); idx = Math.max(0, models.indexOf(m));
+    grupos = window.RelicarioVitrinaGrupos.agrupa(models, gameOf, (x) => +owned(x)); models = grupos.flatMap((g) => g.modelos);
+    idx = Math.max(0, models.findIndex((m) => m.name === elegido));
   }
-  const grupoDe = (i) => { let n = 0; for (let k = 0; k < grupos.length; k++) { n += grupos[k].modelos.length; if (i < n) return k; } return 0; };
-  const primero = (k) => grupos.slice(0, k).reduce((n, g) => n + g.modelos.length, 0);
+  const primero = (k) => grupos.slice(0, k).reduce((n, g) => n + g.modelos.length, 0); // en qué puesto empieza la saga k
+  const grupoDe = (i) => Math.max(0, grupos.findIndex((g, k) => i < primero(k) + g.modelos.length));
   const thHtml = (m, i) => { const t = thumbOf(m); return `<button type="button" class="vt-th${t ? '' : ' vt-noimg'}${owned(m) ? '' : ' vt-locked'}" data-nav data-i="${i}"><img src="${esc(t)}" alt=""><span>${esc(m.title)}</span></button>`; };
-  const cuenta = (g) => { const n = g.modelos.filter(owned).length; return n === g.modelos.length ? `${n}` : `${n} de ${g.modelos.length}`; };
   function pintaFila() {
-    const row = el && el.querySelector('.vt-row'); if (!row) return;
-    gi = grupoDe(idx); const g = grupos[gi], n = primero(gi);
-    put(row, g.modelos.map((m, i) => thHtml(m, n + i)).join('')); row.scrollLeft = 0; row.dataset.g = gi;
+    const row = el && el.querySelector('.vt-row'), tabs = el && el.querySelector('.vt-tabs'); if (!row) return;
+    gi = grupoDe(idx); const n = primero(gi);
+    put(row, grupos[gi].modelos.map((m, i) => thHtml(m, n + i)).join('')); row.scrollLeft = 0;
     row.querySelectorAll('.vt-th').forEach((b) => { b.onclick = () => select(+b.dataset.i); });
-    const tabs = el.querySelector('.vt-tabs'), c = el.querySelector('.vt-count');
-    if (forma() === 'fila') {
-      put(tabs, grupos.map((x, k) => `<button type="button" class="vt-tab${k === gi ? ' on' : ''}" data-k="${k}">${esc(x.nombre)}<small>${x.modelos.length}</small></button>`).join(''));
-      tabs.querySelectorAll('.vt-tab').forEach((b) => { b.onclick = () => select(primero(+b.dataset.k)); });
-      const on = tabs.querySelector('.on'); tabs.scrollTo({ left: on.offsetLeft - (gi ? tabs.clientWidth * 0.16 : 0), behavior: 'instant' });
-      tabs.classList.toggle('vt-tabs-mas', gi > 0);
-    }
-    c.textContent = forma() === 'fila' ? `${models.filter(owned).length} de ${models.length} modelos desbloqueados` : `${g.nombre} · ${cuenta(g)}`;
+    put(tabs, grupos.map((g, k) => `<button type="button" class="vt-tab${k === gi ? ' on' : ''}" data-k="${k}">${esc(g.nombre)}<small>${g.modelos.length}</small></button>`).join(''));
+    tabs.querySelectorAll('.vt-tab').forEach((b) => { b.onclick = () => select(primero(+b.dataset.k)); });
+    // Se ve la saga anterior asomando por la izquierda, para que se note que hay más a los dos lados.
+    tabs.scrollLeft = gi ? tabs.querySelector('.on').offsetLeft - tabs.clientWidth * 0.16 : 0;
+    tabs.classList.toggle('vt-tabs-mas', tabs.scrollLeft > 0); tabs.classList.toggle('vt-tabs-fin', tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 1);
   }
   let el = null, idx = 0, cur = null, loadTok = 0, raf = 0, tono = '';
   const view = { yaw: -0.6, pitch: 0, zoom: 1, tYaw: -0.6, tPitch: 0, tZoom: 1, lastInput: 0 };
@@ -414,7 +410,7 @@
       setTimeout(() => B.focus(el.querySelector('[data-nav]')));
       return;
     }
-    idx = Math.max(0, Math.min(idx, models.length - 1)); ordena(); el.classList.toggle('vt-con-tabs', forma() === 'fila');
+    ordena();
     paintedSig = lockSig();
     put(el, `<div class="vt-stage"></div>
       <div class="vt-count">${models.filter(owned).length} de ${models.length} ${models.length === 1 ? 'modelo' : 'modelos'} desbloqueados</div>
@@ -459,12 +455,12 @@
     const tope = n.getBoundingClientRect().bottom + 1.2 * vw;
     for (let k = 1; k >= 0.55; k -= 0.05) { box.style.setProperty('--vt-k', k.toFixed(2)); if (box.getBoundingClientRect().top >= tope) break; }
   }
-  addEventListener('resize', () => { if (B.screen === 'vitrina') encaja(); });
+  addEventListener('resize', () => { if (B.screen === 'vitrina') { encaja(); B.hints(); } });
   async function select(i, force) {
     if (!models.length) return;
     i = (i + models.length) % models.length;
     if (i === idx && cur && !force) return;
-    idx = i; if (grupoDe(i) !== gi) pintaFila();
+    idx = i; elegido = models[i].name; if (grupoDe(i) !== gi) pintaFila();
     const th = el && el.querySelector(`.vt-th[data-i="${i}"]`); if (th && B.focused !== th) B.focus(th);
     paintInfo();
     const v = await stage(), tok = ++loadTok, m = models[i], viva = conEntrada();
@@ -565,19 +561,22 @@
       if (!models.length || el !== host) return;
       // Si te ha tocado un modelo en un sobre mientras estabas fuera, se vuelve a pintar ya desbloqueado.
       if (lockSig() !== paintedSig) { paintVitrina(host); B.hints(); return; }
-      applyOptions(); paintInfo(); startLoop();
+      applyOptions(); startLoop();
+      // De vuelta de «todos»: si has elegido otro, sube al pedestal; la fila se pone en su saga.
+      if (models[idx] && models[idx].name !== elegido) { const i = models.findIndex((m) => m.name === elegido); if (i >= 0) select(i); } else paintInfo();
+      setTimeout(() => { const th = host.querySelector(`.vt-th[data-i="${idx}"]`); if (B.screen === 'vitrina' && th) B.focus(th); });
     },
     get crumb() { return ['Mi colección', 'Vitrina']; },
     hints: () => (!models.length ? [['A', 'Abrir carpeta'], ['B', 'Volver']]
       : admira ? [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['B', 'Salir']]
-      : [['▲', 'Admirar'], ['◀ ▶', 'Modelo'], ['LB RB', forma() === 'salas' ? 'Otra sala' : 'Otra saga'], ['R', 'Girar'], ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Abrir ficha del juego']] : []), ['X', 'Carpeta'], ['B', 'Volver']]),
+      : [['▲', 'Admirar'], ['▼', 'Ver todos'], ['◀ ▶', 'Modelo'], ...(grupos.length > 1 ? [['LB RB', 'Saga']] : []), ...(innerWidth < 1200 ? [] : [['R', 'Girar']]), ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Ficha']] : []), ...(innerWidth < 1200 ? [] : [['X', 'Carpeta']]), ['B', 'Volver']]), // en ventanas estrechas no caben todas
     onAction: (a) => {
       if (!models.length) return false;
-      if ((a === 'prev' || a === 'next') && !admira) { const k = (gi + (a === 'next' ? 1 : -1) + grupos.length) % grupos.length; select(primero(k)); B.play('move'); return true; }
+      if ((a === 'prev' || a === 'next') && !admira) { const k = (gi + (a === 'next' ? 1 : -1) + grupos.length) % grupos.length; if (grupos.length > 1) { select(primero(k)); B.play('move'); } return true; }
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { select(idx + (a === 'right' || a === 'next' ? 1 : -1)); B.play('move'); return true; }
       quieto = 0;
       if (a === 'up' || (admira && (a === 'down' || a === 'back' || a === 'accept'))) { ponAdmira(a === 'up'); return true; }
-      if (a === 'down') return true;
+      if (a === 'down') { if (models.length > 1) { B.play('accept'); B.openScreen('vitrina-todo'); } return true; }
       if (admira && (a === 'menu' || a === 'profile')) { ponAdmira(false); return false; }
       if (admira && a === 'mark') return true;
       if (a === 'pagePrev' || a === 'pageNext') { zoomPulse(a === 'pageNext' ? 1 : -1); return true; }
@@ -588,31 +587,27 @@
     },
   });
 
-  // Todos los objetos de un vistazo («muro») o una tarjeta por saga («salas»). Con A se va al pedestal.
+  // ---------- Todos los objetos de un vistazo, por sagas (▼ en la Vitrina). A lo sube al pedestal ----------
   function pintaTodo(host) {
-    const sig = host.querySelector('.focused'), quien = sig && (sig.dataset.n || sig.dataset.g); ordena();
-    const tengo = models.filter(owned).length, salas = forma() === 'salas';
-    host.classList.add('vt-todo'); host.classList.toggle('vt-salas', salas);
-    const cab = `<div class="vt-tcab"><h1>Vitrina</h1><p>${tengo} de ${models.length} modelos desbloqueados</p></div>`;
-    if (salas) put(host, cab + `<div class="vt-slista">${grupos.map((g, k) => {
-      const ls = g.modelos.filter((m) => owned(m) && thumbOf(m)), t = ls.length ? ls : g.modelos, j = t.map(gameOf).filter(Boolean), bd = [...j].reverse().map((x) => B.backdropOf(x)).find((x) => x && x.src), f = bd ? bd.src : (j[j.length - 1] || {}).cover;
-      // En la portada de la sala, objetos de juegos distintos si los hay.
-      const vis = [], js = new Set(); for (const m of t) if (!js.has(m.gameName) && vis.length < 3) { js.add(m.gameName); vis.push(m); } for (const m of t) if (vis.length < 3 && !vis.includes(m)) vis.push(m);
-      return `<button type="button" class="vt-sala" data-nav data-g="${k}">${f && g.nombre !== 'Más juegos' ? `<img class="vt-sfondo" src="${esc(f)}" alt="">` : ''}<div class="vt-sobj vt-sobj-${vis.length}">${vis.map((m) => `<img src="${esc(thumbOf(m))}" alt=""${owned(m) ? '' : ' class="vt-sil"'}>`).join('')}</div><h2>${esc(g.nombre)}</h2><small>${cuenta(g)}</small></button>`; }).join('')}</div>`);
-    else put(host, cab + `<div class="vt-muro">${grupos.map((g) => `<section style="--n:${g.modelos.length}"><h2>${esc(g.nombre)}<small>${cuenta(g)}</small></h2><div>${g.modelos.map((m) => thHtml(m, models.indexOf(m)).replace('data-nav', `data-nav data-n="${esc(m.name)}"`)).join('')}</div></section>`).join('')}</div><div class="vt-tnom"></div>`);
-    host.querySelectorAll('[data-nav]').forEach((b) => {
-      b.onclick = () => { idx = b.dataset.g ? primero(+b.dataset.g) : +b.dataset.i; B.play('accept'); B.openScreen('vitrina'); };
-      b.onmouseenter = () => B.focus(b);
-      if (!salas) b.addEventListener('bs-focus', () => { const m = models[+b.dataset.i], g = gameOf(m), n = host.querySelector('.vt-tnom'); put(n, owned(m) ? `<b>${esc(m.title)}</b><span>${esc(g ? nice(g.title) : m.gameName)}</span>` : '<b>???</b><span>Te puede tocar en un sobre</span>'); });
+    host.classList.add('vt-todo');
+    const cuenta = (g) => { const n = g.modelos.filter(owned).length; return n === g.modelos.length ? n : `${n} de ${g.modelos.length}`; };
+    put(host, `<div class="vt-tcab"><h1>Vitrina</h1><p>${models.filter(owned).length} de ${models.length} modelos desbloqueados</p></div>
+      <div class="vt-muro">${grupos.map((g, k) => `<section><h2>${esc(g.nombre)}<small>${cuenta(g)}</small></h2><div>${g.modelos.map((m, i) => thHtml(m, primero(k) + i)).join('')}</div></section>`).join('')}</div>
+      <div class="vt-tnom"></div>`);
+    const nom = host.querySelector('.vt-tnom');
+    host.querySelectorAll('.vt-th').forEach((b) => {
+      const m = models[+b.dataset.i];
+      b.onclick = () => { elegido = m.name; B.play('accept'); B.back(); };
+      b.onmousemove = (e) => { if ((e.movementX || e.movementY) && B.focused !== b) B.focus(b); }; // solo si se mueve: con el ratón quieto encima, al abrir manda el que estaba en el pedestal
+      b.addEventListener('bs-focus', () => { const g = gameOf(m); put(nom, owned(m) ? `<b>${esc(m.title)}</b><span>${esc(g ? nice(g.title) : m.gameName)}</span>` : '<b>???</b><span>Te puede tocar en un sobre</span>'); });
     });
-    B.setBackground('vt-todo', '', '#05060a'); // fondo liso: aquí mandan los objetos
-    setTimeout(() => B.focus([...host.querySelectorAll('[data-nav]')].find((b) => (b.dataset.n || b.dataset.g) === quien) || host.querySelector('[data-nav]')));
+    setTimeout(() => { if (B.screen === 'vitrina-todo') B.focus(host.querySelector(`.vt-th[data-i="${idx}"]`)); });
   }
   B.registerScreen('vitrina-todo', {
-    render: (host) => { const S = window.RelicarioSobres; Promise.all([ensureList(), S && S.ready ? S.ready().catch(() => null) : null]).then(() => { pintaTodo(host); B.hints(); models.forEach((m) => { if (!thumbOf(m)) makeThumb(m); }); }); },
-    onShow: (host) => { if (host.firstChild) pintaTodo(host); },
-    get crumb() { return ['Mi colección', 'Vitrina']; },
-    hints: () => [['▲ ▼ ◀ ▶', 'Elegir'], ['A', forma() === 'salas' ? 'Entrar en la sala' : 'Ver en el pedestal'], ['B', 'Volver']],
+    render: (host) => pintaTodo(host), // siempre se llega desde la Vitrina, con la lista ya leída y ordenada
+    onShow: () => B.setBackground('vt-todo', '', '#05060a'), // fondo liso: aquí mandan los objetos
+    get crumb() { return ['Mi colección', 'Vitrina', 'Todos']; },
+    hints: () => [['▲ ▼ ◀ ▶', 'Elegir'], ['A', 'Ver en el pedestal'], ['B', 'Volver']],
     onAction: (a) => { if (a === 'accept' && B.focused) { B.focused.click(); return true; } return false; },
   });
 
@@ -691,7 +686,7 @@
     B.play('accept');
     if (where === 'album') B.openScreen('sobres-album');
     else if (where === 'avatares') B.openScreen('logros');
-    else B.openScreen(forma() === 'fila' ? 'vitrina' : 'vitrina-todo');
+    else B.openScreen('vitrina');
   }
   B.registerScreen('coleccion', {
     render: (host) => {
@@ -722,7 +717,7 @@
     // 3.8.0: para «Tu setup» (renderer/setup/cosas.js): tus modelos ya desbloqueados y cómo se cargan.
     lista: () => ensureList(), mios: () => models.filter((m) => owned(m) && !m.broken).map((m) => ({ name: m.name, title: m.title, gameName: m.gameName, cm: m.cm || 0, thumb: thumbOf(m) })),
     carga: async (name) => { const m = models.find((x) => x.name === name); if (!m) throw new Error('ese modelo ya no está'); return loadModel(m); },
-    open: (name) => ensureList().then(() => { const i = models.findIndex((x) => x.name === name); if (i >= 0) idx = i; B.openScreen('vitrina'); }),
+    open: (name) => ensureList().then(() => { const i = models.findIndex((x) => x.name === name); if (i >= 0) elegido = name; B.openScreen('vitrina'); }),
   };
   // Las miniaturas que falten se hacen al rato de arrancar, sin prisa, para que las cartas tengan su imagen.
   // Al arrancar solo se hacen las miniaturas de modelos normales; uno muy pesado se hace cuando lo eliges en la Vitrina.

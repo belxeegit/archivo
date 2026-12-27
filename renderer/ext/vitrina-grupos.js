@@ -1,14 +1,18 @@
-// relicario — Orden de la Vitrina: a qué saga pertenece cada objeto y en qué orden salen.
+// relicario 4.19.0 — Orden de la Vitrina: a qué saga pertenece cada objeto y en qué orden salen.
 // Se mira el nombre del juego que lleva el archivo («Nombre - Juego»), así vale también para los juegos que no están en el archivo.
 // Lo que no sale en la lista va con la saga que le dé la app (Explorar → Sagas); las sagas con un solo objeto se juntan en «Más juegos».
 (() => {
   const SAGAS = [
-    ['Zelda', /zelda/], ['Donkey Kong', /donkey kong/], ['Mario', /mario|yoshi|wario/],
+    ['Zelda', /zelda/], ['Donkey Kong', /donkey kong/], ['Mario', /mario|luigi|yoshi|wario/],
     ['Souls', /dark souls|demon s souls|bloodborne|elden ring|sekiro/], ['Metroid', /metroid/], ['Pokémon', /pokemon/],
     ['Final Fantasy', /final fantasy/], ['Metal Gear', /metal gear/], ['Portal', /portal|orange box|half life/], ['Fallout', /fallout/],
     ['Ace Attorney y Layton', /ace attorney|layton/], ['Ori', /^ori /], ['Crash Bandicoot', /crash/], ['Sonic', /sonic/], ['Spyro', /spyro/],
     ['Kingdom Hearts', /kingdom hearts/], ['Resident Evil', /resident evil|biohazard/], ['Silent Hill', /silent hill/], ['God of War', /god of war/],
     ['Kirby', /kirby/], ['Fire Emblem', /fire emblem/], ['Xenoblade', /xenoblade/], ['Dragon Quest', /dragon quest/], ['Hollow Knight', /hollow knight/],
+    ['Halo', /^halo/], ['Star Fox', /star fox|lylat/], ['F-Zero', /f zero/], ['Pikmin', /pikmin/], ['Animal Crossing', /animal crossing/], ['Splatoon', /splatoon/],
+    ['Persona', /persona/], ['Castlevania', /castlevania/], ['Mega Man', /mega man/], ['Street Fighter', /street fighter/], ['Monster Hunter', /monster hunter/],
+    ['Uncharted', /uncharted/], ['The Last of Us', /last of us/], ['Ratchet & Clank', /ratchet/], ['Jak and Daxter', /^jak |daxter/], ['Assassin\'s Creed', /assassin s creed/],
+    ['Tomb Raider', /tomb raider/], ['Devil May Cry', /devil may cry/], ['Banjo-Kazooie', /banjo/], ['EarthBound', /earthbound|mother 3/], ['BioShock', /bioshock/],
   ];
   const RESTO = 'Más juegos';
   const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
