@@ -56,7 +56,7 @@ const EMULATORS = {
   gg: [RA_CORE('genesis_plus_gx_libretro', 'Genesis Plus GX')],
   saturn: [RA_CORE('mednafen_saturn_libretro', 'Beetle Saturn'), RA_CORE('yabasanshiro_libretro', 'YabaSanshiro')],
   pce: [RA_CORE('mednafen_pce_fast_libretro', 'Beetle PCE Fast')],
-  arcade: [RA_CORE('fbneo_libretro', 'FinalBurn Neo'), RA_CORE('mame2003_plus_libretro', 'MAME 2003-Plus')], // 4.17.0: la recreativa de Tu setup
+  arcade: [RA_CORE('fbneo_libretro', 'FinalBurn Neo'), RA_CORE('mame2003_plus_libretro', 'MAME 2003-Plus'), RA_CORE('mame2000_libretro', 'MAME 2000')], // 4.17.0: la recreativa de Tu setup
 };
 // Nombres de subcarpeta (Skraper, EmulationStation, Recalbox, RetroBat…) de cada consola.
 const FOLDERS = { nes: ['nes', 'famicom', 'fc'], snes: ['snes', 'sfc', 'superfamicom', 'supernintendo'], n64: ['n64', 'nintendo64'],
@@ -73,6 +73,17 @@ const ARCADE_BIOS = /^(neogeo|neocdz?|pgm|qsound|qsound_hle|skns|isgsm|decocass|
 const ROM_EXT = new Set(['.nes', '.unf', '.unif', '.fds', '.sfc', '.smc', '.fig', '.swc', '.z64', '.n64', '.v64', '.gb', '.gbc', '.gba', '.nds',
   '.iso', '.cue', '.chd', '.gcm', '.rvz', '.ciso', '.gcz', '.wbfs', '.cso', '.pbp', '.m3u', '.gdi', '.cdi', '.md', '.gen', '.smd', '.bin',
   '.sms', '.gg', '.pce', '.zip', '.7z', '.elf', '.dol']);
+
+// 4.17.1: lo que hay dentro de un .zip, sin descomprimirlo: [{ name, crc }]. [] si no se puede leer.
+function zipLista(file) {
+  let fd; try {
+    fd = fs.openSync(file, 'r'); const n = fs.fstatSync(fd).size, cola = Buffer.alloc(Math.min(n, 65557)); fs.readSync(fd, cola, 0, cola.length, n - cola.length);
+    let e = cola.length - 22; while (e >= 0 && cola.readUInt32LE(e) !== 0x06054b50) e--; if (e < 0) return [];
+    const d = Buffer.alloc(Math.min(cola.readUInt32LE(e + 12), n)), l = []; fs.readSync(fd, d, 0, d.length, cola.readUInt32LE(e + 16));
+    for (let p = 0; p + 46 <= d.length && d.readUInt32LE(p) === 0x02014b50;) { const k = d.readUInt16LE(p + 28); l.push({ name: d.toString('latin1', p + 46, p + 46 + k).split('/').pop().toLowerCase(), crc: d.readUInt32LE(p + 16) }); p += 46 + k + d.readUInt16LE(p + 30) + d.readUInt16LE(p + 32); }
+    return l;
+  } catch (e) { return []; } finally { if (fd !== undefined) fs.closeSync(fd); }
+}
 
 const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -218,9 +229,17 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return '';
   }
 
+  const sistemas = () => { const ra = retroarchExe(); return ra ? [path.join(path.dirname(ra), 'system'), path.join(path.dirname(ra), 'system', 'fbneo')] : []; };
+  // 4.17.1: juegos de Neo Geo del set antiguo (MAME 0.37b5: mslug_c1.rom, neo-geo.rom…). FinalBurn Neo no los abre, porque pide otros volcados, y
+  // MAME 2000 sí. Solo cuenta si ningún neogeo.zip a mano trae el archivo que FinalBurn Neo necesita (sfix.sfix, por su CRC).
+  function setAntiguo(rom) {
+    if (!/\.zip$/i.test(rom) || !NEO[path.basename(rom).slice(0, -4).toLowerCase()] || !zipLista(rom).some((x) => /_c1\.rom$/.test(x.name))) return false;
+    const [suyo, ...otros] = [path.dirname(rom), ...sistemas()].map((d) => zipLista(path.join(d, 'neogeo.zip')));
+    return suyo.some((x) => x.name === 'neo-geo.rom') && ![suyo, ...otros].some((l) => l.some((x) => x.crc === 0xc2ea0cfd));
+  }
   // 4.17.0: los juegos de recreativa que tienes. falta: el archivo de sistema que pide y no está.
   function maquinas() {
-    romIndex.delete('arcade'); const ix = scanRoms('arcade'), l = [], ra = retroarchExe(), sis = ra ? [path.join(path.dirname(ra), 'system'), path.join(path.dirname(ra), 'system', 'fbneo')] : []; // el de Neo Geo vale con las ROMs o en la carpeta «system» de RetroArch
+    romIndex.delete('arcade'); const ix = scanRoms('arcade'), l = [], sis = sistemas(); // el de Neo Geo vale con las ROMs o en la carpeta «system» de RetroArch
     for (const f of new Set(ix.exact.values())) {
       if (!/\.(zip|7z)$/i.test(f)) continue; const n = path.basename(f).replace(/\.\w+$/, ''), k = n.toLowerCase(); if (ARCADE_BIOS.test(k)) continue;
       l.push({ rom: n, title: ARCADE[k] || n, falta: NEO[k] && ![path.dirname(f), ...sis].some((d) => ['.zip', '.7z'].some((e) => exists(path.join(d, 'neogeo' + e)))) ? 'neogeo.zip' : '' });
@@ -296,6 +315,8 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     const id = cfg().emus[platform];
     return list.find((e) => e.id === id) || list[0] || null;
   };
+  // El de este juego: si no has elegido tú otro en Ajustes, los de Neo Geo antiguos van con MAME 2000.
+  const emuDe = (platform, rom) => (platform === 'arcade' && !cfg().emus.arcade && rom && setAntiguo(rom) ? EMULATORS.arcade.find((e) => e.id === 'ra:mame2000_libretro') : emuOf(platform));
   function corePath(ra, core) {
     const ext = isWin ? '.dll' : process.platform === 'darwin' ? '.dylib' : '.so';
     const dirs = [path.join(path.dirname(ra), 'cores')];
@@ -304,9 +325,8 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   }
   // Qué haría «Jugar» con este juego: { ok, rom, emu, why }
   function plan(g) {
-    const emu = emuOf(g.platform);
-    if (!emu) return { ok: false, why: 'noemu' };
-    const rom = findRom(g);
+    if (!emuOf(g.platform)) return { ok: false, why: 'noemu' };
+    const rom = findRom(g), emu = emuDe(g.platform, rom);
     const base = { emu: { id: emu.id, name: emu.name, sub: emu.sub || '' }, rom, romName: rom ? path.basename(rom) : '', ach: !!RA_CONSOLE[g.platform] };
     if (!rom) return { ...base, ok: false, why: romDir(g.platform) ? 'norom' : 'nodir' };
     if (emu.kind === 'retroarch') {
@@ -345,7 +365,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   function launch(g, modo) {
     const p = plan(g);
     if (!p.ok) return p;
-    const emu = emuOf(g.platform);
+    const emu = emuDe(g.platform, p.rom);
     let exe, args;
     if (emu.kind === 'retroarch') { exe = retroarchExe(); args = ['-L', corePath(exe, emu.core), ...modoRetroarch(exe, modo), p.rom]; }
     else { exe = cfg().exes[emu.id]; args = ((emu.modos && emu.modos[modo]) || emu.args).map((a) => (a === '{rom}' ? p.rom : a)); }

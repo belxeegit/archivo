@@ -3,6 +3,9 @@
 ## 4.17.1
 
 - **Sin la barra de Windows al jugar.** Jugando en la recreativa o en la consola de Tu setup, la barra de tareas ya no se queda delante, abajo.
+- **Recreativas con ROMs antiguas de Neo Geo.** Si tus .zip son del set viejo (dentro llevan `mslug_c1.rom`, `neo-geo.rom`…), FinalBurn Neo no los
+  abre. relicario lo detecta y usa MAME 2000, otro núcleo de RetroArch: descárgalo en Actualizador en línea → Descargar núcleos → Arcade (MAME 2000).
+- **MAME 2000 también se puede elegir a mano** en Ajustes → Emuladores y ROMs → Recreativas, con ◀ ▶. Lo que ya elegiste ahí no cambia.
 
 ## 4.17.0
 
