@@ -364,6 +364,45 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return list;
   }
 
+  // 4.14.0 · Lo conocido que es cada juego de una consola, para bajar primero los buenos (orden-descarga.js): nota media, cuántas
+  // notas, cuántas críticas y cuánta gente lo esperaba. Solo se piden los que tienen algo de eso (unas 10-15 peticiones de 500).
+  // Aparte, los 5.000 juegos con más reseñas positivas en Steam, por orden: rescata indies que en IGDB casi nadie ha puntuado.
+  // Se guarda 14 días en igdb-fama.json; si no se puede renovar, vale lo que hubiera.
+  const FAME_DAYS = 14, STEAM_TOP = 5000;
+  let fameMem = null;
+  const fameFile = () => path.join(dataDir(), 'igdb-fama.json');
+  const fameAll = () => (fameMem = fameMem || readJSON(fameFile(), null) || {});
+  const fresh = (x) => !!x && Date.now() - x.at < FAME_DAYS * 864e5;
+  function fame(plat) {
+    const all = fameAll(), x = all[plat];
+    if (!x) return null;
+    if (all.steam && !all.steam.pos) Object.defineProperty(all.steam, 'pos', { value: new Map(all.steam.ids.map((id, i) => [id, i])), enumerable: false });
+    return { games: x.games, pos: all.steam ? all.steam.pos : null };
+  }
+  // Devuelve true si ha cambiado algo.
+  async function refreshFame(plats) {
+    const { id, secret } = creds();
+    if (!id || !secret) return false;
+    const all = fameAll();
+    let changed = false;
+    const pages = async (max, ask) => { const out = []; for (let off = 0; off < max; off += 500) { const page = await ask(off); out.push(...page); if (page.length < 500) break; } return out; };
+    for (const p of plats) {
+      if (!PLATFORMS[p] || fresh(all[p])) continue;
+      const list = await pages(20000, (off) => query('games', `fields total_rating, total_rating_count, aggregated_rating_count, hypes; where platforms = (${PLATFORMS[p]}) & (total_rating_count > 0 | hypes > 0); sort id asc; limit 500; offset ${off};`));
+      if (!list.length) continue;
+      all[p] = { at: Date.now(), games: Object.fromEntries(list.map((x) => [x.id, [Math.round(x.total_rating || 0), x.total_rating_count || 0, x.aggregated_rating_count || 0, x.hypes || 0]])) };
+      changed = true;
+    }
+    if (!fresh(all.steam)) {
+      try { // popularity_type 6 = «Positive Reviews» de Steam
+        const list = await pages(STEAM_TOP, (off) => query('popularity_primitives', `fields game_id, value; where popularity_type = 6; sort value desc; limit 500; offset ${off};`));
+        if (list.length) { all.steam = { at: Date.now(), ids: [...new Set(list.map((x) => x.game_id))] }; changed = true; }
+      } catch (e) { log('IGDB (reseñas de Steam):', e.message); }
+    }
+    if (changed) { const f = fameFile(); fs.writeFileSync(f + '.tmp', JSON.stringify(all)); fs.renameSync(f + '.tmp', f); }
+    return changed;
+  }
+
   // 2.10.0 · Edades, ilustraciones oficiales, capturas y tráilers de un juego, pedidos al abrir su ficha (no hace falta
   // «Completar con IGDB»). Se guardan 30 días en igdb-extras.json (7 si no hay nada). Las imágenes se enlazan a
   // images.igdb.com en alta (t_1080p) y los tráilers son vídeos de YouTube. La app los suma a lo que ya hay sin pisar nada.
@@ -432,7 +471,7 @@ function createIgdb({ net, readJSON, dataDir, creds, log = () => {} }) {
     return true;
   }
 
-  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, autoCatalogs, characters, scores, top90, extras, forget, test };
+  return { sync, merge, reset, getToken, PLATFORMS, ONLY, buildCatalog, refreshCatalogs, autoCatalogs, characters, scores, top90, fame, refreshFame, extras, forget, test };
 }
 
 module.exports = { createIgdb, _test: { norm, loose, similar } };

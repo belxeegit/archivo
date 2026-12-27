@@ -39,6 +39,10 @@
     if (s.on) return ['activo', 'En marcha'];
     return ['pausa', 'En pausa'];
   }
+  // 4.14.0: en PS4 y Switch van primero los tuyos y los conocidos; cuántos van y cuánto falta para tenerlos.
+  const bestLine = (b) => (b.hechos >= b.games
+    ? `<b>Los tuyos y los conocidos ya están</b> · los ${n(b.games)} de PS4 y Switch. Puedes pausar cuando quieras.`
+    : `<b>Primero, los tuyos y los conocidos</b> · ${n(b.hechos)} de ${n(b.games)}${b.texto ? ' · ' + esc(b.texto) : ''}`);
   function paintStatus(el) {
     const s = info; if (!s) return;
     const box = el.querySelector('.ssdl-estado'); if (!box) return;
@@ -48,6 +52,7 @@
     box.innerHTML = `<div class="ssdl-linea"><span class="ssdl-punto"></span><span class="ssdl-texto">${esc(text)}</span></div>
       ${av ? `<div class="ssdl-barra"><i style="width:${av.pct}%"></i></div>
       <div class="ssdl-avance"><b>${esc(av.texto)}</b> · ${n(av.hechos)} de ${n(av.games)} juegos</div>` : ''}
+      ${av && av.best ? `<div class="ssdl-buenos">${bestLine(av.best)}</div>` : ''}
       <div class="ssdl-cupo">${n(s.today)} de ${n(s.limit)} peticiones hoy · ${n(s.total)} en total${s.on && s.threads > 1 ? ` · ${n(s.threads)} juegos a la vez` : ''}</div>
       ${s.noUser || !s.user ? `<div class="ssdl-cupo">${s.noUser ? 'Sin tu usuario de ScreenScraper' : 'ScreenScraper no acepta tu usuario o tu contraseña'}: baja de uno en uno. Tus hilos van con tu usuario (Ajustes → Cuentas).</div>` : ''}`;
     const go = el.querySelector('[data-ssdl="go"] .setting-value');
@@ -65,11 +70,12 @@
     // 2.22.4: qué es lo que falta (lo que más, primero), para ver de dónde sale el «por bajar».
     const miss = c && c.pending && c.miss ? Object.entries(c.miss).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
       .map(([k, v]) => `${SHORT[k] || k} ${n(v)}`).join(' · ') : '';
-    return `<span class="ssdl-fila"><span>${esc(nums)}</span><span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span></span>${miss ? `<small class="ssdl-falta">falta: ${esc(miss)}</small>` : ''}`;
+    const best = c && c.best && c.best.games ? `<small class="ssdl-falta">los tuyos y los conocidos: ${n(c.best.games - c.best.pending)} de ${n(c.best.games)}</small>` : '';
+    return `<span class="ssdl-fila"><span>${esc(nums)}</span><span class="ssdl-check${on ? ' on' : ''}">${on ? '✓' : ''}</span></span>${miss ? `<small class="ssdl-falta">falta: ${esc(miss)}</small>` : ''}${best}`;
   }
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Descargar de ScreenScraper</h1>
-      <p class="acc-help">relicario baja solo, sin Skraper, lo que le falta a cada juego: en segundo plano, con los hilos que tenga tu cuenta y sin pasarse del límite del día. Si cierras relicario, sigue donde lo dejó. Lo que ya tienes (lo de Skraper también) no se toca; solo las portadas pequeñas del catálogo se cambian por otra mejor. Lo nuevo se ve al volver a abrir relicario.</p>
+      <p class="acc-help">relicario baja solo, sin Skraper, lo que le falta a cada juego: en segundo plano, con los hilos que tenga tu cuenta y sin pasarse del límite del día. Si cierras relicario, sigue donde lo dejó. Lo que ya tienes (lo de Skraper también) no se toca; solo las portadas pequeñas del catálogo se cambian por otra mejor. En PS4 y Switch, que son enormes, empieza por tus juegos y los más conocidos, indies buenos incluidos, y deja los raros para el final. Lo nuevo se ve al volver a abrir relicario.</p>
       <div class="ssdl-estado"></div>
       <div class="acc-list">
         <button type="button" class="setting" data-nav data-ssdl="go"><span class="setting-label">Empezar a descargar</span><span class="setting-value">›</span></button>

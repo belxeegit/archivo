@@ -1124,6 +1124,8 @@ const ssdl = require('./descargador-ss').createDescargador({
   isGreen: (f) => require('./skraper')._test.isGreenTemplate(f),
   imageSize: (b) => require('./skraper')._test.headerSize(b),
   shrink: shrinkCover,
+  store: (n) => readJSON(storeFile(n), null), // 4.14.0: tus juegos van delante en PS4 y Switch (orden-descarga.js)
+  fame: (p) => igdb.fame(p), refreshFame: (ps) => igdb.refreshFame(ps),
   send: (s) => sendWin('ssdl-status', s),
 });
 // 2.26.5: hay portadas de varios MB (PNG enormes) y son miles. Las que pesan y no tienen transparencia pasan a JPEG al
