@@ -6,7 +6,7 @@
   la aguja con su chasquido. Antes se guarda el disco que había. Las canciones que pasan solas lo hacen más deprisa.
 - **Para no esperar,** pulsa A otra vez mientras se pone: la música empieza al momento.
 - **Ocho colores para el tocadiscos.** Se cambian con Select en el propio tocadiscos, con el ratón, o con X al moverlo de sitio.
-- **Cartas con profundidad.** En 21 de tus cartas el personaje está separado del fondo, y al inclinarlas se mueve cada cosa según lo lejos que está.
+- **Cartas con profundidad.** En 49 de tus cartas raras el personaje está separado del fondo, y al inclinarlas se mueve cada cosa según lo lejos que está.
   Se ve en el sobre, en el álbum y en la carta en 3D. Las demás cartas siguen igual.
 - Las capas van aparte, en un zip para tu carpeta `Relicario-datos`. Se apaga en Editor de tema → «Cartas: con profundidad».
 - **Más suelto recién abierto.** La 4.11.0 dejaba preparadas las listas largas nada más arrancar, aunque te estuvieras moviendo, y le quitaba fuerza a las
