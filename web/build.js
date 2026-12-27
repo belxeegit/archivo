@@ -88,7 +88,7 @@ const inline = (f) => `<script>${rd('renderer/' + f).replace(/<\/script/g, '<\\/
 html = html.replace(/  <script src="input.js"><\/script>[\s\S]*<script src="app.js"><\/script>/,
   `<script>window.__BOXSHELF_WEB__ = ${JSON.stringify({ library: lib, themes }).replace(/</g, '\\u003c')};</script>
   <script>${rd('web/shim.js')}</script>
-  ${['input.js', 'music.js', 'ambient.js', 'theme.js', 'app.js'].map(inline).join('\n  ')}`);
+  ${['input.js', 'music.js', 'ambient.js', 'sonidos-menu.js', 'theme.js', 'app.js'].map(inline).join('\n  ')}`);
 // Extensiones (diario, Wrapped…): su CSS va al head y su JS se ejecuta cuando la app lo pida.
 const extDir = path.join(R, 'renderer/ext');
 const extFiles = fs.existsSync(extDir) ? fs.readdirSync(extDir).sort() : [];

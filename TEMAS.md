@@ -25,7 +25,7 @@ relativa (por ejemplo `"fondo.jpg"` o `url("fuentes/MiFuente.ttf")`).
   `.hero-title { color: var(--bs-dyn); }`. Para apagarlo: `"dynamicColor": false` en `theme.json`.
   Para quitar solo el brillo: `#shade::after { display: none; }`.
 - **Sonidos de interfaz**: `"sounds": { "move": "mover.wav", "accept": "aceptar.wav", "back": "volver.wav" }`.
-  Si falta alguno, suena uno generado muy suave. Con `"uiSound": "none"` no suena nada salvo tus archivos.
+  Si falta alguno, suena el del estilo elegido en Ajustes → Música y sonido → «Estilo de los sonidos». Con `"uiSound": "none"` no suena nada salvo tus archivos.
   En Ajustes cada uno puede quitarlos o bajarles el volumen.
 - **Barra de estado** (arriba a la derecha): `#status`, `.st-pad` (mando conectado), `.st-batt` (`.low`, `.charging`,
   `--lvl` de 0 a 1) y `.st-clock`. La batería es la del equipo: los mandos no informan de la suya al navegador.

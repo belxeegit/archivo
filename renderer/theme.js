@@ -4,7 +4,7 @@
 (function () {
   let sounds = {};
   let j = {};
-  const prefs = { sounds: true, volume: 0.5, finos: true }; // ajustes del usuario (Ajustes → Sonidos de la interfaz)
+  const prefs = { sounds: true, volume: 0.5, finos: true, estilo: '' }; // ajustes del usuario (Ajustes → Sonidos de la interfaz)
 
   // 2.25.2: los tamaños en vw de los temas usan la unidad de la app (--vw, ver base.css), también en los temas propios.
   const unit = (t) => String(t).replace(/(\/\*[^]*?\*\/|url\([^)]*\))|(?<![\w.#-])(-?)(\d*\.?\d+)vw\b/g, (m, skip, sign, n) => (skip || +n >= 80 ? m : `calc(${sign}${n} * var(--vw))`));
@@ -103,6 +103,7 @@
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
       src.buffer = b; src.connect(ctx.destination); src.start();
+      const estilo = estiloActual(); if (estilo) deEstilo(estilo); // ya hecho para el primer movimiento
     } catch (e) { /* sin audio */ }
   }
   setTimeout(warmAudio, 0);
@@ -124,6 +125,8 @@
     try {
       ctx = ctx || new AudioContext({ latencyHint: 'interactive' });
       if (ctx.state === 'suspended') ctx.resume();
+      const estilo = NOMBRES[name] && estiloActual();
+      if (estilo) return suenaEstilo(estilo, name);
       const t0 = ctx.currentTime, vol = prefs.volume * (j.soundVolume ?? 0.6) * 0.09;
       if (prefs.finos && FINOS[name]) return fino(ctx, name, t0, prefs.volume * (j.soundVolume ?? 0.6) * 0.3);
       const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(ctx.destination);
@@ -136,6 +139,36 @@
         o.connect(g).connect(lp); o.start(t0 + at); o.stop(t0 + at + dur + 0.02);
       }
     } catch (e) { /* sin audio */ }
+  }
+  // Estilos de sonidos-menu.js. prefs.estilo: '' = los finos o los clásicos de siempre (según prefs.finos); el id de un estilo;
+  // o 'variado' = uno al azar cada vez que se abre relicario. Cada estilo se calcula una vez y queda en hechos.
+  const NOMBRES = { move: 'mover', accept: 'aceptar', back: 'atras' };
+  const hechos = new Map();
+  let deHoy = null, ultima = -1;
+  function estiloActual() {
+    const S = window.SonidosMenu;
+    if (!S || !prefs.estilo) return null;
+    if (prefs.estilo !== 'variado') return S.tiene(prefs.estilo) ? prefs.estilo : null;
+    deHoy = deHoy || S.lista[Math.floor(Math.random() * S.lista.length)].id;
+    return deHoy;
+  }
+  function deEstilo(id) {
+    if (!hechos.has(id)) hechos.set(id, window.SonidosMenu.prepara(ctx, id));
+    return hechos.get(id);
+  }
+  function suenaEstilo(id, name) {
+    const tomas = deEstilo(id)[NOMBRES[name]];
+    let i = 0;
+    if (tomas.length > 1) { do i = Math.floor(Math.random() * tomas.length); while (i === ultima); ultima = i; }
+    const s = ctx.createBufferSource(), g = ctx.createGain();
+    s.buffer = tomas[i]; g.gain.value = prefs.volume * (j.soundVolume ?? 0.6);
+    s.connect(g).connect(ctx.destination); s.start();
+  }
+  // Muestra del estilo elegido, para Ajustes: moverse tres veces, aceptar y atrás. Si se cambia de estilo a mitad, se corta.
+  let pases = [];
+  function muestra() {
+    pases.forEach(clearTimeout);
+    pases = prefs.sounds ? [['move', 0], ['move', 150], ['move', 300], ['accept', 560], ['back', 1060]].map(([n, ms]) => setTimeout(() => synth(n), ms)) : [];
   }
   let lastMove = 0, resolver = null;
   const ovCache = new Map();
@@ -215,7 +248,7 @@
   window.Theme = {
     apply: (t) => { current = t; apply(t); }, play, tint, warmAudio,
     setSoundResolver: (fn) => { resolver = fn; },
-    setPrefs: (p) => Object.assign(prefs, p),
+    setPrefs: (p) => { const antes = prefs.estilo; Object.assign(prefs, p); if (prefs.estilo !== antes) setTimeout(warmAudio, 0); }, muestra,
     get json() { return current ? current.json : {}; }, get base() { return current ? current.base : ''; },
   };
 })();

@@ -1631,6 +1631,9 @@
   let dataDirInfo = null;
   if (api.dataDirInfo) api.dataDirInfo().then((i) => { dataDirInfo = i; if (i && i.fallback) setTimeout(() => toast('Tu disco de datos no estaba: esta vez se usa la carpeta de este PC'), 3000); });
   if (api.onDataDirProgress) api.onDataDirProgress(toastAvance);
+  const estilosSonido = () => [['finos', 'Finos', 'los de siempre'], ...SonidosMenu.lista.map((e) => [e.id, e.nombre, e.como]),
+    ['variado', 'Variado', 'uno distinto cada vez que abres relicario'], ['clasicos', 'Clásicos', 'los pitidos del principio']];
+  const estiloSonido = () => (estilosSonido().some(([id]) => id === config.ui.estilo) ? config.ui.estilo : config.ui.finos === false ? 'clasicos' : 'finos');
   const settingsItems = [
     { label: 'Tema', value: () => config.theme, change: async (d) => {
         const i = state.themes.indexOf(config.theme);
@@ -1748,8 +1751,12 @@
         config.ambient.volume = Math.max(0, Math.min(1, Math.round((config.ambient.volume + d * 0.05) * 100) / 100));
         Ambient.setVolume(config.ambient.volume);
       } },
-    { label: 'Sonidos finos', value: () => (config.ui.finos !== false ? 'Sí' : 'No'), change: () => {
-        config.ui.finos = config.ui.finos === false; Theme.setPrefs(config.ui); Theme.play('accept');
+    // Estilos de sonidos-menu.js, más los de siempre. Al cambiar se oye una muestra entera (muestra: sin el «aceptar» de después).
+    { label: 'Estilo de los sonidos', muestra: true, value: () => { const [, nombre, como] = estilosSonido().find(([id]) => id === estiloSonido()); return como ? `${nombre} · ${como}` : nombre; }, change: (d) => {
+        const ids = estilosSonido().map(([id]) => id), id = ids[(ids.indexOf(estiloSonido()) + d + ids.length) % ids.length];
+        config.ui.finos = id !== 'clasicos';
+        config.ui.estilo = ['finos', 'clasicos'].includes(id) ? '' : id;
+        Theme.setPrefs(config.ui); Theme.muestra();
       } },
     { label: 'Sonidos de la interfaz', value: () => (config.ui.sounds ? 'Sí' : 'No'), change: () => {
         config.ui.sounds = !config.ui.sounds; Theme.setPrefs(config.ui);
@@ -1838,7 +1845,7 @@
   const SECTION_OF = {
     'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
-    'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica', 'Sonidos finos': 'musica',
+    'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica', 'Estilo de los sonidos': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
     'Tema': 'pantalla', 'Editor de tema': 'pantalla', 'Pantalla completa': 'pantalla', 'Salvapantallas': 'pantalla',
     'Reducir animaciones': 'accesibilidad', 'Foco más visible': 'accesibilidad', 'Texto de las fichas': 'accesibilidad', 'Girar la caja con el stick': 'accesibilidad',
@@ -1880,7 +1887,7 @@
     else return false;
     await api.saveConfig(config);
     el.querySelector('.setting-value').textContent = settingText(s);
-    Theme.play('accept');
+    if (!s.muestra) Theme.play('accept');
     return true;
   }
 

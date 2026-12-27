@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 4.19.0
+
+- **Diez estilos nuevos de sonido para los menús:** Madera, Cristal, Gota, Kalimba, Teclado mecánico, Cartucho, 8 bits, Sinte, Aire y Terciopelo. Cada
+  uno trae los suyos para moverte, aceptar y volver atrás. Se eligen en Ajustes → Música y sonido → «Estilo de los sonidos», y al cambiar se oyen.
+- **Moverte ya no suena siempre igual.** En los estilos nuevos hay de cuatro a seis versiones del sonido, y nunca sale la misma dos veces seguidas.
+- **Variado:** un estilo distinto cada vez que abres relicario.
+- Los de ahora siguen puestos hasta que elijas otro: se llaman «Finos», y los pitidos del principio, «Clásicos».
+
 ## 4.17.1
 
 - **Sin la barra de Windows al jugar.** Jugando en la recreativa o en la consola de Tu setup, la barra de tareas ya no se queda delante, abajo.
