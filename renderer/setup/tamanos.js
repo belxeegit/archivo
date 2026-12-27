@@ -4,7 +4,7 @@
 // grande (siempre en réplica). Detrás de @ va el juego, para los nombres que valen para varias cosas («ring@sonic»).
 // Los nombres van sin acentos ni artículos y da igual el orden de las palabras: «Casco de Samus» encuentra «casco samus».
 // Las alturas de los Pokémon son las de la Pokédex (en decímetros; «_» delante: es de largo, no de alto), vía pokeapi.co.
-// Los de Midna, Funky Kong y Ornstein cuentan hasta la mano, el brazo o la lanza que llevan en alto en su modelo.
+// Los de Funky Kong y Ornstein cuentan hasta el brazo o la lanza que llevan en alto en su modelo.
 const TABLA = `
 # Zelda
 105|a|master sword|espada maestra
@@ -29,7 +29,7 @@ const TABLA = `
 ~130|p|young link|toon link|link nino|link joven
 ~170|p|zelda|princess zelda|princesa zelda|sheik|impa
 ~230|p|ganondorf|ganon
-~130|p|midna
+~77|p|midna
 ~80|p|skull kid|tingle
 ~100|p|korok|kolog|deku scrub
 ~600|c|king red lions|mascaron rojo
