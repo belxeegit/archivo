@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 4.15.0
+
+- **Doce muebles más para Tu setup, como los de IKEA.** De pie: estanterías de cubos, librerías, una de metal y cristal, otra de rejilla, un carrito
+  y una mesita. En la pared: balda gruesa, repisa para carátulas, tablero de agujeros y cubo. Están en Decorar → «Baldas y muebles».
+- **En ocho acabados.** Todos menos el de metal y cristal van en blanco, negro, amarillo, rojo, petróleo, rosa, roble o nogal. Se cambian con X.
+- **Figuras más grandes, si quieres.** Con Select, una figura crece hasta llenar su hueco. Otra vez, y vuelve a su tamaño real. Lo que ya tienes puesto
+  no cambia.
+- **Recreativa pequeña de sobremesa,** lisa y apagada, en «Lámparas y más».
+- **Llenar una balda es más rápido.** Si pones un juego de canto, el siguiente ya sale de canto.
+- **Carátulas y cartas limpias de lejos.** Con muebles altos la cámara se aleja, y salían con puntitos o rayas blancas.
+
 ## 4.14.1
 
 - **Muchos menos «no están» en PS4 y Switch.** ScreenScraper los tiene con otro nombre («Horizon - Zero Dawn», «Hollow Knight: Voidheart Edition») y
