@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 5.0.0
+
+- **La Vitrina, ordenada por sagas.** Zelda con Zelda, Mario con Mario… La fila de abajo enseña solo la saga en la que estás, con los nombres de las sagas
+  encima. Con LB y RB pasas de una a otra, y con ◀ ▶ sigues de objeto en objeto como siempre. Van primero las sagas con más objetos, los que aún no tienes
+  salen al final de la suya, y las que solo tienen uno van juntas en «Más juegos».
+- **Todos los objetos de un vistazo.** Pulsa ▼ en la Vitrina y salen todos, por sagas. Elige uno y con A sube al pedestal.
+- La saga sale del nombre del juego que lleva el archivo («Nombre - Juego»), así que los modelos nuevos se colocan solos.
+
 ## 4.18.0
 
 - **Juega a tus juegos de Steam desde su ficha.** Al lado de «Ver en 3D» sale «Jugar», y Steam lo abre. Si no lo tienes instalado pone «Instalar», y mientras
