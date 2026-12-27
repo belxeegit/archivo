@@ -32,6 +32,7 @@ const DIBUJO = {
 };
 const hechas = {}; // cada textura se lee una vez, al elegirla
 function textura(n, col, dib) { return hechas[n] || (hechas[n] = dib ? (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; DIBUJO[n](c.getContext('2d'), 1024); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.colorSpace = T.SRGBColorSpace; return t; })() : tex(n, col, 1)); }
+export const TIEMPOS = [['claro', 'Despejado', '#9cc4ea'], ['lluvia', 'Lluvia', '#6d7a86']]; // lo que se ve por la ventana
 export const LUCES = [['hora', 'La de ahora', '#fff'], ['dia', 'Día', '#dfeaff'], ['tarde', 'Tarde', '#ffa35c'], ['noche', 'Noche', '#23315c']];
 
 // Tabla con los cantos matados y la veta en milímetros.
@@ -75,7 +76,10 @@ export function cuarto(sc, mundo) {
   P(an - 10, alto, 12, (MX[0] + MX[1]) / 2, HU[1] + alto / 2, -190, ms); // trasera de los huecos
   for (const x of [MX[0] + 120, MX[1] - 120]) for (const z of [200, -440]) { const g = new T.CylinderGeometry(20, 13, SUELO * -1 + HU[1] - G, 32), o = new T.Mesh(g, mm); vetas(g, 1); o.position.set(x, (SUELO + HU[1] - G) / 2, z); o.castShadow = true; R.add(o); }
   // Pared, rodapié y suelo
-  const AN = 21000; /* 4.1.0: tres veces más ancha, porque ahora se puede mirar de lado */ const pn = tex('pared-n', 0, 1); pn.repeat.set(12, 2.4); const pared = new T.Mesh(new T.PlaneGeometry(AN, 4200), new T.MeshStandardMaterial({ roughness: 0.93, normalMap: pn, normalScale: new T.Vector2(0.45, 0.45) })); pared.position.set(CX, SUELO + 2100, ZT); pared.receiveShadow = true; R.add(pared);
+  const AN = 21000; /* 4.1.0: tres veces más ancha, porque ahora se puede mirar de lado */ const pn = tex('pared-n', 0, 1); pn.repeat.set(12, 2.4); const pared = new T.Mesh(new T.PlaneGeometry(AN, 4200), new T.MeshStandardMaterial({ roughness: 0.93, normalMap: pn, normalScale: new T.Vector2(0.45, 0.45) })); pared.position.set(CX, SUELO + 2100, ZT);
+  // El hueco de la ventana: ahí la pared del fondo no se dibuja.
+  const hueco = { value: new T.Vector4(0, 0, 0, 0) }; pared.material.onBeforeCompile = (q) => { q.uniforms.hueco = hueco; q.vertexShader = q.vertexShader.replace('void main() {', 'varying vec3 enMundo;\nvoid main() {\n  enMundo = (modelMatrix * vec4(position, 1.0)).xyz;'); q.fragmentShader = q.fragmentShader.replace('void main() {', `varying vec3 enMundo; uniform vec4 hueco;\nvoid main() {\n  if (enMundo.z < ${(ZT + 1).toFixed(1)} && enMundo.x > hueco.x && enMundo.x < hueco.y && enMundo.y > hueco.z && enMundo.y < hueco.w) discard;`); };
+  pared.receiveShadow = true; R.add(pared);
   // 4.1.0: las paredes de los lados, que solo se ven al moverse. Llevan lo mismo que la del fondo, a la misma escala.
   const rl = []; for (const s of [-1, 1]) { const F = 5600, g = new T.PlaneGeometry(F, 4200), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * F / AN); const l = new T.Mesh(g, pared.material); l.rotation.y = -s * Math.PI / 2; l.position.set(CX + s * LADO, SUELO + 2100, ZT + F / 2); l.receiveShadow = true; R.add(l); rl.push([s, F]); }
   const rod = tabla(AN, 110, 16, new T.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.55 })); rod.position.set(CX, SUELO + 55, ZT + 8); R.add(rod); for (const [s, F] of rl) { const o = tabla(16, 110, F, rod.material); o.position.set(CX + s * (LADO - 8), SUELO + 55, ZT + F / 2); R.add(o); }
@@ -97,25 +101,32 @@ export function cuarto(sc, mundo) {
   const sol = new T.SpotLight(0xffffff, 1, 0, 0.42, 0.25, 0); sol.castShadow = true; sol.map = gobo.tarde; sol.shadow.mapSize.set(2048, 2048); sol.shadow.camera.near = 800; sol.shadow.camera.far = 6500; sol.shadow.bias = -0.0005; sol.shadow.normalBias = 1.2; sol.shadow.radius = 4; sol.shadow.autoUpdate = false;
   const cenital = new T.DirectionalLight(0xffffff, 1); cenital.position.set(-300, 1500, 1500); cenital.target.position.set(CX, 0, -300); cenital.castShadow = true; cenital.shadow.mapSize.set(2048, 2048); Object.assign(cenital.shadow.camera, { left: -1500, right: 1500, top: 1300, bottom: -1000, near: 200, far: 4200 }); cenital.shadow.radius = 11; cenital.shadow.bias = -0.0006; cenital.shadow.normalBias = 1.6; cenital.shadow.autoUpdate = false;
   const frio = new T.DirectionalLight(0xa9bcff, 0.5); frio.position.set(700, 180, 1500);
-  const tira = [-1, 1].map((s) => { const l = new T.PointLight(0xffffff, 0, 1500, 1.7); l.position.set(CX + s * 170, 330, ZT + 75); sc.add(l); return l; });
+  const C3 = (h) => new T.Color(h), tira = [-1, 1].map((s) => { const l = new T.PointLight(0xffffff, 0, 1500, 1.7); l.position.set(CX + s * 170, 330, ZT + 75); sc.add(l); return l; });
+  // La que entra por la ventana de la pared: el sol, con sombras, y la claridad del cielo.
+  const rayo = new T.SpotLight(0xffffff, 0, 0, 0.36, 0.3, 0), claro = new T.SpotLight(0xffffff, 0, 0, 1.3, 1, 1.2); rayo.castShadow = true; rayo.shadow.mapSize.set(2048, 2048); rayo.shadow.camera.near = 500; rayo.shadow.camera.far = 7000; rayo.shadow.bias = -0.0005; rayo.shadow.normalBias = 1.2; rayo.shadow.radius = 3; rayo.shadow.autoUpdate = false; rayo.visible = claro.visible = false; sc.add(rayo, rayo.target, claro, claro.target);
   sc.add(sol, sol.target, cenital, cenital.target, frio);
-  const C3 = (h) => new T.Color(h), L = {
+  const L = {
     amanece: { sol: 7, cs: C3(0xffc9a0), pos: [-2700, 900, 1500], cen: 0.7, cc: C3(0xd8dcff), fr: 0.4, amb: 0.2, g: 'tarde' },
     dia: { sol: 6.5, cs: C3(0xfff0dc), pos: [-1900, 1750, 1700], cen: 1.5, cc: C3(0xeaf0ff), fr: 0.55, amb: 0.42, g: 'dia' },
     tarde: { sol: 13, cs: C3(0xff9d52), pos: [-2500, 1000, 1750], cen: 0.62, cc: C3(0xffd9bd), fr: 0.4, amb: 0.17, g: 'tarde' },
     noche: { sol: 1.6, cs: C3(0x7f9dff), pos: [-1900, 1500, 1500], cen: 0.55, cc: C3(0x9fadea), fr: 0.2, amb: 0.1, g: 'noche' },
   };
+  for (const n in L) L[n].n = n;
   const HORAS = [[0, 'noche'], [6.3, 'noche'], [8, 'amanece'], [10.5, 'dia'], [16, 'dia'], [18.2, 'tarde'], [20.5, 'noche'], [24, 'noche']];
-  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto' }, V = { sol: 0, cen: 0, noche: 0 };
+  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto', tiempo: 'claro' }, V = { sol: 0, cen: 0, noche: 0, rayo: 0, claridad: 0, cielo: new T.Vector3(0, 1, 0), lluvia: { value: 0 }, claro: new T.Color(0) }; let vent = null; // vent: la ventana puesta, [x, y]
+  const CIELO = { amanece: [0, 1, 0], dia: [1, 0, 0], tarde: [0, 1, 0], noche: [0, 0, 1] }, FUERA = { amanece: [5, C3(0xffc7a0), 1050, 5200, C3(0xd9cfd6)], dia: [7.5, C3(0xfff1dc), 1750, 8200, C3(0xdbe8ff)], tarde: [9, C3(0xff9a55), 900, 4600, C3(0xe8c3b4)], noche: [0, C3(0x8fa8ff), 1500, 900, C3(0x8a93c8)] }; // sol, su color, lo alto que está, claridad y su color
   function luz(h) {
     let a = L[est.luz] || L.tarde, b = a, k = 0; if (est.luz === 'hora') { const d = new Date(), x = h ?? d.getHours() + d.getMinutes() / 60; for (let i = 1; i < HORAS.length; i++) if (x <= HORAS[i][0]) { a = L[HORAS[i - 1][1]]; b = L[HORAS[i][1]]; k = (x - HORAS[i - 1][0]) / (HORAS[i][0] - HORAS[i - 1][0]); break; } }
     sol.color.copy(a.cs).lerp(b.cs, k); cenital.color.copy(a.cc).lerp(b.cc, k); V.sol = lerp(a.sol, b.sol, k); V.cen = lerp(a.cen, b.cen, k); frio.intensity = lerp(a.fr, b.fr, k); sc.environmentIntensity = lerp(a.amb, b.amb, k); sol.map = gobo[(k < 0.5 ? a : b).g]; sol.position.set(...a.pos.map((v, i) => lerp(v, b.pos[i], k))); sol.target.position.set(CX + 60, 330, -420); sol.target.updateMatrixWorld();
+    { const p = CIELO[a.n], q = CIELO[b.n], A = FUERA[a.n], O = FUERA[b.n], ll = est.tiempo === 'lluvia'; V.cielo.set(...p.map((x, i) => lerp(x, q[i], k))); V.lluvia.value = ll ? 1 : 0; V.rayo = ll ? 0 : lerp(A[0], O[0], k); V.claridad = lerp(A[3], O[3], k) * (ll ? 0.75 : 1); claro.color.copy(A[4]).lerp(O[4], k); rayo.color.copy(A[1]).lerp(O[1], k); if (ll) { claro.color.lerp(C3(0xc4d0dc), 0.7); cenital.color.lerp(C3(0xb9c6d4), 0.6 * (1 - V.cielo.z)); V.cen *= 0.72; }
+      rayo.visible = claro.visible = !!vent && mundo.visible; V.claro.copy(claro.color).multiplyScalar(V.claridad / 8200); if (vent) { V.sol = 0; const [x, y] = vent; rayo.position.set(x - 620, y + lerp(A[2], O[2], k), ZT - 2300); rayo.target.position.set(x + 170, y - 330, ZT + 260); claro.position.set(x, y, ZT - 40); claro.target.position.set(x + 100, y - 420, ZT + 1000); rayo.target.updateMatrixWorld(); claro.target.updateMatrixWorld(); } }
     V.noche = 1 - Math.min(1, Math.max(0, V.cen - 0.5) / 0.5); api.brillo(1); api.sucio();
   }
   const api = {
-    R, est, V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira],
+    R, est, V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro],
+    ventana(p, m) { hueco.value.set(...(p ? [p.x - m[0], p.x + m[0], p.y + m[2] - m[1], p.y + m[2] + m[1]] : [0, 0, 0, 0])); const n = p ? [p.x, p.y + m[2]] : null; if (String(n) === String(vent)) return; vent = n; luz(); },
     ancho(m, alto = 1300) { const k = cenital.shadow.camera; if (k.right === m && k.top === alto) return; k.left = -m; k.right = m; k.top = alto; k.updateProjectionMatrix(); api.sucio(); }, // 4.3.0: hasta dónde llegan las sombras, si hay algo de pie a los lados
-    brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; }, cambios: 0, sucio() { api.cambios++; sol.shadow.needsUpdate = cenital.shadow.needsUpdate = true; },
+    brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; rayo.intensity = V.rayo * k; claro.intensity = V.claridad * k; }, cambios: 0, sucio() { api.cambios++; sol.shadow.needsUpdate = cenital.shadow.needsUpdate = rayo.shadow.needsUpdate = true; },
     pon(c) {
       Object.assign(est, c); if (est.luz !== 'hora' && !L[est.luz]) est.luz = 'tarde'; const M = MADERAS[est.mueble] || MADERAS.nogal; for (const [m, k] of [[mm, 1], [ms, 0.8]]) { m.map = M.m[0]; m.roughnessMap = M.m[1]; m.normalMap = M.nor ? M.m[2] : null; m.normalScale.setScalar(M.nor); m.color.set(M.col).multiplyScalar(k); m.roughness = M.rug; m.needsUpdate = true; }
       const mp = pared.material, q = (l, k) => (l.find((p) => p[0] === k) || l[0]), ac = q(ACABADOS, est.acabado)[3], sl = q(SUELOS, est.suelo)[3], al = q(ALFOMBRAS, est.alfombra)[3], antes = esperas.length;
