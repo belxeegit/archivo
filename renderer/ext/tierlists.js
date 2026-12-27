@@ -72,22 +72,37 @@
   }
   const JUNK = /\b(demo|beta|proto(type)?|sample|kiosk|test ?cart|bios|unl|pirate|hack|homebrew)\b/i;
   // Juegos de un origen, sin repetir título en la misma consola y con carátula, de más a menos conocido.
-  function sourceGames(src) {
-    const games = (B.library.games || []).filter((g) => coverOf(g) && !JUNK.test(g.title || ''));
-    let out;
-    if (!src || src.type === 'blank') out = games;
-    else if (src.type === 'saga') { const s = B.sagas().byKey.get(src.value); out = s ? s.games.filter((g) => coverOf(g)) : []; }
-    else if (src.type === 'plat') out = games.filter((g) => g.platform === src.value);
-    else if (src.type === 'year') out = games.filter((g) => String(g.year) === String(src.value));
-    else if (src.type === 'ost') out = games.filter(hasOst);
-    else out = games;
-    const seen = new Set(), res = [];
-    for (const g of out.map((g) => ({ g, f: fame(g) })).sort((a, b) => b.f - a.f)) {
-      const k = tkey(g.g.title) + '|' + g.g.platform; if (seen.has(k)) continue; seen.add(k); res.push(g.g);
+  // 4.10.2: con el archivo entero, mirarlos todos cada vez dejaba parada la pantalla. Se preparan una vez, a ratos
+  // (B.preparado, app.js), ya puestos de más a menos conocidos, y de ahí sale cada origen. Lo mismo para los tres
+  // dibujos de «Empezar una nueva».
+  const lista = B.preparado(() => (B.library.games || []).length, function* () {
+    const todos = []; let n = 0, ost = 0;
+    for (const g of B.library.games || []) {
+      if (++n % 100 === 0) yield;
+      if (!coverOf(g)) continue;
+      if (hasOst(g)) ost++;
+      if (!JUNK.test(g.title || '')) todos.push({ g, f: fame(g), k: tkey(g.title) + '|' + g.platform });
     }
-    return res;
+    yield;
+    todos.sort((a, b) => b.f - a.f);
+    yield;
+    const sinRep = distintos(todos);
+    let saga = null, max = -1;
+    for (const s of B.sagas().list) { if (++n % 20 === 0) yield; const f = s.games.reduce((m, g) => m + fame(g), 0); if (f > max) { max = f; saga = s; } }
+    return { todos, blank: sinRep, ost, sagaDeco: saga ? deSaga(saga) : [] };
+  });
+  function distintos(l) { const seen = new Set(), res = []; for (const x of l) { if (seen.has(x.k)) continue; seen.add(x.k); res.push(x.g); } return res; }
+  const deSaga = (s) => distintos(s.games.filter((g) => coverOf(g)).map((g) => ({ g, f: fame(g), k: tkey(g.title) + '|' + g.platform })).sort((a, b) => b.f - a.f));
+  function sourceGames(src) {
+    const t = src ? src.type : 'blank';
+    if (t === 'saga') { const s = B.sagas().byKey.get(src.value); return s ? deSaga(s) : []; }
+    const L = lista.ya();
+    if (t === 'plat') return distintos(L.todos.filter((x) => x.g.platform === src.value));
+    if (t === 'year') return distintos(L.todos.filter((x) => String(x.g.year) === String(src.value)));
+    if (t === 'ost') return distintos(L.todos.filter((x) => hasOst(x.g)));
+    return L.blank.slice();
   }
-  const ostCount = () => (B.library.games || []).filter((g) => coverOf(g) && hasOst(g)).length;
+  const ostCount = () => lista.ya().ost;
 
   // ---------- Listas ----------
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -114,6 +129,7 @@
   const allRefs = (l) => (l.kind === 'top' ? l.top.filter(Boolean).map((x) => x.r) : [...l.rows.flatMap((r) => r.items), ...l.tray]);
   const placed = (l) => (l.kind === 'top' ? l.top.filter(Boolean).length : l.rows.reduce((n, r) => n + r.items.length, 0));
   const inList = (l, g) => allRefs(l).some((r) => r.id === g.id && r.p === g.platform);
+  const fuera = (l, juegos) => { const de = new Map(); for (const r of allRefs(l)) (de.get(r.id) || de.set(r.id, []).get(r.id)).push(r.p); return juegos.filter((g) => !(de.get(g.id) || []).includes(g.platform)); }; // los que no están en la lista
   const firstCover = (l) => { for (const r of allRefs(l)) { const g = gameOf(r); if (coverOf(g)) return coverOf(g); } return ''; };
   const kindLabel = (l) => (l.kind === 'top' ? 'Top 10' : 'Tierlist');
   const kicker = (l) => [l.kind === 'top' ? 'Top 10' : 'Tierlist', l.sub].filter(Boolean).join(' · ');
@@ -170,7 +186,7 @@
       : '<div class="tk-none">Aún no has hecho ninguna. Empieza una aquí abajo.</div>';
     const deco = (games) => `<div class="tk-new-cv">${games.slice(0, 3).map((g) => `<img src="${esc(coverOf(g))}" alt="">`).join('')}</div>`;
     const pickTop = (arr) => arr.slice(0, 3);
-    const sagaDeco = (() => { const sc = (s) => s.games.reduce((n, g) => n + fame(g), 0); const s = B.sagas().list.slice().sort((a, b) => sc(b) - sc(a))[0]; return s ? sourceGames({ type: 'saga', value: s.key }) : []; })();
+    const { sagaDeco } = lista.ya();
     const NEW = [
       { id: 'blank', ic: '+', name: 'En blanco', text: 'Tú eliges qué juegos meter, con el buscador.', deco: [] },
       { id: 'saga', ic: '≡', name: 'De una saga', text: 'Elige Zelda, Mario, Final Fantasy… y la bandeja se llena sola.', deco: pickTop(sagaDeco) },
@@ -247,7 +263,7 @@
   }
   function paintTier() {
     const l = cur;
-    const more = sourceGames(l.src).filter((g) => !inList(l, g)).length;
+    const more = fuera(l, sourceGames(l.src)).length;
     const rows = l.rows.map((r, i) => `<div class="tk-row${hold && hold.at.row === i ? ' on' : ''}" data-row="${i}" style="--c:${esc(r.color)}">
       <button type="button" class="tk-lab" data-nav data-lab="${i}"><b>${esc(r.label)}</b><span>${esc(r.name)}</span></button>
       <div class="tk-items">${r.items.map((x, j) => itemHtml(x, i, j)).join('')}${i === 0 && !placed(l) && l.tray.length && !hold ? '<span class="tk-hint">Coge una carátula de la bandeja con A y súbela a su fila (o arrástrala con el ratón)</span>' : ''}</div></div>`).join('');
@@ -436,7 +452,7 @@
     // Sin buscar: los del origen de la lista. Buscando: en todo el archivo.
     const base = words.length ? sourceGames({ type: 'blank' }) : sourceGames(cur.src);
     const hit = words.length ? base.filter((g) => { const n = B.norm(g.title); return words.every((w) => n.includes(w)); }) : base;
-    return hit.filter((g) => !inList(cur, g)).slice(0, 60);
+    return fuera(cur, hit).slice(0, 60);
   }
   function paintPicker() {
     let ov = root.querySelector('.tk-ov'); if (!ov) { ov = document.createElement('div'); root.appendChild(ov); }
@@ -725,9 +741,9 @@
     render: (el) => {
       root = el; view = 'home'; cur = null; hold = null; picker = null; chooser = null;
       el.innerHTML = '<div class="tk-none">Cargando…</div>';
-      ready.then(() => { if (root === el) paint(); });
+      ready.then(() => lista.pronto()).then(() => { if (root === el) paint(); });
     },
-    onShow: () => { if (root && mine()) paint(); },
+    onShow: () => { if (root && mine() && lista.hecho()) paint(); },
     onResize: () => { if (root && view === 'export') drawPreview(); if (root && view === 'top') fitOne(); },
     get crumb() { return ['Explorar', 'Tierlists']; },
     hints: () => {

@@ -52,19 +52,20 @@
     return w.filter((x, i) => !STOP.has(x) || (i === w.length - 1 && i > 0 && x.length === 1)).join(' ');
   };
   const OST_WORDS = /\b(original|game|video ?game|sound ?track|soundtrack|ost|music|musica|bgm|sound selection|sound version|complete|collection|the best of|disc \d+|cd ?\d+|ost)\b/g;
-  let index = null;
-  function gameIndex() {
-    if (index && index.n === (B.library.games || []).length) return index;
-    const m = new Map(), cm = new Map(); // cm: sin espacios («Heart Gold» = «HeartGold»)
+  // 4.10.2: se prepara a ratos (B.preparado, app.js), que con el archivo entero paraba la pantalla.
+  const indice = B.preparado(() => (B.library.games || []).length, hazIndice);
+  const gameIndex = () => indice.ya();
+  function* hazIndice() {
+    let n = 0; const m = new Map(), cm = new Map(); // cm: sin espacios («Heart Gold» = «HeartGold»)
     for (const g of B.library.games || []) {
+      if (++n % 50 === 0) yield;
       const k = normT(g.title); if (!k) continue;
       (m.get(k) || m.set(k, []).get(k)).push(g);
       const c = k.replace(/ /g, ''); (cm.get(c) || cm.set(c, []).get(c)).push(g);
     }
-    fuzzyCache.clear();
+    yield; fuzzyCache.clear();
     const tok = new Map([...m.keys()].map((t) => [t, t.split(' ')]));
-    index = { m, cm, tok, n: (B.library.games || []).length, keys: [...m.keys()].sort((a, b) => b.length - a.length) };
-    return index;
+    return { m, cm, tok, keys: [...m.keys()].sort((a, b) => b.length - a.length) };
   }
   // Busca un juego por nombre: igual, igual sin espacios («Heart Gold» = «HeartGold»), y si no, por palabras:
   // todas las del nombre están en el título del juego y cubren casi todo («Zelda Ocarina of Time» →
@@ -211,12 +212,12 @@
     if (loaded && !force) return loaded;
     const cfg = B.config || {};
     folder = (cfg.music && cfg.music.folder) || '';
-    loaded = api.musicTags(folder || undefined).then((items) => { raw = Array.isArray(items) ? items : []; builtFor = -1; ensure(); return songs; }).catch(() => songs);
+    loaded = api.musicTags(folder || undefined).then((items) => { const l = Array.isArray(items) ? items : []; return indice.pronto().then(() => { raw = l; builtFor = -1; ensure(); return songs; }); }).catch(() => songs);
     return loaded;
   }
   // Se vuelve a colocar todo si el archivo ha cambiado (p. ej. la biblioteca terminó de cargar después).
   let raw = [], builtFor = -1;
-  function ensure() { const n = (B.library.games || []).length; if (builtFor !== n) { builtFor = n; index = null; build(raw); } }
+  function ensure() { const n = (B.library.games || []).length; if (builtFor !== n) { builtFor = n; build(raw); } }
   setTimeout(() => load(), 1500); // con calma, cuando ya ha arrancado todo
 
   const consoles = () => {

@@ -47,20 +47,27 @@
   const key = (t) => B.norm(cleanTitle(t)).replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(/^(the|a) /, '').replace(/ the$/, '').trim();
   // Lo que se puede responder: todos los juegos del archivo (uno por título) y los de tus canciones que no están en él.
   let titles = null, titlesFor = '';
+  function suma(byKey, title, plat, fame, propio) {
+    const k = key(title); if (!k) return;
+    let t = byKey.get(k);
+    if (!t) byKey.set(k, (t = { k, title: nice(title), plats: new Set(), fame: 0 }));
+    else if (propio) byKey.set(k, (t = { ...t, plats: new Set(t.plats) })); // los del archivo no se tocan
+    if (plat) t.plats.add(plat); t.fame = Math.max(t.fame, fame);
+    if (propio) t.n = B.norm(t.title);
+  }
+  // 4.10.2: los del archivo se preparan a ratos (B.preparado, app.js); luego se suman tus canciones.
+  const delArchivo = B.preparado(() => (B.library.games || []).length, function* () {
+    const byKey = new Map(); let n = 0;
+    for (const g of B.library.games || []) { if (++n % 100 === 0) yield; suma(byKey, g.title, platName(g.platform), ((g.versions || []).length || 1) + ((g.art || []).length / 4)); }
+    for (const t of byKey.values()) { if (++n % 500 === 0) yield; t.n = B.norm(t.title); }
+    return byKey;
+  });
   function buildTitles() {
     const sig = (B.library.games || []).length + ':' + songs.length;
     if (titles && titlesFor === sig) return titles;
-    const byKey = new Map();
-    const add = (title, plat, fame) => {
-      const k = key(title); if (!k) return;
-      let t = byKey.get(k);
-      if (!t) byKey.set(k, (t = { k, title: nice(title), plats: new Set(), fame: 0 }));
-      if (plat) t.plats.add(plat); t.fame = Math.max(t.fame, fame);
-    };
-    for (const g of B.library.games || []) add(g.title, platName(g.platform), ((g.versions || []).length || 1) + ((g.art || []).length / 4));
-    for (const s of songs) add(s.gameName, s.platform ? platName(s.platform) : 'Tus canciones', 50); // las tuyas, primero
+    const byKey = new Map(delArchivo.ya());
+    for (const s of songs) suma(byKey, s.gameName, s.platform ? platName(s.platform) : 'Tus canciones', 50, true); // las tuyas, primero
     titles = [...byKey.values()];
-    for (const t of titles) t.n = B.norm(t.title);
     titlesFor = sig;
     return titles;
   }
@@ -435,7 +442,7 @@
       root = el; typed = ''; sugs = []; kbOpen = false;
       el.innerHTML = '<div class="qz-loading">Preparando la canción…</div>';
       duck(true);
-      Promise.all([ready, loadSongs()]).then(() => {
+      Promise.all([ready, loadSongs(), delArchivo.pronto()]).then(() => {
         if (root !== el) return;
         if (!songs.length) { el.innerHTML = '<div class="qz-loading">Para jugar, pon tus canciones en la carpeta de música (se llaman «Tema - Juego»).</div>'; return; }
         const d = dailyGame();

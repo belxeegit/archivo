@@ -31,7 +31,14 @@
       document.querySelectorAll('.screen.active').forEach((s) => {
         if (s.dataset.screen === 'viewer') return; // el visor de imágenes, a pantalla completa, sin nada encima
         if (scrolls(s, vw, vh)) found.add(s);
-        s.querySelectorAll('*').forEach((el) => { if (el.clientHeight >= vh * 0.3 && scrolls(el, vw, vh)) found.add(el); });
+        // 4.10.2: lo de dentro de cada elemento que se elige (una carátula, una fila…) no se mira: ahí no hay zonas con
+        // scroll, y en las pantallas con miles de ellos mirarlo todo cada segundo y medio daba tirones.
+        (function mira(p) {
+          for (let el = p.firstElementChild; el; el = el.nextElementSibling) {
+            if (el.clientHeight >= vh * 0.3 && scrolls(el, vw, vh)) found.add(el);
+            if (el.firstElementChild && !el.hasAttribute('data-nav')) mira(el);
+          }
+        })(s);
       });
       // Si una zona está dentro de otra que también baja, solo la de dentro (la que se mueve con el mando).
       found.forEach((el) => { found.forEach((o) => { if (o !== el && o.contains(el)) found.delete(o); }); });

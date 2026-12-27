@@ -129,6 +129,7 @@
   padding: calc(1.6 * var(--vw)) calc(1.4 * var(--vw)) calc(6 * var(--vw)); scroll-padding: calc(2 * var(--vw)); scrollbar-width: none; }
 .sb-grid::-webkit-scrollbar { display: none; }
 .sb-grid .sb-card { width: calc(9.6 * var(--vw)); font-size: calc(.48 * var(--vw)); padding: calc(.38 * var(--vw)); border-radius: calc(.55 * var(--vw)); cursor: pointer; outline: none; transition: transform .25s var(--ease, ease); }
+.sb-grid > .sb-lejos { content-visibility: hidden; } /* 4.10.2: cartas lejos de lo que se ve (sobres.js, cercanas) */
 .sb-grid .sb-card .sb-hd { padding: calc(.3 * var(--vw)) calc(.4 * var(--vw)) calc(.2 * var(--vw)); }
 .sb-grid .sb-card.sb-fa { padding: calc(.2 * var(--vw)); }
 .sb-grid .sb-card .sb-fim, .sb-grid .sb-card .sb-holo, .sb-grid .sb-card .sb-fgr, .sb-grid .sb-card .sb-oglow, .sb-grid .sb-card .sb-osvg { inset: calc(.2 * var(--vw)); border-radius: calc(.38 * var(--vw)); }

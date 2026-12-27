@@ -371,8 +371,23 @@ const fastResolve = (base, p) => (path.isAbsolute(base) && !/^[a-z]+:|^[\\/]|(^|
 // Qué manuales y cajas de ScreenScraper hay en disco: se lee la carpeta una vez en vez de mirar archivo por archivo.
 let papelSeen = null;
 const papelHas = (dir, name) => { if (!papelSeen) return true; const set = papelSeen[dir]; return !set || set.has(name); };
+// 4.10.2: las consolas de cada biblioteca, apuntadas al cargarla: volver a leer todos los games.json solo para saber qué
+// consolas hay paraba relicario cerca de un segundo.
+const consolasDe = new Map();
+const firmaDe = (file) => { try { const s = fs.statSync(file); return s.size + ':' + s.mtimeMs; } catch (e) { return ''; } };
+const soloConsolas = (lib) => (lib.platforms || []).map((p) => ({ id: p.id, name: p.name, year: p.year }));
+function rawPlatforms() {
+  const out = [];
+  for (const dir of libraryDirs()) {
+    const file = path.join(dir, 'games.json'), firma = firmaDe(file); let c = consolasDe.get(file);
+    if (!c || c.firma !== firma) { const lib = readJSON(file, null); if (!lib) continue; consolasDe.set(file, c = { firma, plats: soloConsolas(lib) }); }
+    for (const p of c.plats) if (!out.some((x) => x.id === p.id)) out.push(p);
+  }
+  return out;
+}
 function loadOne(libDir) {
-  const lib = readJSON(path.join(libDir, 'games.json'), { platforms: [], games: [] });
+  const file = path.join(libDir, 'games.json'), firma = firmaDe(file), lib = readJSON(file, { platforms: [], games: [] });
+  if (firma) consolasDe.set(file, { firma, plats: soloConsolas(lib) });
   const abs = (p) => (!p ? '' : path.isAbsolute(p) ? p : path.join(libDir, p));
   // Arte con URL de origen (coverUrl, logoUrl, art[].url): si el archivo no está en disco, se baja la primera vez
   // que se pide (ver remoteArt) y se guarda en su sitio. Sin ruta local, se usa la URL tal cual.
@@ -761,7 +776,7 @@ function greenRoots(platform) {
   return [...libs.map((d) => path.join(d, 'media', safeP)), path.join(ssdl.dir(), safeP)].filter((d) => fs.existsSync(d));
 }
 ipcMain.handle('green-consoles', () => {
-  const plats = rawLibraries().merged.platforms, out = [];
+  const plats = rawPlatforms(), out = [];
   const ids = new Set();
   for (const r of greenRoots('*')) { try { for (const e of fs.readdirSync(r, { withFileTypes: true })) if (e.isDirectory()) ids.add(e.name); } catch (e) { /* nada */ } }
   for (const p of plats) if (ids.has(p.id)) out.push({ id: p.id, name: p.name, year: p.year || 0 });
@@ -1100,7 +1115,11 @@ ipcMain.handle('ss-test', async () => {
 const ssdl = require('./descargador-ss').createDescargador({
   net, dataDir, log: logLine, ssSystems: require('./papel').SS_SYSTEMS,
   creds: () => { const e = accountsEnv(); return { user: e.SCREENSCRAPER_USER || '', password: e.SCREENSCRAPER_PASSWORD || '', devid: e.SCREENSCRAPER_DEVID || '', devpassword: e.SCREENSCRAPER_DEVPASSWORD || '' }; },
-  rawGames: () => rawLibraries().merged.games,
+  rawGames: async () => { // 4.10.2: de biblioteca en biblioteca, con un respiro entre medias
+    const out = [];
+    for (const dir of libraryDirs()) { const lib = readJSON(path.join(dir, 'games.json'), null); if (lib) for (const g of lib.games || []) { Object.defineProperty(g, '__dir', { value: dir, enumerable: false }); out.push(g); } await new Promise((ok) => setImmediate(ok)); }
+    return out;
+  },
   hasLocal: (g) => { const s = ssdlSeen(), sid = String(g.id).replace(/[^\w.-]/g, '_'); return { box_back: s.cajas.has(sid + '-back.img'), box_spine: s.cajas.has(sid + '-spine.img'), manual: s.manuales.has(sid + '.pdf') }; },
   isGreen: (f) => require('./skraper')._test.isGreenTemplate(f),
   imageSize: (b) => require('./skraper')._test.headerSize(b),
@@ -1135,7 +1154,7 @@ function ssdlSeen() {
 }
 function ssdlBetter(g) { try { return ssdl.betterCovers(g, fileUrl); } catch (e) { return null; /* aún no está creado */ } }
 function ssdlMerge(g) { try { ssdl.merge(g, fileUrl); } catch (e) { /* aún no está creado */ } }
-const ssdlPlatforms = () => { const S = require('./papel').SS_SYSTEMS; return rawLibraries().merged.platforms.filter((p) => S[p.id]).map((p) => ({ id: p.id, name: p.name, year: p.year })); };
+const ssdlPlatforms = () => { const S = require('./papel').SS_SYSTEMS; return rawPlatforms().filter((p) => S[p.id]); };
 ipcMain.handle('ssdl-info', async () => { try { return { ok: true, ...(await ssdl.info()), all: ssdlPlatforms() }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('ssdl-start', (_e, opts) => { const k = accountsEnv(); if (!k.SCREENSCRAPER_DEVID || !k.SCREENSCRAPER_DEVPASSWORD) return { ok: false, nokeys: true }; return { ok: true, ...ssdl.start(opts || {}) }; });
 ipcMain.handle('ssdl-pause', () => ({ ok: true, ...ssdl.pause() }));

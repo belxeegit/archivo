@@ -79,24 +79,28 @@
     if (FAMOUS.test(g.title || '')) s += 6;
     return s;
   }
-  let pool = null, titles = null, poolSize = 0, poolIgdb = null, igdbOk = false;
-  function build() {
+  let pool = null, titles = null, igdbOk = false;
+  // 4.10.2: se prepara a ratos (B.preparado, app.js); build() lo deja hecho ya si aún no lo está.
+  const lista = B.preparado(() => B.library.games.length + (igdbOk ? ':igdb' : ''), hazLista);
+  const build = () => { lista.ya(); };
+  function* hazLista() {
     const lib = B.library;
-    if (pool && poolSize === lib.games.length && poolIgdb === igdbOk) return;
-    poolSize = lib.games.length; poolIgdb = igdbOk;
+    let n = 0;
     const byKey = new Map();
     for (const g of lib.games) {
+      if (++n % 25 === 0) yield;
       const k = key(g.title); if (!k) continue;
       let t = byKey.get(k);
       if (!t) byKey.set(k, (t = { k, title: cleanTitle(g.title), games: [], plats: new Set() }));
       t.games.push(g); t.plats.add(platName(g)); t.fame = Math.max(t.fame || 0, fame(g));
     }
-    titles = [...byKey.values()];
-    for (const t of titles) t.n = B.norm(t.title);
+    const nombres = [...byKey.values()];
+    for (const t of nombres) { if (++n % 500 === 0) yield; t.n = B.norm(t.title); }
     // Candidatos: con carátula (para enseñarla al final) y con opciones de llegar a seis capturas.
     // Con IGDB casi cualquiera; sin IGDB, los que ya tienen varias capturas o un vídeo del que sacar fotogramas.
     const best = new Map();
     for (const g of lib.games) {
+      if (++n % 25 === 0) yield;
       if (!g.cover || /nocover|placeholder/i.test(g.cover) || JUNK.test(g.title || '')) continue;
       const k = key(g.title); if (!k) continue;
       const room = localShots(g).length + (videosOf(g).length ? 6 : 0) + (igdbOk ? 6 : 0);
@@ -104,8 +108,9 @@
       const f = fame(g) + Math.min(6, localShots(g).length) * 0.2 + (videosOf(g).length ? 0.5 : 0);
       const b = best.get(k); if (!b || f > b.f) best.set(k, { g, f });
     }
-    pool = [...best.values()].sort((a, b) => b.f - a.f);
-    pool.forEach((p, i) => { p.w = p.f * p.f * (i < 1500 ? 1 : 0.15); });
+    const orden = [...best.values()].sort((a, b) => b.f - a.f);
+    orden.forEach((p, i) => { p.w = p.f * p.f * (i < 1500 ? 1 : 0.15); });
+    titles = nombres; pool = orden;
   }
   const byId = (id) => B.library.games.find((g) => g.id === id);
   function pick(r, avoid) {
@@ -475,6 +480,7 @@
       const igdb = api.igdbReady ? Promise.resolve(api.igdbReady()).catch(() => false) : Promise.resolve(false);
       Promise.all([ready, igdb]).then(async ([, ok]) => {
         igdbOk = !!ok;
+        await lista.pronto(); // 4.10.2
         if (root !== el) return;
         const d = await dailyGame((n) => { if (n && root === el) loading(el, `Buscando un juego con seis capturas distintas… (${n + 1})`); });
         if (root !== el) return;

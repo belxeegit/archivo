@@ -15,6 +15,64 @@
   // Otros módulos (renderer/ext/*.js) añaden pestañas, ajustes, pantallas y marcas sin tocar este archivo.
   const ext = { tabs: [], settings: [], screens: {}, badges: [], events: {}, explore: [] };
   // Devuelve true si algún oyente dice que ha usado el evento.
+  // 4.10.2: listas que salen de mirar el archivo entero (sagas, búsqueda, los juegos de preguntas, el bingo…). Con decenas
+  // de miles de juegos, hacerlas al entrar en su pantalla la dejaba colgada. `hacer` es una función con yield: se va
+  // haciendo a ratos libres tras arrancar y, si se entra antes de que esté, se termina sin parar la pantalla.
+  //   ya(): el resultado, terminándolo de un tirón si falta · pronto(): promesa, a trozos · hecho(): si ya está.
+  // `sig` dice de qué depende (el nº de juegos, por ejemplo): si cambia, se rehace.
+  const porPreparar = []; let preparando = null; // null: aún arrancando
+  function preparado(sig, hacer, { prisa = false } = {}) {
+    let val, de, hay = false, pasos = null, pasosDe;
+    const hecho = () => hay && de === sig();
+    function paso() { // un trozo; true cuando está
+      if (hecho()) return true;
+      const s = sig();
+      if (!pasos || pasosDe !== s) { pasos = hacer(); pasosDe = s; }
+      let x; try { x = pasos.next(); } catch (e) { pasos = null; throw e; }
+      if (!x.done) return false;
+      val = x.value; de = pasosDe; hay = true; pasos = null;
+      return hecho();
+    }
+    const p = {
+      paso, hecho,
+      ya() { while (!paso()) { /* hace falta ahora */ } return val; },
+      async pronto() {
+        for (let fin = performance.now() + 10; !paso();) if (performance.now() > fin) { await new Promise((ok) => setTimeout(ok)); fin = performance.now() + 10; }
+        return val;
+      },
+    };
+    if (prisa) porPreparar.unshift(p); else porPreparar.push(p);
+    if (preparando === false) preparaTodo();
+    return p;
+  }
+  function preparaTodo() {
+    preparando = true;
+    requestIdleCallback((d) => {
+      const fin = performance.now() + Math.max(6, Math.min(16, d.timeRemaining() - 2));
+      while (porPreparar.length && performance.now() < fin) {
+        try { if (porPreparar[0].paso()) porPreparar.shift(); } catch (e) { console.error(e); porPreparar.shift(); }
+      }
+      if (porPreparar.length) preparaTodo(); else preparando = false;
+    }, { timeout: 60 });
+  }
+  // Ordena a trozos (mezcla, estable: sale lo mismo que con sort).
+  function* ordena(lista, cmp) {
+    let a = [];
+    for (let i = 0; i < lista.length; i += 256) { a.push(lista.slice(i, i + 256).sort(cmp)); yield; }
+    while (a.length > 1) {
+      const b = [];
+      for (let i = 0; i < a.length; i += 2) {
+        const x = a[i], y = a[i + 1]; if (!y) { b.push(x); continue; }
+        const z = []; let m = 0, n = 0;
+        while (m < x.length && n < y.length) { z.push(cmp(x[m], y[n]) <= 0 ? x[m++] : y[n++]); if (z.length % 512 === 0) yield; }
+        while (m < x.length) z.push(x[m++]);
+        while (n < y.length) z.push(y[n++]);
+        b.push(z);
+      }
+      a = b;
+    }
+    return a[0] || [];
+  }
   const emitAny = (ev, ...a) => (ext.events[ev] || []).some((fn) => { try { return fn(...a) === true; } catch (e) { console.error(e); return false; } });
   const emit = (ev, ...a) => (ext.events[ev] || []).forEach((fn) => { try { fn(...a); } catch (e) { console.error(e); } });
   window.Boxshelf = {
@@ -59,6 +117,7 @@
       studio: (n) => (api.wikiStudio ? api.wikiStudio(n) : Promise.resolve({ ok: false })),
       photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
     setBackground: (key, src, color) => setBackground(key, src, color), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
+    preparado, // 4.10.2: listas grandes hechas a ratos, para no parar la pantalla
     norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
     // 1.1.3: para Relic. Abre una pestaña de la ficha abierta (si la tiene) y pone la banda sonora de un juego.
     tabsOf: (g) => tabsFor(g).map(([id]) => id),
@@ -2479,7 +2538,7 @@
   }
 
   // ---------- Explorar: búsqueda, línea del tiempo, estudios y compositores ----------
-  const norm = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const norm = (t) => { t = String(t ?? ''); return (/[^\x00-\x7f]/.test(t) ? t.normalize('NFD').replace(/[̀-ͯ]/g, '') : t).toLowerCase(); };
 
   // Estudios y personas: los que trae el importador ("entities" + "credits") y, para los juegos sin
   // créditos, los que salen de desarrolla/distribuye y de los compositores de sus bandas sonoras.
@@ -2524,7 +2583,13 @@
     ? e.kind === 'person' || [...e.roles].some((r) => ['composer', 'arranger', 'performer', 'lyricist'].includes(r))
     : e.kind === 'company' && [...e.roles].some((r) => ['developer', 'publisher', 'porting', 'supporting'].includes(r))))
     .sort((a, b) => collator.compare(a.name, b.name));
-  const creditsOf = (g) => [...ents.values()].filter((e) => e.games.has(g));
+  // Juego → sus estudios y músicos, en el orden de siempre.
+  const deJuego = preparado(() => ents.size, function* () {
+    const m = new Map(); let n = 0;
+    for (const e of ents.values()) { for (const g of e.games) (m.get(g) || m.set(g, []).get(g)).push(e); if (++n % 100 === 0) yield; }
+    return m;
+  }, { prisa: true });
+  const creditsOf = (g) => deJuego.ya().get(g) || [];
   // Pestaña Info: estudios y músicos del juego, pulsables para ver todo lo que hicieron.
   function creditsHtml(g) {
     const cs = creditsOf(g);
@@ -2549,16 +2614,29 @@
       platformOf(g).name, ...creditsOf(g).map((e) => e.name), ...g.soundtracks.map((a) => a.composers + ' ' + a.title)].join(' | ')));
     return hay.get(g);
   };
+  // Los textos de todos los juegos y los juegos por título: con ellos, buscar no para la pantalla.
+  const paraBuscar = preparado(() => lib.games.length, function* () {
+    while (!deJuego.paso()) yield;
+    let n = 0;
+    for (const g of lib.games) { haystack(g); susRegiones(g); if (++n % 50 === 0) yield; }
+    return yield* ordena(lib.games, (a, b) => collator.compare(a.title, b.title));
+  });
   const regionsOf = (g) => [...new Set([g.region, ...g.versions.map((v) => v.region)].flatMap((r) => String(r || '').split(/\s*[,/]\s*/)).filter(Boolean))];
 
   // ----- Búsqueda y filtros -----
   const uniq = (arr) => [...new Set(arr.filter((x) => x !== '' && x != null))];
+  let regiones = null, regionesDe = -1; const regionesG = new Map(); // las regiones de cada juego se sacan una vez
+  const susRegiones = (g) => regionesG.get(g) || regionesG.set(g, regionsOf(g)).get(g);
+  function todasRegiones() {
+    if (regionesDe !== lib.games.length) { regionesDe = lib.games.length; const s = new Set(); for (const g of lib.games) for (const x of susRegiones(g)) s.add(x); regiones = [...s].sort(collator.compare); }
+    return regiones;
+  }
   const FILTERS = [
     { id: 'platform', label: 'Consola', values: () => lib.platforms.map((p) => p.id), show: (v) => platformById.get(v).name, test: (g, v) => g.platform === v },
     { id: 'decade', label: 'Década', values: () => uniq(lib.games.map((g) => g.year && Math.floor(g.year / 10) * 10)).sort(), show: (v) => `Años ${String(v).slice(2)}`, test: (g, v) => g.year && Math.floor(g.year / 10) * 10 === v },
     { id: 'year', label: 'Año', values: () => uniq(lib.games.filter((g) => !search.f.decade || Math.floor(g.year / 10) * 10 === search.f.decade).map((g) => g.year)).sort(), show: (v) => String(v), test: (g, v) => g.year === v },
     { id: 'genre', label: 'Género', values: () => genres().keys, show: (v) => genres().names.get(v) || v, test: (g, v) => genreKey(g.genre) === v },
-    { id: 'region', label: 'Región', values: () => uniq(lib.games.flatMap(regionsOf)).sort(collator.compare), show: (v) => v, test: (g, v) => regionsOf(g).includes(v) },
+    { id: 'region', label: 'Región', values: () => todasRegiones(), show: (v) => v, test: (g, v) => susRegiones(g).includes(v) },
     { id: 'composer', label: 'Compositor', values: () => entityList('person').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
     { id: 'studio', label: 'Estudio', values: () => entityList('company').map((e) => e.id), show: (v) => ents.get(v).name, test: (g, v) => ents.get(v).games.has(g) },
     { id: 'has', label: 'Con', values: () => Object.keys(HAS), show: (v) => HAS[v][0], test: (g, v) => HAS[v][1](g) },
@@ -2566,10 +2644,11 @@
   const HAS = { manual: ['Manual', (g) => !!(g.manualPages.length || g.manualUrl)], ost: ['Banda sonora', (g) => !!g.soundtracks.length],
     video: ['Tráiler o vídeo', (g) => !!(g.video || g.trailers.length)], back: ['Contraportada', (g) => g.art.some((a) => a.type === 'box_back')] };
   // Orden de los resultados (el primero es el de siempre).
-  const SORTS = [['Título', (a, b) => collator.compare(a.title, b.title)],
-    ['Más antiguos', (a, b) => (a.year || 9999) - (b.year || 9999) || collator.compare(a.title, b.title)],
-    ['Más recientes', (a, b) => (b.year || 0) - (a.year || 0) || collator.compare(a.title, b.title)],
-    ['Consola', (a, b) => lib.platforms.indexOf(platformOf(a)) - lib.platforms.indexOf(platformOf(b)) || collator.compare(a.title, b.title)]];
+  // Se parte de los juegos ya puestos por título, así que cada orden solo dice lo que va antes que el título.
+  const SORTS = [['Título', null],
+    ['Más antiguos', (a, b) => (a.year || 9999) - (b.year || 9999)],
+    ['Más recientes', (a, b) => (b.year || 0) - (a.year || 0)],
+    ['Consola', (a, b) => lib.platforms.indexOf(platformOf(a)) - lib.platforms.indexOf(platformOf(b))]];
   const search = { q: '', f: {}, sort: 0 };
   // Géneros: «Beat 'em up» y «Beat'em Up» son el mismo. Se muestra la forma más usada.
   const genreKey = (t) => norm(t).replace(/[^a-z0-9]+/g, '');
@@ -2583,9 +2662,9 @@
   }
   function searchResults() {
     const words = norm(search.q).split(/\s+/).filter(Boolean);
-    return lib.games.filter((g) => FILTERS.every((f) => search.f[f.id] == null || f.test(g, search.f[f.id]))
-      && words.every((w) => haystack(g).includes(w)))
-      .sort(SORTS[search.sort || 0][1]);
+    const fs = FILTERS.filter((f) => search.f[f.id] != null), orden = SORTS[search.sort || 0][1];
+    const res = paraBuscar.ya().filter((g) => fs.every((f) => f.test(g, search.f[f.id])) && words.every((w) => haystack(g).includes(w)));
+    return orden ? res.sort(orden) : res;
   }
   function openSearch() {
     const el = screenEl('search');
@@ -2632,9 +2711,10 @@
     }
     const sr = el.querySelector('[data-filter="sort"]');
     if (sr) { sr.classList.toggle('active', !!search.sort); sr.querySelector('.filter-value').textContent = `‹ ${SORTS[search.sort || 0][0]} ›`; }
-    if (!$('#osk-mini').hidden) paintSuggest();
+    if (!$('#osk-mini').hidden) { if (paraBuscar.hecho()) paintSuggest(); else paraBuscar.pronto().then(() => { if (!$('#osk-mini').hidden) paintSuggest(); }); }
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => {
+    const turno = searchTimer = setTimeout(async () => {
+      if (!paraBuscar.hecho()) { await paraBuscar.pronto(); if (turno !== searchTimer) return; }
       const res = searchResults();
       el.querySelector('.search-go').textContent = res.length ? `Ver ${res.length.toLocaleString('es')} ${res.length === 1 ? 'juego' : 'juegos'}` : 'Sin resultados';
       paintPreview(res);
@@ -2849,16 +2929,19 @@
   // Todas las entregas de una saga juntas y por orden. La saga sale del catálogo (franquicia de libretro o de IGDB);
   // si un juego no la trae, se deduce del título («Final Fantasy III» → Final Fantasy) y se une a la saga que ya
   // tenga ese nombre. Una saga necesita al menos dos títulos distintos (el mismo juego en varias consolas no cuenta).
-  let sagaCache = null;
   const sagaKeyOf = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ').split(/\s*:\s+|\s+[-–]\s+/)[0])
     .replace(/^the\s+/, '').replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\s+(\d{1,3}|[ivx]{1,5}|ii|zero|advance|ds|3d|64|gb|portable|remix|plus|deluxe|dx|hd)$/g, '')
     .replace(/\s+(\d{1,3}|[ivx]{1,5})$/, '').replace(/\s+(part|no|vol|episode|chapter)$/, '').replace(/\s+/g, ' ').trim();
   const SAGA_SKIP = /\b(\d+\s*-?\s*in\s*-?\s*\d+|\d+\s+games?\b|games? in one|game pack|double pack|combo pack|collection|compilation|anthology|vol\.?\s*\d*$)|^\d+\s+in\b|action replay|gameshark|code ?breaker|cheats?\b|codes\b|\bdemo\b|kiosk|sampler|\blive\b/i;
   const SEQUEL = /\s(\d{1,2}|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)(\s|:|$)/i;
-  function sagas() {
-    if (sagaCache) return sagaCache;
+  const sagasHechas = preparado(() => lib.games.length, hazSagas, { prisa: true });
+  const sagas = () => sagasHechas.ya();
+  function* hazSagas() {
     const fromTitle = new Map();
-    for (const g of lib.games) if (g.franchise) {
+    let n = 0;
+    for (const g of lib.games) {
+      if (++n % 200 === 0) yield;
+      if (!g.franchise) continue;
       const k = sagaKeyOf(g.title); if (!k) continue;
       const m = fromTitle.get(k) || fromTitle.set(k, new Map()).get(k);
       m.set(g.franchise, (m.get(g.franchise) || 0) + 1);
@@ -2866,6 +2949,7 @@
     const best = (m) => [...m.entries()].sort((a, b) => b[1] - a[1])[0][0];
     const byKey = new Map();
     for (const g of lib.games) {
+      if (++n % 200 === 0) yield;
       if (!g.franchise && SAGA_SKIP.test(g.title)) continue; // recopilatorios («2 Games in One», «3-in-1»…)
       // 2.21.3: los de PS4 y Switch (catálogo de IGDB) ya traen su saga de IGDB: si no la traen, no se adivina por el
       // título (un «Golf» cualquiera de PS4 se metía en la saga Mario por el Golf de NES).
@@ -2880,6 +2964,7 @@
     }
     const list = [];
     for (const s of byKey.values()) {
+      if (++n % 50 === 0) yield;
       // Las deducidas por título piden tres títulos distintos, o dos si uno es una continuación («… 2», «… II»).
       if (s.titles.size < 2 || (!s.name && s.titles.size < 3 && !s.sequel)) { byKey.delete(s.key); continue; }
       if (!s.name) { // nombre de la saga deducida: el título más corto, sin el subtítulo
@@ -2896,7 +2981,7 @@
     list.sort((a, b) => collator.compare(a.name, b.name));
     const ofGame = new Map();
     for (const s of list) for (const g of s.games) ofGame.set(g, s);
-    return (sagaCache = { list, byKey, ofGame });
+    return { list, byKey, ofGame };
   }
   function sagaHtml(g) {
     const s = sagas().ofGame.get(g);
@@ -4481,6 +4566,7 @@
   buildPlatformRail(0);
   push('platforms');
   bootMark('menu');
+  setTimeout(preparaTodo, 3000); // 4.10.2
   try { api.splashLog && api.splashLog('arranque (ms desde que se abre la ventana): ' + bootT.map(([k, v]) => `${k} ${v}`).join(', ')); } catch (e) { /* nada */ }
   const startSound = async () => { Ambient.play(config.ambient.sound, config.ambient.volume); await reloadMusic(); };
   await bootFill.done(); // el angelito se acaba de llenar antes de irse
