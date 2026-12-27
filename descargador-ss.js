@@ -12,6 +12,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { creaTiempo, porciento, dura, junta } = require('./renderer/tiempo'); // 3.4.4
 const orden = require('./orden-descarga'); // 4.14.0
+const nombre = require('./nombre-ss'); // 4.14.1
 
 const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/';
 const SOFT = 'Relicario';
@@ -104,6 +105,8 @@ function sameName(a, b) {
 const SAGA = 'saga';
 const sagaKey = (t) => words(t).filter((w) => w.length > 1 && !/\d/.test(w)).join(' ');
 const NF = 2; // «no está» buscado como en la 3.8.2; los de antes (nf: 1) se vuelven a buscar
+// 4.14.1: PS4 y Switch se buscan de otra manera (nombre-ss.js), así que sus «no está» de antes se piden otra vez.
+const nfOf = (p) => (orden.RANKED.has(p) ? 3 : NF);
 const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1, 4) === 'PNG' || h.toString('latin1', 8, 12) === 'WEBP' || h.toString('latin1', 0, 3) === 'GIF';
 const PDF_OK = (h) => h.toString('latin1', 0, 4) === '%PDF';
 const MP4_OK = (h) => h.toString('latin1', 4, 8) === 'ftyp' || (h[0] === 0x1a && h[1] === 0x45);
@@ -310,7 +313,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   const doubtful = (g, x) => !!(x && !x.sg && Object.keys(x.got || {}).length && sagas.has(g.platform + '|' + g.id));
   function needs(g) {
     const pd = platData(g.platform), x = pd.games[g.id];
-    if (x && x.nf === NF) return [];
+    if (x && x.nf === nfOf(g.platform)) return [];
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
     const asked = x ? askedOf(x) : new Set();
@@ -445,10 +448,51 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     } else x.sg = 1;
     dirty.add(g.platform);
   }
+  // 4.14.1: PS4 y Switch. Muchos juegos comparten búsqueda («Tomb Raider», «Resident Evil»): lo que contesta se recuerda, solo
+  // con los nombres. Un fallo no se guarda.
+  const asked = new Map();
+  function search(sys, q) {
+    const k = sys + '|' + q.toLowerCase();
+    if (!asked.has(k)) {
+      if (asked.size >= 500) asked.delete(asked.keys().next().value);
+      const p = ss('jeuRecherche.php', { systemeid: String(sys), recherche: q }).then((r) => ((r && r.response && r.response.jeux) || []).filter((j) => j && j.id)
+        .map((j) => ({ id: String(j.id), names: (j.noms || []).map((n) => n && n.text).filter(Boolean) })));
+      asked.set(k, p);
+      p.catch(() => asked.delete(k));
+    }
+    return asked.get(k);
+  }
+  async function findByTitle(g) {
+    const sys = ssSystems[g.platform], seen = [], others = new Set();
+    const rate = (j) => Math.max(0, ...j.names.map((n) => nombre.match(n, g.title)));
+    let edition = null; // si no sale el juego a secas, una edición suya
+    for (const q of nombre.queries(g.title, isBest(g) ? 6 : 4)) {
+      const list = await search(sys, q);
+      seen.push(`«${q}» ${list.length}`);
+      let hit = null;
+      for (const j of list) { const r = rate(j); if (r === 2) { hit = j; break; } if (r === 1 && !edition) edition = j; if (!r && j.names[0]) others.add(j.names[0]); }
+      if (hit || edition) {
+        const info = await ss('jeuInfos.php', { systemeid: String(sys), gameid: (hit || edition).id });
+        const j = info && info.response && info.response.jeu;
+        if (j && j.id) return j;
+        if (!hit) edition = null;
+      }
+    }
+    // Queda preguntar por el título como si fuera el archivo. Solo con los tuyos y los conocidos: ScreenScraper tiene un tope
+    // diario de «no encontrados» y los raros lo gastarían.
+    if (isBest(g)) {
+      const j = await byRomName(g, nombre.queries(g.title, 1)[0] || g.title);
+      if (j && (j.noms || []).some((n) => n && nombre.match(n.text, g.title))) return j;
+      seen.push(`por archivo: ${j ? textOf(j.noms) : 'nada'}`);
+    }
+    log('ScreenScraper (descargas): no está', g.platform, '·', g.title, '· búsquedas:', seen.join(', ') || 'ninguna', others.size ? '· salían: ' + [...others].slice(0, 6).join(' | ') : '');
+    return null;
+  }
   async function findGame(g) {
     const sys = ssSystems[g.platform];
     const base = sys ? { systemeid: String(sys) } : {};
     const vs = (g.versions || []).filter((v) => v && v.name);
+    if (sys && orden.RANKED.has(g.platform) && !vs.length) return findByTitle(g);
     const v = vs.find((x) => x.preferred) || vs[0];
     if (v) {
       const j = await byRomName(g, v.name);
@@ -503,7 +547,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     const j = await findGame(g);
     // Desde aquí lo que se vaya bajando queda apuntado: si se corta a medias, no se vuelve a bajar.
     if (j && !pd.games[g.id]) pd.games[g.id] = x;
-    if (!j) { pd.games[g.id] = { ...x, nf: NF }; dirty.add(g.platform); return { nf: true }; }
+    if (!j) { pd.games[g.id] = { ...x, nf: nfOf(g.platform) }; dirty.add(g.platform); return { nf: true }; }
     x.ss = String(j.id); x.sg = 1;
     // Datos: los que vienen en la misma respuesta (no gastan peticiones).
     const d = x.d || {};
@@ -644,7 +688,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       const best = isBest(g);
       if (orden.RANKED.has(g.platform)) { c.best = c.best || { games: 0, pending: 0, quedan: 0 }; if (best) c.best.games++; }
       const x = platData(g.platform).games[g.id];
-      if (x && x.nf === NF) { c.nf++; continue; }
+      if (x && x.nf === nfOf(g.platform)) { c.nf++; continue; }
       const ns = needs(g);
       if (!ns.length) { c.done++; continue; }
       c.pending++;

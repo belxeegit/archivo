@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 4.14.1
+
+- **Muchos menos «no están» en PS4 y Switch.** ScreenScraper los tiene con otro nombre («Horizon - Zero Dawn», «Hollow Knight: Voidheart Edition») y
+  relicario no los reconocía. Los que ya habían quedado como «no están» se vuelven a pedir solos.
+
 ## 4.14.0
 
 - **PS4 y Switch, primero los buenos.** «Descargar de ScreenScraper» empieza por tus juegos (diario, estanterías, tierlists y Steam) y los más
