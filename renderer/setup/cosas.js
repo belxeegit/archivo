@@ -8,6 +8,7 @@ import { tocadiscos, COLORES } from './tocadiscos.js';
 import { vitrina, VITRINAS } from './vitrina.js';
 import { ikea } from './ikea.js';
 import { MUEBLES } from './muebles.js';
+import { ventana, VENTANAS, ALTURA, otraTela, otroMarco, telaDe } from './ventana.js';
 import { recreativa } from './recreativa.js';
 import { norma, mide, escala, enPared, dice } from './tamanos.js';
 export { norma, dice };
@@ -153,6 +154,9 @@ async function consola(n) {
 // ---------- Catálogo ----------
 const IK = ikea({ clon, apoya, std, pon }); // 4.4.0
 const NOMBRE = { nes: 'NES', snes: 'Super Nintendo', n64: 'Nintendo 64', gc: 'GameCube', wii: 'Wii', gb: 'Game Boy', gba: 'Game Boy Advance', nds: 'Nintendo DS Lite', '3ds': 'New Nintendo 3DS', switch: 'Nintendo Switch', ps1: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', x360: 'Xbox 360', dc: 'Dreamcast' };
+// 4.16.0: las recreativas con imágenes tuyas. Se leen antes de montar el cuarto y cada vez que se refresca.
+let recreativas = [];
+export async function leeRecreativas() { const a = window.boxshelf; recreativas = (a && a.recreativasList && await a.recreativasList().catch(() => null)) || recreativas; }
 export function catalogo(B) {
   const S = window.RelicarioSobres, W = window.RelicarioVitrina, J = window.RelicarioTusJuegos, VJ = window.Visor3D, plats = (B.library.platforms || []), orden = new Map(plats.map((p, i) => [p.id, i])), nom = new Map(plats.map((p) => [p.id, p.name])), defs = new Map(), porId = new Map((B.library.games || []).map((g) => [String(g.id), g])); let porNombre = null;
   const alta = (d) => { defs.set(d.k, d); return d; }, titulo = (g) => String(g.title || '').replace(/ - /g, ': ');
@@ -173,10 +177,11 @@ export function catalogo(B) {
     { k: 'tubo', t: 'Lámpara de tubería', s: 'Da luz', haz: () => flexo('tubo', 1000, 0, 0xffa04a, 170000, 'bulb') },
     ...IK.lamparas,
     { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => apoya(await clon('aloe'), 1000) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => apoya(await clon('planta'), 480) }, ...IK.plantas,
-    { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'recreativa', t: 'Recreativa pequeña', s: 'De sobremesa, 59 cm de alto', img: url('mini/recreativa.webp'), a: 1, haz: async () => recreativa() }, { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
+    { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'recreativa', t: 'Recreativa pequeña', s: 'De sobremesa, 59 cm de alto', img: url('mini/recreativa.webp'), a: 1, haz: () => recreativa() }, ...recreativas.map((q) => ({ k: 'recreativa:' + norma(q.name), t: q.name, s: 'Recreativa pequeña, con tus imágenes', img: q.marquesina || q.lateral || q.izquierdo || q.derecho || url('mini/recreativa.webp'), a: 1, haz: () => recreativa(q) })), { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
   { const a = defs.get('rosquilla'), b = alta({ ...IK.pared, cat: 'luces' }); a.sigue = b; b.sigue = a; }
   for (const [k, t] of [['corazon', 'Neón de corazón'], ['mando', 'Neón de mando'], ['play', 'Neón «PLAY»']]) L.luces.push(alta({ k: 'neon-' + k, cat: 'luces', t, s: 'Va en la pared y da luz', pared: 1, va: NEONES, haz: async (v) => neon(k, v) })); // 4.1.0
   for (const [k, t, w] of [['balda-c', 'Balda corta', 520], ['balda-l', 'Balda larga', 900]]) L.baldas.push(alta({ k, cat: 'baldas', t, s: 'Va en la pared y aguanta cosas', pared: 1, balda: w, async haz(v, { mats }) { const G = new T.Group(), o = tabla(w, 26, 190, mats.mm); o.position.set(0, 0, 95); G.add(o); return { o: G, w, h: 26, d: 190 }; } }));
+  L.baldas.unshift(alta({ k: 'ventana', cat: 'baldas', t: 'Ventana', s: 'Se ve la calle a la hora que es; en la repisa caben cosas', pared: 1, lado: ALTURA, unica: 1, va: VENTANAS, otra: otraTela, otro: otroMarco, dice: telaDe, img: url('mini/ventana.webp'), a: 1, haz: (v, C4) => ventana(v, C4) }));
   L.baldas.unshift(alta({ k: 'vitrina', cat: 'baldas', t: 'Vitrina de cristal', s: 'De pie, 42 × 37 × 155 cm: caben cosas en cinco alturas', suelo: 1, va: VITRINAS, img: url('vitrina.webp'), a: 0.32, haz: async (v) => vitrina(v) })); // 4.3.0
   for (const m of MUEBLES) { const d = alta({ ...m, cat: 'baldas', img: url(`mini/${m.k}.webp`), a: 1 }); if (m.v0) d.ini = () => [d, m.v0]; L.baldas.push(d); } // 4.15.0
   // De lo guardado a la cosa: el juego, por su número y, si el catálogo ha cambiado, por consola y nombre.

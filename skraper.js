@@ -125,12 +125,16 @@ function headerSize(b) {
   return null;
 }
 let undecoded = 0; // 2.22.9: imágenes que no se pudieron leer (van al registro)
+const GREEN_MAX = 8e6; // 2.22.7: las plantillas verdes son pequeñas; no se descodifica lo enorme
 function isGreenTemplate(f) {
+  try { return fs.statSync(f).size <= GREEN_MAX && isGreenBuf(f, fs.readFileSync(f)); } catch (e) { return false; }
+}
+// Lee la imagen sin parar la app (el disco puede ir lento). null si no hace falta mirarla o no se puede leer.
+const greenRead = async (f) => { try { return (await fsp.stat(f)).size <= GREEN_MAX ? await fsp.readFile(f) : null; } catch (e) { return null; } };
+function isGreenBuf(f, buf) {
   let key = '';
   try {
-    const size = fs.statSync(f).size;
-    if (size > 8e6) return false; // 2.22.7: las plantillas verdes son pequeñas; no se descodifica lo enorme
-    const buf = fs.readFileSync(f);
+    const size = buf.length;
     // 2.22.9: descodificar cada imagen grande costaba ~0,1 s (con decenas de miles parecía colgado). Una imagen casi toda
     // verde liso pesa muy poco, así que lo que pesa más de 250 KB solo se mira si es apaisado (caja desplegada con media
     // caja verde); el tamaño en píxeles se lee de la cabecera, sin descodificar.
@@ -142,7 +146,7 @@ function isGreenTemplate(f) {
   try {
     const { nativeImage } = require('electron');
     let img = nativeImage.createFromPath(f);
-    if (img.isEmpty()) img = nativeImage.createFromBuffer(fs.readFileSync(f)); // 2.22.9: por si la extensión engaña
+    if (img.isEmpty()) img = nativeImage.createFromBuffer(buf); // 2.22.9: por si la extensión engaña
     if (img.isEmpty()) undecoded++;
     if (!img.isEmpty()) {
       const bmp = img.resize({ width: 40, height: 40 }).toBitmap(); // BGRA
@@ -164,30 +168,24 @@ function isGreenTemplate(f) {
   greenByHash.set(key, out);
   return out;
 }
-// Busca las plantillas verdes en una carpeta de Skraper (una consola o todas). Devuelve la lista y cuántas hay por
-// subcarpeta de media (box2dback, box2dfront…). No borra nada.
-// 3.4.4: progress recibe { hechas, total, verdes }; files, si ya se tienen de imagesIn().
+// Busca las plantillas verdes entre files (ver imagesIn) y avisa de cada una con onGreen (se la espera) nada más verla.
+// 3.4.4: progress recibe las imágenes que lleva miradas. stop() a true la para. Devuelve { scanned, green, undecoded }.
 const imagesIn = async (root) => (await walk(root)).filter((f) => isImage(path.extname(f).toLowerCase()));
-async function findGreen(root, progress = () => {}, files = null) {
+const GREEN_AHEAD = 6; // imágenes que se van leyendo del disco por adelantado
+async function findGreen(files, { onGreen, progress = () => {}, stop = () => false } = {}) {
   undecoded = 0;
-  files = files || await imagesIn(root);
-  const found = [], byDir = {};
-  let last = 0, breath = Date.now();
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i];
-    if (isGreenTemplate(f)) {
-      found.push(f);
-      const d = path.basename(path.dirname(f)), sys = path.basename(path.dirname(path.dirname(f))).toLowerCase() === 'media'
-        ? path.basename(path.dirname(path.dirname(path.dirname(f)))) : path.basename(path.dirname(path.dirname(f)));
-      const k = `${sys}\\${d}`; byDir[k] = (byDir[k] || 0) + 1;
-    }
-    // 2.22.7: suelta la app cada pocos ms (antes solo cada 0,7 s: con miles de imágenes relicario dejaba de responder y
-    // la descarga de ScreenScraper se quedaba parada mientras tanto).
-    if (Date.now() - breath > 25) { await new Promise((r) => setTimeout(r, 4)); breath = Date.now(); }
-    if (Date.now() - last > 700) { last = Date.now(); progress({ hechas: i + 1, total: files.length, verdes: found.length }); }
+  const ahead = [];
+  let i = 0, green = 0, last = 0, breath = Date.now();
+  for (; i < files.length && !stop(); i++) {
+    while (ahead.length < GREEN_AHEAD && i + ahead.length < files.length) ahead.push(greenRead(files[i + ahead.length]));
+    const buf = await ahead.shift();
+    if (buf && isGreenBuf(files[i], buf)) { green++; await onGreen(files[i]); }
+    // 2.22.7: suelta la app cada pocos ms: con miles de imágenes relicario dejaba de responder.
+    if (Date.now() - breath > 12) { await new Promise((r) => setTimeout(r, 4)); breath = Date.now(); }
+    if (Date.now() - last > 700) { last = Date.now(); progress(i + 1); }
   }
   const bad = undecoded; undecoded = 0;
-  return { files: found, byDir, scanned: files.length, undecoded: bad };
+  return { scanned: i, green, undecoded: bad };
 }
 const isImage = (ext) => ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
 async function walk(dir, out = []) {

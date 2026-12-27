@@ -1,56 +1,81 @@
-// relicario 2.23.0 — «Borrar imágenes verdes» de tu biblioteca, consola por consola (Juanjo: todas de golpe era
-// pesadísimo). Ajustes → Biblioteca → «Borrar imágenes verdes» → «En mi biblioteca» abre esta lista. Cada consola se
-// revisa aparte (main.js, library-clean-green con { platform }); antes de mandar nada a la papelera pregunta, como antes.
+// relicario — «Borrar imágenes verdes» de tu biblioteca, consola por consola, o de una carpeta de Skraper. El trabajo lo hace
+// verdes.js en el proceso principal: cada verde va a la papelera según aparece y se puede salir de la pantalla mientras busca.
+// Aquí se elige la consola, se ve cómo va y lo borrado se quita de las fichas ya cargadas, sin recargar.
 (function () {
   const B = window.Boxshelf, api = window.boxshelf;
-  if (!B || !api || !api.greenConsoles) return;
+  if (!B || !api || !api.greenStart) return;
   const esc = B.esc, n = (x) => (+x || 0).toLocaleString('es');
-  let list = [], done = {}, busy = '', dirty = false;
+  let list = [], st = { running: false, current: null, queue: [], done: {} };
+
+  const isFolder = (id) => id.startsWith('dir:');
+  const nameOf = (id) => (id === '*' ? 'Todas las consolas' : isFolder(id) ? 'Carpeta de Skraper' : (list.find((p) => p.id === id) || { name: id }).name);
+  B.verdes = { value: () => (st.current ? `en marcha · ${st.current.text}` : '') };
 
   function rowText(id) {
-    if (busy === id) return 'buscando…';
-    const d = done[id];
-    if (!d) return 'Revisar ›';
-    if (d.cancel) return 'sin borrar · otra vez ›';
-    if (d.error) return d.error;
-    if (!d.found) return `ninguna verde (${n(d.scanned)} revisadas) ✓`;
-    return `${n(d.trashed)} a la papelera${d.failed ? ` (${n(d.failed)} no)` : ''} ✓`;
+    if (st.current && st.current.id === id) return st.current.text;
+    if (st.queue.includes(id)) return 'en cola';
+    const d = st.done[id];
+    if (!d) return 'Buscar y borrar ›';
+    if (d.error) return 'no se pudo acabar · otra vez ›';
+    const trashed = `${n(d.trashed)} a la papelera${d.failed ? ` (${n(d.failed)} no se pudieron)` : ''}`;
+    if (d.stopped) return `parado · ${trashed} · otra vez ›`;
+    return d.trashed || d.failed ? `${trashed} ✓` : `ninguna verde (${n(d.scanned)} revisadas) ✓`;
   }
-  function paint(el) {
+  const screen = () => document.querySelector('.screen[data-screen="verdes"]');
+  function paint() {
+    const el = screen(); if (!el) return;
     for (const b of el.querySelectorAll('[data-verde]')) b.querySelector('.setting-value').textContent = rowText(b.dataset.verde);
   }
+  const row = (id, label) => `<button type="button" class="setting" data-nav data-verde="${esc(id)}"><span class="setting-label">${label}</span><span class="setting-value"></span></button>`;
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Borrar imágenes verdes</h1>
-      <p class="acc-help">Elige una consola: relicario busca sus imágenes verdes de ScreenScraper (lo importado de Skraper y lo bajado de ScreenScraper), te dice cuántas hay y, si le dices que sí, las manda a la papelera y las quita de las fichas. Luego sigue con otra.</p>
+      <p class="acc-help">Elige una consola: relicario busca sus imágenes verdes de ScreenScraper y las manda a la papelera según las encuentra, sin preguntar una por una. También las quita de las fichas. Puedes poner varias en cola, seguir usando relicario mientras tanto y pararlo cuando quieras pulsando otra vez.</p>
       <div class="acc-list verdes-lista"><p class="acc-help">Mirando tus consolas…</p></div>`;
-    list = (await api.greenConsoles()) || [];
     const box = el.querySelector('.verdes-lista');
-    if (!list.length) { box.innerHTML = '<p class="acc-help">No hay imágenes importadas ni bajadas en tu biblioteca.</p>'; return; }
-    box.innerHTML = list.map((p) => `<button type="button" class="setting" data-nav data-verde="${esc(p.id)}"><span class="setting-label">${esc(p.name)}${p.year ? ` <small>${p.year}</small>` : ''}</span><span class="setting-value"></span></button>`).join('')
-      + '<button type="button" class="setting" data-nav data-verde="*"><span class="setting-label">Todas a la vez</span><span class="setting-value"></span></button>';
-    box.querySelectorAll('[data-verde]').forEach((b) => (b.onclick = () => run(el, b.dataset.verde)));
-    paint(el);
-    B.focus(box.querySelector('[data-verde]'), true);
+    [list, st] = await Promise.all([api.greenConsoles(), api.greenStatus()]);
+    if (!box.isConnected) return; // se ha vuelto a pintar mientras tanto
+    const folders = [...new Set([st.current && st.current.id, ...st.queue, ...Object.keys(st.done)])].filter((id) => id && isFolder(id));
+    if (!list.length && !folders.length) { box.innerHTML = '<p class="acc-help">No hay imágenes importadas ni bajadas en tu biblioteca.</p>'; return; }
+    box.innerHTML = folders.map((id) => row(id, `${nameOf(id)} <small>${esc(id.slice(4))}</small>`)).join('')
+      + list.map((p) => row(p.id, `${esc(p.name)}${p.year ? ` <small>${p.year}</small>` : ''}`)).join('')
+      + (list.length ? row('*', 'Todas a la vez') : '');
+    box.querySelectorAll('[data-verde]').forEach((b) => (b.onclick = () => toggle(b.dataset.verde)));
+    paint();
+    if (B.screen === 'verdes') B.focus(box.querySelector('[data-verde]'));
   }
-  async function run(el, id) {
-    if (busy) return;
-    busy = id; paint(el);
-    let r;
-    try { r = await api.libraryCleanGreen({ platform: id }); } catch (e) { r = { error: 'No se pudo' }; }
-    busy = '';
-    done[id] = r && r.cancel ? { cancel: true } : r && r.ok ? r : { error: (r && r.error) || 'No se pudo' };
-    if (r && r.trashed) dirty = true;
-    paint(el);
+  async function toggle(id) {
+    if ((st.current && st.current.id === id) || st.queue.includes(id)) { await api.greenStop(id); return; }
+    const r = await api.greenStart(isFolder(id) ? { folder: id.slice(4) } : { platform: id });
+    if (!r.ok) B.toast(r.error);
   }
+
+  api.onGreenStatus((s) => {
+    const was = st.current; st = s;
+    paint();
+    const d = was && !(s.current && s.current.id === was.id) && s.done[was.id];
+    if (d && B.screen !== 'verdes') B.toast(`Imágenes verdes · ${nameOf(was.id)}: ${rowText(was.id).replace(/ [›✓]$/, '')}`);
+  });
+  // Fuera de las fichas ya cargadas (en games.json lo quita verdes.js): si no, saldrían huecos rotos hasta volver a abrir.
+  api.onGreenGone((urls) => {
+    const gone = new Set(urls), front = (o) => ((o.art || []).find((a) => a.type === 'box_front') || {}).src || '';
+    for (const g of B.library.games) {
+      const versions = g.versions || [];
+      let touched = false;
+      for (const o of [g, ...versions]) {
+        if (o.art && o.art.some((a) => gone.has(a.src))) { o.art = o.art.filter((a) => !gone.has(a.src)); touched = true; }
+        for (const k of ['cover', 'logo']) if (gone.has(o[k])) { o[k] = ''; touched = true; }
+        if (o.screenshots && o.screenshots.some((s) => gone.has(s))) { o.screenshots = o.screenshots.filter((s) => !gone.has(s)); touched = true; }
+      }
+      if (!touched) continue;
+      for (const v of versions) if (!v.cover) v.cover = front(v);
+      if (!g.cover) g.cover = (versions.find((v) => v.cover) || {}).cover || front(g);
+    }
+  });
+  api.greenStatus().then((s) => { st = s; });
 
   B.registerScreen('verdes', {
     crumb: ['Ajustes', 'Imágenes verdes'],
-    render(el) { done = {}; render(el); },
-    hints: () => [['A', 'Revisar'], ['B', 'Volver']],
-    onAction(a) {
-      if (a === 'back' && busy) { B.toast('Espera a que acabe con esta consola'); return true; }
-      if (a === 'back' && dirty) { dirty = false; B.toast('Recargando para que las fichas salgan sin lo borrado…'); setTimeout(() => location.reload(), 1500); }
-      return false;
-    },
+    render,
+    hints: () => [['A', 'Empezar o parar'], ['B', 'Volver']],
   });
 })();
