@@ -41,7 +41,15 @@
     traga() { raf(0.05, 520, 0.8, { f2: 340, q: 4, sube: 0.08 }); tono(0.03, 140, 96, 0.76, 0, 'triangle'); raf(0.12, 900, 0.05, { en: 0.78 }); },
     gira() { raf(0.035, 300, 2.6, { f2: 1500, q: 3, sube: 1.2 }); tono(0.012, 90, 340, 2.4, 0, 'triangle'); },
     tele() { tono(0.35, 95, 42, 0.28); raf(0.14, 5200, 0.7, { f2: 7500, q: 0.6, sube: 0.03 }); tono(0.008, 7800, 7800, 1.4); },
-    aguja() { tono(0.12, 90, 55, 0.1); raf(0.16, 1300, 0.03, { q: 1.2 }); for (let i = 0; i < 9; i++) raf(0.025 + Math.random() * 0.05, 2200 + Math.random() * 3000, 0.012, { q: 2, en: 0.06 + Math.random() * 0.8 }); raf(0.012, 3800, 1, { q: 0.5, sube: 0.08 }); }, // 3.13.0: el tocadiscos
+    // El tocadiscos: el vinilo roza el cartón al salir y al entrar, la funda se apoya, el disco se posa en la goma y la aguja cae en el surco.
+    saca() { raf(0.1, 1500, 0.62, { f2: 3400, q: 0.7, sube: 0.2 }); raf(0.05, 5200, 0.5, { f2: 7000, q: 0.8, en: 0.05, sube: 0.25 }); for (let i = 0; i < 7; i++) raf(0.03 + Math.random() * 0.03, 1800 + Math.random() * 1600, 0.03, { q: 1.5, en: 0.08 + i * 0.075 }); raf(0.09, 700, 0.07, { en: 0.58, sube: 0.01 }); },
+    mete() { raf(0.09, 3200, 0.45, { f2: 1200, q: 0.7, sube: 0.12 }); raf(0.16, 620, 0.06, { en: 0.42 }); tono(0.12, 150, 80, 0.08, 0.42); },
+    carton() { raf(0.13, 900, 0.05, { q: 0.8 }); tono(0.12, 170, 95, 0.07); },
+    disco() { tono(0.2, 120, 58, 0.13); raf(0.14, 480, 0.09, { q: 0.7 }); raf(0.04, 2400, 0.05, { q: 1.2, en: 0.015 }); },
+    aguja() {
+      tono(0.34, 82, 44, 0.16); raf(0.3, 1500, 0.028, { q: 0.8 }); raf(0.2, 3400, 0.02, { q: 1.4, en: 0.045 }); tono(0.13, 68, 46, 0.12, 0.1); raf(0.09, 2100, 0.16, { f2: 3300, q: 1.1, en: 0.06, sube: 0.03 }); // el golpe, el bote y el arañazo
+      raf(0.022, 4200, 5.5, { q: 0.35, en: 0.08, sube: 0.12 }); for (let i = 0; i < 46; i++) { const e = 0.2 + 5 * Math.pow(Math.random(), 1.5); raf((0.03 + 0.1 * Math.random() ** 3) * (1 - e / 7), 1700 + Math.random() * 3800, 0.006 + Math.random() * 0.008, { q: 1.6, en: e }); } // y el surco vacío, que cruje
+    },
     apaga() { tono(0.22, 120, 45, 0.18); raf(0.1, 6000, 0.25, { f2: 900, q: 0.8 }); },
   };
   const suena = (n) => { if (ui().sounds === false) return; try { audio(); RUIDO[n](); } catch (e) { /* sin sonido */ } };

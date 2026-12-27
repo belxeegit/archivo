@@ -7,7 +7,7 @@ const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b
 const quieto = () => document.documentElement.classList.contains('reduce-motion'), Mu = () => window.Music, MP = () => window.MusicaPantalla;
 
 // Medidas del modelo, en metros. eje: centro del plato; piv: donde gira el brazo; R: radio del disco, en mm; funda: dónde se apoya la carátula.
-const D = { esc: 1000, eje: [-0.09, -0.015], piv: [0.069, 0.082, -0.1], R: 140, funda: { x: 0, y: 10, z: -168, w: 300, h: 236, inc: -0.2 } };
+const D = { esc: 1000, eje: [-0.09, -0.015], piv: [0.069, 0.082, -0.1], R: 140, funda: { x: -10, y: 10, z: -168, lado: 288, inc: -0.2 } };
 // Lo que se acaba de pedir, mientras el brazo va y viene; lo pone de verdad la mesa que tienes abierta (cual).
 const pide = { q: null, cual: null }; let suena = () => {}, sucio = () => {};
 export const usa = (o) => { ({ suena, sucio } = o); };
@@ -42,6 +42,15 @@ function pintaGalleta(c, im, q) {
   x.restore(); x.lineWidth = 3; circ(m * 0.985); x.strokeStyle = 'rgba(0,0,0,.35)'; x.stroke(); x.lineWidth = 5; circ(m * 0.29); x.strokeStyle = 'rgba(0,0,0,.13)'; x.stroke(); x.lineWidth = 2; circ(m * 0.297); x.strokeStyle = 'rgba(255,255,255,.16)'; x.stroke(); circ(m * 0.062); x.fillStyle = '#08080a'; x.fill();
 }
 
+// La funda, cuadrada como la de un LP: la carátula entera y, en lo que sobra, una banda de papel con el nombre (el «obi» de los vinilos japoneses).
+function pintaFunda(im, q) {
+  const c = lienzo(N, N), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#d8d1c1'; x.fillRect(0, 0, N, N);
+  const k = N / Math.max(im.width, im.height), w = im.width * k, h = im.height * k, alta = h >= w, b = N - Math.min(w, h); x.drawImage(im, alta ? b : 0, alta ? 0 : b, w, h); if (b < 24) return c;
+  const g = alta ? x.createLinearGradient(b, 0, b + 16, 0) : x.createLinearGradient(0, b, 0, b + 16); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(alta ? b : 0, alta ? 0 : b, alta ? 16 : N, alta ? N : 16); // la banda va por encima y deja su sombra
+  if (alta) { x.translate(b / 2, 56); x.rotate(-Math.PI / 2); x.textAlign = 'right'; } else x.translate(56, b / 2); // arriba, donde no lo tapa el disco
+  const t = q.g || q.t; let p = Math.min(68, b * 0.3); x.textBaseline = 'middle'; x.fillStyle = '#1b1a18'; do x.font = `700 ${p}px Manrope, sans-serif`; while (x.measureText(t).width > N - 112 && (p -= 2) > 26); x.fillText(t, 0, 0, N - 112); return c;
+}
+
 // ---------- El aparato ----------
 export async function tocadiscos(glb) {
   const e = D.esc, G = new T.Group(), I = new T.Group(), s = (await glb('tocadiscos')).clone(true); I.add(s); G.add(I); s.scale.setScalar(e); s.updateMatrixWorld(true);
@@ -61,18 +70,24 @@ export async function tocadiscos(glb) {
   for (const k of [1, -1]) { const g = new T.Mesh(geoG, papel); g.rotation.x = -k * Math.PI / 2; g.position.y = k * 1.25; g.receiveShadow = true; g.renderOrder = 1; dis.add(g); } // una por cara
   luzd.rotation.x = -Math.PI / 2; luzd.position.y = 1.4; luzd.renderOrder = 2; vuelo.add(dis, luzd); vuelo.visible = false; I.add(vuelo); // el brillo no gira con el disco
   // Funda
-  const F = D.funda, tf = new T.CanvasTexture(lienzo(4, 4)); let mapaF = tf; const mf = new T.MeshStandardMaterial({ map: tf, roughness: 0.5 }), mc = new T.MeshStandardMaterial({ color: 0xd9d5cc, roughness: 0.8 }), fu = new T.Group(), fm = new T.Mesh(new T.BoxGeometry(1, 1, 3), [mc, mc, mc, mc, mf, mc]); fm.position.y = 0.5; fm.castShadow = fm.receiveShadow = true; fu.add(fm); fu.position.set(F.x, F.y, F.z); fu.rotation.x = F.inc; fu.visible = false; I.add(fu);
+  const F = D.funda, tf = new T.CanvasTexture(lienzo(4, 4)); let mapaF = tf; const mf = new T.MeshStandardMaterial({ map: tf, roughness: 0.42 }), mc = new T.MeshStandardMaterial({ color: 0xd9d5cc, roughness: 0.8 }), fu = new T.Group(), fm = new T.Mesh(new T.BoxGeometry(F.lado, F.lado, 5), [mc, mc, mc, mc, mf, mc]); fm.position.y = F.lado / 2; fm.castShadow = fm.receiveShadow = true; fu.add(fm); fu.visible = false; I.add(fu);
   // El atril de la funda: un listón negro con su ranura, detrás del aparato.
   const ma = new T.MeshStandardMaterial({ color: 0x17171a, roughness: 0.55 }), at = [[220, 10, 44, 5, F.z], [220, 13, 14, 16.5, F.z + 15], [220, 22, 12, 21, F.z - 16]].map(([w, h, d, y, z]) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), ma); o.position.set(F.x, y, z); o.castShadow = o.receiveShadow = true; I.add(o); return o; });
-  function ponFunda(im) { if (!im) { fu.visible = false; return; } const k = Math.min(1, N / Math.max(im.width, im.height)), c = lienzo(Math.round(im.width * k), Math.round(im.height * k)), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mapaF.dispose(); mf.map = mapaF = t; mf.needsUpdate = true; const q = Math.min(F.w / c.width, F.h / c.height); fm.scale.set(c.width * q, c.height * q, 1); fm.position.y = c.height * q / 2; fu.visible = true; }
+  function ponFunda(im, q) { if (!im) { fu.visible = false; return; } const t = new T.CanvasTexture(pintaFunda(im, q)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mapaF.dispose(); mf.map = mapaF = t; mf.needsUpdate = true; fu.visible = true; }
 
   // ---------- Lo que se mueve ----------
   // E: q lo que hay en el plato, w velocidad, a ángulo del brazo, h levantado (0–1), j la jugada { t, de, q, im, cambia }.
-  const E = { q: null, w: 0, a: 0, h: 0, j: null, id: null, nota: null, mira: 0, trae: null, fuera: false }; const borde = surco(R - 5), dentro = surco(R * 0.4), baja = (yp + 2 - aguja.y) / la, ARR = 0.075;
+  // V0: lo que tarda el disco de antes en guardarse; sin disco en el plato, se empieza ahí.
+  const V0 = 2.1, E = { q: null, w: 0, a: 0, h: 0, j: null, id: null, nota: null, mira: 0, trae: null, fuera: false }; const borde = surco(R - 5), dentro = surco(R * 0.4), baja = (yp + 2 - aguja.y) / la, ARR = 0.075;
   const ponBrazo = () => { codo.rotation.y = E.a; const k = lim(E.a / borde, 0, 1); sube.quaternion.setFromAxisAngle(trans, -(baja * ss(0.55, 0.95, k) + ARR * E.h)); };
-  const mete = (q, im) => { pintaGalleta(ld, im, q); td.needsUpdate = true; ponFunda(im); if (im) im.close(); E.q = q; vuelo.visible = true; sucio(); };
-  const sitioDisco = (y, x) => { vuelo.position.set(cx, yp + 1.2 + y, cz + y * 0.12); vuelo.rotation.x = x; }; sitioDisco(0, 0); ponBrazo();
-  const empieza = (q, im, cambia) => { E.j = { t: cambia ? (E.q ? 0 : 0.9) : 0, de: E.a, q, im, cambia, h: E.h, nota: E.nota }; E.id = q.id; };
+  const mete = (q, im) => { pintaGalleta(ld, im, q); td.needsUpdate = true; ponFunda(im, q); if (im) im.close(); E.q = q; vuelo.visible = true; sucio(); };
+  // Sitios de la funda y del disco: { p, q }. El disco va dentro de su funda, pegado a ella, y entra y sale por la derecha.
+  const pos = (x, y, z, rx = 0, ry = 0, rz = 0) => ({ p: V3(x, y, z), q: new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')) }), en = (o, s) => { o.position.copy(s.p); o.quaternion.copy(s.q); if (o !== vuelo) return; const v = 1 - Math.abs(1 - 2 * (s.q.x * s.q.x + s.q.z * s.q.z)); cara.clearcoat = 0.35 * (1 - v); cara.specularIntensity = 1 - 0.85 * v; luzd.material.opacity = 0.55 - 0.2 * v; }; // de pie refleja el cuarto entero: se apaga para que siga siendo negro
+  const entre = (a, b, k, sube = 0) => { const p = a.p.clone().lerp(b.p, k); p.y += Math.sin(k * Math.PI) * sube; return { p, q: a.q.clone().slerp(b.q, k) }; };
+  const CARA = new T.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2), dentroF = (f, x) => ({ p: V3(x, F.lado / 2, 0).applyQuaternion(f.q).add(f.p), q: f.q.clone().multiply(CARA) }), FUERA = R * 2 + 14;
+  const ATRIL = pos(F.x, F.y, F.z, F.inc), LEJOS = pos(cx - 640, 330, 330, -0.35, 0.9, 0.12), PASO = pos(cx - 60, 190, 110, -0.35, 0.2), MANO = pos(cx + 40, 92, 30, -0.42, 0.13), MANO2 = pos(cx - 40, 92, 30, -0.42, 0.05), PLATO = pos(cx, yp + 1.2, cz), ALTO = pos(cx, yp + 105, cz + 70, 0.2);
+  const reposo = () => { en(vuelo, PLATO); en(fu, ATRIL); }; reposo(); ponBrazo();
+  const empieza = (q, im, cambia) => { E.j = { t: cambia && !E.q ? V0 : 0, de: E.a, q, im, cambia, h: E.h, nota: E.nota }; E.id = q.id; };
   function acaba() { if (pide.cual === M && pide.q === E.j.nota) lanza(); E.j = null; sucio(); }
   function anima(dt, ya) {
     if ((E.mira -= dt) <= 0 || pide.cual === M) { E.mira = 0.15; E.hay = ahora(); } const q = E.hay, lisa = ya || quieto();
@@ -82,16 +97,24 @@ export async function tocadiscos(glb) {
       if (cambia) { E.trae = Promise.race([lee(q.c), new Promise((ok) => setTimeout(ok, 4000, null))]).then(sigue); } else sigue(null);
     }
     const j = E.j; let w = q && q.son && !E.trae ? 1 : 0;
-    if (j) { // brazo fuera, el disco sube, da la vuelta ya con la otra galleta, baja, y la aguja al borde
-      const a = j.t, c = j.cambia, b = (j.t += Math.min(dt, 0.06)), t1 = c ? 1.35 : 0.15, t2 = t1 + 0.5, fin = t2 + 0.22, pasa = (x) => a < x && b >= x;
-      E.h = lerp(j.h, 1, ss(0, 0.18, b)) * (1 - ss(t2, fin, b)); E.a = lerp(c ? lerp(j.de, 0, ss(0.13, 0.48, b)) : j.de, borde, ss(t1, t2, b));
-      if (c) { const m = 0.92, y = 175 * ss(0.4, m, b) * (1 - ss(m, 1.42, b)), g = ss(0.45, m, b) * Math.PI / 2; if (b >= m && !j.puesto) { j.puesto = true; mete(j.q, j.im); j.im = null; } sitioDisco(y, b < m ? g : -(1 - ss(m, 1.38, b)) * Math.PI / 2); fu.rotation.y = b < m ? ss(0.5, m, b) * Math.PI / 2 : -(1 - ss(m, 1.34, b)) * Math.PI / 2; if (pasa(1.4)) suena('posa'); if (b < 1.5) sucio(); w = b > 1.42 ? 1 : 0; } else w = 1;
-      if (pasa(0.02) && E.a > 0.05) suena('paso'); if (pasa(fin - 0.04)) { suena('aguja'); } if (b >= fin) { sitioDisco(0, 0); fu.rotation.y = 0; acaba(); }
+    if (j) {
+      const a = j.t, c = j.cambia, b = (j.t += Math.min(dt, 0.06)), t1 = c ? V0 + 3.15 : 0.15, t2 = t1 + (c ? 0.75 : 0.5), fin = t2 + (c ? 0.75 : 0.35), musica = fin + (c ? 1.1 : 0.5), acabo = c ? musica + 1.2 : musica, pasa = (x) => a < x && b >= x;
+      E.h = lerp(j.h, 1, ss(0, 0.18, b)) * (1 - ss(t2, fin, b)); E.a = lerp(c ? lerp(j.de, 0, ss(0.15, 0.7, b)) : j.de, borde, ss(t1, t2, b)); w = 1;
+      if (c && b < V0) { // el de antes sube, se mete en su funda y se van los dos
+        const f = entre(entre(ATRIL, PASO, ss(1.45, 1.85, b)), LEJOS, ss(1.65, V0 + 0.05, b)); // por encima y por delante de lo que haya al lado
+        en(fu, f); en(vuelo, b < 1.05 ? entre(PLATO, dentroF(ATRIL, FUERA), ss(0.35, 1.05, b), 90) : dentroF(f, FUERA * (1 - ss(1.05, 1.5, b)))); w = 0; if (pasa(1.05)) suena('mete'); if (pasa(1.5)) suena('abre');
+      } else if (c && b < acabo) { // llega la funda y enseña la carátula, sale el disco, ella va al atril y él al plato
+        if (!j.puesto) { j.puesto = true; dis.rotation.y = 0; mete(j.q, j.im); j.im = null; suena('abre'); }
+        const x = b - V0, f = x < 1.35 ? entre(LEJOS, MANO, ss(0, 0.8, x), 30) : entre(entre(MANO, MANO2, ss(1.35, 1.95, x)), ATRIL, ss(1.96, 2.5, x), 50), suelto = 2.02, d = dentroF(x < suelto ? f : MANO2, FUERA * ss(1.35, 1.95, x)); en(fu, f);
+        en(vuelo, x < suelto ? d : x < 2.6 ? entre(d, ALTO, ss(suelto, 2.6, x), 25) : entre(ALTO, PLATO, ss(2.6, 3, x))); w = x > 3.05 ? 1 : 0; if (pasa(V0 + 1.35)) suena('saca'); if (pasa(V0 + 2.44)) suena('carton'); if (pasa(V0 + 2.96)) suena('disco');
+      }
+      if (c) { sucio(); E.zoom = ss(t1 - 0.1, t2 + 0.25, b) * (1 - ss(musica + 0.1, acabo, b)); }
+      if (pasa(0.02) && E.a > 0.05) suena('paso'); if (pasa(fin - 0.06)) suena('aguja'); if (b >= musica && !j.ya) { j.ya = true; if (pide.cual === M && pide.q === j.nota) lanza(); } if (b >= acabo) { reposo(); E.zoom = 0; acaba(); }
     } else if (q && E.q && !E.trae) { const m = Mu().time(), k = m.d ? lim(m.t / m.d, 0, 1) : 0, a = lerp(borde, dentro, k), f = lisa ? 1 : 1 - Math.exp(-dt * 6), parado = !q.son; E.a += (a - E.a) * f; E.h += ((parado ? 1 : 0) - E.h) * f; } else if (!q) { E.a *= Math.exp(-dt * 4); }
     ponBrazo(); E.w += (w - E.w) * (1 - Math.exp(-dt * (w ? 3.5 : 1.8))); if (!quieto()) { const g = -dt * 3.49 * E.w; gira.rotation.y += g; dis.rotation.y += g; } // 33 vueltas y un tercio
   }
   const b = new T.Box3().setFromObject(s, true); for (const o of at) b.expandByObject(o); const dx = (b.min.x + b.max.x) / 2, dz = (b.min.z + b.max.z) / 2; I.position.set(-dx, -b.min.y, -dz);
-  const M = { o: G, w: b.max.x - b.min.x, h: b.max.y - b.min.y, d: b.max.z - b.min.z, anima, vivo: () => !!(E.j || E.w > 0.003), foco: [cx - dx + 90, yp - b.min.y + 40, cz - dz - 30], get E() { return E; }, tira() { E.fuera = true; if (pide.cual === M) lanza(); td.dispose(); mapaF.dispose(); geo.dispose(); geoG.dispose(); for (const o of at) o.geometry.dispose(); luzd.geometry.dispose(); luzd.material.dispose(); fm.geometry.dispose(); for (const m of [cara, canto, papel, ma, mf, mc]) m.dispose(); } };
+  const M = { o: G, w: b.max.x - b.min.x, h: b.max.y - b.min.y, d: b.max.z - b.min.z, anima, vivo: () => !!(E.j || E.w > 0.003), vuela: () => !!(E.j && E.j.cambia), cerca: () => ({ k: E.zoom || 0, p: [cx + R * 0.62 - dx, yp - b.min.y, cz + R * 0.55 - dz] }), foco: [cx - dx + 90, yp - b.min.y + 40, cz - dz - 30], get E() { return E; }, tira() { E.fuera = true; if (pide.cual === M) lanza(); td.dispose(); mapaF.dispose(); geo.dispose(); geoG.dispose(); for (const o of at) o.geometry.dispose(); luzd.geometry.dispose(); luzd.material.dispose(); fm.geometry.dispose(); for (const m of [cara, canto, papel, ma, mf, mc]) m.dispose(); } };
   // Lo que ya suena sale puesto, sin esperar.
   const q = (E.hay = ahora()); if (q) { mete(q, await lee(q.c)); E.id = q.id; anima(0, true); E.w = q.son ? 1 : 0; } return M;
 }
