@@ -5,7 +5,7 @@
 - **Menos cuelgues en toda la app.** Con el archivo entero, varias pantallas se quedaban paradas al entrar o al moverte. Se ve y funciona todo igual.
 - **El álbum de cartas** y el expositor: buscaban el juego de cada carta en el archivo entero, y las dibujaban todas a la vez.
 - **Los juegos** (Bingo, Adivina la carátula, la canción y la captura, Higher or Lower) **y Tierlists** preparan sus listas al rato de arrancar, sin parar nada.
-- **Estudios, Sagas, Buscar, Mi colección, Mi perfil y Música** entran sin el parón de antes.
+- **Estudios, Sagas, Buscar, Mi colección, Mi perfil y Música** hacen mucho menos trabajo al entrar. Nada más arrancar aún puede quedar algún parón corto.
 - **Descargar de ScreenScraper y Borrar imágenes verdes** ya no vuelven a leer todos los catálogos al abrirse.
 
 ## 4.10.1
