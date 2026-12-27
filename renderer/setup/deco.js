@@ -48,7 +48,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     if (!m) return true; const dx = x - c.x, dy = c.def.pared ? y - c.y : 0, dz = c.def.pared ? 0 : y - c.z; return !hijos(c).some((h) => { if (!h.M) return false; const q = vol(h, sup(h.s)); q[0] += dx; q[1] += dx; q[2] += dy; q[3] += dy; q[4] += dz; q[5] += dz; return l.some(([, b]) => chocan(q, b)); });
   }
   // La ventana va en una pared de los lados, donde no hay nada más: x es su sitio a lo largo de esa pared y z, el lado (-1 izquierda, 1 derecha).
-  const largo = (c, x) => lim(x, ZT + c.M.w / 2 + 14, 1500 - c.M.w / 2 + 300);
+  const largo = (c, x) => lim(x, ZT + c.M.hueco[0] + 355, 1460 - c.M.hueco[0]);
   const libre = (c, s, x, y) => c.def.lado ? Math.abs(largo(c, x) - x) < 1 : libre2(c, s, x, y) && despejado(c, s, x, y);
   function hueco(c, s, x, y) { if (c.def.lado) return [largo(c, x), c.def.lado]; if (!c.def.pared && c.M.h * c.e > s.alto) return null; cerca3 = bultos3(c); try { return hueco2(c, s, x, y); } finally { cerca3 = null; } }
   function libre2(c, s, x, y) { // y: fondo en las superficies, altura en la pared
@@ -140,10 +140,10 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   function encaja(c, x = c.x, y = c.def.pared ? c.y : c.z) { return mueve(c, casaDe(c), x, y); }
   const fija = (c) => c.def.balda || (c.M && c.M.estantes); // lo que lleva cosas encima no se gira
   function gira(d) { const c = X.sel; if (c && c.M && c.def.lado) { const a = foto2(); alLargo(c, c.x, c.z > 0 ? -1 : 1); sitio(c, 1); hijos(c).forEach((h) => sitio(h, 1)); if (X.modo === 'escena') { apunta(a); guarda(); } suena('paso'); return; } if (!c || fija(c)) return; ajusta(c, () => { c.r += d * (c.def.pared ? 2.5 : 15) * GR; }); }
-  function crece(d) { const c = X.sel; if (!c || !c.M || c.def.suelo || c.M.estantes) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0, c.e); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
+  function crece(d) { const c = X.sel; if (c && c.M && c.def.otro) return varia(d); if (!c || !c.M || c.def.suelo || c.M.estantes) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0, c.e); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
   function ajusta(c, f) { c.era = null; const v = { r: c.r, e: c.e, x: c.x, y: c.y, z: c.z, s: c.s }, a = foto2(); f(); if (!encaja(c)) { Object.assign(c, v); return; } if (X.modo === 'escena') { apunta(a); recoge(); guarda(); } alumbra(); suena('paso'); }
   // La forma que toca con X. Al acabar las de la peana van las de la pared, y al revés.
-  const otra = (c) => (c.v + 1 < c.def.va.length || !c.def.sigue ? { def: c.def, v: (c.v + 1) % c.def.va.length } : { def: c.def.sigue, v: 0 }), cambiando = new WeakSet();
+  const otra = (c) => (c.def.otra ? { def: c.def, v: c.def.otra(c.v) } : c.v + 1 < c.def.va.length || !c.def.sigue ? { def: c.def, v: (c.v + 1) % c.def.va.length } : { def: c.def.sigue, v: 0 }), cambiando = new WeakSet();
   // 4.2.0: a su tamaño, el de verdad o el de su réplica.
   const suyo = (c) => c.e === 1 && (c.def.cat !== 'figuras' || !!c.t);
   async function real() {
@@ -165,7 +165,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
       if (X.modo === 'mano' && X.sel === c) { mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; } else { apunta(a); recoge(); guarda(); }
     } catch (e) { console.warn('setup:', c.k, e); } finally { cambiando.delete(c); }
   }
-  function varia() { const c = X.sel; if (!c || !c.def.va || cambiando.has(c)) return; const o = otra(c); if (c.M && c.M.pinta) { if (X.modo === 'mano') { c.v = o.v; c.M.pinta(o.v); suena('clic'); } else tinta(c, o.v); B.hints(); return; } if (o.def !== c.def) { pasa(c, { ...o, k: o.def.k, t: 1, r: 0, e: 1, ...(o.def.pared ? { s: 'pared', y: 700, z: 0 } : { s: 'mesa', y: 0, z: 120 }) }).then(() => B.hints()); return; } const a = foto2(); if (X.modo === 'escena') apunta(a); c.v = o.v; suena('clic'); (c.lista = monta(c)).then(() => { if (c.fuera) return; if (!encaja(c)) { const h = c.def.pared ? null : enOtra(c); if (h) [c.x, c.z] = h; } if (X.modo !== 'mano') { recoge(); guarda(); } }).catch(() => { c.mal = false; }); B.hints(); }
+  function varia(d) { const c = X.sel; if (!c || !c.def.va || cambiando.has(c)) return; const o = d ? { def: c.def, v: c.def.otro(c.v, d) } : otra(c); if (c.M && c.M.pinta) { if (X.modo === 'mano') { c.v = o.v; c.M.pinta(o.v); suena('clic'); } else tinta(c, o.v); B.hints(); return; } if (o.def !== c.def) { pasa(c, { ...o, k: o.def.k, t: 1, r: 0, e: 1, ...(o.def.pared ? { s: 'pared', y: 700, z: 0 } : { s: 'mesa', y: 0, z: 120 }) }).then(() => B.hints()); return; } const a = foto2(); if (X.modo === 'escena') apunta(a); c.v = o.v; suena('clic'); (c.lista = monta(c)).then(() => { if (c.fuera) return; if (!encaja(c)) { const h = c.def.pared ? null : enOtra(c); if (h) [c.x, c.z] = h; } if (X.modo !== 'mano') { recoge(); guarda(); } }).catch(() => { c.mal = false; }); B.hints(); }
   // Con el mando, de lado: del mueble a la vitrina y de la vitrina a lo que tenga al lado, a la altura más parecida.
   function cruza(c, s, dx, dt) {
     const d = Math.sign(dx), borde = s.v ? (d > 0 ? s.x1 : s.x0) : MX[d > 0 ? 1 : 0]; if (!d || (mano.x - borde) * d < 0) { mano.lado = 0; return false; } mano.lado = (mano.lado || 0) + dt * Math.abs(dx); if (mano.lado < 0.16) return false;
@@ -288,7 +288,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   X.pistas = () => {
     if (X.modo === 'disco') return MUS.pistas();
     const c = X.sel, pie = c && (c.def.suelo || (c.M && c.M.estantes)), fijo = c && fija(c); if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', ['teles', 'cuarto', 'ejemplos'].includes(cat()) ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
-    const g = [...(c && c.def.lado ? [['LB RB', 'Cambiar de pared']] : fijo ? [] : [['LB RB', 'Girar']]), ...(pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : c && puedeLlenar(c) ? [['Select', 'Más grande']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => o.def.va[o.v])(otra(c))]] : []), ['Y', 'Quitar']];
+    const g = [...(c && c.def.lado ? [['LB RB', 'Cambiar de pared']] : fijo ? [] : [['LB RB', 'Girar']]), ...(c && c.def.otro ? [['LT RT', 'Color del marco']] : pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : c && puedeLlenar(c) ? [['Select', 'Más grande']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => (o.def.dice ? o.def.dice(o.v) : o.def.va[o.v]))(otra(c))]] : []), ['Y', 'Quitar']];
     return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : c && c.def.usa ? [['◀ ▶ ▲ ▼', 'Elegir'], ['A', c.def.usa], ['X', 'Mover'], ...g.filter(([b]) => b !== 'X'), ['B', 'Volver']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
   };
   const talla = (c) => { const q = c.M && c.M.talla; if (!q) return ''; const cm = dice(q.cm * c.e); return ` · ${q.aprox ? 'unos ' : ''}${cm}` + (c.e !== 1 ? ` (${Math.round(c.e * 100)} %)` : q.x > 1 ? `, réplica 1:${q.x}` : ', tamaño real'); };

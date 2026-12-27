@@ -2,8 +2,14 @@
 // fotografiada a varias horas: el cristal calcula qué trozo toca desde donde mira la cámara, así que lo de fuera queda lejos al moverse.
 // La hora y si llueve los dice cuarto.js (V.cielo y V.lluvia). Medidas en mm.
 import * as T from '../vendor/three/three.module.min.js';
-import { tabla, SUELO } from './cuarto.js';
-export const VENTANAS = ['Con cortinas', 'Sin cortinas'];
+import { tabla, SUELO, MADERAS } from './cuarto.js';
+import { aLoLargo } from './muebles.js';
+// El marco y las cortinas se eligen cada uno por su lado. Lo guardado es un solo número: marco × cuántas cortinas hay + cortina.
+const MARCOS = [['blanco', 0xe2dfd7], ['negro', 0x1b1b1e], ['gris', 0x83878a], ['roble', 0xdcc8ab, 'roble'], ['nogal', 0x7a5c49, 'nogal'], ['verde', 0x3d5a48], ['azul', 0x2c4766], ['rojo', 0x8f2a22]];
+const TELAS = [['Cortinas blancas', 0xe6ded0], ['Cortinas crudas', 0xc4ab85], ['Cortinas grises', 0x74777b], ['Cortinas negras', 0x1e1e21], ['Cortinas azul noche', 0x24385c], ['Cortinas verdes', 0x3f5b43], ['Cortinas terracota', 0xa4502f], ['Cortinas mostaza', 0xbd8420], ['Cortinas burdeos', 0x5e1a26], ['Sin cortinas', null]];
+const NT = TELAS.length, TODAS = MARCOS.length * NT;
+export const VENTANAS = Array.from({ length: TODAS }, (_, i) => `Marco ${MARCOS[Math.floor(i / NT)][0]} · ${TELAS[i % NT][0].toLowerCase()}`);
+export const otraTela = (v) => Math.floor(v / NT) * NT + ((v % NT) + 1) % NT, otroMarco = (v, d) => (v + d * NT + TODAS) % TODAS, telaDe = (v) => TELAS[v % NT][0];
 const AN = 1500, AL = 1150, HONDO = 130, CERCO = 66; // el hueco, el grosor de la pared y el marco que lo rodea
 export const ALTURA = 690; // el centro del hueco
 const carga = new T.TextureLoader(); let fotos = null;
@@ -51,14 +57,14 @@ function cortina(an, al, f, m) { // tela con pliegues, más abiertos abajo
 
 export async function ventana(v, C4) {
   const [dia, tarde, noche, lluvia] = await lee(), F = new T.Group(), G = new T.Group(), mats = [], mat = (o) => { const m = new T.MeshStandardMaterial(o); mats.push(m); return m; }, V = C4.V; F.add(G);
-  const blanco = mat({ color: 0xe2dfd7, roughness: 0.42 }), yeso = mat({ color: 0xd3cfc6, roughness: 0.9 }), laton = mat({ color: 0xb08a4a, metalness: 1, roughness: 0.32 });
+  const blanco = mat({ roughness: 0.42 }), yeso = mat({ color: 0xd3cfc6, roughness: 0.9 }), laton = mat({ color: 0xb08a4a, metalness: 1, roughness: 0.32 });
   const pon = (w, h, d, x, y, z, m = blanco, b = 2) => { const o = tabla(w, h, d, m, b); o.position.set(x, y, z); G.add(o); return o; };
   const W = AN + 2 * CERCO, zc = -HONDO + 26; // zc: el plano del cristal
   // El grosor de la pared
-  for (const s of [-1, 1]) { const o = new T.Mesh(new T.PlaneGeometry(HONDO + 14, AL + 4), yeso); o.rotation.y = -s * Math.PI / 2; o.position.set(s * (AN / 2 - 0.8), 0, 7 - HONDO / 2); o.receiveShadow = true; G.add(o); }
-  { const o = new T.Mesh(new T.PlaneGeometry(AN + 4, HONDO + 14), yeso); o.rotation.x = Math.PI / 2; o.position.set(0, AL / 2 - 0.8, 7 - HONDO / 2); o.receiveShadow = true; G.add(o); }
+  for (const s of [-1, 1]) { const o = new T.Mesh(new T.PlaneGeometry(HONDO + 14, AL + 4), yeso); o.rotation.y = -s * Math.PI / 2; o.position.set(s * (AN / 2 - 3), 0, 7 - HONDO / 2); o.receiveShadow = true; G.add(o); }
+  { const o = new T.Mesh(new T.PlaneGeometry(AN + 4, HONDO + 14), yeso); o.rotation.x = Math.PI / 2; o.position.set(0, AL / 2 - 3, 7 - HONDO / 2); o.receiveShadow = true; G.add(o); }
   // Marco de la pared, repisa y su remate
-  for (const s of [-1, 1]) pon(CERCO, AL + CERCO, 18, s * (AN + CERCO) / 2, CERCO / 2, 9); pon(W, CERCO, 18.5, 0, (AL + CERCO) / 2, 9.2); pon(W + 26, 16, 34, 0, AL / 2 + CERCO + 8, 17);
+  for (const s of [-1, 1]) pon(CERCO, AL + CERCO, 18, s * (AN + CERCO) / 2, CERCO / 2, 9).castShadow = false; pon(W, CERCO, 18.5, 0, (AL + CERCO) / 2, 9.2); pon(W + 26, 16, 34, 0, AL / 2 + CERCO + 8, 17);
   pon(AN + 2 * CERCO + 40, 26, 84 + HONDO, 0, -AL / 2 - 13, (84 - HONDO) / 2, blanco, 4); pon(W - 20, 18, 16, 0, -AL / 2 - 35, 8);
   // Dos hojas, cada una con su travesaño, el tope del medio y la manilla
   const L = 38, H2 = AN / 2 - 2; for (const s of [-1, 1]) { const x = s * AN / 4; for (const q of [-1, 1]) pon(L, AL - 4, 36, x + q * (H2 - L) / 2, 0, zc + 14); pon(H2 - 2 * L, L, 35, x, AL / 2 - L / 2 - 2, zc + 14); pon(H2 - 2 * L, L + 14, 35, x, -AL / 2 + L / 2 + 9, zc + 14); pon(H2 - 2 * L, 24, 30, x, AL * 0.2, zc + 13); }
@@ -67,13 +73,17 @@ export async function ventana(v, C4) {
   const mc = new T.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, toneMapped: false }); mats.push(mc); const cr = new T.Mesh(new T.PlaneGeometry(AN, AL), mc); cr.position.z = zc; cr.onBeforeRender = (r, e, cam) => { cr.worldToLocal(U.ojo.value.setFromMatrixPosition(cam.matrixWorld)); U.medio.value = cr.matrixWorld.elements[8] * -0.8; }; G.add(cr);
   // Lo que tapa el sol alrededor del hueco: no se ve, solo hace sombra.
   const nada = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); mats.push(nada); for (const [w, h, x, y] of [[3000, 2000, 0, AL / 2 + 1000], [3000, 2000, 0, -AL / 2 - 1000], [2000, AL, -AN / 2 - 1000, 0], [2000, AL, AN / 2 + 1000, 0]]) { const o = new T.Mesh(new T.BoxGeometry(w, h, 30), nada); o.position.set(x, y, -HONDO - 20); o.castShadow = true; o.userData.tapa = true; G.add(o); }
-  let w = W + 40, h = AL + 2 * CERCO + 60, d = 84, tela = null; if (v === 0) { // barra negra y dos paños de lino
-    const y = AL / 2 + CERCO + 62, lar = ALTURA + y - SUELO - 14, an = AN + 2 * CERCO + 520, negro = mat({ color: 0x17171a, roughness: 0.45, metalness: 0.4 }), b = new T.Mesh(new T.CylinderGeometry(8, 8, an, 20).rotateZ(Math.PI / 2), negro); b.position.set(0, y, 106); b.castShadow = true; G.add(b);
-    for (const s of [-1, 1]) { const p = new T.Mesh(new T.SphereGeometry(15, 24, 16), negro), t = new T.Mesh(new T.CylinderGeometry(5, 5, 106, 12).rotateX(Math.PI / 2), negro); p.position.set(s * an / 2, y, 106); t.position.set(s * (an / 2 - 24), y, 53); p.castShadow = t.castShadow = true; G.add(p, t); }
-    tela = mat({ map: trama(), color: 0xe6ded0, roughness: 1, side: T.DoubleSide, emissive: 0xffffff }); for (const s of [-1, 1]) { const o = cortina(300, lar, s * 1.3, tela); o.position.set(s * (an / 2 - 160), y - lar / 2 + 6, 108); G.add(o); }
-    w = an + 30; h = 2 * y + 30; d = 130;
+  const telas = new T.Group(); let tela = null; G.add(telas); { // barra negra y dos paños de lino
+    const y = AL / 2 + CERCO + 62, lar = ALTURA + y - SUELO - 14, an = AN + 2 * CERCO + 520, negro = mat({ color: 0x17171a, roughness: 0.45, metalness: 0.4 }), b = new T.Mesh(new T.CylinderGeometry(8, 8, an, 20).rotateZ(Math.PI / 2), negro); b.position.set(0, y, 106); b.castShadow = true; telas.add(b);
+    for (const s of [-1, 1]) { const p = new T.Mesh(new T.SphereGeometry(15, 24, 16), negro), t = new T.Mesh(new T.CylinderGeometry(5, 5, 106, 12).rotateX(Math.PI / 2), negro); p.position.set(s * an / 2, y, 106); t.position.set(s * (an / 2 - 24), y, 53); p.castShadow = t.castShadow = true; telas.add(p, t); }
+    tela = mat({ map: trama(), roughness: 1, side: T.DoubleSide, emissive: 0xffffff }); for (const s of [-1, 1]) { const o = cortina(300, lar, s * 1.3, tela); o.position.set(s * (an / 2 - 160), y - lar / 2 + 6, 108); telas.add(o); }
   }
-  const M = { o: F, w, h, d, hueco: [AN / 2, AL / 2], estantes: [{ y: -AL / 2, alto: AL - 40, x0: -AN / 2 + 6, x1: AN / 2 - 6, z0: zc + 46, z1: 80 }], orden: [0], vivo: () => V.lluvia.value > 0.001, tira: () => { G.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of mats) m.dispose(); } };
-  M.anima = (dt) => { if (M.vivo() && !document.documentElement.classList.contains('reduce-motion')) U.t.value += dt; if (tela) tela.emissive.copy(V.claro).multiplyScalar(0.16); };
+  const M = { o: F, hueco: [AN / 2, AL / 2], estantes: [{ y: -AL / 2, alto: AL - 40, x0: -AN / 2 + 6, x1: AN / 2 - 6, z0: zc + 46, z1: 80 }], orden: [0], vivo: () => V.lluvia.value > 0.001, tira: () => { G.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of mats) m.dispose(); } };
+  M.pinta = (n) => {
+    const [, col, ma] = MARCOS[Math.floor(n / NT)] || MARCOS[0], te = (TELAS[n % NT] || TELAS[0])[1], q = ma && MADERAS[ma]; blanco.color.set(col); blanco.map = q ? aLoLargo(ma, q.m[0]) : null; blanco.roughnessMap = q ? aLoLargo(ma, q.m[1]) : null; blanco.normalMap = q && q.nor ? q.m[2] : null; blanco.normalScale.setScalar(q ? q.nor : 1); blanco.roughness = q ? q.rug : 0.42; blanco.needsUpdate = true;
+    telas.visible = te !== null; if (te !== null) tela.color.set(te); const an = AN + 2 * CERCO; [M.w, M.h, M.d] = telas.visible ? [an + 550, AL + 2 * CERCO + 154, 130] : [an + 40, AL + 2 * CERCO + 60, 84]; C4.sucio();
+  };
+  M.pinta(v);
+  M.anima = (dt) => { if (M.vivo() && !document.documentElement.classList.contains('reduce-motion')) U.t.value += dt; tela.emissive.copy(V.claro).multiply(tela.color).multiplyScalar(0.2); };
   return M;
 }

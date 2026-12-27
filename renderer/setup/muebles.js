@@ -8,7 +8,7 @@ const std = (o) => new T.MeshStandardMaterial(o), traspasa = () => {};
 const COLORES = [['Blanco', 'blanco', 0xdedbd3], ['Negro', 'blanco', 0x1d1d20], ['Amarillo', 'blanco', 0xd9a019], ['Rojo', 'blanco', 0xa32a20], ['Petróleo', 'blanco', 0x1f5f66], ['Rosa', 'blanco', 0xc98a86], ['Roble', 'roble', 0xdcc8ab], ['Nogal', 'nogal', 0x7a5c49]];
 export const ACABADO = COLORES.map((c) => c[0]);
 // La foto del roble lleva la veta de arriba abajo y la del nogal, de lado a lado: se gira una copia para que en las dos corra a lo largo de la tabla.
-const giradas = new Map(), aLoLargo = (n, t) => { if (!t || n !== 'roble') return t; if (!giradas.has(t)) { const c = t.clone(); c.rotation = Math.PI / 2; c.needsUpdate = true; giradas.set(t, c); } return giradas.get(t); };
+const giradas = new Map(); export const aLoLargo = (n, t) => { if (!t || n !== 'roble') return t; if (!giradas.has(t)) { const c = t.clone(); c.rotation = Math.PI / 2; c.needsUpdate = true; giradas.set(t, c); } return giradas.get(t); };
 
 // Un mueble: el grupo, su madera (k: más oscura, para las traseras) y una forma corta de poner tablas. Las fotos de la madera son las del cuarto y no se sueltan.
 function taller(v) {
