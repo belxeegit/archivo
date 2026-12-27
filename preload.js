@@ -58,6 +58,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   arteOpenDir: () => invoke('arte-open-dir'),
   animadasList: () => invoke('animadas-list'), // 2.13.0: cartas animadas (GIF)
   animadasOpenDir: () => invoke('animadas-open-dir'),
+  profundidadList: () => invoke('profundidad-list'), // capas de las cartas con profundidad
   vitrinaList: () => invoke('vitrina-list'), // 1.7.0: modelos 3D de la Vitrina
   vitrinaOpenDir: () => invoke('vitrina-open-dir'),
   scanAmbient: () => invoke('scan-ambient'),

@@ -252,6 +252,9 @@ En Explorar → **Sobres**, cada día que abres relicario te toca un sobre con 5
     la Vitrina. Ahí cada objeto lleva una descripción corta (`renderer/vitrina-textos.js`); un `.txt` con el mismo nombre que el
     modelo, a su lado, pone la tuya.
 - La carta seleccionada se mueve: se inclina con el stick derecho o el ratón (se apaga en Editor de tema).
+- **Cartas con profundidad** (4.12.0): las que tienen sus capas en `Relicario-datos\cartas\profundidad\<nombre de la carta>` separan al
+  personaje del fondo al inclinarse. Los archivos de cada carpeta se explican en `renderer/ext/profundidad.js`. Se apaga en
+  Editor de tema → «Cartas: con profundidad».
 - Con Y vas a **Mi álbum**: todas tus cartas por consola y por tipo (LB/RB), con huecos para las que faltan.
 - Se guarda en `usuario\sobres.json`.
 
