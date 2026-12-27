@@ -1691,25 +1691,17 @@
         toast(`Skraper: ${(r.changed || 0).toLocaleString('es')} juegos nuevos o cambiados, ${(r.unchanged || 0).toLocaleString('es')} sin cambios${r.unmatched ? ', ' + r.unmatched.toLocaleString('es') + ' sin reconocer' : ''}`);
         if (r.changed) setTimeout(() => location.reload(), 4500);
       } }] : []),
-    // 2.15.12: borra las plantillas verdes de ScreenScraper para que Skraper vuelva a bajar solo lo que falta.
-    // 2.22.2: sin elegir carpeta: primero pregunta si en tu biblioteca o en una carpeta de Skraper (la de antes).
-    ...(api.skraperCleanGreen ? [{ label: 'Borrar imágenes verdes', value: () => 'de tu biblioteca o de una carpeta de Skraper', accept: async () => {
-        let r = api.libraryCleanGreen ? await api.libraryCleanGreen() : { skraper: true };
-        if (r && r.pickConsole) { openExtScreen('verdes'); return; } // 2.23.0: consola por consola (ext/verdes.js)
-        if (r && r.library && r.ok) {
-          if (!r.found) { toast(`No hay imágenes verdes (${r.scanned.toLocaleString('es')} revisadas)`); return; }
-          toast(`${r.trashed.toLocaleString('es')} imágenes verdes a la papelera y quitadas de las fichas${r.failed ? ` (${r.failed.toLocaleString('es')} no se pudieron)` : ''}. «Descargar de ScreenScraper» puede volver a pedirlas. Recargando…`);
-          setTimeout(() => location.reload(), 4500); return;
+    // Pregunta si en tu biblioteca o en una carpeta de Skraper y abre la pantalla «verdes» (ext/verdes.js), que trabaja en segundo plano.
+    ...(api.greenStart ? [{ label: 'Borrar imágenes verdes', value: () => window.Boxshelf.verdes?.value() || 'de tu biblioteca o de una carpeta de Skraper', accept: async () => {
+        if (window.Boxshelf.verdes?.value()) { openExtScreen('verdes'); return; } // ya está en marcha: a ver cómo va
+        const where = await api.greenWhere();
+        if (where === 'skraper') {
+          const f = await api.pickFolder();
+          if (!f) return;
+          const r = await api.greenStart({ folder: f });
+          if (!r.ok) { toast(r.error); return; }
         }
-        if (r && !r.skraper) { if (r.cancel) toast('No se ha borrado nada'); else if (r.error) toast(r.error); else if (r.ok && !r.found) toast(`No hay imágenes verdes (${(r.scanned || 0).toLocaleString('es')} revisadas)`); return; }
-        const f = await api.pickFolder();
-        if (!f) return;
-        toast('Buscando imágenes verdes…');
-        r = await api.skraperCleanGreen(f);
-        if (!r || r.cancel) { if (r && r.cancel) toast('No se ha borrado nada'); return; }
-        if (!r.ok) { toast(r.error || 'No se pudo'); return; }
-        if (!r.found) { toast(`No hay imágenes verdes (${r.scanned.toLocaleString('es')} revisadas)`); return; }
-        toast(`${r.trashed.toLocaleString('es')} imágenes verdes a la papelera${r.failed ? ` (${r.failed.toLocaleString('es')} no se pudieron)` : ''}. Ya puedes volver a scrapear en Skraper.`);
+        if (where) openExtScreen('verdes');
       } }] : []),
     { label: 'Bandas sonoras de fondo', value: () => (config.music.contextual !== false ? 'Según dónde estés' : 'Solo mi música'), change: () => {
         config.music.contextual = config.music.contextual === false; musicContext();
@@ -1844,7 +1836,7 @@
     ['jugar', 'Jugar y RetroAchievements', 'tus emuladores, tus ROMs y tus logros'],
   ];
   const SECTION_OF = {
-    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes de Skraper': 'biblioteca', 'Borrar imágenes verdes': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
     'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica', 'Sonidos finos': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',

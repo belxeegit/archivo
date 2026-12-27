@@ -1,6 +1,6 @@
 {
   "name": "boxshelf",
-  "version": "4.15.0",
+  "version": "4.16.0",
   "description": "relicario",
   "main": "main.js",
   "scripts": {
@@ -29,6 +29,7 @@
       "defaults/**",
       "detector.js",
       "skraper.js",
+      "verdes.js",
       "igdb.js",
       "updater.js",
       "catalogos.js",

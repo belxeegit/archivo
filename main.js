@@ -718,6 +718,7 @@ ipcMain.handle('update-install', () => upd.install());
 ipcMain.handle('open-release', () => { const st = upd.state(); shell.openExternal(st.url || `https://github.com/${require('./updater').REPO}/releases/latest`); });
 
 ipcMain.handle('get-state', () => {
+  verdes.cleanPending(); // lo ya borrado que falte por quitar de las fichas
   const t0 = Date.now(), library = loadLibrary();
   logLine('Arranque: biblioteca leída en', Date.now() - t0, 'ms ·', library.games.length, 'juegos'); // 2.22.3
   const st = { config: loadConfig(), library, themes: listThemes(), dataDir: dataDir(), libraryDir: libraryDir(), libraryDirs: libraryDirs(), portable: !!process.env.PORTABLE_EXECUTABLE_DIR, version: app.getVersion() };
@@ -742,11 +743,14 @@ function rawLibraries() {
   return { libs, merged };
 }
 // 2.15.10: lo importado se apunta en skraper-importado.json; con { incremental: true } solo entra lo nuevo o cambiado.
+let skraperImporting = false;
 ipcMain.handle('import-skraper', async (_e, folder, opts) => {
   if (!folder) return { ok: false, error: 'No has elegido carpeta.' };
+  if (verdes.status().running) return { ok: false, error: 'Espera a que acabe «Borrar imágenes verdes», o páralo' }; // los dos escriben games.json
   const { libs, merged } = rawLibraries();
   if (!libs.length) return { ok: false, error: 'No encuentro games.json en la biblioteca.' };
   const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
+  skraperImporting = true;
   try {
     const memoFile = path.join(dataDir(), 'skraper-importado.json');
     const state = readJSON(memoFile, {}) || {};
@@ -760,14 +764,10 @@ ipcMain.handle('import-skraper', async (_e, folder, opts) => {
     }
     if (res.ok && res.changed) { try { fs.writeFileSync(memoFile + '.tmp', JSON.stringify(state)); fs.renameSync(memoFile + '.tmp', memoFile); } catch (e) { console.error(e); } }
     return res;
-  } catch (e) { console.error(e); return { ok: false, error: e.message }; }
+  } catch (e) { console.error(e); return { ok: false, error: e.message }; } finally { skraperImporting = false; }
 });
-// 2.22.2: «Borrar imágenes verdes» sin elegir carpeta: primero pregunta dónde (tu biblioteca de relicario o una carpeta de
-// Skraper). En la biblioteca mira el arte de cada biblioteca (media/) y lo bajado de ScreenScraper, manda las verdes a la
-// papelera y las quita de games.json (copia antes en games.json.antes-de-verdes) para que no salgan rotas; lo bajado de
-// ScreenScraper se olvida y «Descargar de ScreenScraper» lo vuelve a pedir (prueba otra región).
-// 2.23.0: consola por consola (Juanjo: todas de golpe era pesadísimo). Sin consola, pregunta dónde y, si es tu biblioteca,
-// la ventana abre la lista de consolas (pantalla «verdes», ext/verdes.js) y vuelve a llamar con { platform }.
+// «Borrar imágenes verdes» (verdes.js): busca en segundo plano y manda a la papelera cada una según la encuentra. Este
+// aviso solo pregunta dónde; la ventana abre la pantalla «verdes» (ext/verdes.js), que elige la consola y pide el trabajo.
 const greenSteamDir = () => path.resolve(steam.root(), 'Archivo-biblioteca-steam');
 function greenRoots(platform) {
   const libs = libraryDirs().filter((d) => path.resolve(d) !== greenSteamDir());
@@ -775,6 +775,12 @@ function greenRoots(platform) {
   const safeP = String(platform).replace(/[^\w.-]/g, '_');
   return [...libs.map((d) => path.join(d, 'media', safeP)), path.join(ssdl.dir(), safeP)].filter((d) => fs.existsSync(d));
 }
+const verdes = require('./verdes').createVerdes({
+  dataDir, log: logLine, roots: greenRoots, trash: (f) => shell.trashItem(f), forget: (gone) => ssdl.forget(gone), fileUrl: (f) => fileUrl('', f),
+  libraryDirs: () => libraryDirs().filter((d) => path.resolve(d) !== greenSteamDir()), // la de Steam la escribe solo steam.js
+  busy: () => (skraperImporting ? 'Espera a que acabe la importación de Skraper' : dataMoving ? 'Se están moviendo tus datos' : ''),
+  notify: (channel, data) => { if (win && !win.isDestroyed()) win.webContents.send(channel, data); },
+});
 ipcMain.handle('green-consoles', () => {
   const plats = rawPlatforms(), out = [];
   const ids = new Set();
@@ -783,119 +789,16 @@ ipcMain.handle('green-consoles', () => {
   out.sort((a, b) => (+a.year || 9999) - (+b.year || 9999) || String(a.name).localeCompare(String(b.name)));
   return out;
 });
-ipcMain.handle('library-clean-green', async (_e, opts) => {
-  const platform = opts && opts.platform;
-  if (!platform) {
+ipcMain.handle('green-where', async () => {
   const where = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 2, title: 'Relicario',
     message: '¿Dónde busco las imágenes verdes de ScreenScraper?',
-    detail: 'En tu biblioteca de relicario: lo importado de Skraper y lo bajado de ScreenScraper. Se quitan también de las fichas.\n\nEn una carpeta de Skraper: para que Skraper vuelva a bajar solo lo que falta.',
+    detail: 'En tu biblioteca de relicario: lo importado de Skraper y lo bajado de ScreenScraper. Se quitan también de las fichas.\n\nEn una carpeta de Skraper: para que Skraper vuelva a bajar solo lo que falta. Al elegirla empieza, y las verdes van a la papelera según aparecen.',
     buttons: ['En mi biblioteca', 'En una carpeta de Skraper…', 'Cancelar'] });
-  if (where.response === 1) return { ok: false, skraper: true };
-  if (where.response !== 0) return { ok: false, cancel: true };
-  return { ok: true, pickConsole: true };
-  }
-  const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
-  const steamDir = greenSteamDir();
-  const roots = greenRoots(platform);
-  const found = [], byDir = {};
-  let scanned = 0;
-  try {
-    // 3.4.4: el porcentaje cuenta todas las carpetas juntas.
-    const S = require('./skraper'), tiempo = creaTiempo(), listas = [];
-    send('Buscando imágenes verdes…');
-    for (const r of roots) listas.push(await S.imagesIn(r));
-    const total = listas.reduce((a, l) => a + l.length, 0);
-    for (const [i, r] of roots.entries()) {
-      // 2.22.9: dice qué carpeta está mirando y deja en registro.txt lo que ha encontrado en cada una.
-      const libOf = platform === '*' ? path.dirname(r) : path.dirname(path.dirname(r));
-      const name = path.resolve(r).startsWith(path.resolve(ssdl.dir())) ? 'bajado de ScreenScraper' : (path.basename(libOf).replace(/^(archivo|alejandria|relicario)-biblioteca-?/i, '') || path.basename(libOf)), t0 = Date.now();
-      const res = await S.findGreen(r, (p) => send(junta('Buscando imágenes verdes…', tiempo.texto(scanned + p.hechas, total), `${(found.length + p.verdes).toLocaleString('es')} encontradas`, name)), listas[i]);
-      logLine(`Borrar verdes: ${r} · ${res.scanned} imágenes, ${res.files.length} verdes, ${res.undecoded || 0} sin poder leer, ${Math.round((Date.now() - t0) / 1000)} s`);
-      found.push(...res.files); scanned += res.scanned;
-      for (const f of res.files) { const k = path.relative(path.dirname(r), path.dirname(f)); byDir[k] = (byDir[k] || 0) + 1; }
-    }
-  } catch (e) { console.error(e); return { ok: false, error: e.message }; }
-  if (!found.length) return { ok: true, found: 0, trashed: 0, scanned, library: true };
-  const n = (x) => x.toLocaleString('es');
-  const rows = Object.entries(byDir).sort((a, b) => b[1] - a[1]);
-  const detail = rows.slice(0, 14).map(([d, c]) => `${d}: ${n(c)}`).join('\n') + (rows.length > 14 ? `\n… y ${rows.length - 14} carpetas más` : '')
-    + `\n\n(Revisadas ${n(scanned)} imágenes de tu biblioteca)\n\nVan a la papelera de Windows y se quitan de las fichas. Si te equivocas, se pueden restaurar desde la papelera (y games.json.antes-de-verdes).`;
-  for (;;) {
-    const a = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 2, title: 'Relicario',
-      message: `¿Mandar a la papelera ${n(found.length)} imágenes verdes de ScreenScraper?`, detail,
-      buttons: ['Mandar a la papelera', 'Ver la lista', 'Cancelar'] });
-    if (a.response === 1) {
-      const txt = path.join(app.getPath('temp'), 'relicario-imagenes-verdes.txt');
-      try { fs.writeFileSync(txt, '\ufeff' + found.join('\r\n')); await shell.openPath(txt); } catch (e) { console.error(e); }
-      continue;
-    }
-    if (a.response !== 0) return { ok: false, cancel: true };
-    break;
-  }
-  const gone = new Set();
-  let failed = 0, last = 0;
-  const tiempo = creaTiempo();
-  for (const f of found) {
-    try { await shell.trashItem(f); gone.add(path.resolve(f)); } catch (e) { failed++; }
-    if (Date.now() - last > 700) { last = Date.now(); send(junta('Mandando a la papelera…', tiempo.texto(gone.size + failed, found.length), `${n(gone.size + failed)} de ${n(found.length)}`)); }
-  }
-  // Fuera de las fichas: arte, portada y logo que apuntaban a lo borrado (del juego y de cada versión).
-  const { libs } = rawLibraries();
-  for (const { dir, file, lib } of libs) {
-    if (path.resolve(dir) === steamDir) continue;
-    const dead = (src) => typeof src === 'string' && src && !/^[a-z]+:/i.test(src) && gone.has(path.resolve(dir, src));
-    let changed = false;
-    for (const g of lib.games) {
-      for (const o of [g, ...(g.versions || [])]) {
-        if (Array.isArray(o.art) && o.art.some((a) => a && dead(a.src))) { o.art = o.art.filter((a) => !(a && dead(a.src))); changed = true; }
-        for (const k of ['cover', 'logo']) if (dead(o[k])) { o[k] = ''; changed = true; }
-        if (Array.isArray(o.screenshots) && o.screenshots.some(dead)) { o.screenshots = o.screenshots.filter((x) => !dead(x)); changed = true; }
-      }
-      if (!g.cover) { const v = (g.versions || []).find((x) => x.cover); const a = (g.art || []).find((x) => x.type === 'box_front'); if (v || a) { g.cover = v ? v.cover : a.src; changed = true; } }
-      for (const v of g.versions || []) if (!v.cover) { const a = (v.art || []).find((x) => x.type === 'box_front'); if (a) { v.cover = a.src; changed = true; } }
-    }
-    if (!changed) continue;
-    const bak = path.join(dir, 'games.json.antes-de-verdes');
-    try { if (!fs.existsSync(bak)) fs.copyFileSync(file, bak); fs.writeFileSync(file + '.tmp', JSON.stringify(lib, null, 1)); fs.renameSync(file + '.tmp', file); }
-    catch (e) { logLine('Borrar verdes:', e.message); }
-  }
-  let forgot = 0; try { forgot = ssdl.forget(gone); } catch (e) { logLine('Borrar verdes (ScreenScraper):', e.message); }
-  logLine(`Borrar verdes: ${gone.size} a la papelera, ${failed} no se pudieron, ${forgot} de ScreenScraper para volver a pedir`);
-  return { ok: true, found: found.length, trashed: gone.size, failed, scanned, library: true };
+  return ['biblioteca', 'skraper'][where.response] || '';
 });
-// 2.15.12: borrar las plantillas verdes de ScreenScraper de una carpeta de Skraper, para que al volver a scrapear Skraper
-// baje solo lo que falta (se salta lo que ya existe). Cuenta, pregunta y las manda a la papelera de Windows.
-ipcMain.handle('skraper-clean-green', async (_e, folder) => {
-  if (!folder) return { ok: false, error: 'No has elegido carpeta.' };
-  const send = (t) => { if (win && !win.isDestroyed()) win.webContents.send('skraper-progress', t); };
-  let res, tiempo = creaTiempo();
-  send('Buscando imágenes verdes…');
-  try { res = await require('./skraper').findGreen(folder, (p) => send(junta('Buscando imágenes verdes…', tiempo.texto(p.hechas, p.total), `${p.verdes.toLocaleString('es')} encontradas`))); } catch (e) { console.error(e); return { ok: false, error: e.message }; }
-  if (!res.files.length) return { ok: true, found: 0, trashed: 0, scanned: res.scanned };
-  const n = (x) => x.toLocaleString('es');
-  const rows = Object.entries(res.byDir).sort((a, b) => b[1] - a[1]);
-  const detail = rows.slice(0, 14).map(([d, c]) => `${d}: ${n(c)}`).join('\n') + (rows.length > 14 ? `\n… y ${rows.length - 14} carpetas más` : '')
-    + `\n\n(Revisadas ${n(res.scanned)} imágenes en ${folder})\n\nVan a la papelera de Windows: si te equivocas, se pueden restaurar desde ahí.`;
-  for (;;) {
-    const a = await dialog.showMessageBox(win, { type: 'question', noLink: true, defaultId: 0, cancelId: 2, title: 'Relicario',
-      message: `¿Mandar a la papelera ${n(res.files.length)} imágenes verdes de ScreenScraper?`, detail,
-      buttons: ['Mandar a la papelera', 'Ver la lista', 'Cancelar'] });
-    if (a.response === 1) {
-      const txt = path.join(app.getPath('temp'), 'relicario-imagenes-verdes.txt');
-      try { fs.writeFileSync(txt, '\ufeff' + res.files.join('\r\n')); await shell.openPath(txt); } catch (e) { console.error(e); }
-      continue;
-    }
-    if (a.response !== 0) return { ok: false, cancel: true };
-    break;
-  }
-  let trashed = 0, failed = 0, last = 0;
-  tiempo = creaTiempo();
-  for (const f of res.files) {
-    try { await shell.trashItem(f); trashed++; } catch (e) { failed++; }
-    if (Date.now() - last > 700) { last = Date.now(); send(junta('Mandando a la papelera…', tiempo.texto(trashed + failed, res.files.length), `${n(trashed + failed)} de ${n(res.files.length)}`)); }
-  }
-  return { ok: true, found: res.files.length, trashed, failed, scanned: res.scanned };
-});
+ipcMain.handle('green-start', (_e, job) => verdes.start(job));
+ipcMain.handle('green-stop', (_e, id) => verdes.stop(id));
+ipcMain.handle('green-status', () => verdes.status());
 // Elegir la carpeta de la biblioteca: solo vale si tiene games.json. '' vuelve a la búsqueda automática.
 ipcMain.handle('set-library-folder', (_e, folder) => {
   if (folder && !hasGames(folder)) {
@@ -1334,6 +1237,7 @@ ipcMain.handle('import-portable', async () => {
   if (dataMoving) return { ok: false, error: 'Ya se están moviendo los datos' };
   dataMoving = true;
   try {
+    await verdes.stop(); // que no borre nada mientras se copia
     // 3.4.4: archivo a archivo, para que relicario no se quede parado y se vea cuánto falta.
     const ida = listFiles(src), copia = fs.existsSync(dst) ? listFiles(dst) : null, peso = (l) => l.reduce((n, f) => n + (f.size || 0), 0);
     const total = peso(ida) + peso(copia || []), tiempo = creaTiempo();
@@ -1384,6 +1288,7 @@ ipcMain.handle('data-dir-choose', async () => {
     const p = pointer(); delete p.borrar; writeDataPointer(p);
     restart(); return { ok: true, used: true, dir: dst };
   }
+  await verdes.stop(); // que no borre nada mientras se copia
   let files;
   try { files = listFiles(src); } catch (e) { return { ok: false, error: 'No se pudo leer la carpeta actual: ' + e.message }; }
   const total = files.reduce((n, f) => n + (f.size || 0), 0);

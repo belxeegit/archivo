@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 4.16.0
+
+- **Las imágenes verdes se borran según aparecen.** Eliges una consola y cada verde va a la papelera nada más encontrarla, sin esperar a leerlas
+  todas. También en una carpeta de Skraper.
+- **Sin quedarte encerrado en esa pantalla.** Sales con B y sigue por detrás; al acabar te avisa. Puedes poner varias consolas en cola, y pararla
+  pulsando otra vez: lo ya borrado se queda en la papelera.
+- **Sin recargar al terminar.** Lo borrado desaparece de las fichas solo, también si cierras relicario a medias.
+
 ## 4.15.0
 
 - **Doce muebles más para Tu setup, como los de IKEA.** De pie: estanterías de cubos, librerías, una de metal y cristal, otra de rejilla, un carrito
