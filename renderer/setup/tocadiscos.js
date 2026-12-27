@@ -66,7 +66,14 @@ function pintura(cuerpo, v) {
   // Qué trozos del dibujo son la tapa: los de las caras de arriba del cuerpo, a la altura de la tapa.
   const g = cuerpo.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index; x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 2; if (ct) for (let i = 0; i < I.count; i += 3) { const n = [0, 1, 2].map((k) => I.getX(i + k)); if (n.some((k) => P.getY(k) < 0.1 || P.getY(k) > 0.12)) continue; x.beginPath(); n.forEach((k, j) => x[j ? 'lineTo' : 'moveTo'](U.getX(k) * W, U.getY(k) * H)); x.closePath(); x.fill(); x.stroke(); }
   const tapa = x.getImageData(0, 0, W, H).data; x.drawImage(im, 0, 0); const D2 = x.getImageData(0, 0, W, H), d = D2.data;
-  for (let i = 0; i < d.length; i += 4) { const w = lim((d[i] - d[i + 1] - 40) / 105, 0, 1); if (w) for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * (1 - w) + cb[k] * w; else if (ct && tapa[i + 3] > 127 && d[i] > 36 && d[i] < 78) { const l = 1 + (d[i] / 54 - 1) * 0.35; for (let k = 0; k < 3; k++) d[i + k] = ct[k] * l; } } // la tapa es gris oscuro y lisa; sus rótulos y ranuras se quedan
+  // La tapa es gris oscuro y lisa, y sus rótulos y ranuras se quedan. Se pinta solo el trozo seguido más grande: las tiras de los mandos tienen casi el mismo gris y saldrían a manchas.
+  const zona = new Uint16Array(W * H), pila = []; let n = 0, mayor = 0, tam = 0; const lisa = (j) => !zona[j] && tapa[j * 4 + 3] > 127 && d[j * 4] > 36 && d[j * 4] < 78;
+  if (ct) for (let i = 0; i < zona.length && n < 65535; i++) {
+    if (!lisa(i)) continue; let m = 0; zona[i] = ++n; pila.push(i);
+    while (pila.length) { const j = pila.pop(), cx = j % W; m++; for (const k of [cx ? j - 1 : -1, cx < W - 1 ? j + 1 : -1, j - W, j + W]) if (k >= 0 && k < zona.length && lisa(k)) { zona[k] = n; pila.push(k); } }
+    if (m > tam) { tam = m; mayor = n; }
+  }
+  for (let i = 0; i < d.length; i += 4) { const w = lim((d[i] - d[i + 1] - 40) / 105, 0, 1); if (w) for (let k = 0; k < 3; k++) d[i + k] = d[i + k] * (1 - w) + cb[k] * w; else if (mayor && zona[i / 4] === mayor) { const l = 1 + (d[i] / 54 - 1) * 0.35; for (let k = 0; k < 3; k++) d[i + k] = ct[k] * l; } }
   x.putImageData(D2, 0, 0); const q = new T.CanvasTexture(c); q.flipY = false; q.colorSpace = T.SRGBColorSpace; for (const k of ['wrapS', 'wrapT', 'minFilter', 'magFilter', 'anisotropy']) q[k] = de[k]; pintados.set(v, q); return q;
 }
 
