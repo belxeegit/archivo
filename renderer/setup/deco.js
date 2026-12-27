@@ -63,7 +63,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     if (otro) Object.assign(c, otro); if (c.g) { G.remove(c.g); tira(c.M); } c.M = M; c.g = g; G.add(g); sitio(c, 1); alumbra();
   }
   const mira = V3(); function meta(c, v = mira) { if (c.def.pared) return v.set(c.x, c.y, ZT + 1); const s = sup(c.s); return v.set(c.x, s ? s.y : 0, c.z); }
-  function sitio(c, ya) { if (!c.g) return; const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.sinTecho && c.s === 'tv'); C4.sucio(); }
+  function sitio(c, ya) { if (!c.g) return; if (c.M.vaSitio) { const s = /^h/.test(c.s) && sup(c.s); c.M.vaSitio(s ? s.alto / c.e : 0); } const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.sinTecho && c.s === 'tv'); C4.sucio(); }
   function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.sinTecho && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.distance = c.M.luz.lejos || 1300; q.decay = c.M.luz.cae || 1.75; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); C4.ancho(Math.max(1500, ...vits().map((v) => Math.abs(v.x - CX) + 260))); }
   const pinta5 = () => luces.forEach((q) => { const c = q.userData.c; if (q.intensity && c && c.g) { q.position.set(...c.M.luz.p).multiplyScalar(c.e).applyAxisAngle(c.def.pared ? V3(0, 0, 1) : V3(0, 1, 0), c.r).add(c.g.position); } });
   function crea(d) { const def = de(d); if (!def) return null; const c = { id: d.id || sig++, k: d.k, def, s: d.s || (def.pared ? 'pared' : def.suelo ? 'suelo' : 'mesa'), x: d.x || 0, y: d.y || 0, z: d.z || 0, r: d.r || 0, e: d.e || 1, v: d.v || 0, t: d.t || 0, sube: 0 }; sig = Math.max(sig, c.id + 1); cosas.push(c); c.lista = monta(c).catch((e) => { console.warn('setup:', d.k, e); c.mal = true; }); return c; }
@@ -140,7 +140,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
       if (X.modo === 'mano' && X.sel === c) { mano.x = c.x; mano.y = c.def.pared ? c.y : c.z; } else { apunta(a); recoge(); guarda(); }
     } catch (e) { console.warn('setup:', c.k, e); } finally { cambiando.delete(c); }
   }
-  function varia() { const c = X.sel; if (!c || !c.def.va || cambiando.has(c)) return; const o = otra(c); if (o.def !== c.def) { pasa(c, { ...o, k: o.def.k, t: 1, r: 0, e: 1, ...(o.def.pared ? { s: 'pared', y: 700, z: 0 } : { s: 'mesa', y: 0, z: 120 }) }).then(() => B.hints()); return; } const a = foto2(); if (X.modo === 'escena') apunta(a); c.v = o.v; suena('clic'); (c.lista = monta(c)).then(() => { if (c.fuera) return; if (!encaja(c)) { const h = c.def.pared ? null : enOtra(c); if (h) [c.x, c.z] = h; } if (X.modo !== 'mano') { recoge(); guarda(); } }).catch(() => { c.mal = false; }); B.hints(); }
+  function varia() { const c = X.sel; if (!c || !c.def.va || cambiando.has(c)) return; const o = otra(c); if (c.M && c.M.pinta) { if (X.modo === 'mano') { c.v = o.v; c.M.pinta(o.v); suena('clic'); } else tinta(c, o.v); B.hints(); return; } if (o.def !== c.def) { pasa(c, { ...o, k: o.def.k, t: 1, r: 0, e: 1, ...(o.def.pared ? { s: 'pared', y: 700, z: 0 } : { s: 'mesa', y: 0, z: 120 }) }).then(() => B.hints()); return; } const a = foto2(); if (X.modo === 'escena') apunta(a); c.v = o.v; suena('clic'); (c.lista = monta(c)).then(() => { if (c.fuera) return; if (!encaja(c)) { const h = c.def.pared ? null : enOtra(c); if (h) [c.x, c.z] = h; } if (X.modo !== 'mano') { recoge(); guarda(); } }).catch(() => { c.mal = false; }); B.hints(); }
   // Con el mando, de lado: del mueble a la vitrina y de la vitrina a lo que tenga al lado, a la altura más parecida.
   function cruza(c, s, dx, dt) {
     const d = Math.sign(dx), borde = s.v ? (d > 0 ? s.x1 : s.x0) : MX[d > 0 ? 1 : 0]; if (!d || (mano.x - borde) * d < 0) { mano.lado = 0; return false; } mano.lado = (mano.lado || 0) + dt * Math.abs(dx); if (mano.lado < 0.16) return false;
@@ -193,11 +193,12 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // solo: se ha venido nada más que a poner música (3.16.0), así que al cerrar se sale en vez de quedarse decorando.
   let solo = false; const cerca = { c: null, k: 0 }; usaDiscos({ suena, sucio: () => C4.sucio() });
   const MUS = panel({ B, ui, paso: () => suena('paso'), cierra: () => { MUS.cierra(); if (!solo) return va('escena'); solo = false; va('ver'); sale(); } });
-  function abreDisco(c, nadaMas) { if (!c || !c.M || !c.M.foco) return; solo = !!nadaMas; cerca.c = c; suena('clic'); va('disco'); MUS.abre(c.M); }
+  function abreDisco(c, nadaMas) { if (!c || !c.M || !c.M.foco) return; solo = !!nadaMas; cerca.c = c; suena('clic'); va('disco'); MUS.abre(c.M, { v: () => c.v, pon: (v) => tinta(c, v) }); }
+  function tinta(c, v) { apunta(foto2()); c.v = v; c.M.pinta(v); suena('clic'); guarda(); } // 4.13.0
   X.tieneDisco = () => cosas.some((c) => c.def.usa && c.g); X.abreDisco = abreDisco; X.disco = () => cosas.find((c) => c.def.usa && c.g && c.g.visible && c.M && c.M.foco) || null; X.encima = encima; X.coge = (k, conRaton) => toma(de({ k }), conRaton);
   const cp = V3(), cm = V3(); function deCerca(p, m, as) {
-    const c = cerca.c, k = cerca.k * cerca.k * (3 - 2 * cerca.k); if (!k || !c || !c.g || !c.M.foco) return; const h = /^h/.test(c.s), el = (h ? 17 : 38) * GR, a = lim(Math.atan2(Math.sin(c.r), Math.cos(c.r)), -1, 1) * 0.6, d = 1330 * Math.max(0.8, c.e) * Math.max(1, 1.62 / as), lado = d * 0.2309 * as * 0.33;
-    cm.set(...c.M.foco).multiplyScalar(c.e).applyAxisAngle(V3(0, 1, 0), c.r).add(c.g.position); cm.x += Math.cos(a) * lado; cm.z -= Math.sin(a) * lado; cm.y -= d * 0.02; cp.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).multiplyScalar(d).add(cm); p.lerp(cp, k); m.lerp(cm, k);
+    const c = cerca.c, k = cerca.k * cerca.k * (3 - 2 * cerca.k); if (!k || !c || !c.g || !c.M.foco) return; const h = /^h/.test(c.s), el = lerp(h ? 17 : 38, h ? 14 : 24, c.M.cerca ? c.M.cerca().k : 0) * GR, a = lim(Math.atan2(Math.sin(c.r), Math.cos(c.r)), -1, 1) * 0.6, z = c.M.cerca ? c.M.cerca() : { k: 0 }, d = 1330 * lerp(1, 0.42, z.k) * Math.max(0.8, c.e) * Math.max(1, 1.62 / as), lado = d * 0.2309 * as * 0.33;
+    cm.set(...c.M.foco); if (z.k) cm.lerp(V3(...z.p), z.k); cm.multiplyScalar(c.e).applyAxisAngle(V3(0, 1, 0), c.r).add(c.g.position); cm.x += Math.cos(a) * lado; cm.z -= Math.sin(a) * lado; cm.y -= d * 0.02; cp.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el)).multiplyScalar(d).add(cm); p.lerp(cp, k); m.lerp(cm, k);
   }
 
   // ---------- Bandeja ----------
@@ -298,7 +299,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
 
   // 3.16.2: dónde se mueve algo con el cuarto quieto, en puntos del dibujo: [x, y desde abajo, ancho, alto]. null: hay que dibujarlo todo.
   X.vivos = (w, h) => {
-    if (X.trae || X.modo === 'mano') return null; const l = [], V8 = [];
+    if (X.trae || X.modo === 'mano' || cosas.some((c) => c.M && c.M.vuela && c.M.vuela())) return null; const l = [], V8 = [];
     const cabe = () => { let a = 1, b = -1, d = 1, u = -1; for (const v of V8) { v.project(cam); a = Math.min(a, v.x); b = Math.max(b, v.x); d = Math.min(d, v.y); u = Math.max(u, v.y); } V8.length = 0; const x0 = Math.max(0, Math.floor(((a + 1) / 2) * w) - 6), x1 = Math.min(w, Math.ceil(((b + 1) / 2) * w) + 6), y0 = Math.max(0, Math.floor(((d + 1) / 2) * h) - 6), y1 = Math.min(h, Math.ceil(((u + 1) / 2) * h) + 6); if (x1 > x0 && y1 > y0) l.push([x0, y0, x1 - x0, y1 - y0]); };
     for (const c of cosas) {
       if (!c.g || !c.g.visible || !(c.M.vivo ? c.M.vivo() : c.M.anima || (c.k === 'lava' && !quieto()))) continue; const { w: W1, h: H1, d: D1 } = c.M, p = c.def.pared, m = 0.56;

@@ -4,7 +4,7 @@
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { tabla } from './cuarto.js';
-import { tocadiscos } from './tocadiscos.js';
+import { tocadiscos, COLORES } from './tocadiscos.js';
 import { vitrina, VITRINAS } from './vitrina.js';
 import { ikea } from './ikea.js';
 import { norma, mide, escala, enPared, dice } from './tamanos.js';
@@ -163,7 +163,7 @@ export function catalogo(B) {
     if (enPared(t)) { const p = alta({ ...b, k: 'w:' + m.name, pared: 1, va: t.k !== 'a' ? ['En la pared', 'Del otro lado'] : t.cm <= 128 ? ['En la pared', 'En la pared, de pie'] : ['En la pared'], haz: (v) => colgado(m.name, t, v) }); d.sigue = p; p.sigue = d; if (t.cm >= 45) d.ini = () => [p, 0]; } // la espada y el escudo, de primeras, a la pared
   }
   for (const n in NOMBRE) if (window.RelicarioConsolas.hay(n)) L.consolas.push(alta({ k: 'x-' + n, cat: 'consolas', t: NOMBRE[n], s: 'Consola', haz: () => consola(n) }));
-  if (window.MusicaPantalla) L.luces.push(alta({ k: 'tocadiscos', cat: 'luces', t: 'Tocadiscos', s: 'Pon tu música', usa: 'Poner música', haz: () => tocadiscos(glb) })); // 3.13.0
+  if (window.MusicaPantalla) L.luces.push(alta({ k: 'tocadiscos', cat: 'luces', t: 'Tocadiscos', s: 'Pon tu música', usa: 'Poner música', va: COLORES, haz: (v) => tocadiscos(glb, v) })); // 3.13.0
   L.luces.push(alta({ k: 'altavoces', cat: 'luces', t: 'Altavoces', s: 'Negros, con madera', va: ['Uno', 'La pareja'], haz: (v) => altavoces(v) })); // 3.13.1
   for (const d of [{ k: 'lava', t: 'Lámpara de lava', s: 'Se mueve y da luz', va: LAVAS, haz: async (v) => lava(v) },
     { k: 'flexo', t: 'Flexo naranja', s: 'Da luz', haz: () => flexo('flexo', 620, -Math.PI / 2, 0xffb066, 190000) },

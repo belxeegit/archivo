@@ -88,6 +88,7 @@
       models3d = (l || []).map((m) => { const i = m.name.lastIndexOf(' - '); return { key: 'v:' + m.name, name: m.name, title: (i > 0 ? m.name.slice(0, i) : m.name).trim(), game: i > 0 ? m.name.slice(i + 3).trim() : '' }; })
         .sort((a, b) => a.name.localeCompare(b.name, 'es'));
     }).catch((e) => console.warn('sobres: no se pudo leer la vitrina', e)) : null,
+    window.RelicarioProfundidad ? window.RelicarioProfundidad.lee().catch((e) => console.warn('profundidad: no se pudo leer la carpeta', e)) : null,
     // 1.9.0: skins extra de avatares (clave k:<avatar>/<archivo>)
     window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => {
       skins = l || [];
@@ -145,7 +146,7 @@
   }
   const gameOfSpecial = (s) => (s && s.game ? gameOfName(s.game) : null);
   // El juego de cada carta, también a ratos en cuanto se sabe qué cartas hay.
-  escenasLeidas.then(() => B.preparado(() => 1, function* () { for (const l of [scenes, chars, arts, anims, models3d]) for (const s of l) { gameOfSpecial(s); yield; } }, { prisa: true })).catch(() => {});
+  escenasLeidas.then(() => B.preparado(() => 1, function* () { while (!nombres.paso()) yield; for (const l of [scenes, chars, arts, anims, models3d]) for (const s of l) { gameOfSpecial(s); yield; } }, { prisa: true })).catch(() => {});
 
   // ---------- Rareza de cada juego ----------
   // Legendarias: los muy queridos. Raras: las sagas conocidas y los juegos con curiosidades. Comunes: el resto.
@@ -1007,6 +1008,15 @@
   const tiltOn = () => !(window.Theme && Theme.json && Theme.json.cardTilt === false) && !document.documentElement.classList.contains('reduce-motion');
   let tiltCard = null, tiltRaf = 0, mouse = null;
   const tv = { x: 0, y: 0 };
+  // Cartas con profundidad (ext/profundidad.js): la clave de la carta que se inclina. Las que faltan o están boca abajo, no.
+  const profundidad = window.RelicarioProfundidad;
+  function claveDe(el) {
+    if (el.classList.contains('sb-miss')) return '';
+    const sc = el.closest('#sb-scene'); if (sc) return sc.dataset.k || '';
+    if (el.dataset.k) return el.dataset.k;
+    const sl = el.closest('.sb-slot'), c = sl && !sl.classList.contains('sb-down') && S.today && S.today.cards[+sl.dataset.i];
+    return c ? String(c.k) : '';
+  }
   // 2.19.3 (Juanjo: con el ratón no se podía): en la carta en 3D se agarra y se arrastra con el ratón (se queda como
   // la dejas, igual que el visor «Ver en 3D» de las cajas), la rueda acerca y aleja y el clic derecho la pone recta.
   const d3 = { x: 0, y: 0, z: 1, held: false };
@@ -1059,7 +1069,7 @@
   function tiltLoop(t) {
     tiltRaf = 0;
     const el = tiltOn() ? tiltTarget() : null;
-    if (el !== tiltCard) { resetTilt(tiltCard); tiltCard = el; tv.x = 0; tv.y = 0; }
+    if (el !== tiltCard) { profundidad && profundidad.suelta(); resetTilt(tiltCard); tiltCard = el; tv.x = 0; tv.y = 0; }
     if (!el) { tiltRaf = requestAnimationFrame(tiltLoop); return; }
     // Objetivo: stick derecho > ratón encima de la carta (último segundo y medio) > balanceo suave.
     let gx = 0, gy = 0;
@@ -1080,6 +1090,7 @@
     el.style.setProperty('--mx', Math.max(0, Math.min(100, 50 + tv.x * 45)).toFixed(1) + '%');
     el.style.setProperty('--my', Math.max(0, Math.min(100, 50 + tv.y * 45)).toFixed(1) + '%');
     if (big) el.style.setProperty('--zm', d3.z.toFixed(3)); // 2.19.3: rueda del ratón
+    if (profundidad) profundidad.pinta(el, claveDe(el), -tv.y * 12 * am, tv.x * 14 * am, big);
     el.style.setProperty('--gl', Math.min(1, 0.35 + Math.hypot(tv.x, tv.y)).toFixed(2));
     tiltRaf = requestAnimationFrame(tiltLoop);
   }

@@ -45,15 +45,26 @@
     if (preparando === false) preparaTodo();
     return p;
   }
+  // 4.11.1: solo con la app quieta. Mientras te mueves (y un poco después) no se prepara nada, para no quitarle cuadros a la pantalla.
+  const QUIETA = 1200; let ultimoGesto = -1e9;
+  const gesto = () => { ultimoGesto = performance.now(); };
+  for (const e of ['keydown', 'pointermove', 'pointerdown', 'wheel']) addEventListener(e, gesto, { capture: true, passive: true });
+  Input.on(gesto); // el mando
+  // Un hueco libre con la app quieta.
+  function enCalma(fn) {
+    const falta = ultimoGesto + QUIETA - performance.now();
+    if (falta > 0 && !document.hidden) setTimeout(() => enCalma(fn), falta + 20);
+    else requestIdleCallback((d) => { if (performance.now() - ultimoGesto > QUIETA || document.hidden) fn(d); else enCalma(fn); }, { timeout: 250 });
+  }
   function preparaTodo() {
     preparando = true;
-    requestIdleCallback((d) => {
-      const fin = performance.now() + Math.max(6, Math.min(16, d.timeRemaining() - 2));
+    enCalma((d) => {
+      const fin = performance.now() + (d.didTimeout ? 5 : Math.min(12, d.timeRemaining() - 2));
       while (porPreparar.length && performance.now() < fin) {
         try { if (porPreparar[0].paso()) porPreparar.shift(); } catch (e) { console.error(e); porPreparar.shift(); }
       }
       if (porPreparar.length) preparaTodo(); else preparando = false;
-    }, { timeout: 60 });
+    });
   }
   // Ordena a trozos (mezcla, estable: sale lo mismo que con sort).
   function* ordena(lista, cmp) {
@@ -117,6 +128,7 @@
       studio: (n) => (api.wikiStudio ? api.wikiStudio(n) : Promise.resolve({ ok: false })),
       photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
     setBackground: (key, src, color) => setBackground(key, src, color), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
+    enCalma, // 4.11.1: un hueco libre cuando no se está tocando nada
     preparado, // 4.10.2: listas grandes hechas a ratos, para no parar la pantalla
     norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
     // 1.1.3: para Relic. Abre una pestaña de la ficha abierta (si la tiene) y pone la banda sonora de un juego.
@@ -2236,6 +2248,7 @@
     { group: 'Animaciones', label: 'Cartas: rareza', get: (j) => (j.cardRarity !== 'color' ? 'Pastilla negra, estrellas de color' : 'Pastilla de color, estrellas negras'),
       set: (j) => { j.cardRarity = j.cardRarity !== 'color' ? 'color' : 'negra'; } }, // 2.14.0: de serie, pastilla negra (Juanjo)
     { group: 'Animaciones', label: 'Cartas: acabados especiales', get: (j) => (j.cardFoils !== false ? 'Sí' : 'No'), set: (j) => { j.cardFoils = j.cardFoils === false; } }, // 2.15.13: foils de oro, amatista y rubí
+    { group: 'Animaciones', label: 'Cartas: con profundidad', get: (j) => (j.cardDepth !== false ? 'Sí' : 'No'), set: (j) => { j.cardDepth = j.cardDepth === false; } }, // ext/profundidad.js
     { group: 'Animaciones', label: 'Sobres: cartel ¡Nueva!', get: (j) => (j.packNewTag !== false ? 'Sí' : 'No'), set: (j) => { j.packNewTag = j.packNewTag === false; } }, // 1.11.0
     { group: 'Animaciones', label: 'Álbum: ver a contraluz las cartas que faltan', get: (j) => (j.albumMissing !== false ? 'Sí' : 'No'), set: (j) => { j.albumMissing = j.albumMissing === false; } }, // 1.13.0
     { group: 'Animaciones', label: 'Visor 3D: cartucho modelado', get: (j) => (j.cart3d !== false ? 'Sí' : 'No'), set: (j) => { j.cart3d = j.cart3d === false; } }, // 1.15.0
