@@ -61,6 +61,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   profundidadList: () => invoke('profundidad-list'), // capas de las cartas con profundidad
   vitrinaList: () => invoke('vitrina-list'), // 1.7.0: modelos 3D de la Vitrina
   vitrinaOpenDir: () => invoke('vitrina-open-dir'),
+  recreativasList: () => invoke('recreativas-list'), // 4.16.0: imágenes de la recreativa de Tu setup
   scanAmbient: () => invoke('scan-ambient'),
   scanFondos: () => invoke('scan-fondos'), // 2.16.0: Relax
   consoleSounds: () => invoke('console-sounds'),

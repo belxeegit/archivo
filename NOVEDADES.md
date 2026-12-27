@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 4.16.0
+
+- **Viste la recreativa pequeña con tus imágenes.** En `Relicario-datos\recreativas` haz una carpeta con el nombre del juego y mete dentro `lateral`,
+  `marquesina`, `panel` y `pantalla` (.jpg, .png o .webp). Todas son opcionales y lo que falte se queda liso.
+- **Cada juego sale como una recreativa más** en Tu setup → Decorar → «Lámparas y más». La lisa sigue ahí. Tras meter imágenes, reinicia relicario.
+
 ## 4.15.0
 
 - **Doce muebles más para Tu setup, como los de IKEA.** De pie: estanterías de cubos, librerías, una de metal y cristal, otra de rejilla, un carrito
