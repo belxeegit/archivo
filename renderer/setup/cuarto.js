@@ -114,7 +114,7 @@ export function cuarto(sc, mundo) {
   }
   const api = {
     R, est, V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira],
-    ancho(m) { const k = cenital.shadow.camera; if (k.right === m) return; k.left = -m; k.right = m; k.updateProjectionMatrix(); api.sucio(); }, // 4.3.0: hasta dónde llegan las sombras, si hay algo de pie a los lados
+    ancho(m, alto = 1300) { const k = cenital.shadow.camera; if (k.right === m && k.top === alto) return; k.left = -m; k.right = m; k.top = alto; k.updateProjectionMatrix(); api.sucio(); }, // 4.3.0: hasta dónde llegan las sombras, si hay algo de pie a los lados
     brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; }, cambios: 0, sucio() { api.cambios++; sol.shadow.needsUpdate = cenital.shadow.needsUpdate = true; },
     pon(c) {
       Object.assign(est, c); if (est.luz !== 'hora' && !L[est.luz]) est.luz = 'tarde'; const M = MADERAS[est.mueble] || MADERAS.nogal; for (const [m, k] of [[mm, 1], [ms, 0.8]]) { m.map = M.m[0]; m.roughnessMap = M.m[1]; m.normalMap = M.nor ? M.m[2] : null; m.normalScale.setScalar(M.nor); m.color.set(M.col).multiplyScalar(k); m.roughness = M.rug; m.needsUpdate = true; }

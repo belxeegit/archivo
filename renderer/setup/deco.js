@@ -28,8 +28,9 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   mideTele(tv);
   const paso = (MX[1] - MX[0] - 24) / 3, FIJAS = [{ id: 'mesa', y: 0, x0: MX[0] + 6, x1: MX[1] - 6, z0: -550, z1: 258, alto: 1e4 }, { id: 'tv', y: TV.y, x0: TV.x0, x1: TV.x1, z0: TV.z0, z1: TV.z1, alto: 1e4 }, ...[0, 1, 2].map((i) => ({ id: 'h' + i, y: HU[1], x0: MX[0] + 24 + i * paso, x1: MX[0] + (i + 1) * paso, z0: -178, z1: 248, alto: HU[0] - HU[1] - 6 }))];
   // 4.3.0: el suelo, a los lados del mueble, para lo que va de pie (la vitrina). Sus baldas («v», su número y la altura) son sitios como los demás.
-  const FS = { id: 'suelo', y: SUELO, x0: -1950, x1: 2130, z0: ZT + 18, z1: 262, alto: 1e4 }, BORDES = [MX[0] - 14, MX[1] + 14], vits = () => cosas.filter((c) => c.def.suelo && c.M), sitios = (c) => (c.def.suelo ? [FS] : sups().filter((s) => s !== FS)), casaDe = (c) => sup(c.s) || (c.def.suelo ? FS : FIJAS[0]);
-  const sups = () => [...(X.sinTecho ? FIJAS.filter((s) => s.id !== 'tv') : FIJAS), ...cosas.filter((c) => c.def.balda && c.M).map((c) => ({ id: 'b' + c.id, y: c.y + 13, x0: c.x - c.def.balda * c.e / 2 + 3, x1: c.x + c.def.balda * c.e / 2 - 3, z0: ZT + 6, z1: ZT + 188, alto: 1e4 })), ...cosas.filter((c) => c.def.suelo && c.M).flatMap((c) => (c.M.estantes || []).map((s, i) => ({ ...s, id: `v${c.id}-${i}`, v: c, y: SUELO + s.y, x0: c.x + s.x0, x1: c.x + s.x1, z0: c.z + s.z0, z1: c.z + s.z1 }))), FS], sup = (id) => sups().find((s) => s.id === id);
+  const FS = { id: 'suelo', y: SUELO, x0: -1950, x1: 2130, z0: ZT + 18, z1: 262, alto: 1e4 }, BORDES = [MX[0] - 14, MX[1] + 14], vits = () => cosas.filter((c) => c.def.suelo && c.M), carga = (c) => !!(c.def.balda || c.def.suelo || (c.M && c.M.estantes)), // carga: puede llevar cosas encima
+     sitios = (c) => (c.def.suelo ? [FS] : sups().filter((s) => s !== FS)), casaDe = (c) => sup(c.s) || (c.def.suelo ? FS : FIJAS[0]);
+  const sups = () => [...(X.sinTecho ? FIJAS.filter((s) => s.id !== 'tv') : FIJAS), ...cosas.filter((c) => c.def.balda && c.M).map((c) => ({ id: 'b' + c.id, y: c.y + 13, x0: c.x - c.def.balda * c.e / 2 + 3, x1: c.x + c.def.balda * c.e / 2 - 3, z0: ZT + 6, z1: ZT + 188, alto: 1e4 })), ...cosas.filter((c) => c.M && c.M.estantes).flatMap((c) => { const y = c.def.pared ? c.y : SUELO, z = c.def.pared ? ZT : c.z; return c.M.estantes.map((s, i) => ({ ...s, id: `v${c.id}-${i}`, v: c, y: y + s.y, x0: c.x + s.x0, x1: c.x + s.x1, z0: z + s.z0, z1: z + s.z1 })); }), FS], sup = (id) => sups().find((s) => s.id === id);
   // Lo que no se puede pisar encima del mueble: la tele, la consola y el sitio donde se queda la caja del juego.
   // Con una tele plana, lo que ocupa ella.
   const ocupa = () => (X.t.id === 'plana' ? [[CX - 348, CX + 348, -335, -205], [CX - 180, CX + 180, -335, -90]] : X.t.zona ? X.t.zona.map(([a, b, c, d]) => [CX + a, CX + b, c, d]) : [[bt.min.x, bt.max.x, bt.min.z, bt.max.z]]), ZONA = [[CX - 200, CX + 180, -130, 262], [CX + 180, CX + 410, 30, 262]], FIJO = { suelo: [[...BORDES, -600, 290]], get mesa() { return [...ocupa(), ...ZONA]; } };
@@ -37,7 +38,18 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   const pisa = (a, b, g) => a[0] < b[1] + g && a[1] > b[0] - g && a[2] < b[3] + g && a[3] > b[2] - g;
   // Lo de pie, visto de frente, y si toca lo que cuelga en la pared justo detrás.
   const alzado = (c, x = c.x) => [x - c.M.w / 2, x + c.M.w / 2, SUELO, SUELO + c.M.h], choca = (v, z, p) => z - v.M.d / 2 < ZT + p.M.d * p.e;
-  function libre(c, s, x, y) { // y: fondo en las superficies, altura en la pared
+  // 4.15.0: con más muebles, lo de una balda puede dar con lo de otra o con lo que hay encima. Se mira el bulto entero cuando hay un mueble con baldas de por medio.
+  const vol = (c, s, x = c.x, y = c.def.pared ? c.y : c.z) => { const q = caja(c, x, y, y); if (c.def.pared) return [...q, ZT, ZT + c.M.d * c.e]; const b = c.def.suelo ? SUELO : s ? s.y : 0; return [q[0], q[1], b, b + c.M.h * c.e, q[2], q[3]]; };
+  const chocan = (a, b) => a[0] < b[1] - 2 && a[1] > b[0] + 2 && a[2] < b[3] - 2 && a[3] > b[2] + 2 && a[4] < b[5] - 2 && a[5] > b[4] + 2, en = (o, c) => o.s.startsWith(`v${c.id}-`) || o.s === 'b' + c.id;
+  let cerca3 = null; const bultos3 = (c) => cosas.filter((o) => o !== c && o.M && !en(o, c)).map((o) => [o, vol(o, o.def.pared || o.def.suelo ? null : sup(o.s))]); // cerca3: lo de alrededor, medido una vez por búsqueda
+  function despejado(c, s, x, y) {
+    const l = cerca3 || bultos3(c), a = vol(c, s, x, y), m = !!c.M.estantes, v = m || !!s.v; for (const [o, b] of l) if ((v || o.M.estantes || /^v/.test(o.s)) && !(s.v === o || s.id === 'b' + o.id) && chocan(a, b)) return false;
+    if (m && c.def.pared && chocan(a, [bt.min.x, bt.max.x, bt.min.y, bt.max.y, bt.min.z, bt.max.z])) return false; // la tele, que las grandes suben hasta la pared
+    if (!m) return true; const dx = x - c.x, dy = c.def.pared ? y - c.y : 0, dz = c.def.pared ? 0 : y - c.z; return !hijos(c).some((h) => { if (!h.M) return false; const q = vol(h, sup(h.s)); q[0] += dx; q[1] += dx; q[2] += dy; q[3] += dy; q[4] += dz; q[5] += dz; return l.some(([, b]) => chocan(q, b)); });
+  }
+  const libre = (c, s, x, y) => libre2(c, s, x, y) && despejado(c, s, x, y);
+  function hueco(c, s, x, y) { if (!c.def.pared && c.M.h * c.e > s.alto) return null; cerca3 = bultos3(c); try { return hueco2(c, s, x, y); } finally { cerca3 = null; } }
+  function libre2(c, s, x, y) { // y: fondo en las superficies, altura en la pared
     if (c.def.pared) { const q = caja(c, x, 0, y); if (q[0] < -1500 || q[1] > 1700 || q[2] < 18 || q[3] > 1330) return false; return !cosas.some((o) => o !== c && o.M && (o.def.pared ? pisa(q, caja(o), 6) : o.def.suelo && choca(o, o.z, c) && pisa(q, alzado(o), 4))); }
     const q = caja(c, x, y); if (c.M.h * c.e > s.alto) return false; const g = Math.min(4, (s.z1 - s.z0 - (q[3] - q[2])) / 2); // lo que es más hondo que su sitio puede asomar por delante
     if (q[0] < s.x0 || q[1] > s.x1 || (g >= 0 ? q[2] < s.z0 || q[3] > s.z1 : Math.abs((q[2] + q[3]) / 2 - (s.z0 + s.z1) / 2) > 14)) return false;
@@ -45,7 +57,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     return !(FIJO[s.id] || []).some((f) => pisa(q, f, 2)) && !cosas.some((o) => o !== c && o.M && !o.def.pared && o.s === s.id && pisa(q, caja(o), 1.5));
   }
   // El hueco libre más cercano a donde apuntas.
-  function hueco(c, s, x, y) {
+  function hueco2(c, s, x, y) {
     if (c.def.pared) { const w = c.M.w * c.e / 2, h = c.M.h * (c.def.balda ? 1 : c.e) / 2; x = lim(x, -1500 + w, 1700 - w); y = lim(y, 18 + h, 1330 - h); } else { const q = caja(c, 0, 0); x = lim(x, s.x0 + q[1] + 0.1, s.x1 - q[1] - 0.1); const a = s.z0 + q[3] + 0.1, b = s.z1 - q[3] - 0.1; y = a > b ? (s.z0 + s.z1) / 2 : lim(y, a, b); }
     if (libre(c, s, x, y)) return [x, y]; if (c.def.suelo) { const m = c.M.w / 2 + 3, l = [BORDES[0] - m, BORDES[1] + m].sort((a, b) => Math.abs(a - x) - Math.abs(b - x)); if (x > l[0] - 1 && x < l[1] + 1 || x > l[1] - 1 && x < l[0] + 1) x = l[0]; if (libre(c, s, x, y)) return [x, y]; } for (let R = 6; R < 900; R += R < 80 ? 6 : 16) { const n = Math.max(12, Math.round(R / 5)); for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, u = x + Math.cos(a) * R, v = y + Math.sin(a) * R; if (libre(c, s, u, v)) return [u, v]; } } return null;
   }
@@ -64,12 +76,12 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   }
   const mira = V3(); function meta(c, v = mira) { if (c.def.pared) return v.set(c.x, c.y, ZT + 1); const s = sup(c.s); return v.set(c.x, s ? s.y : 0, c.z); }
   function sitio(c, ya) { if (!c.g) return; if (c.M.vaSitio) { const s = /^h/.test(c.s) && sup(c.s); c.M.vaSitio(s ? s.alto / c.e : 0); } const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.sinTecho && c.s === 'tv'); C4.sucio(); }
-  function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.sinTecho && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.distance = c.M.luz.lejos || 1300; q.decay = c.M.luz.cae || 1.75; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); C4.ancho(Math.max(1500, ...vits().map((v) => Math.abs(v.x - CX) + 260))); }
+  function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.sinTecho && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.distance = c.M.luz.lejos || 1300; q.decay = c.M.luz.cae || 1.75; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); C4.ancho(Math.max(1500, ...vits().map((v) => Math.abs(v.x - CX) + 260)), Math.max(1300, ...vits().filter((v) => v.M.estantes).map((v) => SUELO + v.M.h + 160))); }
   const pinta5 = () => luces.forEach((q) => { const c = q.userData.c; if (q.intensity && c && c.g) { q.position.set(...c.M.luz.p).multiplyScalar(c.e).applyAxisAngle(c.def.pared ? V3(0, 0, 1) : V3(0, 1, 0), c.r).add(c.g.position); } });
   function crea(d) { const def = de(d); if (!def) return null; const c = { id: d.id || sig++, k: d.k, def, s: d.s || (def.pared ? 'pared' : def.suelo ? 'suelo' : 'mesa'), x: d.x || 0, y: d.y || 0, z: d.z || 0, r: d.r || 0, e: d.e || 1, v: d.v || 0, t: d.t || 0, sube: 0 }; sig = Math.max(sig, c.id + 1); cosas.push(c); c.lista = monta(c).catch((e) => { console.warn('setup:', d.k, e); c.mal = true; }); return c; }
   function borra(c) { c.fuera = true; if (c.g) { G.remove(c.g); tira(c.M); } const i = cosas.indexOf(c); if (i >= 0) cosas.splice(i, 1); if (X.sel === c) X.sel = null; alumbra(); C4.sucio(); }
   // Al quitar o encoger una balda, lo que tenía encima baja al mueble; si no cabe, se quita.
-  function recoge() { for (const c of [...cosas]) if (!c.def.pared && c.M && !(X.sinTecho && c.s === 'tv')) { const s = sup(c.s); if (s && c.x > s.x0 - 20 && c.x < s.x1 + 20) continue; const h = hueco(c, FIJAS[0], c.x, 150); if (h) { c.s = 'mesa'; [c.x, c.z] = h; } else borra(c); } }
+  function recoge() { for (const c of [...cosas]) if (!c.def.pared && c.M && !(X.sinTecho && c.s === 'tv')) { const s = sup(c.s); if (s && c.x > s.x0 - 20 && c.x < s.x1 + 20) continue; const h = hueco(c, FIJAS[0], c.x, 150); if (h) c.s = 'mesa'; const q = h || enOtra(c); if (q) [c.x, c.z] = q; else borra(c); } }
 
   // ---------- Guardar y deshacer ----------
   const num = (v, n) => +v.toFixed(n), deJuego = (c) => (c.def.g ? { p: c.def.g.platform, n: norma(c.def.g.title) } : {});
@@ -106,31 +118,40 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // Algo grande para la pared: si cerca no cabe, en cualquier otro trozo de pared.
   function lejos(c) { for (const x of [-1200, 1400, -400, 500]) for (const y of [700, 350, 1050]) { const h = hueco(c, FIJAS[0], x, y); if (h) return h; } return null; }
   // De pie, al lado del mueble que tape menos cosas de la pared.
-  function alLado(c) { const m = c.M.w / 2 + 60, l = [BORDES[1] + m, BORDES[0] - m].map((x) => { const h = hueco(c, FS, x, -210); return h && [cosas.filter((o) => o.M && (o.def.pared ? pisa(caja(o), alzado(c, h[0]), 0) : 0)).length + Math.abs(h[0] - x) / 400, h]; }).filter(Boolean).sort((a, b) => a[0] - b[0]); return l.length ? l[0][1] : null; }
+  // Lo que va contra la pared se queda pegado a ella: si al lado ya hay algo, se corre hacia fuera en vez de salir por delante.
+  function contraPared(c, x) { const z = FS.z0 + caja(c, 0, 0)[3] + 0.1, d = x < CX ? -8 : 8; cerca3 = bultos3(c); try { for (let u = x; u > FS.x0 && u < FS.x1; u += d) if (libre(c, FS, u, z)) return [u, z]; } finally { cerca3 = null; } return null; }
+  function alLado(c) { const m = c.M.w / 2 + (c.def.pegado ? 14 : 60), l = [BORDES[1] + m, BORDES[0] - m].map((x) => { const h = c.def.pegado ? contraPared(c, x) : hueco(c, FS, x, -210); return h && [cosas.filter((o) => o.M && (o.def.pared ? pisa(caja(o), alzado(c, h[0]), 0) : 0)).length + Math.abs(h[0] - x) / 400, h]; }).filter(Boolean).sort((a, b) => a[0] - b[0]); return l.length ? l[0][1] : null; }
   // Llenando la vitrina: lo siguiente que coges va a la misma balda o, si no cabe, a otra de la misma.
-  function aVitrina(c) { const a = X.us && sup(X.us); if (!a || !a.v) return null; const l = sups().filter((s) => s.v === a.v); for (const s of [a, ...[2, 1, 3, 0, 4].map((i) => l[i]).filter((s) => s !== a)]) { const h = hueco(c, s, a.v.x, (s.z0 + s.z1) / 2); if (h) { c.s = s.id; return h; } } return null; }
+  function aVitrina(c) { const a = X.us && sup(X.us); if (!a || !a.v) return null; const l = sups().filter((s) => s.v === a.v); for (const s of [a, ...(a.v.M.orden || [2, 1, 3, 0, 4]).map((i) => l[i]).filter((s) => s !== a)]) { const h = hueco(c, s, (s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2); if (h) { c.s = s.id; return h; } } return null; }
   async function toma(def, conRaton) {
-    if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const [d0, v0] = def.ini ? def.ini() : [def, 0], c = crea({ k: d0.k, v: v0, t: d0.cat === 'figuras' ? 1 : 0, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; } def = c.def;
+    if (X.trae) return; if (cosas.length >= TOPE) { avisa(`Caben ${TOPE} cosas: quita alguna antes`); return; } X.trae = true; antes = foto2(); const [d0, v0] = def.ini ? def.ini() : [def, 0], c = crea({ k: d0.k, v: v0, t: d0.cat === 'figuras' ? 1 : 0, x: X.ux ?? CX - 420, y: 560, z: 120 }); if (c) { nuevo = c; await c.lista; } if (c && c.M && def.g && X.ur) c.r = X.ur; X.trae = false; if (!c || !c.M) { if (c) borra(c); nuevo = null; avisa('No se ha podido cargar'); return; } def = c.def;
     if (c.def.balda) c.y = 720; else if (def.pared && def.cat === 'figuras') c.y = 700; const vi = def.pared || def.suelo ? null : aVitrina(c), h = def.suelo ? alLado(c) : vi || hueco(c, FIJAS[0], c.x, def.pared ? c.y : c.z) || (def.pared ? lejos(c) : enOtra(c)); if (!h) { borra(c); nuevo = null; if (def.pared && def.sigue) { avisa('En la pared no cabe: va en réplica'); return toma({ ...def.sigue, ini: null }, conRaton); } avisa('No queda sitio: aparta o quita algo'); return; } { c.x = h[0]; if (def.pared) c.y = h[1]; else c.z = h[1]; } sitio(c, 1); X.sel = c; c.agarrada = true; mano.x = c.x; mano.y = def.pared ? c.y : c.z; mano.emp = 0; c.fuera1 = !vi; va('mano'); suena('sube');
     if (conRaton === 'toque') suelta(); else raton = !!conRaton;
   }
-  function suelta() { const c = X.sel; if (!c) return; c.agarrada = false; nuevo = null; apunta(antes); guarda(); if (c.def.suelo) X.us = c.M.estantes ? `v${c.id}-2` : X.us; else if (!c.def.pared) X.us = /^v/.test(c.s) ? c.s : c.fuera1 ? X.us : null; c.fuera1 = false; if (!c.def.suelo && !/^v/.test(c.s)) X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
-  function cancela() { const c = X.sel; raton = false; if (!c) return va('bandeja'); c.agarrada = false; suena('paso'); if (nuevo === c) { nuevo = null; borra(c); return va('bandeja'); } const dx = c.de.x - c.x, dz = c.de.z - c.z; if (c.def.balda || c.def.suelo) hijos(c).forEach((h) => { h.x += dx; h.z += dz; }); const { k, def, v, t, ...sitio0 } = c.de; if (c.k !== k || c.v !== v || c.t !== t) c.lista = monta(c, { ...c.de }).then(() => B.hints()).catch(() => null); else Object.assign(c, sitio0); va('escena'); }
+  function suelta() { const c = X.sel; if (!c) return; if (c.def.g) X.ur = c.r; c.agarrada = false; nuevo = null; apunta(antes); guarda(); if (c.def.suelo || c.M.estantes) X.us = c.M.estantes ? `v${c.id}-${(c.M.orden || [2])[0]}` : X.us; else if (!c.def.pared) X.us = /^v/.test(c.s) ? c.s : c.fuera1 ? X.us : null; c.fuera1 = false; if (!c.def.suelo && !/^v/.test(c.s)) X.ux = lim(c.x + (c.M.w * c.e + 40) * (c.x < 700 ? 1 : -1), -900, 1000); raton = false; suena('posa'); va('escena'); }
+  function cancela() { const c = X.sel; raton = false; if (!c) return va('bandeja'); c.agarrada = false; suena('paso'); if (nuevo === c) { nuevo = null; borra(c); return va('bandeja'); } const dx = c.de.x - c.x, dz = c.de.z - c.z; if (carga(c)) hijos(c).forEach((h) => { h.x += dx; h.z += dz; }); const { k, def, v, t, ...sitio0 } = c.de; if (c.k !== k || c.v !== v || c.t !== t) c.lista = monta(c, { ...c.de }).then(() => B.hints()).catch(() => null); else Object.assign(c, sitio0); va('escena'); }
   function quita() { const c = X.sel; if (!c) return; if (nuevo !== c) apunta(X.modo === 'mano' ? antes : foto2()); nuevo = null; raton = false; borra(c); recoge(); guarda(); suena('abre'); va('bandeja'); }
   const hijos = (c) => cosas.filter((o) => o.s === 'b' + c.id || o.s.startsWith(`v${c.id}-`));
-  function mueve(c, s, x, y) { const h = hueco(c, s, x, y); if (!h) return false; if (c.def.balda || c.def.suelo) { const dx = h[0] - c.x, dz = c.def.suelo ? h[1] - c.z : 0; hijos(c).forEach((o) => { o.x += dx; o.z += dz; }); } c.x = h[0]; if (c.def.pared) c.y = h[1]; else { c.s = s.id; c.z = h[1]; } return true; }
+  function mueve(c, s, x, y) { const h = hueco(c, s, x, y); if (!h) return false; if (carga(c)) { const dx = h[0] - c.x, dz = c.def.suelo ? h[1] - c.z : 0; hijos(c).forEach((o) => { o.x += dx; o.z += dz; }); } c.x = h[0]; if (c.def.pared) c.y = h[1]; else { c.s = s.id; c.z = h[1]; } return true; }
   function encaja(c, x = c.x, y = c.def.pared ? c.y : c.z) { return mueve(c, casaDe(c), x, y); }
   const fija = (c) => c.def.balda || (c.M && c.M.estantes); // lo que lleva cosas encima no se gira
   function gira(d) { const c = X.sel; if (!c || fija(c)) return; ajusta(c, () => { c.r += d * (c.def.pared ? 2.5 : 15) * GR; }); }
-  function crece(d) { const c = X.sel; if (!c || c.def.suelo) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
+  function crece(d) { const c = X.sel; if (!c || !c.M || c.def.suelo || c.M.estantes) return; const { w, h, d: f } = c.M, tope = Math.max(c.def.pared ? 2 : 1.6, c.def.cat === 'figuras' ? 100 / Math.max(w, h, f) : 0, c.e); ajusta(c, () => { c.e = lim(Math.round((c.e + d * Math.max(0.05, tope / 40)) * 100) / 100, 0.5, tope); }); } // lo diminuto (una insignia) puede crecer hasta los 10 cm
   function ajusta(c, f) { c.era = null; const v = { r: c.r, e: c.e, x: c.x, y: c.y, z: c.z, s: c.s }, a = foto2(); f(); if (!encaja(c)) { Object.assign(c, v); return; } if (X.modo === 'escena') { apunta(a); recoge(); guarda(); } alumbra(); suena('paso'); }
   // La forma que toca con X. Al acabar las de la peana van las de la pared, y al revés.
   const otra = (c) => (c.v + 1 < c.def.va.length || !c.def.sigue ? { def: c.def, v: (c.v + 1) % c.def.va.length } : { def: c.def.sigue, v: 0 }), cambiando = new WeakSet();
   // 4.2.0: a su tamaño, el de verdad o el de su réplica.
   const suyo = (c) => c.e === 1 && (c.def.cat !== 'figuras' || !!c.t);
   async function real() {
-    const c = X.sel; if (!c || !c.M || suyo(c) || cambiando.has(c)) return; if (c.def.cat !== 'figuras' || c.t) { ajusta(c, () => { c.e = 1; }); if (c.e !== 1) avisa('A su tamaño no cabe ahí: muévelo a otro sitio'); else B.hints(); return; }
+    const c = X.sel; if (!c || !c.M || cambiando.has(c)) return; if (puedeLlenar(c)) return llena(c); if (suyo(c)) return; if (c.def.cat !== 'figuras' || c.t) { ajusta(c, () => { c.e = 1; }); if (c.e !== 1) avisa('A su tamaño no cabe ahí: muévelo a otro sitio'); else B.hints(); return; }
     await pasa(c, { t: 1, e: 1 }); B.hints();
+  }
+  // 4.15.0: ya a su tamaño, el mismo botón agranda la figura hasta donde quepa en su balda sin tocar lo de al lado; otra vez, y vuelve a su tamaño.
+  const puedeLlenar = (c) => c.def.cat === 'figuras' && !c.def.pared && c.M && suyo(c);
+  function llena(c) {
+    const s = sup(c.s); if (!s) return; const { w, h, d } = c.M, max = Math.min((s.alto - 6) / h, (s.alto < 1e3 ? 420 : 320) / Math.max(w, h, d)); let e = max;
+    for (; e > 1.05; e *= 0.95) { c.e = e; const q = hueco(c, s, c.x, c.z); c.e = 1; if (q && Math.hypot(q[0] - c.x, q[1] - c.z) < 45) break; }
+    if (e <= 1.05) { avisa('Ahí ya no puede ser más grande'); return; } ajusta(c, () => { c.e = Math.floor(e * 100) / 100; }); B.hints();
   }
   // De la peana a la pared, o de los 23 cm de antes a su tamaño: cambia el modelo y, si donde está no cabe, se busca otro sitio.
   async function pasa(c, otro) {
@@ -144,7 +165,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // Con el mando, de lado: del mueble a la vitrina y de la vitrina a lo que tenga al lado, a la altura más parecida.
   function cruza(c, s, dx, dt) {
     const d = Math.sign(dx), borde = s.v ? (d > 0 ? s.x1 : s.x0) : MX[d > 0 ? 1 : 0]; if (!d || (mano.x - borde) * d < 0) { mano.lado = 0; return false; } mano.lado = (mano.lado || 0) + dt * Math.abs(dx); if (mano.lado < 0.16) return false;
-    const m = (s.x0 + s.x1) / 2, l = sitios(c).filter((q) => (q.v || s.v) && q.v !== s.v && ((q.x0 + q.x1) / 2 - m) * d > 0 && c.M.h * c.e <= q.alto).sort((p, q) => Math.abs(p.y - s.y) + Math.abs(p.x0 - s.x0) / 4 - Math.abs(q.y - s.y) - Math.abs(q.x0 - s.x0) / 4);
+    const m = (s.x0 + s.x1) / 2, l = sitios(c).filter((q) => (q.v || s.v) && (q.v !== s.v || (q.id !== s.id && Math.abs(q.y - s.y) < 5)) && !(q.v && q.v.def.pared && !(s.v && s.v.def.pared)) && ((q.x0 + q.x1) / 2 - m) * d > 0 && c.M.h * c.e <= q.alto).sort((p, q) => Math.abs(p.y - s.y) + Math.abs(p.x0 - s.x0) / 4 - Math.abs(q.y - s.y) - Math.abs(q.x0 - s.x0) / 4);
     for (const q of l) if (mueve(c, q, d > 0 ? q.x0 : q.x1, c.z)) { mano.x = c.x; mano.y = c.z; mano.emp = mano.lado = -0.25; suena('paso'); return true; } return false;
   }
   // Con el mando: el fondo del mueble sube a la tele o a una balda; el borde de delante baja a los huecos.
@@ -152,7 +173,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     const c = X.sel; if (!c || !c.M || (!dx && !dy)) { mano.emp = 0; return; } raton = false; const v = 620 * dt; mano.x += dx * v; if (c.def.pared) { mano.x = lim(mano.x, -1500, 1700); mano.y = lim(mano.y - dy * v, 18, 1330); if (!mueve(c, FIJAS[0], mano.x, mano.y)) { mano.x = c.x; mano.y = c.y; } return; }
     const s = casaDe(c); if (s === FS) { mano.x = lim(mano.x, FS.x0, FS.x1); mano.y = lim(mano.y + dy * v, FS.z0, FS.z1); if (!mueve(c, s, mano.x, mano.y)) { mano.x = c.x; mano.y = c.z; } return; }
     if (cruza(c, s, dx, dt)) return; mano.x = lim(mano.x, s.v ? s.x0 : MX[0], s.v ? s.x1 : MX[1]); mano.y += dy * v; const l = sitios(c).filter((q) => q !== s && q.id !== s.id && c.M.h * c.e <= q.alto && mano.x > q.x0 - 30 && mano.x < q.x1 + 30);
-    const fuera = dy < 0 ? s.z0 - mano.y : mano.y - s.z1; if (fuera > 0) { mano.emp += dt * Math.abs(dy); mano.y = dy < 0 ? s.z0 : s.z1; const a = l.filter((q) => (dy < 0 ? q.y > s.y + 5 : q.y < s.y - 5)).sort((p, q) => Math.abs(p.y - s.y) - Math.abs(q.y - s.y))[0]; if (a && mano.emp > 0.16) { mano.emp = -0.25; const y = dy < 0 ? a.z1 : a.z0; if (mueve(c, a, mano.x, y)) { mano.y = y; suena('paso'); return; } } } else mano.emp = Math.max(0, mano.emp);
+    const fuera = dy < 0 ? s.z0 - mano.y : mano.y - s.z1; if (fuera > 0) { mano.emp += dt * Math.abs(dy); mano.y = dy < 0 ? s.z0 : s.z1; const a = l.filter((q) => (dy < 0 ? q.y > s.y + 5 : q.y < s.y - 5)).sort((p, q) => Math.abs(p.y - s.y) - Math.abs(q.y - s.y) || Math.abs(p.x0 + p.x1 - 2 * mano.x) - Math.abs(q.x0 + q.x1 - 2 * mano.x))[0]; if (a && mano.emp > 0.16) { mano.emp = -0.25; const y = dy < 0 ? a.z1 : a.z0; if (mueve(c, a, mano.x, y)) { mano.y = y; suena('paso'); return; } } } else mano.emp = Math.max(0, mano.emp);
     if (!mueve(c, s, mano.x, mano.y)) { mano.x = c.x; mano.y = c.z; }
   }
 
@@ -262,8 +283,8 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   };
   X.pistas = () => {
     if (X.modo === 'disco') return MUS.pistas();
-    const c = X.sel, pie = c && c.def.suelo, fijo = c && fija(c); if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', ['teles', 'cuarto', 'ejemplos'].includes(cat()) ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
-    const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ...(pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => o.def.va[o.v])(otra(c))]] : []), ['Y', 'Quitar']];
+    const c = X.sel, pie = c && (c.def.suelo || (c.M && c.M.estantes)), fijo = c && fija(c); if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', ['teles', 'cuarto', 'ejemplos'].includes(cat()) ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
+    const g = [...(fijo ? [] : [['LB RB', 'Girar']]), ...(pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : c && puedeLlenar(c) ? [['Select', 'Más grande']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => o.def.va[o.v])(otra(c))]] : []), ['Y', 'Quitar']];
     return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : c && c.def.usa ? [['◀ ▶ ▲ ▼', 'Elegir'], ['A', c.def.usa], ['X', 'Mover'], ...g.filter(([b]) => b !== 'X'), ['B', 'Volver']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
   };
   const talla = (c) => { const q = c.M && c.M.talla; if (!q) return ''; const cm = dice(q.cm * c.e); return ` · ${q.aprox ? 'unos ' : ''}${cm}` + (c.e !== 1 ? ` (${Math.round(c.e * 100)} %)` : q.x > 1 ? `, réplica 1:${q.x}` : ', tamaño real'); };
@@ -275,7 +296,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // Con algo de pie a los lados, lo justo más lejos para que se vea entero.
   function encuadra() {
     const l = vits(); Object.assign(QUIETA, { x: CX + 10, y: 270, d: 3050 }); if (!l.length) return QUIETA; const as = 0.2309 * Math.max(1.5, cam.aspect || 1.6), q = [[MX[0] - 40, 268], [MX[1] + 40, 268]]; let arr = 0; // los bordes, con su fondo, y lo más alto
-    for (const v of l) { for (const s of [-1, 1]) q.push([v.x + s * (v.M.w / 2 + 50), v.z + v.M.d / 2]); arr = Math.max(arr, SUELO + v.M.h + 45, ...hijos(v).filter((o) => o.M && o.s.endsWith('-4')).map((o) => SUELO + v.M.h + 100 + Math.min(420, o.M.h * o.e))); }
+    for (const v of l) { for (const s of [-1, 1]) q.push([v.x + s * (v.M.w / 2 + (v.M.orden ? 24 : 50)), v.z + v.M.d / 2]); arr = Math.max(arr, SUELO + v.M.h + 45, ...hijos(v).filter((o) => o.M && o.s === `v${v.id}-${v.M.estantes.length - 1}`).map((o) => SUELO + v.M.h + 100 + Math.min(420, o.M.h * o.e))); }
     const x = (Math.min(...q.map((e) => e[0])) + Math.max(...q.map((e) => e[0]))) / 2; let d = Math.max(3400, ...q.map(([a, z]) => Math.abs(a - x) / as + z + 90)), y, p; // y de alto: atrás hasta que quepan los pies y lo de arriba
     for (;;) { p = Math.atan(265 / (d + 40)); y = Math.max(250, arr - 265 - (d - 35) * Math.tan(13 * GR - p)); if (d > 5200 || y + 265 - (d - 60) * Math.tan(13 * GR + p) < SUELO - 70) break; d += 40; } Object.assign(QUIETA, { x, y, d }); return QUIETA;
   }

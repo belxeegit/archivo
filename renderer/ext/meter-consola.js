@@ -82,7 +82,7 @@
       });
       // Velo negro entre el fondo y la caja: la estantería se apaga y el cuarto se enciende alrededor de ella.
       const velo = new T.Scene(), vm = new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }), vq = new T.Mesh(new T.PlaneGeometry(2, 2), vm); vq.frustumCulled = false; velo.add(vq);
-      return (H = { V, ponTele, teles: new Map(), elegida: null, C: null, sc, mundo, fijo: [mesa, bajo, pared], cam: new T.PerspectiveCamera(26, 16 / 9, 20, 6000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
+      return (H = { V, ponTele, teles: new Map(), elegida: null, C: null, sc, mundo, fijo: [mesa, bajo, pared], cam: new T.PerspectiveCamera(26, 16 / 9, 20, 9000), lamp, pie, frio, brillo, tubo, plana, cables, velo, vm, vc: new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), cons: new Map() });
     })().catch((e) => { montando = null; throw e; }));
   }
   async function teleTubo(dir) {
@@ -201,11 +201,18 @@
     r.setRenderTarget(L.rt); r.setClearColor(0x050608, 1); r.clear(); r.shadowMap.needsUpdate = true; r.render(H.sc, H.cam); r.setRenderTarget(null); D.viejo = false; D.w = v.x; D.h = v.y;
   }
   function pintaFoto(r, k, op) { const L = lamina(); L.u.k.value = k; L.u.op.value = op; r.render(L.sc, H.vc); }
+  // Con el cuarto entero a la vista, el plano cercano se aleja: si no, la carátula y su caja (a décimas de mm) se mezclan de lejos.
+  let mira3 = null;
+  function cercano(c, lejos) {
+    let n = 20;
+    if (lejos) { c.getWorldDirection((mira3 = mira3 || new T.Vector3())); n = 400; for (const x of [-2410, 2590]) for (const y of [-440, 1700]) for (const z of [-590, 500]) n = Math.min(n, 0.8 * ((x - c.position.x) * mira3.x + (y - c.position.y) * mira3.y + (z - c.position.z) * mira3.z)); }
+    c.near = Math.max(20, n);
+  }
   function baldaBajo(V, k) { const w = 1000 * V.cam.aspect; if (k > 0) V.cam.setViewOffset(w, 1000, 0, -1000 * k, w, 1000); else if (V.cam.view && V.cam.view.enabled) V.cam.clearViewOffset(); V.cam.updateProjectionMatrix(); }
   // Un fotograma con la estantería delante del cuarto. Devuelve true mientras se está yendo.
   function fondo(dt, reloj, estanteria, V) {
     if (!D) return false; if (!A) nuevos(); const r = V.r, Y = H.setup, antes = D.q; if (D.dir > 0 || (S && S.fase === 'vuelve')) D.q = quieto() ? (D.dir > 0 ? 1 : 0) : lim(D.q + (dt * D.dir) / 0.75, 0, 1); const k = suave(0, 1, D.q), v = r.getDrawingBufferSize(new T.Vector2()); r.autoClear = false;
-    if (Y && (D.viejo || antes < 1 || D.q < 1)) { const c = H.cam; ST().paso(dt, reloj); c.aspect = V.cam.aspect; c.fov = 26; Y.X.camara(PA, PB, c.aspect, 0, 0); c.position.copy(PA); c.lookAt(PB); const vy = 1000 * Y.X.sube(); if (vy) c.setViewOffset(1000 * c.aspect, 1000, 0, vy, 1000 * c.aspect, 1000); else if (c.view && c.view.enabled) c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); fotografia(r); } else if (D.w !== v.x || D.h !== v.y) D.viejo = !!Y && !S;
+    if (Y && (D.viejo || antes < 1 || D.q < 1)) { const c = H.cam; ST().paso(dt, reloj); c.aspect = V.cam.aspect; c.fov = 26; Y.X.camara(PA, PB, c.aspect, 0, 0); c.position.copy(PA); c.lookAt(PB); const vy = 1000 * Y.X.sube(); if (vy) c.setViewOffset(1000 * c.aspect, 1000, 0, vy, 1000 * c.aspect, 1000); else if (c.view && c.view.enabled) c.clearViewOffset(); cercano(c, true); c.updateProjectionMatrix(); c.updateMatrixWorld(); fotografia(r); } else if (D.w !== v.x || D.h !== v.y) D.viejo = !!Y && !S;
     estanteria(dt, reloj); r.setClearColor(0x050608, 1); r.clear(); pintaFoto(r, k, 1); r.clearDepth(); baldaBajo(V, 1 - k); r.shadowMap.needsUpdate = true; r.render(V.sc, V.cam); baldaBajo(V, 0);
     if (D.dir < 0 && D.q <= 0 && S && S.fase === 'vuelve') { D = null; S.fase = 'va'; abreCuarto(); } return !D || D.dir < 0;
   }
@@ -401,7 +408,7 @@
     if (mano) { const n = P.length, larga = C.n === 'gb' ? el : 0; if (larga) cp.lerp(C.R.position, larga); dir = n > 1 ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (n > 1 ? lerp(0.84, 0.9, el) : lerp(0.8, 0.98, larga)) * hueco, (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02 * hueco, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
     B3.copy(cp).addScaledVector(dir, dz); A.lerp(B3, ce); cam.position.copy(A);
     (Y ? B3.copy(PB) : B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0)).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; if (dk) { Y.X.camara(PA, PB, as, S.ox, S.oy); cam.position.lerp(PA, dk); B3.lerp(PB, dk); } const lk = S.lk || 0; if (lk) { cam.position.lerp(L.p, lk); B3.lerp(L.m, lk); } cam.lookAt(B3);
-    const vy = 500 * (pie - 0.03 * el) * ce * (1 - dk) * (1 - lk) + (dk ? 1000 * Y.X.sube() * dk : 0); if (pie || vy) cam.setViewOffset(1000 * as, 1000, 0, vy, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const vy = 500 * (pie - 0.03 * el) * ce * (1 - dk) * (1 - lk) + (dk ? 1000 * Y.X.sube() * dk : 0); if (pie || vy) cam.setViewOffset(1000 * as, 1000, 0, vy, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cercano(cam, !!Y && dk === 1); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if (S.solo) return;
     // Caja: de tu mano (como la traías de la estantería) a la mesa, ya cerrada.
     const G = f.grp, [W, Al] = [f.caras.W, f.caras.H], [p0, q0] = mano0(f), kv = f.real && !mano ? [0.12, 1.3] : K.vuelve, vu = suave(...kv, t), vida = quieto() ? 0 : Math.sin(reloj * 0.9);
