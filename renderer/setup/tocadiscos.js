@@ -42,13 +42,18 @@ function pintaGalleta(c, im, q) {
   x.restore(); x.lineWidth = 3; circ(m * 0.985); x.strokeStyle = 'rgba(0,0,0,.35)'; x.stroke(); x.lineWidth = 5; circ(m * 0.29); x.strokeStyle = 'rgba(0,0,0,.13)'; x.stroke(); x.lineWidth = 2; circ(m * 0.297); x.strokeStyle = 'rgba(255,255,255,.16)'; x.stroke(); circ(m * 0.062); x.fillStyle = '#08080a'; x.fill();
 }
 
-// La funda, cuadrada como la de un LP: la carátula entera y, en lo que sobra, una banda de papel con el nombre (el «obi» de los vinilos japoneses).
-function pintaFunda(im, q) {
-  const c = lienzo(N, N), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#d8d1c1'; x.fillRect(0, 0, N, N);
-  const k = N / Math.max(im.width, im.height), w = im.width * k, h = im.height * k, alta = h >= w, b = N - Math.min(w, h); x.drawImage(im, alta ? b : 0, alta ? 0 : b, w, h); if (b < 24) return c;
-  const g = alta ? x.createLinearGradient(b, 0, b + 16, 0) : x.createLinearGradient(0, b, 0, b + 16); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(alta ? b : 0, alta ? 0 : b, alta ? 16 : N, alta ? N : 16); // la banda va por encima y deja su sombra
-  if (alta) { x.translate(b / 2, 56); x.rotate(-Math.PI / 2); x.textAlign = 'right'; } else x.translate(56, b / 2); // arriba, donde no lo tapa el disco
-  const t = q.g || q.t; let p = Math.min(68, b * 0.3); x.textBaseline = 'middle'; x.fillStyle = '#1b1a18'; do x.font = `700 ${p}px Manrope, sans-serif`; while (x.measureText(t).width > N - 112 && (p -= 2) > 26); x.fillText(t, 0, 0, N - 112); return c;
+// La funda, cuadrada como la de un LP y sin nada añadido. «llena»: la carátula la ocupa entera, recortada por donde sobra. «entera»: se ve completa y su propio fondo sigue, en espejo y desenfocado, hasta los bordes.
+function pintaFunda(im, modo = window.__funda || 'llena') {
+  const c = lienzo(N, N), x = c.getContext('2d'), alta = im.height >= im.width; x.imageSmoothingQuality = 'high';
+  if (modo.f) { // muestra: banda con otra fuente
+    const k = N / Math.max(im.width, im.height), w = im.width * k, h = im.height * k, b = N - Math.min(w, h), t = modo.t.toUpperCase(); x.fillStyle = '#d8d1c1'; x.fillRect(0, 0, N, N); x.drawImage(im, alta ? b : 0, alta ? 0 : b, w, h);
+    const g = alta ? x.createLinearGradient(b, 0, b + 16, 0) : x.createLinearGradient(0, b, 0, b + 16); g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(alta ? b : 0, alta ? 0 : b, alta ? 16 : N, alta ? N : 16);
+    if (alta) { x.translate(b / 2, N / 2); x.rotate(-Math.PI / 2); } else x.translate(N / 2, b / 2); x.fillStyle = '#26231f'; x.textAlign = 'center'; x.textBaseline = 'middle'; let p = modo.p; do { x.font = `${p}px ${modo.f}`; x.letterSpacing = p * modo.e + 'px'; } while (x.measureText(t).width > N - 150 && (p -= 2) > 20); x.fillText(t, p * modo.e / 2, p * 0.05); return c;
+  }
+  if (modo === 'llena') { const k = N / Math.min(im.width, im.height), w = im.width * k, h = im.height * k; x.drawImage(im, (N - w) / 2, (N - h) * 0.4, w, h); return c; }
+  const k = N / Math.max(im.width, im.height), w = im.width * k, h = im.height * k, a = (N - w) / 2, b = (N - h) / 2;
+  x.filter = 'blur(14px)'; for (const d of [-1, 1]) { x.save(); if (alta) { x.translate(d < 0 ? a : a + w, 0); x.scale(-1, 1); x.drawImage(im, d < 0 ? 0 : -w, 0, w, h); } else { x.translate(0, d < 0 ? b : b + h); x.scale(1, -1); x.drawImage(im, 0, d < 0 ? 0 : -h, w, h); } x.restore(); }
+  x.filter = 'none'; x.drawImage(im, a, b, w, h); return c;
 }
 
 // ---------- El aparato ----------
@@ -73,14 +78,14 @@ export async function tocadiscos(glb) {
   const F = D.funda, tf = new T.CanvasTexture(lienzo(4, 4)); let mapaF = tf; const mf = new T.MeshStandardMaterial({ map: tf, roughness: 0.42 }), mc = new T.MeshStandardMaterial({ color: 0xd9d5cc, roughness: 0.8 }), fu = new T.Group(), fm = new T.Mesh(new T.BoxGeometry(F.lado, F.lado, 5), [mc, mc, mc, mc, mf, mc]); fm.position.y = F.lado / 2; fm.castShadow = fm.receiveShadow = true; fu.add(fm); fu.visible = false; I.add(fu);
   // El atril de la funda: un listón negro con su ranura, detrás del aparato.
   const ma = new T.MeshStandardMaterial({ color: 0x17171a, roughness: 0.55 }), at = [[220, 10, 44, 5, F.z], [220, 13, 14, 16.5, F.z + 15], [220, 22, 12, 21, F.z - 16]].map(([w, h, d, y, z]) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), ma); o.position.set(F.x, y, z); o.castShadow = o.receiveShadow = true; I.add(o); return o; });
-  function ponFunda(im, q) { if (!im) { fu.visible = false; return; } const t = new T.CanvasTexture(pintaFunda(im, q)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mapaF.dispose(); mf.map = mapaF = t; mf.needsUpdate = true; fu.visible = true; }
+  function ponFunda(im) { if (!im) { fu.visible = false; return; } const t = new T.CanvasTexture(pintaFunda(im)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mapaF.dispose(); mf.map = mapaF = t; mf.needsUpdate = true; fu.visible = true; }
 
   // ---------- Lo que se mueve ----------
   // E: q lo que hay en el plato, w velocidad, a ángulo del brazo, h levantado (0–1), j la jugada { t, de, q, im, cambia }.
   // V0: lo que tarda el disco de antes en guardarse; sin disco en el plato, se empieza ahí.
   const V0 = 2.1, E = { q: null, w: 0, a: 0, h: 0, j: null, id: null, nota: null, mira: 0, trae: null, fuera: false }; const borde = surco(R - 5), dentro = surco(R * 0.4), baja = (yp + 2 - aguja.y) / la, ARR = 0.075;
   const ponBrazo = () => { codo.rotation.y = E.a; const k = lim(E.a / borde, 0, 1); sube.quaternion.setFromAxisAngle(trans, -(baja * ss(0.55, 0.95, k) + ARR * E.h)); };
-  const mete = (q, im) => { pintaGalleta(ld, im, q); td.needsUpdate = true; ponFunda(im, q); if (im) im.close(); E.q = q; vuelo.visible = true; sucio(); };
+  const mete = (q, im) => { pintaGalleta(ld, im, q); td.needsUpdate = true; ponFunda(im); if (im) im.close(); E.q = q; vuelo.visible = true; sucio(); };
   // Sitios de la funda y del disco: { p, q }. El disco va dentro de su funda, pegado a ella, y entra y sale por la derecha.
   const pos = (x, y, z, rx = 0, ry = 0, rz = 0) => ({ p: V3(x, y, z), q: new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')) }), en = (o, s) => { o.position.copy(s.p); o.quaternion.copy(s.q); if (o !== vuelo) return; const v = 1 - Math.abs(1 - 2 * (s.q.x * s.q.x + s.q.z * s.q.z)); cara.clearcoat = 0.35 * (1 - v); cara.specularIntensity = 1 - 0.85 * v; luzd.material.opacity = 0.55 - 0.2 * v; }; // de pie refleja el cuarto entero: se apaga para que siga siendo negro
   const entre = (a, b, k, sube = 0) => { const p = a.p.clone().lerp(b.p, k); p.y += Math.sin(k * Math.PI) * sube; return { p, q: a.q.clone().slerp(b.q, k) }; };
