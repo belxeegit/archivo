@@ -9,6 +9,7 @@
 // · Portadas: la primera página. De los PDF la dibuja la interfaz y la guarda aquí (cache/revistas/<clave>.jpg);
 //   si hay una imagen con el mismo nombre al lado (Hobby Consolas 001.jpg), manda esa.
 const fs = require('fs');
+const fsp = fs.promises;
 const path = require('path');
 const zlib = require('zlib');
 const crypto = require('crypto');
@@ -129,56 +130,75 @@ function createRevistas({ dataDir, fileUrl, folders = () => [], log = () => {} }
   const keyOf = (file, st) => crypto.createHash('sha1').update('r1|' + file + '|' + st.size + '|' + st.mtimeMs).digest('hex').slice(0, 20);
   const known = new Map(); // id → {file, kind}: solo se abren archivos que salieron en la lista
 
-  function issue(file, series, st) {
+  // Lo que ya se sabe de cada número (la clave cambia si cambia el archivo): sin esto, cada entrada en el kiosko volvía
+  // a abrir todas las revistas, y en un disco externo la app se quedaba parada.
+  let seen = null, dirty = false;
+  const seenFile = () => path.join(coverDir(), 'indice.json');
+  const breathe = () => new Promise((r) => setImmediate(r));
+
+  async function issue(file, series, st, siblings, covers) {
     const base = path.basename(file);
     const dir = st.isDirectory();
-    let kind = dir ? 'images' : /\.pdf$/i.test(base) ? 'pdf' : 'cbz';
-    if (kind === 'cbz' && !isZip(file)) kind = 'rar'; // .cbr de verdad (RAR): no se puede leer
     const id = keyOf(file, st);
-    known.set(id, { file, kind });
-    const info = parseName(base, series);
-    const it = { id, series, title: base.replace(DOC, ''), kind, ...info, size: dir ? 0 : st.size, cover: '', pages: 0 };
+    let k = seen[id];
+    if (!k) {
+      k = { kind: dir ? 'images' : /\.pdf$/i.test(base) ? 'pdf' : 'cbz', pages: 0 };
+      if (k.kind === 'cbz' && !isZip(file)) k.kind = 'rar'; // .cbr de verdad (RAR): no se puede leer
+      if (k.kind === 'images') {
+        const imgs = (await fsp.readdir(file)).filter((f) => IMG.test(f)).sort(collator.compare);
+        k.pages = imgs.length; k.first = imgs[0] || '';
+      } else if (k.kind === 'cbz') {
+        try { k.pages = zipEntries(file).length; } catch (e) { k.bad = true; }
+      }
+      await breathe();
+      dirty = true;
+    }
+    fresh[id] = k;
+    known.set(id, { file, kind: k.kind });
+    const it = { id, series, title: base.replace(DOC, ''), kind: k.bad ? 'rar' : k.kind, ...parseName(base, series), size: dir ? 0 : st.size, cover: '', pages: k.pages };
     // Portada: imagen al lado con el mismo nombre, la guardada en caché, o la primera imagen (carpetas y CBZ).
-    const stem = file.replace(DOC, '');
-    const side = dir ? null : ['.jpg', '.jpeg', '.png', '.webp'].map((x) => stem + x).find((f) => fs.existsSync(f));
-    const cached = path.join(coverDir(), id + '.jpg');
-    if (side) it.cover = fileUrl('', side);
-    else if (fs.existsSync(cached)) it.cover = fileUrl('', cached);
-    if (kind === 'images') {
-      const imgs = fs.readdirSync(file).filter((f) => IMG.test(f)).sort(collator.compare);
-      it.pages = imgs.length;
-      if (!it.cover && imgs.length) it.cover = fileUrl('', path.join(file, imgs[0]));
-    } else if (kind === 'cbz') {
-      try { it.pages = zipEntries(file).length; } catch (e) { it.kind = 'rar'; }
-    } else if (kind === 'pdf') it.url = fileUrl('', file);
+    const stem = base.replace(DOC, '').toLowerCase();
+    const side = dir ? null : ['.jpg', '.jpeg', '.png', '.webp'].map((x) => siblings.get(stem + x)).find(Boolean);
+    if (side) it.cover = fileUrl('', path.join(path.dirname(file), side));
+    else if (covers.has(id + '.jpg')) it.cover = fileUrl('', path.join(coverDir(), id + '.jpg'));
+    else if (k.first) it.cover = fileUrl('', path.join(file, k.first));
+    if (k.kind === 'pdf') it.url = fileUrl('', file);
     return it;
   }
 
-  function scanDir(dir, series, out, depth) {
+  async function scanDir(dir, series, out, depth, covers) {
     let names = [];
-    try { names = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    try { names = await fsp.readdir(dir, { withFileTypes: true }); } catch (e) { return; }
+    const siblings = new Map(names.map((d) => [d.name.toLowerCase(), d.name]));
     // Carpeta que solo tiene imágenes = un número en imágenes (si es la de una revista, sus subcarpetas son números).
     for (const d of names) {
       if (d.name.startsWith('.')) continue;
       const f = path.join(dir, d.name);
-      let st; try { st = fs.statSync(f); } catch (e) { continue; }
+      let st; try { st = await fsp.stat(f); } catch (e) { continue; }
       if (st.isDirectory()) {
-        const inner = fs.readdirSync(f);
+        const inner = await fsp.readdir(f);
         const onlyImages = inner.length && inner.some((x) => IMG.test(x)) && !inner.some((x) => DOC.test(x));
-        if (onlyImages && series) out.push(issue(f, series, st));
-        else if (depth < 2) scanDir(f, series || d.name, out, depth + 1);
+        if (onlyImages && series) out.push(await issue(f, series, st, siblings, covers));
+        else if (depth < 2) await scanDir(f, series || d.name, out, depth + 1, covers);
       } else if (DOC.test(d.name)) {
         // Si la portada de al lado existe, no la cuenta como página suelta (IMG no entra aquí de todos modos).
-        out.push(issue(f, series || seriesOf(d.name), st));
+        out.push(await issue(f, series || seriesOf(d.name), st, siblings, covers));
       }
     }
   }
 
-  function list() {
+  let running = null, fresh = {};
+  const list = () => (running = running || scan().finally(() => { running = null; }));
+  async function scan() {
     fs.mkdirSync(root(), { recursive: true });
+    if (!seen) { try { seen = JSON.parse(await fsp.readFile(seenFile(), 'utf8')) || {}; } catch (e) { seen = {}; } }
+    fresh = {}; dirty = false;
+    let covers = new Set(); try { covers = new Set(await fsp.readdir(coverDir())); } catch (e) { /* aún no hay */ }
     const out = [];
     const dirs = [root(), ...folders().filter((d) => d && fs.existsSync(d))];
-    for (const d of [...new Set(dirs)]) scanDir(d, '', out, 0);
+    for (const d of [...new Set(dirs)]) await scanDir(d, '', out, 0, covers);
+    seen = fresh;
+    if (dirty) { try { await fsp.mkdir(coverDir(), { recursive: true }); await fsp.writeFile(seenFile(), JSON.stringify(seen)); } catch (e) { /* sin disco: se mira otra vez */ } }
     const bySeries = new Map();
     for (const it of out) { if (!bySeries.has(it.series)) bySeries.set(it.series, []); bySeries.get(it.series).push(it); }
     const series = [...bySeries.entries()].map(([name, issues]) => {

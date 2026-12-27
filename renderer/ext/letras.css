@@ -15,9 +15,6 @@ html.acabado :is(.mu-h2, .tk-sec, .pf-h, .museo-h, .nt-rowh, .qz-sec) { font-siz
 html.acabado :is(.pf-stat span, .pf-sub, .diary-label, .tk-new-tx span, .tk-sb, .mu-q small, .mu-card small, .mu-st small, .mu-count, .mu-prog, .mu-radio small, .mu-mini-btn) { font-size: var(--lt-dato); letter-spacing: 0; text-transform: none; }
 html.acabado :is(.nt-meta, .nt-it .nt-meta, .nt-tag, .qz-mode, .qz-step.cur > em, .mu-radio span, .mu-tag) { font-size: var(--lt-min); letter-spacing: 0; text-transform: none; }
 
-/* Noticias: con titulares de tres líneas, la columna de la derecha pisaba la noticia siguiente. */
-html.acabado .nt-it h3 { -webkit-line-clamp: 2; }
-
 /* Las demás pantallas: mismos rótulos, sin mover nada. La ficha, las cartas y los dibujos de los paneles se quedan como están. */
 html.acabado :is(.cr-kick, .hi-p-kicker, .sa-kick, .hl-kick, .tj-kicker, .tl-d-kicker) { letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .72); }
 html.acabado :is(.cr-h, .es-h, .vt-count, .hi-order > span, .hi-p-coms time, .sb-stat small, .sb-albumdock b, .pa-who small, .hq-label, .hq-time-v span, .tl-gap span, .hl-sec, .hl-chip, .hl-streak, .mg-timer .mg-t-k,

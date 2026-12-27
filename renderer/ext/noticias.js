@@ -27,7 +27,7 @@
   function load(force) {
     if (loading) return loading;
     loading = api.noticiasList(!!force).then((r) => {
-      if (r && r.items && r.items.length) { raw = r; failed = ''; stories = null; }
+      if (r && r.items && r.items.length) { raw = r; failed = ''; }
       else failed = (r && r.error) || 'No he podido mirar los medios.';
       return raw;
     }).catch((e) => { failed = 'No he podido mirar los medios.'; console.warn('Noticias:', e); return raw; }).finally(() => { loading = null; });
@@ -67,16 +67,29 @@
     'wild wings winter wizard world wrestling xtreme zero zone gauntlet collection realm rope tactics trilogy remix ' +
     // nombres de consolas y marcas: salen en casi todos los titulares
     'switch playstation xbox nintendo steam sega atari gamecube dreamcast saturn wii sony microsoft capcom konami namco bandai square enix sonic').split(' '));
-  let idx = null, idxLib = null;
+  // Con el archivo entero son decenas de miles de nombres. Van agrupados por su primera palabra, para mirar en cada
+  // titular solo los que pueden salir en él, y la lista se prepara a ratos al arrancar (ver prepara, al final).
+  let idx = null, idxLib = null, making = null, matches = new Map();
   const platName = (id) => { const p = (B.library.platforms || []).find((x) => x.id === id); return (p && (p.short || p.name)) || id || ''; };
   const clean = (t) => String(t || '').replace(/\s*[([].*?[)\]]/g, '').trim();
   function index() {
-    const lib = B.library;
-    if (idx && idxLib === lib) return idx;
-    idxLib = lib;
-    const games = new Map(), sagas = new Map(), one = new Map(), disp = new Map();
+    if (idx && idxLib === B.library) return idx;
+    if (!making || making.lib !== B.library) making = { lib: B.library, steps: makeIndex(B.library) };
+    while (!indexStep()) { /* de un tirón: hace falta ya */ }
+    return idx;
+  }
+  function indexStep() { // un trozo; true cuando está
+    const r = making.steps.next();
+    if (!r.done) return false;
+    idx = r.value; idxLib = making.lib; making = null; matches = new Map();
+    return true;
+  }
+  function* makeIndex(lib) {
+    const games = new Map(), sagas = new Map(), disp = new Map();
+    let n = 0;
     const add = (map, k, v) => { if (!k) return; const a = map.get(k) || map.set(k, []).get(k); if (!a.includes(v)) a.push(v); };
     for (const g of (lib && lib.games) || []) {
+      if (++n % 500 === 0) yield;
       if (!g || !g.title || g.platform === 'steam') continue;
       const t = clean(g.title).replace(/\s+-\s+/g, ': ');
       const k = norm(t);
@@ -92,18 +105,34 @@
         if (k && s.games.length > 1 && ((k.split(' ').length >= 2 && k.length >= 7) || (k.length >= 5 && !COMMON.has(k)))) sagas.set(k, s);
       }
     } catch (e) { /* sin sagas */ }
-    const phrases = [...games.keys()].sort((a, b) => b.length - a.length);
-    return (idx = { games, sagas, one, disp, phrases, sagaKeys: [...sagas.keys()].sort((a, b) => b.length - a.length) });
+    yield;
+    const byWord = new Map(); // primera palabra → nombres que empiezan por ella
+    for (const k of new Set([...games.keys(), ...sagas.keys()])) { const w = k.split(' ')[0]; (byWord.get(w) || byWord.set(w, []).get(w)).push(k); }
+    return { games, sagas, disp, byWord };
   }
   const has = (hay, k) => (' ' + hay + ' ').includes(' ' + k + ' ');
   // { kind: 'game'|'saga', name, games, plats } o null
   function matchOf(title) {
-    const I = index(), hay = norm(title);
+    const I = index();
+    if (!matches.has(title)) matches.set(title, findMatch(I, title));
+    return matches.get(title);
+  }
+  function findMatch(I, title) {
+    const hay = norm(title);
     if (!hay) return null;
-    const c = [];
-    const pos = (k) => (' ' + hay + ' ').indexOf(' ' + k + ' ');
-    for (const k of I.phrases) if (has(hay, k)) c.push({ k, games: I.games.get(k), p: pos(k) });
-    for (const k of I.sagaKeys) if (has(hay, k)) { const sg = I.sagas.get(k); if (k.includes(' ') || capital(title, sg.name)) c.push({ k, saga: sg, p: pos(k) }); }
+    const c = [], seen = new Set();
+    let p = 0;
+    for (const w of hay.split(' ')) {
+      for (const k of I.byWord.get(w) || []) {
+        const end = p + k.length;
+        if (seen.has(k) || !hay.startsWith(k, p) || (end < hay.length && hay[end] !== ' ')) continue;
+        seen.add(k);
+        if (I.games.has(k)) c.push({ k, games: I.games.get(k), p });
+        const sg = I.sagas.get(k);
+        if (sg && (k.includes(' ') || capital(title, sg.name))) c.push({ k, saga: sg, p });
+      }
+      p += w.length + 1;
+    }
     if (!c.length) return null;
     // Gana lo que sale antes en el titular (de lo que habla, no lo que nombra de pasada); luego el nombre más largo
     // (dentro del mismo sitio: «Final Fantasy VII» mejor que «Final Fantasy»); a igualdad, el juego antes que la saga.
@@ -151,8 +180,15 @@
     mineAt = Date.now();
     return (mineCache = { sagas, titles });
   }
+  const mineOf = new WeakMap(); // noticia → { M, yes }: se pregunta muchas veces por la misma al ordenar
   function isMine(st) {
-    const M = mine();
+    const M = mine(), known = mineOf.get(st);
+    if (known && known.M === M) return known.yes;
+    const yes = checkMine(st, M);
+    mineOf.set(st, { M, yes });
+    return yes;
+  }
+  function checkMine(st, M) {
     if (st.match && st.match.saga && M.sagas.has(st.match.saga.key)) return true;
     const hay = norm(st.items.map((x) => x.title).join(' · '));
     for (const t of M.titles) if (has(hay, t)) return true;
@@ -171,11 +207,11 @@
     { id: 'guardadas', name: 'Guardadas' },
   ];
   const DAY = 864e5;
-  let stories = null, storiesKey = '';
+  let stories = null, storiesKey = '', storiesLib = null;
   function build() {
     const key = raw.at + '|' + P.lang + '|' + P.off.join(',');
-    if (stories && storiesKey === key) return stories;
-    storiesKey = key;
+    if (stories && storiesKey === key && storiesLib === B.library) return stories;
+    storiesKey = key; storiesLib = B.library;
     const list = [];
     // Fuera repetidas: el mismo titular del mismo medio (algunos lo publican dos veces).
     const seenT = new Set();
@@ -268,8 +304,15 @@
     const mineTag = isMine(s) ? '<span class="nt-tag gold">★ Tu saga</span>' : '';
     const m = s.match;
     const arch = m ? `<span class="nt-tag">Está en relicario · ${esc(plats(m))}</span>` : '';
-    return mineTag || arch ? `<div class="nt-tags">${mineTag}${arch}</div>` : '';
+    return mineTag + arch;
   };
+  // Las de la fila (más de doscientas, y grandes) se piden al acercarse a ellas: todas a la vez atascaban la entrada.
+  const lazyBg = (s) => (s.img ? ` data-img="${esc(s.img)}"` : '');
+  const lazyIo = new IntersectionObserver((ents) => ents.forEach((en) => {
+    if (!en.isIntersecting) return;
+    lazyIo.unobserve(en.target);
+    en.target.style.backgroundImage = `url("${en.target.dataset.img.replace(/"/g, '%22')}")`;
+  }), { scrollMargin: '0px 100%' });
   const bg = (s) => (s.img ? ` style="background-image:url('${esc(s.img).replace(/'/g, '%27')}')"` : '');
 
   // ---------- Portada ----------
@@ -308,16 +351,18 @@
               ${h.n > 1 ? `<span class="nt-chip src">${esc(h.items.slice(0, 3).map((y) => y.srcName).join(' · '))}${h.n > 3 ? ` +${h.n - 3}` : ''}</span>` : ''}
               ${isMine(h) ? '<span class="nt-chip gold">★ Tu saga</span>' : ''}</div></div></button>
           ${side.length ? `<div class="nt-side">${side.map((s) => `<button type="button" class="nt-it" data-nav data-st="${esc(s.id)}"><div class="nt-img"${bg(s)}></div>
-            <div class="nt-it-tx"><div class="nt-meta">${srcLine(s)} · ${esc(ago(s.at))}</div><h3>${esc(s.main.title)}</h3>${tagHtml(s)}</div></button>`).join('')}</div>` : ''}
+            <div class="nt-it-tx"><div class="nt-tags"><span class="nt-meta">${srcLine(s)} · ${esc(ago(s.at))}</span>${tagHtml(s)}</div><h3>${esc(s.main.title)}</h3></div></button>`).join('')}</div>` : ''}
         </div>
         ${row.length ? `<section class="nt-rowbox"><h2 class="nt-rowh">${sec === 'portada' ? 'Más noticias' : 'Más'} <small>${row.length} más · las de juegos de tu archivo salen antes</small></h2>
-          <div class="nt-row">${row.map((s) => `<button type="button" class="nt-card" data-nav data-st="${esc(s.id)}"><div class="nt-img"${bg(s)}></div>
+          <div class="nt-row">${row.map((s) => `<button type="button" class="nt-card" data-nav data-st="${esc(s.id)}"><div class="nt-img"${lazyBg(s)}></div>
             <h4>${esc(s.main.title)}</h4><small>${srcLine(s)} · ${esc(ago(s.at))}${s.match ? ' · <b>Está en relicario</b>' : ''}</small></button>`).join('')}</div></section>` : ''}`;
     }
     el.innerHTML = `<div class="nt">${head}${body}</div>${panel ? panelHtml() : ''}`;
     wire(el);
   }
   function wire(el) {
+    lazyIo.disconnect();
+    el.querySelectorAll('[data-img]').forEach((x) => lazyIo.observe(x));
     el.querySelectorAll('[data-st]').forEach((b) => {
       b.onclick = () => openStory(b.dataset.st);
       b.addEventListener('bs-focus', () => { lastFocus = b.dataset.st; const s = storyById(b.dataset.st); if (s && s.img) B.setBackground('nt-' + s.id, s.img, '#1a1d28'); });
@@ -354,7 +399,7 @@
     </div></div>`;
   }
   function openPanel() { panel = true; B.play('accept'); paint(); const t = root.querySelector('.nt-panel [data-nav]'); if (t) B.focus(t); B.hints(); }
-  function closePanel() { panel = false; B.play('back'); stories = null; paint(); focusList(); B.hints(); }
+  function closePanel() { panel = false; B.play('back'); paint(); focusList(); B.hints(); }
   function repaintPanel(focusSel) { paint(); const t = root.querySelector(focusSel) || root.querySelector('.nt-panel [data-nav]'); if (t) B.focus(t); B.hints(); }
   function cycleLang(d) { const i = LANGS.findIndex(([k]) => k === P.lang); P.lang = LANGS[(i + d + LANGS.length) % LANGS.length][0]; saveP(); B.play('move'); repaintPanel('[data-act="lang"]'); }
 
@@ -563,12 +608,12 @@
   B.registerScreen('noticias', {
     render: (el) => {
       root = el; panel = false; view = 'list';
-      paint(); setTimeout(focusList);
+      if (B.screen === 'noticias') { paint(); setTimeout(focusList); } // al entrar pinta onShow: aquí sería hacerlo dos veces
       const had = raw.items.length, at = raw.at;
       load(false).then(() => { if (root === el && B.screen === 'noticias' && !panel && (raw.at !== at || !had)) { paint(); focusList(); B.hints(); } });
     },
     // (después del foco que pone la app al volver, que va por posición y aquí las fichas cambian de sitio)
-    onShow: () => { if (root && B.screen === 'noticias') { stories = null; paint(); setTimeout(() => { if (B.screen !== 'noticias') return; if (panel) { const t = root.querySelector('.nt-panel [data-nav]'); if (t) B.focus(t); } else focusList(); B.hints(); }); } },
+    onShow: () => { if (root && B.screen === 'noticias') { paint(); setTimeout(() => { if (B.screen !== 'noticias') return; if (panel) { const t = root.querySelector('.nt-panel [data-nav]'); if (t) B.focus(t); } else focusList(); B.hints(); }); } },
     get crumb() { return ['Explorar', 'Noticias']; },
     hints: () => {
       if (panel) { const f = B.focused; return f && f.dataset.act === 'lang' ? [['◀ ▶', 'Cambiar idioma'], ['A', 'Cambiar idioma'], ['B', 'Cerrar']] : [['A', f && f.dataset.feed ? 'Poner o quitar' : 'Elegir'], ['B', 'Cerrar']]; }
@@ -632,5 +677,17 @@
     meta: () => { const s = raw.items.length ? build() : []; return s.length ? `${s.length} noticias · ${ago(raw.at)}` : '15 medios en español e inglés'; },
     text: () => 'Lo que pasa hoy en todo el mundo del videojuego: Vandal, 3DJuegos, Eurogamer, IGN, Nintendo Life y diez medios más, en un solo sitio y con mando.' });
   // Que la tarjeta tenga noticias que contar sin esperar: se miran un poco después de arrancar.
-  setTimeout(() => { load(false).catch(() => {}); }, 8000);
+  // Y se dejan preparadas (nombres del archivo y noticias juntadas) a ratos libres, para que entrar sea inmediato.
+  function prepara() {
+    requestIdleCallback(() => {
+      const until = performance.now() + 6;
+      if (!(idx && idxLib === B.library)) {
+        if (!making || making.lib !== B.library) making = { lib: B.library, steps: makeIndex(B.library) };
+        while (!indexStep()) if (performance.now() > until) return prepara();
+        return prepara();
+      }
+      if (raw.items.length) sectionStories('portada');
+    }, { timeout: 200 });
+  }
+  setTimeout(() => { load(false).then(prepara).catch(() => {}); }, 8000);
 })();

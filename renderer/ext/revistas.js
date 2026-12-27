@@ -46,6 +46,26 @@
   // ---------- Portadas que faltan (PDF y CBZ): se dibujan de una en una y se guardan ----------
   const coverQueue = [], coverBusy = new Set();
   let coverRunning = false;
+  // La página, en pequeño y en .jpg (como data:). La encoge y la guarda otro hilo: en el que pinta, daba tirones.
+  let taller = null, turno = 0; const pedidos = new Map();
+  function reduce(pagina) { // Blob o ImageBitmap
+    if (!taller) {
+      const hace = () => {
+        self.onmessage = async ({ data: { n, pagina: p } }) => {
+          try {
+            const bmp = await createImageBitmap(p, { resizeWidth: 420, resizeQuality: 'high' });
+            const cv = new OffscreenCanvas(bmp.width, bmp.height);
+            cv.getContext('2d').drawImage(bmp, 0, 0);
+            const jpg = await cv.convertToBlob({ type: 'image/jpeg', quality: 0.86 });
+            self.postMessage({ n, url: new FileReaderSync().readAsDataURL(jpg) });
+          } catch (e) { self.postMessage({ n, error: String(e) }); }
+        };
+      };
+      taller = new Worker(URL.createObjectURL(new Blob([`(${hace})()`], { type: 'text/javascript' })));
+      taller.onmessage = ({ data: d }) => { const f = pedidos.get(d.n); pedidos.delete(d.n); if (d.url) f[0](d.url); else f[1](new Error(d.error)); };
+    }
+    return new Promise((res, rej) => { pedidos.set(++turno, [res, rej]); taller.postMessage({ n: turno, pagina }); });
+  }
   function wantCover(it, img) {
     if (it.cover || coverBusy.has(it.id) || it.kind === 'rar') return;
     coverBusy.add(it.id); coverQueue.push([it, img]);
@@ -56,20 +76,20 @@
     while (coverQueue.length) {
       const [it, img] = coverQueue.shift();
       try {
-        const cv = document.createElement('canvas');
+        await new Promise((r) => setTimeout(r, 30)); // entre una y otra, que se pueda mover el mando
+        let jpg;
         if (it.kind === 'pdf') {
+          const cv = document.createElement('canvas');
           it.pages = await pdfPage(it.url, 1, cv, 420, 560);
           pdfClose(it.url);
+          jpg = await reduce(await createImageBitmap(cv));
         } else {
-          const src = await pageSrc(it, 0, null);
-          const im = await new Promise((res, rej) => { const x = new Image(); x.onload = () => res(x); x.onerror = rej; x.src = src; });
-          const k = Math.min(420 / im.naturalWidth, 560 / im.naturalHeight, 1);
-          cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
-          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-          if (src.startsWith('blob:')) URL.revokeObjectURL(src);
+          // Solo la primera página (pedir la lista entera hacía medir todas las hojas de cada revista).
+          const r = await api.revistaPage(it.id, 0);
+          if (!r || !r.ok) throw new Error((r && r.error) || 'no se pudo leer');
+          jpg = await reduce(new Blob([r.data], { type: r.mime }));
         }
-        const url = await api.revistaCover(it.id, cv.toDataURL('image/jpeg', 0.86));
-        it.cover = url || cv.toDataURL('image/jpeg', 0.86);
+        it.cover = (await api.revistaCover(it.id, jpg)) || jpg;
         document.querySelectorAll(`[data-rv="${it.id}"] img`).forEach((x) => { x.src = it.cover; x.closest('.rv-cover').classList.remove('loading'); });
       } catch (e) { console.warn('Revistas: portada', it.title, e); }
       coverBusy.delete(it.id);
@@ -147,8 +167,10 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   }
 
   B.registerScreen('revistas', {
-    render: (el) => { root = el; paint(); setTimeout(focusBack); const n = data.count; load().then(() => { if (root === el && B.screen === 'revistas' && data.count !== n) { paint(); focusBack(); } }); },
-    onShow: () => { if (root && B.screen === 'revistas') { paint(); focusBack(); } },
+    // Al entrar pinta onShow; aquí solo si ya estaba abierta (si no, se hacía dos veces).
+    render: (el) => { root = el; if (B.screen === 'revistas') { paint(); setTimeout(focusBack); } const n = data.count; load().then(() => { if (root === el && B.screen === 'revistas' && data.count !== n) { paint(); focusBack(); } }); },
+    // (el foco, después del que pone la app al entrar, que cae en el primer botón)
+    onShow: () => { if (root && B.screen === 'revistas') { paint(); setTimeout(() => { if (B.screen === 'revistas') focusBack(); }); } },
     get crumb() { return ['Explorar', 'Revistas']; },
     hints: () => (data.count ? [['A', 'Leer'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']]),
   });

@@ -21,7 +21,9 @@
 .nt-img { background: #11141f center / cover no-repeat; border-radius: 8px; }
 .nt-meta { font-size: calc(.76 * var(--vw)); letter-spacing: .22em; text-transform: uppercase; font-weight: 700; color: var(--bs-color-text-dim, #aab2c8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nt-meta .hot { color: #f1b56a; }
-.nt-tags { display: flex; gap: calc(.8 * var(--vw)); margin-top: calc(.45 * var(--vw)); min-width: 0; }
+/* El medio, la hora y las etiquetas, en una sola línea: con las etiquetas debajo del titular no cabían y pisaban la noticia siguiente. */
+.nt-tags { display: flex; align-items: baseline; gap: calc(.8 * var(--vw)); min-width: 0; }
+.nt-tags .nt-meta { flex: none; }
 .nt-tag { font-size: calc(.7 * var(--vw)); font-weight: 700; color: var(--bs-color-accent, #7cc4ff); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nt-tag.gold { color: #f1b56a; flex: none; }
 
@@ -46,7 +48,7 @@
 .nt-it { all: unset; cursor: pointer; flex: 1 1 0; min-height: 0; display: flex; gap: calc(1.2 * var(--vw)); align-items: center; border-radius: 10px; padding: calc(.35 * var(--vw)); margin: calc(-.35 * var(--vw)); }
 .nt-it .nt-img { height: 100%; aspect-ratio: 16 / 9; max-height: calc(7.9 * var(--vw)); flex: none; }
 .nt-it-tx { min-width: 0; flex: 1; }
-.nt-it h3 { font-size: calc(1.12 * var(--vw)); line-height: 1.3; margin: calc(.3 * var(--vw)) 0 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.nt-it h3 { font-size: calc(1.12 * var(--vw)); line-height: 1.3; margin: calc(.3 * var(--vw)) 0 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .nt-it .nt-meta { font-size: calc(.68 * var(--vw)); }
 .nt-it.focused { background: rgba(255, 255, 255, .08); box-shadow: 0 0 0 calc(.2 * var(--vw)) var(--bs-color-focus, #fff); }
 

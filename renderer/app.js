@@ -466,6 +466,8 @@
   function rotateArt(key, list, color) {
     if (rotKey === key) return;
     stopRotation();
+    // Con el archivo entero (decenas de miles) basta una muestra al azar: repasarlos todos se notaba en cada cambio de pantalla.
+    if (list.length > 1000) list = Array.from({ length: 600 }, () => list[Math.floor(Math.random() * list.length)]);
     let pool = list.map((g) => ({ g, bd: backdropOf(g) })).filter((x) => x.bd.src);
     const nice = pool.filter((x) => x.bd.kind !== 'cover'); // mejor fanart y capturas que la carátula
     if (nice.length >= Math.min(3, pool.length)) pool = nice;
@@ -3800,7 +3802,7 @@
   }
   function openHubItem(x) { if (!x) return; Theme.play('accept'); x.open(); }
   window.Boxshelf.registerScreen('apartado', {
-    render: (host) => paintHub(host),
+    render: (host) => { if (current() === 'apartado') paintHub(host); }, // al entrar lo pinta onShow (si no, se hacía dos veces)
     onShow: (host) => { // al volver, se repinta (cifras nuevas) sin perder dónde estabas
       const f = focused && focused.dataset && focused.dataset.hub;
       paintHub(host);
