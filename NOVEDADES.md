@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 4.17.2
+
+- **La miniatura de Vitrina 3D va cambiando.** En Mi colección salía siempre la insignia Franklin. Ahora sale un objeto distinto de los que tienes
+  cada vez que entras y, si te quedas ahí, cambia cada pocos segundos. No repite hasta que han salido todos. Si prefieres que se quede quieta:
+  Editor de tema → Animaciones → «Vitrina: la miniatura cambia sola».
+
 ## 4.17.1
 
 - **Sin la barra de Windows al jugar.** Jugando en la recreativa o en la consola de Tu setup, la barra de tareas ya no se queda delante, abajo.

@@ -175,7 +175,7 @@
         sueltaMini(md.root);
         document.querySelectorAll(`.vt-th[data-i]`).forEach((el) => { const mm = models[+el.dataset.i]; if (mm === m) { const im = el.querySelector('img'); if (im) { im.classList.remove('ld-err'); im.src = url; } el.classList.remove('vt-noimg'); } });
         document.querySelectorAll('.sb-v3d[data-v3d]').forEach((c) => { if (c.dataset.v3d === m.name) { const box = c.querySelector('.sb-v3dimg'); if (box) box.innerHTML = `<img src="${url}" alt="">`; } });
-        paintColPreview();
+        if (colEl && colEl.querySelector('.col-vt-prev .col-ped')) paintColPreview(); // la primera que se hace, si aún no había ninguna
       } catch (e) { m.broken = true; if (md) dispose(md.root); }
     });
     return thumbQ;
@@ -573,11 +573,39 @@
     const show = [...got.slice(0, 8), ...all.filter((a) => !un[a.id]).slice(0, Math.max(4, 12 - Math.min(8, got.length)))].slice(0, 12);
     return { have: got.length, tot: all.length, html: show.map((a) => pr.avatarHtml(a.avatar.id, 'vt-av', !un[a.id])).join('') };
   }
+  // 4.17.2 (Juanjo: «siempre sale la insignia Franklin»): la miniatura de la Vitrina va cambiando entre los objetos que tienes, barajados
+  // y sin repetir hasta que han salido todos. Cambia al entrar y, si te quedas, cada pocos segundos (se quita en el Editor de tema).
+  // Sin ninguno desbloqueado, son las siluetas las que cambian.
+  const CADA = 6000;
+  let turno = '', saco = [], tTurno = 0, relojT = 0; // por nombre: la lista de modelos se vuelve a leer a menudo
+  const conFoto = () => { const l = models.filter((m) => thumbOf(m)), mios = l.filter(owned); return mios.length ? mios : l; };
+  function otroTurno() {
+    const l = conFoto(); saco = saco.filter((n) => l.some((m) => m.name === n));
+    if (!saco.length) {
+      saco = l.map((m) => m.name); for (let i = saco.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [saco[i], saco[j]] = [saco[j], saco[i]]; }
+      if (saco.length > 1 && saco[saco.length - 1] === turno) saco.unshift(saco.pop());
+    }
+    turno = saco.pop() || ''; tTurno = Date.now(); return l.find((m) => m.name === turno) || null;
+  }
+  // La pantalla se pinta a veces dos veces seguidas al entrar: si acaba de cambiar, sigue el mismo.
+  function miniTurno() {
+    clearTimeout(relojT); relojT = setTimeout(pasaTurno, CADA);
+    return (Date.now() - tTurno < 1500 && conFoto().find((m) => m.name === turno)) || otroTurno();
+  }
+  const miniHtml = (m) => `<img src="${esc(thumbOf(m))}" alt=""${owned(m) ? '' : ' class="vt-sil"'}>`;
+  async function pasaTurno() {
+    const box = [...document.querySelectorAll('.col-vt-prev')].find((b) => b.checkVisibility({ visibilityProperty: true, opacityProperty: true })); if (!box) return; // en otra pantalla no hace nada: al volver se pone en marcha otra vez
+    clearTimeout(relojT); relojT = setTimeout(pasaTurno, CADA);
+    const old = box.querySelector('img'); if (!old && conFoto().length) { put(box, miniHtml(otroTurno())); return; } // entraste antes de que hubiera ninguna foto
+    if (!old || document.hidden || reduce() || opt().cambia === false || conFoto().length < 2) return;
+    const d = document.createElement('div'); put(d, miniHtml(otroTurno())); const im = d.firstChild;
+    try { await im.decode(); } catch (e) { return; }
+    if (!old.isConnected || !box.contains(old)) return;
+    im.classList.add('vt-llega'); old.classList.add('vt-sale'); old.after(im); setTimeout(() => old.remove(), 900);
+  }
   function paintColPreview() {
     const box = colEl && colEl.isConnected && colEl.querySelector('.col-vt-prev'); if (!box) return;
-    const m = models.find((x) => owned(x) && thumbOf(x)) || models.find((x) => thumbOf(x));
-    if (m && !owned(m)) { put(box, `<img class="vt-sil" src="${esc(thumbOf(m))}" alt="">`); return; }
-    put(box, m ? `<img src="${esc(thumbOf(m))}" alt="">` : '<div class="col-ped"><i></i><b></b></div>');
+    const m = miniTurno(); put(box, m ? miniHtml(m) : '<div class="col-ped"><i></i><b></b></div>');
   }
   function paintCol(host) {
     colEl = host; host.classList.add('col-screen');
@@ -635,8 +663,8 @@
   window.RelicarioVitrina = {
     tonoDe, // el color de una carátula, también para la ficha y Música (color-juego.js)
     thumbOfName: (name) => { const m = models.find((x) => x.name === name); return m ? thumbOf(m) : ''; },
-    // 1.14.0: miniatura para el panel «Vitrina 3D» de Mi colección (la de uno que tengas; si no, una silueta).
-    previewThumb: () => { const m = models.find((x) => owned(x) && thumbOf(x)) || models.find((x) => thumbOf(x)); return m ? { src: thumbOf(m), locked: !owned(m) } : null; },
+    // 1.14.0: miniatura para el panel «Vitrina 3D» de Mi colección (uno de los que tengas; si no, una silueta). 4.17.2: cada vez otro.
+    previewThumb: () => { const m = miniTurno(); return m ? { src: thumbOf(m), locked: !owned(m) } : null; },
     // 3.8.0: para «Tu setup» (renderer/setup/cosas.js): tus modelos ya desbloqueados y cómo se cargan.
     lista: () => ensureList(), mios: () => models.filter((m) => owned(m) && !m.broken).map((m) => ({ name: m.name, title: m.title, gameName: m.gameName, cm: m.cm || 0, thumb: thumbOf(m) })),
     carga: async (name) => { const m = models.find((x) => x.name === name); if (!m) throw new Error('ese modelo ya no está'); return loadModel(m); },

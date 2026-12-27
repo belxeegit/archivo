@@ -74,6 +74,13 @@
 /* Vitrina */
 .col-vt-prev { display: grid; place-items: center; background: radial-gradient(ellipse 45% 60% at 50% 30%, rgba(255, 241, 220, .12), transparent 70%); }
 .col-vt-prev img { height: 88%; max-width: 88%; object-fit: contain; filter: drop-shadow(0 calc(1.2 * var(--vw)) calc(1.6 * var(--vw)) rgba(0, 0, 0, .6)); }
+/* 4.17.2: la miniatura cambia de objeto con un fundido, uno encima del otro */
+.col-vt-prev { grid-template: 100% / 100%; }
+.col-vt-prev img { grid-area: 1 / 1; }
+.col-vt-prev .vt-llega { animation: vtLlega .85s ease backwards; }
+.col-vt-prev .vt-sale { animation: vtSale .85s ease forwards; }
+@keyframes vtLlega { from { opacity: 0; transform: scale(.95); } }
+@keyframes vtSale { to { opacity: 0; transform: scale(1.03); } }
 .col-ped { position: relative; width: calc(14 * var(--vw)); height: calc(16 * var(--vw)); }
 .col-ped i { position: absolute; left: 0; right: 0; bottom: calc(2 * var(--vw)); height: calc(3.2 * var(--vw)); border-radius: 50%; background: linear-gradient(#1a1d26, #0b0c11); border: calc(.15 * var(--vw)) solid var(--bs-color-accent, #7cc4ff); }
 .col-ped b { position: absolute; left: calc(1 * var(--vw)); right: calc(1 * var(--vw)); bottom: 0; height: calc(3.6 * var(--vw)); border-radius: 0 0 50% 50% / 0 0 40% 40%; background: linear-gradient(90deg, #07080c, #191c25, #07080c); z-index: -1; }
