@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 4.17.3
+
+- **Entrar en la Biblioteca es más suave.** El inicio se abre y se apaga mientras llegan las consolas, y el título se desliza de un sitio a otro. Al volver,
+  al revés. Se quita, como las demás, en Ajustes → Pantalla y tema → «Transiciones entre pantallas».
+- **Las fotos de las consolas salen todas a la vez.** Se preparan al arrancar y en segundo plano, así que al entrar ya están.
+
 ## 4.17.1
 
 - **Sin la barra de Windows al jugar.** Jugando en la recreativa o en la consola de Tu setup, la barra de tareas ya no se queda delante, abajo.

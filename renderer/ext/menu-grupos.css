@@ -140,6 +140,9 @@
 .bib-c.bib-t > b { left: calc(1.2 * var(--vw)); }
 .bib-t::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(5, 4, 8, .9)); }
 img[data-photo]:not([src]) { visibility: hidden; }
+img[data-photo], .bib-l { opacity: 0; transition: opacity .32s ease; } /* salen todas a la vez: ponFotos() en app.js */
+img[data-photo].ft-lista, .bib-l.ft-lista { opacity: 1; }
+.reduce-motion :is(img[data-photo], .bib-l) { transition: none; }
 .reduce-motion .bib-c { transition: none; }
 
 /* ---------- 4.0.0: inicio en fila con Biblioteca ---------- */

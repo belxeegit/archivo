@@ -615,48 +615,85 @@
 
   // Fotos de consola con fondo blanco (algunas de Wikimedia no lo traen transparente): se quita el blanco que toca los
   // bordes (relleno desde las esquinas, con borde suave) para que la consola quede recortada como las demás.
-  const photoClean = new Map();
-  function cleanPhoto(src) {
-    if (!src) return Promise.resolve('');
-    if (!photoClean.has(src)) photoClean.set(src, new Promise((res) => {
-      const im = new Image(); im.crossOrigin = 'anonymous';
-      im.onerror = () => res(src);
-      im.onload = () => {
-        try {
-          const W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 1400 / Math.max(W, H));
-          const w = Math.round(W * k), h = Math.round(H * k);
-          const c = document.createElement('canvas'); c.width = w; c.height = h;
-          const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, w, h);
-          const d = x.getImageData(0, 0, w, h), a = d.data;
-          const white = (i) => a[i + 3] > 200 && a[i] > 232 && a[i + 1] > 232 && a[i + 2] > 232;
-          // Solo si las cuatro esquinas son blancas opacas (si ya es transparente, nada que hacer).
-          const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4];
-          if (!corners.every(white)) return res(src);
-          const seen = new Uint8Array(w * h), st = [];
-          for (let i = 0; i < w; i++) st.push(i, (h - 1) * w + i);
-          for (let j = 0; j < h; j++) st.push(j * w, j * w + w - 1);
-          while (st.length) {
-            const q = st.pop(); if (seen[q]) continue; seen[q] = 1;
-            if (!white(q * 4)) continue;
-            a[q * 4 + 3] = 0;
-            const px = q % w;
-            if (px > 0) st.push(q - 1); if (px < w - 1) st.push(q + 1);
-            if (q >= w) st.push(q - w); if (q < w * (h - 1)) st.push(q + w);
-          }
-          // Borde suave: los píxeles claros junto al fondo quitado quedan semitransparentes.
-          for (let q = 0; q < w * h; q++) {
-            const i = q * 4; if (a[i + 3] === 0) continue;
-            const px = q % w, nb = (px > 0 && a[i - 1] === 0) || (px < w - 1 && a[i + 7] === 0) || (q >= w && a[i - w * 4 + 3] === 0) || (q < w * (h - 1) && a[i + w * 4 + 3] === 0);
-            if (nb) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; if (l > 200) a[i + 3] = Math.round(a[i + 3] * (255 - l) / 55); }
-          }
-          x.putImageData(d, 0, 0);
-          c.toBlob((b) => res(b ? URL.createObjectURL(b) : src), 'image/png');
-        } catch (e) { res(src); }
-      };
-      im.src = src;
-    }));
-    return photoClean.get(src);
+  // 4.17.3: se hace en un hilo aparte (Worker). Aquí mismo se atascaba con las animaciones y cada foto salía cuando podía.
+  function sinBlanco(x, w, h) { // devuelve false si no había fondo blanco que quitar
+    const d = x.getImageData(0, 0, w, h), a = d.data;
+    const white = (i) => a[i + 3] > 200 && a[i] > 232 && a[i + 1] > 232 && a[i + 2] > 232;
+    // Solo si las cuatro esquinas son blancas opacas (si ya es transparente, nada que hacer).
+    const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4];
+    if (!corners.every(white)) return false;
+    const seen = new Uint8Array(w * h), st = [];
+    for (let i = 0; i < w; i++) st.push(i, (h - 1) * w + i);
+    for (let j = 0; j < h; j++) st.push(j * w, j * w + w - 1);
+    while (st.length) {
+      const q = st.pop(); if (seen[q]) continue; seen[q] = 1;
+      if (!white(q * 4)) continue;
+      a[q * 4 + 3] = 0;
+      const px = q % w;
+      if (px > 0) st.push(q - 1); if (px < w - 1) st.push(q + 1);
+      if (q >= w) st.push(q - w); if (q < w * (h - 1)) st.push(q + w);
+    }
+    // Borde suave: los píxeles claros junto al fondo quitado quedan semitransparentes.
+    for (let q = 0; q < w * h; q++) {
+      const i = q * 4; if (a[i + 3] === 0) continue;
+      const px = q % w, nb = (px > 0 && a[i - 1] === 0) || (px < w - 1 && a[i + 7] === 0) || (q >= w && a[i - w * 4 + 3] === 0) || (q < w * (h - 1) && a[i + w * 4 + 3] === 0);
+      if (nb) { const l = (a[i] + a[i + 1] + a[i + 2]) / 3; if (l > 200) a[i + 3] = Math.round(a[i + 3] * (255 - l) / 55); }
+    }
+    x.putImageData(d, 0, 0);
+    return true;
   }
+  function hiloFotos() { // el código del hilo: una foto detrás de otra; responde con el PNG, o con nada si vale la original
+    let turno = Promise.resolve();
+    self.onmessage = ({ data: { id, src, max } }) => {
+      turno = turno.then(async () => {
+        try {
+          const r = await fetch(src); if (!r.ok) throw new Error('HTTP ' + r.status);
+          const b = await createImageBitmap(await r.blob()), k = Math.min(1, max / Math.max(b.width, b.height));
+          const c = new OffscreenCanvas(Math.round(b.width * k), Math.round(b.height * k)), x = c.getContext('2d', { willReadFrequently: true });
+          x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close();
+          const quitado = sinBlanco(x, c.width, c.height);
+          self.postMessage({ id, png: quitado || k < 1 ? await c.convertToBlob({ type: 'image/png' }) : null });
+        } catch (e) { self.postMessage({ id, error: String(e && e.message) }); }
+      });
+    };
+  }
+  let fotosHilo = null; // null = sin crear, false = no se puede
+  const fotosPend = new Map();
+  function fotoEnHilo(src, max) {
+    if (fotosHilo === null) {
+      try {
+        fotosHilo = new Worker(URL.createObjectURL(new Blob([`${sinBlanco}\n(${hiloFotos})();`], { type: 'text/javascript' })));
+        fotosHilo.onmessage = ({ data }) => { const f = fotosPend.get(data.id); fotosPend.delete(data.id); if (f) f(data); };
+        fotosHilo.onerror = () => { fotosHilo = false; for (const f of fotosPend.values()) f({ error: 'hilo' }); fotosPend.clear(); };
+      } catch (e) { fotosHilo = false; }
+    }
+    if (!fotosHilo) return Promise.resolve({ error: 'sin hilo' });
+    return new Promise((res) => { const id = fotoEnHilo.n = (fotoEnHilo.n || 0) + 1; fotosPend.set(id, res); fotosHilo.postMessage({ id, src, max }); });
+  }
+  // Por si el hilo no puede con ella (una foto de internet, un formato raro): como se hacía antes.
+  const fotoAqui = (src, max) => new Promise((res) => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onerror = () => res(src);
+    im.onload = () => {
+      try {
+        const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, c.width, c.height);
+        if (!sinBlanco(x, c.width, c.height)) return res(src);
+        c.toBlob((b) => res(b ? URL.createObjectURL(b) : src), 'image/png');
+      } catch (e) { res(src); }
+    };
+    im.src = src;
+  });
+  const photoClean = new Map();
+  function cleanPhoto(src, max = 1400) {
+    if (!src) return Promise.resolve('');
+    const k = max + '|' + src;
+    if (!photoClean.has(k)) photoClean.set(k, fotoEnHilo(src, max).then((d) => (d.error ? fotoAqui(src, max) : d.png ? URL.createObjectURL(d.png) : src)));
+    return photoClean.get(k);
+  }
+  // Las del inicio y la Biblioteca se ven pequeñas: con esta medida sobran píxeles hasta en 4K y se pintan al momento.
+  const fotoMini = (src) => cleanPhoto(src, 720);
 
   // ---------- Consolas ----------
   let railP = null, currentPlatform = null;
@@ -741,7 +778,8 @@
     }
     p.photo = url;
     if (railP) buildPlatformRail(railP.sel);
-    if (current() === 'biblioteca') { pintaBiblioteca(screenEl('biblioteca')); enfocaBiblioteca(); }
+    fotoMini(url);
+    if (current() === 'biblioteca') { fotoNueva(p); enfocaBiblioteca(); }
   });
   // Carátula de la fila. Sin carátula: el logo del juego (si hay) sobre un fondo, con el título debajo.
   // La forma de cada carátula se respeta entera (apaisadas de N64/SNES europeas y verticales japonesas):
@@ -3956,8 +3994,18 @@
   function sitioInicio(id) { return !conBiblioteca() ? '' : id === 'tienda' ? 'Biblioteca' : id === 'setup' ? 'Inicio' : ''; }
   const suelta = (id) => EXPLORE.find((x) => x.id === id && !(x.hide && x.hide()));
   const milesDe = (n) => n.toLocaleString('es');
-  // Las fotos salen cuando ya se les ha quitado el fondo blanco.
-  const ponFotos = (host) => host.querySelectorAll('img[data-photo]').forEach((im) => cleanPhoto(im.dataset.photo).then((u) => { if (u && im.isConnected) im.src = u; }));
+  // Las fotos (y los logos de la Biblioteca) salen todas a la vez, ya sin fondo blanco y listas para pintarse. Si alguna
+  // tarda más de la cuenta, las demás no la esperan y ella sale después, también con su fundido (.ft-lista).
+  function ponFotos(host) {
+    const L = [...host.querySelectorAll('img[data-photo], img.bib-l')].map((im) => [im, (async () => {
+      if (im.dataset.photo) { const u = await fotoMini(im.dataset.photo); if (u && im.isConnected) im.src = u; }
+      if (im.src) await im.decode().catch(() => {});
+    })()]);
+    Promise.race([Promise.all(L.map(([, hecha]) => hecha)), new Promise((ok) => setTimeout(ok, 2500))])
+      .then(() => L.forEach(([im, hecha]) => hecha.then(() => im.classList.add('ft-lista'))));
+  }
+  // Se preparan nada más arrancar, para que al entrar en la Biblioteca ya estén.
+  setTimeout(() => { if (conBiblioteca()) lib.platforms.forEach((p) => p.photo && fotoMini(p.photo)); }, 1500);
   const tarjetaBiblioteca = () => ({ id: 'biblioteca', icon: MG_ICON.biblioteca, name: 'Biblioteca', color: '#2b3a5e', kicker: 'Todas tus consolas', open: abreBiblioteca,
     meta: () => `${lib.platforms.length} ${lib.platforms.length === 1 ? 'consola' : 'consolas'} · ${milesDe(lib.games.length)} juegos`,
     text: () => `${lib.platforms.length === 1 ? 'La consola' : `Las ${lib.platforms.length} consolas`} del archivo, con sus ${milesDe(lib.games.length)} juegos.` });
@@ -4040,6 +4088,13 @@
       });
     });
     lastFocus.biblioteca = bibSel; // show() enfoca esta al terminar
+  }
+  // Llega la foto de una consola con la Biblioteca abierta (la primera vez se bajan de una en una): solo cambia su tarjeta.
+  function fotoNueva(p) {
+    const b = screenEl('biblioteca').querySelector(`[data-bib="${lib.platforms.indexOf(p)}"]`); if (!b) return;
+    const vieja = b.querySelector('.bib-f'); if (vieja) vieja.remove();
+    b.insertAdjacentHTML('afterbegin', `<img class="bib-f" data-photo="${esc(p.photo)}" alt="">`);
+    ponFotos(b);
   }
   window.Boxshelf.registerScreen('biblioteca', {
     render: () => {}, // se pinta en onShow, también al volver
