@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 4.10.1
+
+- **Leer y escuchar, Noticias y Revistas abren al momento.** Con el archivo entero, la app se quedaba parada varios segundos al entrar: Noticias
+  comparaba cada titular con todos los juegos, y varias veces. Ahora solo mira los que pueden salir en él y lo deja preparado al arrancar.
+- **Las fotos de Noticias se piden al acercarte a ellas**, no las más de doscientas a la vez, así que las que ves llegan antes.
+- **El kiosko recuerda tus revistas:** ya no abre todos los archivos cada vez que entras, y las portadas nuevas se sacan sin tirones.
+- **Noticias:** en las tres de la derecha, «Tu saga» y «Está en relicario» van junto al medio y la hora, y ya no pisan la noticia siguiente.
+
 ## 4.10.0
 
 - **Música fluye.** La carátula de un juego crece hasta su lista de canciones, y el disco de abajo hasta «Ahora suena». Al volver, encogen hasta
