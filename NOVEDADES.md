@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 4.14.0
+
+- **PS4 y Switch, primero los buenos.** «Descargar de ScreenScraper» empieza por tus juegos (diario, estanterías, tierlists y Steam) y los más
+  conocidos, indies bien valorados incluidos. Luego van los de en medio y al final los raros. No se quita ni se salta ninguno.
+- **Sabes cuándo puedes parar.** Pone cuántos llevas de los tuyos y los conocidos y cuánto falta para tenerlos. El resto de consolas, igual que antes.
+
 ## 4.13.0
 
 - **Poner un vinilo de verdad, en Tu setup.** Al elegir una canción, la funda con la carátula de su juego sale de su sitio, sacas el disco, lo pones y cae

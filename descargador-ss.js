@@ -11,6 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { creaTiempo, porciento, dura, junta } = require('./renderer/tiempo'); // 3.4.4
+const orden = require('./orden-descarga'); // 4.14.0
 
 const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/';
 const SOFT = 'Relicario';
@@ -107,7 +108,7 @@ const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1
 const PDF_OK = (h) => h.toString('latin1', 0, 4) === '%PDF';
 const MP4_OK = (h) => h.toString('latin1', 4, 8) === 'ftyp' || (h[0] === 0x1a && h[1] === 0x45);
 
-function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal = () => ({}), isGreen = () => false, imageSize = () => null, shrink = (f) => f, log = () => {}, send = () => {} }) {
+function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal = () => ({}), isGreen = () => false, imageSize = () => null, shrink = (f) => f, store = () => null, fame = () => null, refreshFame = async () => false, log = () => {}, send = () => {} }) {
   const root = () => path.join(dataDir(), 'screenscraper');
   const stateFile = () => path.join(root(), 'estado.json');
   const platFile = (p) => path.join(root(), safe(p) + '.json');
@@ -553,26 +554,59 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   // 3.4.4: cuánto va de las consolas elegidas y cuánto falta. El porcentaje es de juegos; el tiempo va por lo que hay que
   // pedir (cada cosa que falta de cada juego), con un reloj que se para en las esperas. Si lo que queda no cabe en las
   // peticiones de hoy, se cuentan los días que hacen falta.
+  // 4.14.0: PS4 y Switch van por orden de lo buenos y conocidos que son (orden-descarga.js). ranks: juego → { tier, s }.
+  let ranks = new Map();
+  function rankAll(games) {
+    ranks = new Map();
+    const mine = orden.mineOf(games, store), fames = new Map();
+    for (const g of games) {
+      if (!orden.RANKED.has(g.platform)) continue;
+      if (!fames.has(g.platform)) fames.set(g.platform, fame(g.platform));
+      ranks.set(g.id, orden.rank(g, mine, fames.get(g.platform)));
+    }
+  }
+  const isBest = (g) => { const r = ranks.get(g.id); return !!r && r.tier <= 1; };
+  // Las notas de IGDB se renuevan de vez en cuando. Si IGDB no contesta en un minuto se sigue con lo que haya.
+  let fameJob = null;
+  function freshFame() {
+    if (fameJob) return fameJob;
+    const plats = [...orden.RANKED].filter((p) => ssSystems[p]);
+    const job = Promise.resolve().then(() => refreshFame(plats)).catch((e) => { log('ScreenScraper (descargas): sin las notas de IGDB para ordenar:', e.message); return false; });
+    fameJob = Promise.race([job, wait(60e3).then(() => false)]).finally(() => { fameJob = null; });
+    return fameJob;
+  }
   let tiempo = null, parado = 0, pedido = 0, desde = 0; // pedido: cosas ya miradas en esta marcha; desde: st.total al empezar
   const reloj = () => Date.now() - parado;
   function empiezaTiempo() { parado = 0; pedido = 0; desde = st.total; tiempo = creaTiempo({ ahora: reloj }); }
   function avance() {
     let games = 0, pending = 0, quedan = 0;
+    const best = { games: 0, pending: 0, quedan: 0 }; // 4.14.0: los tuyos y los conocidos de PS4 y Switch
     for (const p of st.platforms) {
       const c = counts && counts[p]; if (!c) continue;
       games += c.games; pending += c.pending; for (const k in c.miss) quedan += Math.max(0, c.miss[k]);
+      if (c.best) { best.games += c.best.games; best.pending += c.best.pending; best.quedan += Math.max(0, c.best.quedan); }
     }
     if (!games) return null;
     const hechos = games - pending;
-    let ms = null;
-    if (running && tiempo && pending && !stopAsked) {
-      ms = tiempo.queda(pedido, pedido + quedan);
+    // Las consolas que no van por orden y están antes que PS4 o Switch en la lista se bajan enteras primero: cuentan en lo que
+    // falta para tener los buenos.
+    const antes = (b) => {
+      let n = b.quedan, last = -1;
+      st.platforms.forEach((p, i) => { const c = counts[p]; if (c && c.best && c.best.pending) last = i; });
+      st.platforms.slice(0, last).forEach((p) => { const c = counts[p]; if (c && !c.best) for (const k in c.miss) n += Math.max(0, c.miss[k]); });
+      return n;
+    };
+    const queda = (n) => { // n: cosas que quedan por pedir
+      let ms = tiempo.queda(pedido, pedido + n);
       if (ms !== null) {
-        const faltan = ((st.total - desde) / pedido) * quedan, hoy = Math.max(0, limit() - 30 - st.today);
+        const faltan = ((st.total - desde) / pedido) * n, hoy = Math.max(0, limit() - 30 - st.today);
         if (faltan > hoy) { const otros = faltan - hoy, dias = Math.floor(otros / limit()); ms = msToTomorrow() + dias * 864e5 + ms * ((otros - dias * limit()) / faltan); }
       }
-    }
-    return { games, hechos, pct: pending ? Math.min(99, Math.floor((hechos / games) * 100)) : 100, texto: junta(porciento(hechos, games), dura(ms)) };
+      return ms;
+    };
+    const ya = running && tiempo && !stopAsked, ms = ya && pending ? queda(quedan) : null;
+    return { games, hechos, pct: pending ? Math.min(99, Math.floor((hechos / games) * 100)) : 100, texto: junta(porciento(hechos, games), dura(ms)),
+      best: best.games ? { games: best.games, hechos: best.games - best.pending, texto: best.pending ? dura(ya ? queda(antes(best)) : null) : '' } : null };
   }
   function status() {
     if (st.day !== today()) { st.day = today(); st.today = 0; }
@@ -600,17 +634,21 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   async function tally(games) {
     const out = {};
     await findSagas(games);
+    rankAll(games);
     for (const g of games) {
       await breathe();
       if (!ssSystems[g.platform]) continue;
       const c = out[g.platform] || (out[g.platform] = { games: 0, pending: 0, done: 0, nf: 0, miss: {},
         better: Object.values(platData(g.platform).covers || {}).filter((x) => x.f).length }); // 2.26.5: portadas cambiadas
       c.games++;
+      const best = isBest(g);
+      if (orden.RANKED.has(g.platform)) { c.best = c.best || { games: 0, pending: 0, quedan: 0 }; if (best) c.best.games++; }
       const x = platData(g.platform).games[g.id];
       if (x && x.nf === NF) { c.nf++; continue; }
       const ns = needs(g);
       if (!ns.length) { c.done++; continue; }
       c.pending++;
+      if (best) { c.best.pending++; c.best.quedan += ns.length; }
       for (const k of ns) c.miss[k] = (c.miss[k] || 0) + 1; // 2.22.4: qué falta, para verlo en la pantalla
     }
     return out;
@@ -649,7 +687,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       const r = await doGame(g, need);
       const c = counts && counts[p];
       if (c && r.better) c.better += r.better;
-      if (c && !r.left) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; pedido += need.length; }
+      if (c && !r.left) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; if (c.best && isBest(g)) { c.best.pending = Math.max(0, c.best.pending - 1); c.best.quedan -= need.length; } pedido += need.length; }
       okCount++; fails = 0; rounds = 0;
       if (!hold) lastError = '';
       if (Date.now() - lastFlush > 15e3) { lastFlush = Date.now(); save(); }
@@ -682,15 +720,23 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     try {
       await wait(0);
       const games = await rawGames();
+      if (st.platforms.some((p) => orden.RANKED.has(p))) await freshFame();
       counts = await tally(games);
       empiezaTiempo(); push();
-      for (const p of [...st.platforms]) {
+      // 4.14.0: tres vueltas. En la primera, cada consola entera, pero de PS4 y Switch solo los tuyos y los conocidos; en la
+      // segunda, los de en medio de PS4 y Switch, y en la tercera, los raros. Así los buenos de Switch no esperan a toda la PS4.
+      const by = new Map();
+      for (const p of st.platforms) if (ssSystems[p]) by.set(p, []);
+      for (const g of games) if (by.has(g.platform)) by.get(g.platform).push(g);
+      const turnOf = (g) => Math.max(0, (ranks.get(g.id) || { tier: 0 }).tier - 1);
+      for (let vuelta = 0; vuelta < 3; vuelta++) for (const [p, list] of by) {
         if (stopAsked) break;
-        const list = games.filter((g) => g.platform === p && ssSystems[p]);
-        // Primero los que tienen menos (más le van a lucir), luego el resto; dentro, por título.
         const q = [];
-        for (const g of list) { await breathe(); const n = needs(g); if (n.length) q.push([g, n]); }
-        q.sort((a, b) => b[1].length - a[1].length || String(a[0].title).localeCompare(String(b[0].title)));
+        for (const g of list) { if (turnOf(g) !== vuelta) continue; await breathe(); const n = needs(g); if (n.length) q.push([g, n]); }
+        const byTitle = (a, b) => String(a[0].title).localeCompare(String(b[0].title));
+        if (orden.RANKED.has(p)) { const R = (x) => ranks.get(x[0].id); q.sort((a, b) => R(a).tier - R(b).tier || R(b).s - R(a).s || byTitle(a, b)); }
+        // En las demás, primero los que tienen menos (más les va a lucir), luego el resto; dentro, por título.
+        else q.sort((a, b) => b[1].length - a[1].length || byTitle(a, b));
         await runQueue(p, q.map(([g, need]) => ({ g, need, tries: 0, ok: 0 })));
       }
       if (!stopAsked && !again) { st.on = false; current = null; }
@@ -726,7 +772,12 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return status();
   }
   async function info() {
-    if (!counts && !running) counts = await tally(await rawGames());
+    if (!counts && !running) {
+      const games = await rawGames();
+      counts = await tally(games);
+      // La primera vez aún no están las notas de IGDB: se piden sin hacer esperar a la pantalla y se recuenta.
+      if (ranks.size) freshFame().then(async (changed) => { if (changed && !running) { counts = await tally(games); push(); } }).catch((e) => log('ScreenScraper (descargas):', e.message));
+    }
     return status();
   }
   // Al abrir relicario: si estaba en marcha, sigue sola.
