@@ -2,7 +2,7 @@
 
 ## 4.12.0
 
-- **Cartas con profundidad.** En 21 de tus cartas el personaje está separado del fondo, y al inclinarlas se mueve cada cosa según lo lejos que está.
+- **Cartas con profundidad.** En 49 de tus cartas raras el personaje está separado del fondo, y al inclinarlas se mueve cada cosa según lo lejos que está.
   Se ve en el sobre, en el álbum y en la carta en 3D. Las demás cartas siguen igual.
 - Las capas van aparte, en un zip para tu carpeta `Relicario-datos`. Se apaga en Editor de tema → «Cartas: con profundidad».
 
