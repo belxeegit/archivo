@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 4.17.0
+
+- **Juega en la recreativa de Tu setup.** Con la recreativa pequeña puesta sale el botón «Recreativa» (o haz clic en ella). La cámara se acerca, eliges
+  juego con ◀ ▶ y con A se juega en su propia pantalla. Select echa la moneda, Start empieza, y Select + Start un segundo para salir.
+- **Con tus ROMs de recreativa.** Van en .zip en una carpeta `arcade` dentro de la de tus ROMs, sin cambiarles el nombre (Metal Slug es `mslug.zip`).
+  Los de Neo Geo piden además `neogeo.zip` en la misma carpeta. Se abren con FinalBurn Neo, un núcleo de RetroArch; también vale MAME 2003-Plus.
+- **Cada máquina, con su juego.** Si le has puesto las imágenes de «Metal Slug», ya trae elegido Metal Slug. Si cambias, se acuerda del último.
+- **La carpeta y el emulador** se cambian en Ajustes → Emuladores y ROMs → Recreativas.
+
 ## 4.16.0
 
 - **Una ventana en Tu setup.** Va en una pared lateral y se ve una calle real de Ámsterdam, de día, al atardecer o de noche. La luz entra de lado, y de

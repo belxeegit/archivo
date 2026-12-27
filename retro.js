@@ -19,7 +19,7 @@ const isWin = process.platform === 'win32';
 
 // Consola de relicario → id de consola en RetroAchievements (solo las que tienen logros).
 const RA_CONSOLE = { md: 1, n64: 2, snes: 3, gb: 4, gba: 5, gbc: 6, nes: 7, pce: 8, segacd: 9, '32x': 10, sms: 11, ps1: 12,
-  lynx: 13, ngp: 14, gg: 15, gc: 16, nds: 18, ps2: 21, vb: 28, saturn: 39, dc: 40, psp: 41, ws: 53 };
+  lynx: 13, ngp: 14, gg: 15, gc: 16, nds: 18, ps2: 21, arcade: 27, vb: 28, saturn: 39, dc: 40, psp: 41, ws: 53 };
 
 // Emuladores que se pueden elegir por consola. El primero es el de serie. «core» = núcleo de RetroArch;
 // «exe» = programa aparte (lo eliges tú la primera vez) con sus argumentos ({rom} = el archivo del juego).
@@ -56,12 +56,20 @@ const EMULATORS = {
   gg: [RA_CORE('genesis_plus_gx_libretro', 'Genesis Plus GX')],
   saturn: [RA_CORE('mednafen_saturn_libretro', 'Beetle Saturn'), RA_CORE('yabasanshiro_libretro', 'YabaSanshiro')],
   pce: [RA_CORE('mednafen_pce_fast_libretro', 'Beetle PCE Fast')],
+  arcade: [RA_CORE('fbneo_libretro', 'FinalBurn Neo'), RA_CORE('mame2003_plus_libretro', 'MAME 2003-Plus')], // 4.17.0: la recreativa de Tu setup
 };
 // Nombres de subcarpeta (Skraper, EmulationStation, Recalbox, RetroBat…) de cada consola.
 const FOLDERS = { nes: ['nes', 'famicom', 'fc'], snes: ['snes', 'sfc', 'superfamicom', 'supernintendo'], n64: ['n64', 'nintendo64'],
   gb: ['gb', 'gameboy'], gbc: ['gbc', 'gameboycolor'], gba: ['gba', 'gameboyadvance'], nds: ['nds', 'ds'], gc: ['gc', 'gamecube', 'ngc'],
   wii: ['wii'], ps1: ['psx', 'ps1', 'playstation'], ps2: ['ps2', 'playstation2'], psp: ['psp'], dc: ['dreamcast', 'dc'],
-  md: ['megadrive', 'genesis', 'md'], sms: ['mastersystem', 'sms'], gg: ['gamegear', 'gg'], saturn: ['saturn'], pce: ['pcengine', 'tg16', 'pce'] };
+  md: ['megadrive', 'genesis', 'md'], sms: ['mastersystem', 'sms'], gg: ['gamegear', 'gg'], saturn: ['saturn'], pce: ['pcengine', 'tg16', 'pce'],
+  arcade: ['arcade', 'recreativas', 'recreativa', 'fbneo', 'fbn', 'finalburnneo', 'neogeo', 'mame'] };
+// 4.17.0: las ROMs de recreativa van en .zip con nombre corto, y el emulador las reconoce por él: no se pueden renombrar. Aquí, cómo se llaman
+// de verdad las más conocidas (las demás salen con su nombre corto). NEO: las de Neo Geo, que además piden neogeo.zip en la misma carpeta.
+const NEO = { mslug: 'Metal Slug', mslug2: 'Metal Slug 2', mslugx: 'Metal Slug X', mslug3: 'Metal Slug 3', mslug4: 'Metal Slug 4', mslug5: 'Metal Slug 5', kof94: "The King of Fighters '94", kof95: "The King of Fighters '95", kof96: "The King of Fighters '96", kof97: "The King of Fighters '97", kof98: "The King of Fighters '98", kof99: "The King of Fighters '99", kof2000: 'The King of Fighters 2000', kof2001: 'The King of Fighters 2001', kof2002: 'The King of Fighters 2002', kof2003: 'The King of Fighters 2003', fatfury1: 'Fatal Fury', fatfury2: 'Fatal Fury 2', fatfursp: 'Fatal Fury Special', garou: 'Garou: Mark of the Wolves', aof: 'Art of Fighting', samsho: 'Samurai Shodown', samsho2: 'Samurai Shodown II', lastblad: 'The Last Blade', lastbld2: 'The Last Blade 2', pbobblen: 'Puzzle Bobble', pbobbl2n: 'Puzzle Bobble 2', wjammers: 'Windjammers', blazstar: 'Blazing Star', pulstar: 'Pulstar', shocktro: 'Shock Troopers', turfmast: 'Neo Turf Masters', magdrop3: 'Magical Drop III', nam1975: 'NAM-1975', neobombe: 'Neo Bomberman', viewpoin: 'Viewpoint' };
+const ARCADE = { ...NEO, sf2: 'Street Fighter II', sf2ce: 'Street Fighter II: Champion Edition', sf2hf: 'Street Fighter II: Hyper Fighting', ssf2: 'Super Street Fighter II', ssf2t: 'Super Street Fighter II Turbo', sfa: 'Street Fighter Alpha', sfa2: 'Street Fighter Alpha 2', sfa3: 'Street Fighter Alpha 3', sfiii3: 'Street Fighter III: 3rd Strike', pang: 'Pang', bbros: 'Pang (Buster Bros.)', spang: 'Super Pang', pang3: 'Pang! 3', mpang: 'Mighty! Pang', snowbros: 'Snow Bros.', bublbobl: 'Bubble Bobble', rbisland: 'Rainbow Islands', ffight: 'Final Fight', dino: 'Cadillacs and Dinosaurs', punisher: 'The Punisher', captcomm: 'Captain Commando', ghouls: "Ghouls'n Ghosts", gng: "Ghosts'n Goblins", strider: 'Strider', '1942': '1942', '1943': '1943', '19xx': '19XX', mvsc: 'Marvel vs. Capcom', xmvsf: 'X-Men vs. Street Fighter', vsav: 'Vampire Savior', tmnt: 'Teenage Mutant Ninja Turtles', simpsons: 'The Simpsons', xmen: 'X-Men', contra: 'Contra', gradius: 'Gradius', mk: 'Mortal Kombat', mk2: 'Mortal Kombat II', ddragon: 'Double Dragon', rtype: 'R-Type', outrun: 'Out Run', goldnaxe: 'Golden Axe', altbeast: 'Altered Beast', shinobi: 'Shinobi', pacman: 'Pac-Man', mspacman: 'Ms. Pac-Man', galaga: 'Galaga', dkong: 'Donkey Kong', dkongjr: 'Donkey Kong Junior', frogger: 'Frogger', digdug: 'Dig Dug', invaders: 'Space Invaders', asteroid: 'Asteroids', tetris: 'Tetris', arkanoid: 'Arkanoid', ddonpach: 'DoDonPachi' };
+// Archivos de sistema que van con las ROMs y no son juegos.
+const ARCADE_BIOS = /^(neogeo|neocdz?|pgm|qsound|qsound_hle|skns|isgsm|decocass|cchip|ym2608|nmk004|bubsys|midssio|namcoc\d+|coleco|msx|spec\w*|fdsbios|channelf|ngp|awbios|naomi|hikaru|cvs|cps\w*|konamigx|megaplay|megatech|stvbios|coh\w+|taitofx1|acpsx|atpsx|atarisy1|alg_bios|playch10|nss|segas\w*|kviper|hng64|crysbios|macsbios)$/i;
 const ROM_EXT = new Set(['.nes', '.unf', '.unif', '.fds', '.sfc', '.smc', '.fig', '.swc', '.z64', '.n64', '.v64', '.gb', '.gbc', '.gba', '.nds',
   '.iso', '.cue', '.chd', '.gcm', '.rvz', '.ciso', '.gcz', '.wbfs', '.cso', '.pbp', '.m3u', '.gdi', '.cdi', '.md', '.gen', '.smd', '.bin',
   '.sms', '.gg', '.pce', '.zip', '.7z', '.elf', '.dol']);
@@ -203,10 +211,21 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   function findRom(g) {
     const ix = scanRoms(g.platform);
     if (!ix.n) return '';
+    if (g.platform === 'arcade') return ix.exact.get(norm(g.prefer)) || ''; // por su nombre corto y nada más
     const names = [g.prefer, ...(g.versions || [])].filter(Boolean);
     for (const v of names) { const f = ix.exact.get(norm(v)); if (f) return f; }
     for (const v of [...names, g.title]) for (const k of titleKeys(v)) { const f = ix.loose.get(k); if (f) return f; }
     return '';
+  }
+
+  // 4.17.0: los juegos de recreativa que tienes. falta: el archivo de sistema que pide y no está.
+  function maquinas() {
+    romIndex.delete('arcade'); const ix = scanRoms('arcade'), l = [], ra = retroarchExe(), sis = ra ? [path.join(path.dirname(ra), 'system'), path.join(path.dirname(ra), 'system', 'fbneo')] : []; // el de Neo Geo vale con las ROMs o en la carpeta «system» de RetroArch
+    for (const f of new Set(ix.exact.values())) {
+      if (!/\.(zip|7z)$/i.test(f)) continue; const n = path.basename(f).replace(/\.\w+$/, ''), k = n.toLowerCase(); if (ARCADE_BIOS.test(k)) continue;
+      l.push({ rom: n, title: ARCADE[k] || n, falta: NEO[k] && ![path.dirname(f), ...sis].some((d) => ['.zip', '.7z'].some((e) => exists(path.join(d, 'neogeo' + e)))) ? 'neogeo.zip' : '' });
+    }
+    return { dir: ix.dir, juegos: l.sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true })) };
   }
 
   // 2.19.9 «Tus juegos»: de una lista de fichas, las que tienen ROM. Cada archivo cuenta para una sola ficha
@@ -382,7 +401,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return false;
   }
 
-  return { ready, index, game, profile, findRom, owned, matchRom, plan, launch, vivo, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
+  return { ready, index, game, profile, findRom, owned, maquinas, matchRom, plan, launch, vivo, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
     _test: { romHash, titleKeys, norm, scanRoms } };
 }
 
