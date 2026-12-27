@@ -88,6 +88,7 @@
 .sb-fim, .sb-holo, .sb-fgr, .sb-oglow, .sb-osvg { position: absolute; inset: calc(.3 * var(--vw)); border-radius: calc(.55 * var(--vw)); overflow: hidden; }
 .sb-fim { background: #000; }
 .sb-fim img { width: 100%; height: 100%; object-fit: cover; }
+.sb-fim .sb-prof { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } /* cartas con profundidad (ext/profundidad.js) */
 .sb-esc .sb-fim img { position: absolute; inset: 0; z-index: -0; }
 .sb-holo { pointer-events: none; mix-blend-mode: color-dodge; background-size: 300% 100%; opacity: .9;
   background-image: linear-gradient(120deg, transparent 15%, rgba(255, 110, 220, .32) 30%, rgba(110, 230, 255, .32) 42%, rgba(255, 245, 140, .32) 54%, transparent 70%);

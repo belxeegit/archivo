@@ -1713,6 +1713,24 @@ for (const kind of Object.keys(CARTAS_LEEME)) {
   });
   ipcMain.handle(`${kind}-open-dir`, () => { try { fs.mkdirSync(cartasDir(kind), { recursive: true }); return shell.openPath(cartasDir(kind)); } catch (e) { return ''; } });
 }
+// Cartas con profundidad: cartas\profundidad\<nombre de la carta>\ con fondo.webp, capa1.webp…, p0.png… y datos.json
+// (ext/profundidad.js cuenta qué es cada cosa). Una carpeta a medias no cuenta: esa carta sale como siempre.
+ipcMain.handle('profundidad-list', () => {
+  const d = cartasDir('profundidad'), out = [];
+  let ents = []; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return out; }
+  for (const c of ents) {
+    if (!c.isDirectory()) continue;
+    try {
+      const dd = path.join(d, c.name), hay = new Set(fs.readdirSync(dd)), j = JSON.parse(fs.readFileSync(path.join(dd, 'datos.json'), 'utf8'));
+      const capas = j.capas > 1 ? 2 : 1, n = [...Array(capas).keys()];
+      const pide = ['fondo.webp', 'p0.png', ...n.flatMap((i) => [`capa${i + 1}.webp`, `p${i + 1}.png`])];
+      if (!pide.every((f) => hay.has(f)) || !(j.foco >= 0) || !(j.fondo > 0)) continue;
+      out.push({ name: c.name, capas, foco: +j.foco, fondo: +j.fondo, fondoUrl: fileUrl(dd, 'fondo.webp'),
+        capaUrls: n.map((i) => fileUrl(dd, `capa${i + 1}.webp`)), pUrls: [0, ...n.map((i) => i + 1)].map((i) => fileUrl(dd, `p${i}.png`)) });
+    } catch (e) { logLine('Cartas con profundidad:', c.name, e.message); }
+  }
+  return out;
+});
 // 1.7.0: Vitrina 3D. Modelos que bajas de Sketchfab (u otro sitio) en Relicario-datos/vitrina:
 //  · un .glb suelto, «Nombre - Juego.glb»
 //  · o una carpeta «Nombre - Juego» con lo que trae el .zip de glTF (scene.gltf, scene.bin, textures/…)
