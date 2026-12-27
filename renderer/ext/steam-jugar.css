@@ -1,0 +1,14 @@
+/* relicario 4.18.0 — Jugar y logros de Steam (renderer/ext/steam-jugar.js). La cuadrícula y el botón de Pestañas son los de retroachievements.css. */
+.ficha-pestanas #tabs button[data-tab="logros-steam"]::before { content: '🏆\FE0E'; }
+.st-aviso { margin: 0; font-size: .78em; line-height: 1.4; color: #ffb86b; }
+/* En los estilos de ficha que no son Pestañas, arriba de Info. */
+.st-fila { display: flex; align-items: center; gap: 1em; margin: 0 0 1em; }
+.st-play { all: unset; cursor: pointer; flex: none; display: flex; align-items: center; gap: .5em; padding: .55em 1.3em .55em 1em; border-radius: 99px; font-weight: 700;
+  color: var(--bs-color-on-accent, #1a1400); background: var(--bs-color-accent, #f2c53d); transition: transform .2s, box-shadow .2s; }
+.st-play:hover { filter: brightness(1.08); }
+.st-play.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); transform: scale(1.04); }
+.st-cap { display: grid; gap: .1em; font-size: .75em; line-height: 1.35; color: var(--bs-color-text-dim, #bbb); }
+.st-cap b { color: var(--bs-color-text, #fff); font-weight: 600; }
+/* Hay juegos con cientos de logros: el elegido se queda arriba al bajar por la cuadrícula. */
+.st-tab .ra-sel { position: sticky; top: -.4em; z-index: 2; background: color-mix(in srgb, var(--bs-color-bg, #0b0e16) 88%, transparent); backdrop-filter: blur(14px); }
+.st-tab .ra-b { scroll-margin: 9.5em 0 1em; }

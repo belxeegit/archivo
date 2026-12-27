@@ -15,6 +15,7 @@ const CDN = process.env.RELICARIO_STEAM_CDN || 'https://shared.akamai.steamstati
 // 1.4.1: vídeos de la tienda. Los tráilers completos ya solo van en DASH (no se pueden poner de fondo), así que se usa
 // el «microtráiler» de cada juego: unos segundos en bucle, en webm o mp4, que es justo lo que hace falta de fondo.
 const VIDEO_HOSTS = (process.env.RELICARIO_STEAM_VIDEO || 'https://video.akamai.steamstatic.com/,https://video.fastly.steamstatic.com/,https://cdn.akamai.steamstatic.com/').split(',');
+const ICONOS = process.env.RELICARIO_STEAM_ICONOS || 'https://cdn.akamai.steamstatic.com/steamcommunity/public/images/apps/'; // logros (4.18.0)
 const CACHE_V = 2; // sube si cambia lo que se pide a la tienda (2: con tráilers)
 const PLATFORM = { id: 'steam', name: 'Steam', fullName: 'Steam (PC)', color: '#1b2838', maker: 'Valve', media: 'digital' };
 
@@ -179,8 +180,54 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
     return { ok: true, games: games.length, played: games.filter((g) => g.steam.minutes > 0).length };
   }
 
+  // ---------- 4.18.0: tus logros de un juego ----------
+  // Nombres, textos en español, iconos y qué porcentaje de jugadores tiene cada uno: GetGameAchievements (sin clave). Los que
+  // tienes tú y cuándo: GetPlayerAchievements (con tu clave; pide «Detalles del juego» en público). Lo último que se supo se
+  // guarda en steam/logros/<juego>.json para cuando no hay conexión.
+  const logrosMem = new Map();
+  async function mios(key, steamid, appid) {
+    const r = await net.fetch(`${API}/ISteamUserStats/GetPlayerAchievements/v1/?key=${encodeURIComponent(key)}&steamid=${steamid}&appid=${appid}`, { headers: { 'User-Agent': 'Relicario/' + version } });
+    let ps = null;
+    try { ps = (await r.json()).playerstats; } catch (e) { /* Steam contesta con una página si la clave no vale */ }
+    if (ps && ps.success && ps.achievements) return new Map(ps.achievements.filter((a) => a.achieved).map((a) => [String(a.apiname).toLowerCase(), a.unlocktime || 0]));
+    if (ps && /not public|private/i.test(ps.error || '')) return null;
+    if (ps && (r.ok || r.status === 400)) return new Map(); // el juego no lleva estadísticas tuyas
+    if (r.status === 401 || r.status === 403) throw new Error('Steam no acepta la clave de API. Revísala en Ajustes → Cuentas.');
+    throw new Error(r.status === 429 ? 'Steam pide esperar un poco. Prueba dentro de unos minutos.' : 'Steam respondió ' + r.status);
+  }
+  async function logros(accounts, appid, force) {
+    const key = String(accounts.key || '').trim(), who = String(accounts.who || '').trim();
+    if (!key || !who) throw new Error('Pon tu clave y tu perfil de Steam en Ajustes → Cuentas.');
+    const quien = key + '|' + who, m = logrosMem.get(appid), f = path.join(dataDir(), 'steam', 'logros', appid + '.json');
+    if (!force && m && m.quien === quien && Date.now() - m.at < 5 * 60e3) return m.data;
+    try {
+      const lib = read(libFile(), null);
+      const steamid = lib && lib.who === String(accounts.who) && lib.steamid ? lib.steamid : await resolveId(key, who);
+      const j = await getJSON(`${API}/IPlayerService/GetGameAchievements/v1/?appid=${appid}&language=spanish`);
+      const defs = ((j && j.response && j.response.achievements) || []).filter((a) => a && a.internal_name && !a.archived);
+      const tengo = defs.length ? await mios(key, steamid, appid) : new Map();
+      const icono = (n) => (n ? `${ICONOS}${appid}/${n}` : '');
+      const achs = defs.map((a) => {
+        const k = String(a.internal_name).toLowerCase(), si = !!tengo && tengo.has(k);
+        return { id: a.internal_name, title: String(a.localized_name || a.internal_name).trim(), desc: a.localized_desc || '', oculto: !!a.hidden, pct: +a.player_percent_unlocked || 0,
+          icon: icono(a.icon), gris: icono(a.icon_gray || a.icon), si, fecha: si ? tengo.get(k) : 0 };
+      // Primero los que tienes, del último al primero; luego los que faltan, del más común al más raro.
+      }).sort((a, b) => b.si - a.si || (a.si ? b.fecha - a.fecha : 0) || b.pct - a.pct);
+      const data = { who, total: achs.length, got: achs.filter((a) => a.si).length, privado: !tengo, achs };
+      logrosMem.set(appid, { at: Date.now(), quien, data });
+      fs.mkdirSync(path.dirname(f), { recursive: true });
+      fs.writeFileSync(f + '.part', JSON.stringify(data)); fs.renameSync(f + '.part', f);
+      return data;
+    } catch (e) {
+      log('Steam logros', appid, e.message);
+      const have = read(f, null);
+      if (have && have.who === who) return { ...have, aviso: e.message };
+      throw e;
+    }
+  }
+
   const info = () => { const l = read(libFile(), null); return l ? { games: (l.games || []).length, synced: l.synced || '', who: l.who || '' } : null; };
-  return { sync, info, root: () => path.join(dataDir(), 'steam'), _test: { gameFrom, resolveId } };
+  return { sync, info, logros, root: () => path.join(dataDir(), 'steam'), _test: { gameFrom, resolveId } };
 }
 
 module.exports = { createSteam, PLATFORM };

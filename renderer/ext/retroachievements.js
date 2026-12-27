@@ -160,26 +160,31 @@
     const my = ++lastPlan;
     const p = await R('plan', gameArg(g));
     if (my !== lastPlan || B.game !== g || !art.isConnected || !p || !p.rom) return;
+    ponBoton(art, 'Jugar', `<b>${esc(p.emu.name)}${p.emu.sub ? ' · ' + esc(p.emu.sub) : ''}</b><span>${esc(p.romName)}${raOf(g) ? ' · con logros' : ''}</span>`, () => play(g));
+  }
+  // El botón y su texto, al lado de «Ver en 3D». Lo usa también steam-jugar.js (4.18.0).
+  function ponBoton(art, texto, capHtml, alPulsar) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'ra-play'; b.setAttribute('data-nav', '');
-    b.innerHTML = '<svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg><span>Jugar</span>';
+    b.innerHTML = `<svg viewBox="0 0 24 24" width="1em" height="1em"><path d="M6 4l14 8-14 8z" fill="currentColor"/></svg><span>${esc(texto)}</span>`;
     const cap = document.createElement('div');
     cap.className = 'ra-playcap';
-    cap.innerHTML = `<b>${esc(p.emu.name)}${p.emu.sub ? ' · ' + esc(p.emu.sub) : ''}</b><span>${esc(p.romName)}${raOf(g) ? ' · con logros' : ''}</span>`;
-    b.onclick = () => play(g);
+    cap.innerHTML = capHtml;
+    b.onclick = alPulsar;
     art.append(b, cap);
     const place = () => {
       const b3 = art.querySelector('.fe-3d');
       if (!b.isConnected) return;
       const W = Math.min(innerWidth, innerHeight * 1.7778); // = 100 * --vw
       const left = b3 ? b3.offsetLeft + b3.offsetWidth + Math.round(W * 0.008) : Math.round(W * 0.06);
-      const bottom = b3 ? (parseFloat(b3.style.bottom) || W * 0.02) : W * 0.02;
+      const bottom = b3 ? art.clientHeight - b3.offsetTop - (b3.offsetHeight + b.offsetHeight) / 2 : W * 0.02; // 4.18.0: a la misma altura que «Ver en 3D»
       b.style.left = left + 'px'; b.style.bottom = bottom + 'px';
       cap.style.left = left + b.offsetWidth + Math.round(W * 0.01) + 'px';
       cap.style.bottom = bottom + (b.offsetHeight - cap.offsetHeight) / 2 + 'px';
     };
     requestAnimationFrame(place); setTimeout(place, 450);
     addEventListener('resize', place);
+    return { b, cap, place };
   }
   B.on('game-open', (g) => { sel = 0; curVersion = null; matchByRom(g); setTimeout(() => addPlayButton(g), 0); });
   B.on('version', (v, g) => { curVersion = v; setTimeout(() => addPlayButton(g), 0); });
@@ -203,7 +208,9 @@
     if (B.screen === 'perfil') B.refresh();
   }
   window.RelicarioRA = {
-    get abierto() { return !!playing; },
+    get abierto() { return !!playing || !!(window.RelicarioSteam && window.RelicarioSteam.abierto); }, // 4.18.0: también con uno de Steam
+    get emulador() { return !!playing; },
+    ponBoton,
     plan: (g) => R('plan', gameArg(g)),
     jugar: (g, modo) => play(g, modo), // modo (3.6.1): 'escena', 'completa' o 'ventana'; sin él, como esté tu emulador. 3.6.0: desde la estantería 3D; devuelve true si el emulador se ha abierto
     statHtml() {

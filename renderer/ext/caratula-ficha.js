@@ -2,7 +2,7 @@
 // El logo no viaja (a Juanjo se le hacía raro): se apaga en un sitio y aparece ya puesto en el otro. Solo con la ficha «Pestañas laterales»; con las demás, el cambio es el de siempre.
 // Las dos pantallas no se tocan: se mide dónde está la carátula en cada una y una copia va de un sitio al otro, por
 // encima, solo con transform y opacity. Más abajo, lo mismo en Música: la carátula de un juego crece hasta su lista y el disco
-// hasta el reproductor. Las consolas y los apartados, no: a Juanjo no le gustó. Se quita en Ajustes → «Transiciones entre pantallas».
+// hasta el reproductor. La consola que crece hasta su lista y los apartados, no: a Juanjo no le gustó. Se quita en Ajustes → «Transiciones entre pantallas».
 (function () {
   const B = window.Boxshelf;
   if (!B) return;
@@ -55,6 +55,7 @@
     f.anims.forEach((a) => a.cancel());
     f.hidden.forEach((el) => el.classList.remove('cvf-oculta'));
     f.screens.forEach((el) => el.classList.remove('cvf-sale'));
+    if (f.elegida) f.elegida.classList.remove('focused');
     f.layer.remove(); if (f.extra) f.extra.remove();
   }
   const hide = (el) => { el.classList.add('cvf-oculta'); fly.hidden.add(el); };
@@ -62,10 +63,10 @@
   function anim(el, frames, opts) { const a = el.animate(frames, { fill: 'both', easing: OUT, ...opts }); fly.anims.push(a); return a; }
 
   // Un nodo ya puesto en la capa, con el tamaño «big», que va de «a» hasta «b».
-  function travel(el, big, a, b) {
+  function travel(el, big, a, b, dur = DUR) {
     el.style.width = big.w + 'px'; el.style.height = big.h + 'px';
     const at = (r) => { const s = r.w / big.w; return { transform: `translate(${r.x}px, ${r.y + (r.h - big.h * s) / 2}px) scale(${s})`, borderRadius: (r.radius || 0) / s + 'px' }; };
-    return anim(el, [at(a), at(b)], { duration: DUR, easing: EASE });
+    return anim(el, [at(a), at(b)], { duration: dur, easing: EASE });
   }
   // Una copia de la imagen, al tamaño del sitio más grande para que no se vea borrosa, que va de «a» hasta «b».
   function traveller(src, a, b, ringFrom, ringTo) {
@@ -177,6 +178,48 @@
     finish(waits);
   }
 
+  // ---------- Del inicio a la Biblioteca y vuelta ----------
+  // Como acercarse: el inicio se abre y se apaga mientras las consolas llegan desde un poco más atrás, en onda a partir
+  // de la elegida. Al volver, al revés. «Biblioteca» está escrito en las dos pantallas y va de un sitio al otro: con un
+  // fundido se veía doble. «desde» = lo que se veía de la pantalla que se va, si había otro cambio a medias.
+  function letras(el) { // dónde están las letras, sin el hueco que sobra a la derecha
+    const t = document.createRange(); t.selectNodeContents(el);
+    const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, radius: 0 };
+  }
+  function titulo(from, to) {
+    const a = $('.hero-title', from) || $('.mg-h1', from), b = $('.mg-h1', to) || $('.hero-title', to);
+    if (!a || !b || a.textContent !== b.textContent) return null;
+    const ra = letras(a), rb = letras(b); if (ra.w < 8 || rb.w < 8) return null; // en mosaico no hay título arriba
+    const [g, big] = ra.w > rb.w ? [a, ra] : [b, rb], cs = getComputedStyle(g), el = document.createElement('div');
+    el.textContent = g.textContent;
+    for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'textTransform', 'color', 'textShadow']) el.style[k] = cs[k];
+    el.style.whiteSpace = 'nowrap'; el.style.lineHeight = big.h + 'px';
+    fly.layer.appendChild(el); hide(a); hide(b);
+    return land({ el, move: travel(el, big, ra, rb, 460) }, b, 60);
+  }
+  function entraBiblioteca(from, to, desde, elegida) {
+    start(from, to);
+    if (elegida) { elegida.classList.add('focused'); fly.elegida = elegida; } // que no pierda el marco antes de irse
+    const t = titulo(from, to), head = $('.bib-head', to), cards = [...to.querySelectorAll('.bib-c')], sel = $('.bib-c.focused', to) || cards[0];
+    anim(from, [{ opacity: desde, scale: 1 }, { opacity: 0, scale: 1.05 }], { duration: 190, easing: 'cubic-bezier(.4, 0, .8, .7)' });
+    if (head) anim(head, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 160, easing: 'linear' });
+    const centro = (el) => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2], [sx, sy] = sel ? centro(sel) : [0, 0];
+    cards.forEach((el) => {
+      const [x, y] = centro(el), delay = 110 + Math.hypot(x - sx, y - sy) / innerWidth * 120;
+      anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay, easing: 'linear' });
+      anim(el, [{ scale: .9 }, { scale: 1 }], { duration: 480, delay });
+    });
+    finish(t ? [t] : []);
+  }
+  function saleBiblioteca(from, to, desde) {
+    start(from, to);
+    const t = titulo(from, to);
+    anim(from, [{ opacity: desde, scale: 1 }, { opacity: 0, scale: .95 }], { duration: 180, easing: 'cubic-bezier(.4, 0, .8, .7)' });
+    anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 130, easing: 'linear' });
+    anim(to, [{ scale: 1.05 }, { scale: 1 }], { duration: 480, delay: 130 });
+    finish(t ? [t] : []);
+  }
+
   // ---------- Música: el disco crece hasta el reproductor, y la carátula de un juego hasta su lista ----------
   function box(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }; }
   function disc(target, a, b, atBig) { // la copia es siempre la grande, que es la que tiene más detalle
@@ -239,8 +282,9 @@
   B.on('screen-change', (from, to, dir) => {
     const el = fly && $('.cvf-caja', fly.layer), im = el && $('img', el);
     const mid = el && { ...now(el, im.getAttribute('src')), nw: im.naturalWidth, nh: im.naturalHeight };
-    stop();
     const g = B.game, scr = $('.screen.active');
+    const visto = fly && scr ? +getComputedStyle(scr).opacity * +getComputedStyle($('.bib-c.focused', scr) || scr).opacity : 1;
+    stop();
     if (!usable() || !scr || from === to) return;
     const after = (fn) => queueMicrotask(() => { try { fn(); } catch (e) { console.error(e); stop(); } });
     const dest = document.querySelector(`.screen[data-screen="${to}"]`);
@@ -248,6 +292,8 @@
     let pic = null, go = null;
     if (from === 'musica' && to === 'musica-ahora') { const m = $('.mu-player .mu-cov', scr), r = m && box(m); if (r) after(() => openPlayer(scr, dest, m, r)); return; }
     if (from === 'musica-ahora' && to === 'musica') { const m = $('.mu-cov.huge', scr), r = m && box(m); if (r) after(() => closePlayer(scr, dest, m, r)); return; }
+    if (from === 'platforms' && to === 'biblioteca') { const e = $('.focused', scr); after(() => entraBiblioteca(scr, dest, visto, e)); return; }
+    if (from === 'biblioteca' && to === 'platforms') { after(() => saleBiblioteca(scr, dest, visto)); return; }
     if (!g) return;
     if (to === 'detail' && dir === 'forward' && g.cover) {
       pic = measure(coverIn(scr, g.cover));

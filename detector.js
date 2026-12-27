@@ -85,8 +85,7 @@ async function steamRoot(cfg) {
   }
   return cands.find((p) => p && fs.existsSync(path.join(p, 'userdata'))) || '';
 }
-function steamNames(root) {
-  const names = {};
+function steamLibs(root) {
   const libs = new Set([path.join(root, 'steamapps')]);
   try {
     const lf = parseVDF(fs.readFileSync(path.join(root, 'steamapps', 'libraryfolders.vdf'), 'utf8'));
@@ -96,7 +95,11 @@ function steamNames(root) {
       if (p) libs.add(path.join(p, 'steamapps'));
     }
   } catch (e) { /* sin libraryfolders.vdf */ }
-  for (const lib of libs) {
+  return libs;
+}
+function steamNames(root) {
+  const names = {};
+  for (const lib of steamLibs(root)) {
     let files = [];
     try { files = fs.readdirSync(lib).filter((f) => /^appmanifest_\d+\.acf$/.test(f)); } catch (e) { continue; }
     for (const f of files) {
@@ -108,6 +111,32 @@ function steamNames(root) {
     }
   }
   return names;
+}
+// 4.18.0: cómo está un juego de Steam en este PC, por su manifiesto. estado: 'si' (se puede jugar), 'bajando' (con pct) o 'no'.
+// StateFlags lleva el 4 cuando está instalado entero, también si le espera una actualización (la baja Steam antes de abrirlo).
+async function steamJuego(ctx, appid) {
+  const root = await steamRoot(loadCfg(ctx));
+  if (!root) return { steam: false, estado: 'no' };
+  for (const lib of steamLibs(root)) {
+    let st;
+    try { st = getCI(parseVDF(fs.readFileSync(path.join(lib, `appmanifest_${+appid}.acf`), 'utf8')), 'AppState') || {}; } catch (e) { continue; }
+    if (+getCI(st, 'StateFlags') & 4) return { steam: true, estado: 'si', bytes: +getCI(st, 'SizeOnDisk') || 0 };
+    const hay = +getCI(st, 'BytesDownloaded') || 0, total = +getCI(st, 'BytesToDownload') || 0;
+    return { steam: true, estado: 'bajando', pct: total ? Math.min(99, Math.floor((hay / total) * 100)) : 0 };
+  }
+  return { steam: true, estado: 'no' };
+}
+// El juego que Steam tiene abierto ahora mismo (0 si ninguno).
+async function steamAbierto() {
+  if (isWin) {
+    const m = /RunningAppID\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(await run('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'RunningAppID']));
+    return m ? parseInt(m[1], 16) : 0;
+  }
+  try {
+    let o = parseVDF(fs.readFileSync(path.join(os.homedir(), '.steam', 'registry.vdf'), 'utf8'));
+    for (const k of ['Registry', 'HKCU', 'Software', 'Valve', 'Steam']) o = getCI(o, k);
+    return +getCI(o, 'RunningAppID') || 0;
+  } catch (e) { return 0; }
 }
 // Programas de Steam que no son juegos.
 const STEAM_SKIP = /^(steamworks|proton|steam linux runtime|steamvr|wallpaper engine|soundtrack)/i;
@@ -279,4 +308,4 @@ async function pickFolder(ctx, which) {
   return setConfig(ctx, { [which === 'steam' ? 'steamPath' : 'retroarchPath']: r.filePaths[0] });
 }
 
-module.exports = { poll, getConfig, setConfig, pickFolder, _test: { parseVDF, scanSteam, scanRetroArch, titleFromWindow, hmsToMin, corePlatform } };
+module.exports = { poll, getConfig, setConfig, pickFolder, steamJuego, steamAbierto, _test: { parseVDF, scanSteam, scanRetroArch, titleFromWindow, hmsToMin, corePlatform } };
