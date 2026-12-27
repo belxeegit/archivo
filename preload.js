@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 // 2.11.0: mientras la ventana espera al proceso principal (fichas, búsquedas, IGDB, Noticias…) se marca <html data-pensando>
 // y sale el logo pequeño girando (#pensando, en angelito.css, con un retraso para que no aparezca en lo instantáneo).
 // No cuenta el detector de juegos abiertos (mira cada minuto por su cuenta, sin que hagas nada) ni las llamadas que abren una ventana de Windows para elegir carpeta o archivo (ahí no está pensando).
-const SIN_LOGO = new Set(['detector', 'pick-folder', 'add-music-files', 'add-theme-font', 'import-portable', 'data-dir-choose', 'library-clean-green', 'ia-key-paste']);
+const SIN_LOGO = new Set(['detector', 'pick-folder', 'add-music-files', 'add-theme-font', 'import-portable', 'data-dir-choose', 'ia-key-paste']);
 const SIN_LOGO_METODO = { retro: /^pick/, respaldo: /^elegir/ };
 let pensando = 0, pensandoFin = null;
 function marcarPensando() {
@@ -71,8 +71,9 @@ contextBridge.exposeInMainWorld('boxshelf', {
   openTrailer: (url) => invoke('open-trailer', url),
   onPlatformPhoto: (cb) => ipcRenderer.on('platform-photo', (_e, d) => cb(d)),
   importSkraper: (folder, opts) => invoke('import-skraper', folder, opts),
-  skraperCleanGreen: (folder) => invoke('skraper-clean-green', folder),
-  libraryCleanGreen: (opts) => invoke('library-clean-green', opts), greenConsoles: () => ipcRenderer.invoke('green-consoles'), // 2.22.2: sin elegir carpeta
+  greenConsoles: () => ipcRenderer.invoke('green-consoles'), greenWhere: () => ipcRenderer.invoke('green-where'), // borrar imágenes verdes (verdes.js)
+  greenStart: (job) => ipcRenderer.invoke('green-start', job), greenStop: (id) => ipcRenderer.invoke('green-stop', id), greenStatus: () => ipcRenderer.invoke('green-status'),
+  onGreenStatus: (cb) => ipcRenderer.on('green-status', (_e, s) => cb(s)), onGreenGone: (cb) => ipcRenderer.on('green-gone', (_e, urls) => cb(urls)),
   onSkraperProgress: (cb) => ipcRenderer.on('skraper-progress', (_e, t) => cb(t)),
   igdbSync: () => invoke('igdb-sync'),
   igdbCatalog: (id) => invoke('igdb-catalog', id),
