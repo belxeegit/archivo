@@ -348,7 +348,8 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   function modoRetroarch(exe, modo) {
     if (modo === 'escena') { // ventana sin marco ni menú, que siga aunque no esté delante, y sin tocar su configuración
       const f = path.join(dataDir(), 'usuario', 'retroarch-escena.cfg'); fs.mkdirSync(path.dirname(f), { recursive: true });
-      fs.writeFileSync(f, ['video_fullscreen = "false"', 'video_windowed_fullscreen = "false"', 'video_window_show_decorations = "false"', 'video_window_save_positions = "false"', 'video_window_custom_size_enable = "false"', 'video_scale = "3"',
+      // 4.17.1: sin la tecla F, que en RetroArch pone la pantalla completa: rehace la ventana y la imagen deja de llegar (se oye, pero se ve en negro).
+      fs.writeFileSync(f, ['input_toggle_fullscreen = "nul"', 'video_fullscreen = "false"', 'video_windowed_fullscreen = "false"', 'video_window_show_decorations = "false"', 'video_window_save_positions = "false"', 'video_window_custom_size_enable = "false"', 'video_scale = "3"',
         'ui_menubar_enable = "false"', 'pause_nonactive = "false"', 'suspend_screensaver_enable = "true"', 'config_save_on_exit = "false"'].join('\n') + '\n');
       return ['--appendconfig=' + f];
     }

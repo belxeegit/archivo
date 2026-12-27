@@ -3,8 +3,12 @@
 ## 4.17.1
 
 - **Sin la barra de Windows al jugar.** Jugando en la recreativa o en la consola de Tu setup, la barra de tareas ya no se queda delante, abajo.
+- **La tecla F ya no deja la pantalla en negro.** En RetroArch cambia a pantalla completa, y jugando dentro de la recreativa o la consola se perdía la
+  imagen. Ahí ya no hace nada; en RetroArch por su cuenta sigue igual.
 - **Recreativas con ROMs antiguas de Neo Geo.** Si tus .zip son del set viejo (dentro llevan `mslug_c1.rom`, `neo-geo.rom`…), FinalBurn Neo no los
   abre. relicario lo detecta y usa MAME 2000, otro núcleo de RetroArch: descárgalo en Actualizador en línea → Descargar núcleos → Arcade (MAME 2000).
+- **Los controles, más claros.** Al empezar en la recreativa sale cómo echar la moneda y empezar, con mando y con teclado. Start va con un toque:
+  si lo mantienes, FinalBurn Neo abre el menú de servicio de la máquina.
 - **MAME 2000 también se puede elegir a mano** en Ajustes → Emuladores y ROMs → Recreativas, con ◀ ▶. Lo que ya elegiste ahí no cambia.
 
 ## 4.17.0
