@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 5.3.0
+
+- **El Bingo, más fácil pero sin regalarlo.** Cada casilla tiene ahora varios juegos conocidos que valen (seis o más, y dos de ellos muy conocidos; si es de una
+  saga, tres o más), y todo el cartón se puede completar solo con ellos. A cambio, en cada cartón hay al menos cuatro casillas que hacen pensar.
+- **Fuera el color de la portada.** Ya no sale en ningún cartón.
+- Los juegos raros siguen valiendo como respuesta y dan más puntos, pero ya no se hacen casillas a base de ellos. Lo conocido que es cada juego sale de en cuántas
+  Wikipedias tiene artículo.
+- Los nombres largos de las columnas, como «Plataformas», ya no salen cortados.
+- El cartón de hoy se rehace si no lo habías empezado, o si pedía colores. Los del móvil se cambian solos cuando relicario los vuelva a preparar.
+
 ## 5.2.1
 
 - **Más cajas de PS4 y Switch con su contraportada y su lomo.** ScreenScraper no tiene la caja de la mayoría de los juegos de PS4, ni siquiera de muchos muy

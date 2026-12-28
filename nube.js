@@ -289,14 +289,14 @@ function createNube({ dataDir, fetch, movil, musica, cifra, descifra, cuentas, t
   async function subeBingo() {
     const ref = await pide('GET', R() + '/git/ref/heads/bingo', null, { vale: [404] });
     if (!ref) N.bingo = {};
-    else if (ref.object.sha !== (N.bingo || {}).rama) { const j = await pide('GET', `${R()}/contents/indice.json?ref=${ref.object.sha}`, null, { crudo: true }); N.bingo = { rama: ref.object.sha, at: j.at }; guarda(); }
-    if (N.bingo.rama && Date.now() - N.bingo.at < MES) return true;
+    else if (ref.object.sha !== (N.bingo || {}).rama) { const j = await pide('GET', `${R()}/contents/indice.json?ref=${ref.object.sha}`, null, { crudo: true }); N.bingo = { rama: ref.object.sha, at: j.at, v: j.v }; guarda(); }
+    if (N.bingo.rama && N.bingo.v === 2 && Date.now() - N.bingo.at < MES) return true; // v 2 (5.3.0): cartones con juegos conocidos
     const j = await movil.bingo(); if (!j) return true;
     const b = zlib.gzipSync(Buffer.from(JSON.stringify(j))), datos = { n: 'b-' + sha(b).slice(0, 12), sha: await blob(b), size: b.length }, at = Date.now();
-    const t = await pide('POST', R() + '/git/trees', { tree: [{ path: 'indice.json', mode: '100644', type: 'blob', sha: await blob(Buffer.from(JSON.stringify({ v: 1, at, datos }))) }, { path: datos.n + '.pack', mode: '100644', type: 'blob', sha: datos.sha }] });
+    const t = await pide('POST', R() + '/git/trees', { tree: [{ path: 'indice.json', mode: '100644', type: 'blob', sha: await blob(Buffer.from(JSON.stringify({ v: 2, at, datos }))) }, { path: datos.n + '.pack', mode: '100644', type: 'blob', sha: datos.sha }] });
     const c = await pide('POST', R() + '/git/commits', { message: 'relicario', tree: t.sha, parents: [] });
     if (!(await pide('PATCH', R() + '/git/refs/heads/bingo', { sha: c.sha, force: true }, { vale: [404, 422] }))) await pide('POST', R() + '/git/refs', { ref: 'refs/heads/bingo', sha: c.sha });
-    N.bingo = { rama: c.sha, at }; guarda();
+    N.bingo = { rama: c.sha, at, v: 2 }; guarda();
     return true;
   }
 

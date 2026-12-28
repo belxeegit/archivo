@@ -24,6 +24,8 @@
 .bn-board.n4 .bn-name { font-size: .72em; height: 2.2em; }
 .bn-board.n4 .bn-cell img { bottom: 2em; height: calc(100% - 2.5em); }
 .bn-board.n4 .bn-ch b { font-size: 1em; }
+/* 5.3.0: «Plataformas» y «En 3 o más consolas» se cortaban */
+.bn-board.n4 .bn-ch b.largo { font-size: .74em; line-height: 1.2; flex: none; }
 .bn-cell { position: relative; min-width: 0; min-height: 0; border-radius: 12px; overflow: hidden; padding: 0; border: 1px solid rgba(255, 255, 255, .08); background: rgba(14, 17, 28, .72); color: #fff; font: inherit; cursor: pointer; }
 .bn-cell .bn-blur { position: absolute; inset: -1em; background-size: cover; background-position: center; filter: blur(1em) brightness(.45); }
 .bn-cell img { position: absolute; left: .5em; right: .5em; top: .5em; bottom: 2.6em; width: calc(100% - 1em); height: calc(100% - 3.1em); object-fit: contain; filter: drop-shadow(0 .4em .8em rgba(0, 0, 0, .6)); animation: bn-in .35s var(--ease, ease) both; }
