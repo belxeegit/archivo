@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const { creaTiempo, porciento, dura, junta } = require('./renderer/tiempo'); // 3.4.4
 const orden = require('./orden-descarga'); // 4.14.0
 const nombre = require('./nombre-ss'); // 4.14.1
+const cajasLB = require('./cajas-lb'); // 5.2.1
 
 const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/';
 const SOFT = 'Relicario';
@@ -107,6 +108,9 @@ const sagaKey = (t) => words(t).filter((w) => w.length > 1 && !/\d/.test(w)).joi
 const NF = 2; // «no está» buscado como en la 3.8.2; los de antes (nf: 1) se vuelven a buscar
 // 4.14.1: PS4 y Switch se buscan de otra manera (nombre-ss.js), así que sus «no está» de antes se piden otra vez.
 const nfOf = (p) => (orden.RANKED.has(p) ? 3 : NF);
+// 5.2.1: contraportada y lomo de PS4 y Switch que ScreenScraper no tiene: se bajan de LaunchBox (cajas-lb.js). Va aparte de los demás
+// tipos, como SAGA, y no gasta peticiones de ScreenScraper. Lo probado se apunta en x.lb: { tipo: 1 bajada, 0 no valía }.
+const LB = 'launchbox', LB_FACES = ['box_back', 'box_spine'];
 const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1, 4) === 'PNG' || h.toString('latin1', 8, 12) === 'WEBP' || h.toString('latin1', 0, 3) === 'GIF';
 const PDF_OK = (h) => h.toString('latin1', 0, 4) === '%PDF';
 const MP4_OK = (h) => h.toString('latin1', 4, 8) === 'ftyp' || (h[0] === 0x1a && h[1] === 0x45);
@@ -137,7 +141,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     if (!memo) memo = new Map();
     if (!memo.has(g.platform)) memo.set(g.platform, readJSON(platFile(g.platform), null));
     const pd = memo.get(g.platform); const x = pd && pd.games && pd.games[g.id];
-    if (!x || x.nf) return;
+    if (!x || (x.nf && !x.lb)) return;
     if (x.ss && !g.ssId) g.ssId = x.ss;
     const d = x.d || {};
     // La descripción de ScreenScraper (en español si la hay) gana a la de IGDB, que va en inglés, como la de Skraper.
@@ -151,7 +155,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       if (kind === 'manual') { if (!g.manualUrl) { g.manualPath = abs; g.manualUrl = url; } continue; }
       if (kind === 'video') { if (!g.video) g.video = url; continue; }
       // 2.22.1: también en cada versión, porque la pestaña Arte enseña el de la versión elegida (si no, no salía).
-      const ed = x.ed && x.ed[kind], item = { type: kind, src: url, label: 'ScreenScraper', ...(ed ? { ed } : {}) };
+      const ed = x.ed && x.ed[kind], item = { type: kind, src: url, label: x.lb && x.lb[kind] ? 'LaunchBox' : 'ScreenScraper', ...(ed ? { ed } : {}) };
       for (const v of g.versions || []) if (v && Array.isArray(v.art) && !v.art.some((a) => a.type === kind)) v.art.push({ ...item });
       if (ed !== 'jp' && g.art.some((a) => a.type === kind)) continue;
       g.art.push(item);
@@ -313,14 +317,35 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   const doubtful = (g, x) => !!(x && !x.sg && Object.keys(x.got || {}).length && sagas.has(g.platform + '|' + g.id));
   function needs(g) {
     const pd = platData(g.platform), x = pd.games[g.id];
-    if (x && x.nf === nfOf(g.platform)) return [];
     const have = present(g);
     for (const k of Object.keys((x && x.got) || {})) have.add(k);
+    const box = lbFaces(g, x, have).length ? [LB] : [];
+    if (x && x.nf === nfOf(g.platform)) return box;
     const asked = x ? askedOf(x) : new Set();
     // 3.11.1: con portada japonesa, el lomo y la trasera que no se sabe de dónde son se vuelven a mirar una vez.
     if (coverEdition(g) === 'jp') for (const k of FACES) if (!(x && x.ed && k in x.ed)) { have.delete(k); asked.delete(k); }
     const list = wanted().filter((k) => (k === HD ? pendingCovers(g).length > 0 : !have.has(k) && !asked.has(k)));
-    return doubtful(g, x) ? [...list, SAGA] : list;
+    return [...list, ...(doubtful(g, x) ? [SAGA] : []), ...box];
+  }
+  // 5.2.1: caras de la caja que le faltan, que se quieren bajar, que tiene LaunchBox y que no se han probado aún.
+  function lbFaces(g, x, have) {
+    if (!orden.RANKED.has(g.platform)) return [];
+    const list = LB_FACES.filter((k) => !have.has(k) && !(x && x.lb && k in x.lb) && wanted().includes(k));
+    const c = list.length ? cajasLB.find(g) : null;
+    return c ? list.filter((k) => c[k]) : [];
+  }
+  async function boxFromLB(g) {
+    const pd = platData(g.platform), x = pd.games[g.id] = pd.games[g.id] || { got: {} }, have = present(g), c = cajasLB.find(g);
+    for (const k of Object.keys(x.got = x.got || {})) have.add(k);
+    let n = 0;
+    for (const kind of lbFaces(g, x, have)) {
+      const rel = path.join(safe(g.platform), kind, safe(g.id) + (path.extname(c[kind].url) || '.jpg')), file = path.join(root(), rel);
+      let ok = await download(c[kind].url, file, IMG_OK, true, false);
+      if (ok && !cajasLB.fits(g.platform, kind, imageSize(fs.readFileSync(file)))) { fs.unlinkSync(file); ok = false; }
+      if (ok) { x.got[kind] = rel.split(path.sep).join('/'); (x.ed = x.ed || {})[kind] = c[kind].ed; n++; }
+      (x.lb = x.lb || {})[kind] = ok ? 1 : 0; dirty.add(g.platform);
+    }
+    return n;
   }
 
   // ---------- Peticiones ----------
@@ -405,20 +430,23 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return json;
   }
   const limit = () => Math.min(st.limit, st.ssMax || Infinity);
-  async function download(url, file, ok, retry = true) {
-    await turn(); count();
+  // suya: es de ScreenScraper y cuenta para su cupo (5.2.1: las de LaunchBox no).
+  async function download(url, file, ok, retry = true, suya = true) {
+    if (suya) { await turn(); count(); } else speed.req++;
     let r, buf;
     try { r = await net.fetch(url, { headers: { 'User-Agent': SOFT }, signal: AbortSignal.timeout(TIMEOUT_MEDIA) }); buf = Buffer.from(await r.arrayBuffer()); }
-    catch (e) { throw offline(e); }
+    catch (e) { throw suya ? offline(e) : new Error('LaunchBox no contesta'); }
+    if (!suya && (r.status === 429 || r.status >= 500)) throw new Error('LaunchBox está saturado');
+    if (!suya && !r.ok) return false;
     // 2.26.0: con varias a la vez es más fácil que alguna imagen se encuentre ScreenScraper ocupado. Antes se daba por
     // inexistente y no se volvía a pedir; ahora se espera y se repite.
     if (r.status === 430 || r.status === 431 || r.status === 403 || busyStatus(r.status)) throw failure(r.status, r.status === 403 && 'ScreenScraper no deja bajar una imagen');
     if (!r.ok) return false;
-    if (buf.length < 3000 && !ok(buf) && /quota|satur|threads|ferm[ée]|erreur/i.test(buf.toString('utf8'))) throw failure(0);
+    if (suya && buf.length < 3000 && !ok(buf) && /quota|satur|threads|ferm[ée]|erreur/i.test(buf.toString('utf8'))) throw failure(0);
     speed.bytes += buf.length;
     if (buf.length < 1000 || !ok(buf)) { // «NOMEDIA», texto de error…
       if (!retry || /^\s*NOMEDIA/.test(buf.toString('latin1', 0, 20))) return false;
-      await wait(1000); return download(url, file, ok, false); // ha llegado mal: se prueba otra vez
+      await wait(1000); return download(url, file, ok, false, suya); // ha llegado mal: se prueba otra vez
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file + '.tmp', buf); fs.renameSync(file + '.tmp', file);
@@ -533,9 +561,15 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   };
 
   async function doGame(g, wants) {
+    if (!wants.includes(LB)) return doGameSS(g, wants);
+    const falta = needs(g), rest = wants.filter((k) => k !== LB && falta.includes(k)), r = rest.length ? await doGameSS(g, rest) : { files: 0 };
+    const n = await boxFromLB(g); // lo que ScreenScraper no haya dado
+    return { ...r, files: (r.files || 0) + n, nf: !!platData(g.platform).games[g.id].nf };
+  }
+  async function doGameSS(g, wants) {
     if (wants.includes(SAGA)) {
       await checkSaga(g);
-      wants = needs(g);
+      wants = needs(g).filter((k) => k !== LB);
       if (!wants.length) return { files: 0 };
     }
     // 2.26.5: primero se miden las portadas; si ninguna es pequeña y no falta nada más, no se pregunta a ScreenScraper.
@@ -688,8 +722,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       const best = isBest(g);
       if (orden.RANKED.has(g.platform)) { c.best = c.best || { games: 0, pending: 0, quedan: 0 }; if (best) c.best.games++; }
       const x = platData(g.platform).games[g.id];
-      if (x && x.nf === nfOf(g.platform)) { c.nf++; continue; }
       const ns = needs(g);
+      if (!ns.length && x && x.nf === nfOf(g.platform)) { c.nf++; continue; }
       if (!ns.length) { c.done++; continue; }
       c.pending++;
       if (best) { c.best.pending++; c.best.quedan += ns.length; }
