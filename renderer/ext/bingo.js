@@ -512,7 +512,7 @@
     el.classList.add('bn-screen');
     // Cabeceras: la consola con su logo; lo demás, con su rótulo pequeño encima.
     const headIn = (c) => { const p = c.k === 'plat' ? plat(c.v) : null, l = label(c);
-      return p && p.logo ? `<img src="${esc(p.logo)}" alt="${esc(l.v)}">` : `<span>${esc(l.kick)}</span><b${l.v.length > 13 || l.v.split(/\s+/).some((x) => x.length > 8) ? ' class="largo"' : ''}>${esc(l.v)}</b>`; };
+      return p && p.logo ? `<img src="${esc(p.logo)}" alt="${esc(l.v)}">` : `<span>${esc(l.kick)}</span><b${l.v.length > 9 || l.v.split(/\s+/).some((x) => x.length > 8) ? ' class="largo"' : ''}>${esc(l.v)}</b>`; };
     const heads = s.cols.map((c) => `<div class="bn-ch${c.k === 'plat' ? ' logo' : ''}">${headIn(c)}</div>`).join('');
     let grid = '<div class="bn-corner"></div>' + heads;
     s.rows.forEach((r, ri) => {
@@ -530,7 +530,7 @@
       const [r, c] = sel >= 0 ? rc(sel) : [null, null];
       const tagOf = (x) => { const l = label(x), p = x.k === 'plat' ? plat(x.v) : null; return `${p && p.logo ? `<img src="${esc(p.logo)}" alt="">` : ''}${esc(x.k === 'letter' ? 'Empieza por ' + l.v : l.v)}`; };
       side = `<div class="qz-kick">Casilla ${filled() + 1} de ${cellsN()}</div>
-        <h1 class="qz-h1">${r ? question(r, c) : 'Elige una casilla'}</h1>
+        <h1 class="qz-h1${r && question(r, c).replace(/<br>/g, ' ').length > 34 ? ' larga' : ''}">${r ? question(r, c) : 'Elige una casilla'}</h1>
         ${r ? `<div class="bn-tag">${tagOf(r)} <s>×</s> ${tagOf(c)}</div>` : ''}
         <div class="qz-answer" data-nav data-act="type"><input class="qz-input" type="text" autocomplete="off" spellcheck="false" placeholder="Escribe el nombre del juego…" value="${esc(typed)}"></div>
         <div class="qz-sugs"></div>
