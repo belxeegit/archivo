@@ -285,7 +285,7 @@
     if (j.falta && !j.avisado) { j.avisado = true; B.toast(`${j.title} es de Neo Geo y necesita ${j.falta}: ponlo en la misma carpeta que el juego. Con A otra vez, lo intento igual`); return; }
     const p = window.RelicarioRA ? await RelicarioRA.plan(g) : null; if (S !== s || s.fase !== 'maquina') return; if (p && p.why === 'nocore') { B.toast(`Falta ${p.emu.sub} en RetroArch: ábrelo y ve a Actualizador en línea → Descargar núcleos → Arcade`); return; }
     if ((ui().recreativas || {})[m.c.k] !== j.rom) { B.config.ui.recreativas = { ...ui().recreativas, [m.c.k]: j.rom }; if (api.saveConfig) api.saveConfig(B.config); }
-    s.fase = 'jugando'; s.esc = true; cartel(); B.hints(); const ok = window.RelicarioRA ? await RelicarioRA.jugar(g, 'escena') : false; if (S !== s) return;
+    s.fase = 'jugando'; s.esc = true; cartel(); B.hints(); const ok = window.RelicarioRA ? await abreEmu(g, 'escena') : false; if (S !== s) return;
     if (!ok) { if (s.fase === 'jugando') otraVez(); return; } if (s.fase === 'jugando') { H.setup.X.delante(m.c, true); dentro(s, ok.ventana); }
   }
   function otraVez() { S.fase = 'maquina'; S.esc = false; H.setup.X.delante(S.maq.c); cartel(); B.hints(); } // acabada la partida, sigues delante
@@ -497,8 +497,13 @@
   }
   function ponPantalla(id) { if (id === pantalla()) return; B.config.ui.jugarPantalla = id; if (api && api.saveConfig) api.saveConfig(B.config); elegir(); }
   function reposo() { S.fase = 'quieta'; S.esc = false; elegir(); B.hints(); }
+  // La primera vez del día RetroArch puede tardar medio minuto en abrir su ventana (5.0.1): se avisa para que no parezca colgado.
+  async function abreEmu(g, modo) {
+    const t = modo === 'escena' ? setInterval(() => B.toast('RetroArch está tardando en abrirse. Espera, que el juego sale aquí'), 7000) : 0;
+    try { return await RelicarioRA.jugar(g, modo); } finally { clearInterval(t); }
+  }
   async function lanza() {
-    const s = S; s.fase = 'jugando'; s.esc = pantalla() === 'escena'; elegir(); B.hints(); const ok = window.RelicarioRA && RelicarioRA.jugar ? await RelicarioRA.jugar(s.g, pantalla()) : false; if (S !== s) return;
+    const s = S; s.fase = 'jugando'; s.esc = pantalla() === 'escena'; elegir(); B.hints(); const ok = window.RelicarioRA && RelicarioRA.jugar ? await abreEmu(s.g, pantalla()) : false; if (S !== s) return;
     if (!ok && s.fase === 'jugando') return reposo();
     if (s.esc && s.fase === 'jugando') dentro(s, ok.ventana);
   }
@@ -509,7 +514,7 @@
     try {
       J.st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: id, minFrameRate: 60, maxFrameRate: 60, maxWidth: 1920, maxHeight: 1440 } } });
       if (!sigue()) return sale(s);
-      const v = (J.v = document.createElement('video')); v.muted = true; v.playsInline = true; v.srcObject = J.st; J.tope = setTimeout(() => { if (sigue() && !J.tx) { sale(s); B.toast('No llega la imagen del emulador: se queda en su ventana'); } }, 6000);
+      const v = (J.v = document.createElement('video')); v.muted = true; v.playsInline = true; v.srcObject = J.st; J.tope = setTimeout(() => { if (sigue() && !J.tx) { sale(s); B.toast('No llega la imagen del emulador: se queda en su ventana'); } }, 15000);
       const cada = () => {
         if (!sigue()) return; v.requestVideoFrameCallback(cada);
         const w = v.videoWidth, h = v.videoHeight; if (!w || h < 60) return;
