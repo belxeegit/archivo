@@ -913,7 +913,7 @@ ipcMain.handle('steam-juego', async (_e, que, id, force) => {
 
 // ---------- RetroAchievements y Jugar (2.5): retro.js ----------
 const retro = require('./retro').createRetro({ net, dataDir, log: logLine, version: app.getVersion(), accounts: () => accountsEnv(), win: () => win });
-const escena = require('./juego-escena').createEscena({ win: () => win, vivo: retro.vivo, log: logLine });
+const escena = require('./juego-escena').createEscena({ win: () => win, vivo: retro.vivo, pid: retro.pid, log: logLine });
 const retroGame = (g) => ({ id: String(g && g.id || ''), platform: String(g && g.platform || ''), title: String(g && g.title || ''),
   prefer: String(g && g.prefer || ''), versions: Array.isArray(g && g.versions) ? g.versions.map(String).slice(0, 60) : [] });
 ipcMain.handle('retro', async (_e, method, ...a) => {

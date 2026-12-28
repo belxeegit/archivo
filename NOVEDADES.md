@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.0.1
+
+- **El juego ya no se sale de la recreativa si RetroArch tarda en abrirse.** La primera vez del día puede tardar bastante, y relicario se rendía a los 12
+  segundos y te lo dejaba en su ventana. Ahora espera hasta 45 y te avisa mientras tanto.
+- **El teclado, para quien toca.** Al empezar a jugar se le da siempre al juego, y al cerrarlo vuelve a relicario; antes podía quedarse en otra ventana.
+- Vale también para jugar en la tele y en las consolas de tu setup.
+
 ## 5.0.0
 
 - **La Vitrina, ordenada por sagas.** Zelda con Zelda, Mario con Mario… La fila de abajo enseña solo la saga en la que estás, con los nombres de las sagas
