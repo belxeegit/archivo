@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.2.2
+
+- **Todo el menú de inicio entra como la Biblioteca.** Tus juegos, Tu setup, Descubrir, Leer y escuchar y Mi colección se abren con la misma entrada suave,
+  y al volver, al revés. El nombre del apartado se desliza a su sitio. Se quita en Ajustes → Pantalla y tema → «Transiciones entre pantallas».
+- **Los dibujos de los paneles salen a la vez,** en vez de ir apareciendo de uno en uno.
+- **Arreglado:** con «Paneles de los apartados» en «Carátulas», el del Museo se quedaba sin las fotos de las consolas desde la 4.18.0.
+
 ## 5.2.1
 
 - **Más cajas de PS4 y Switch con su contraportada y su lomo.** ScreenScraper no tiene la caja de la mayoría de los juegos de PS4, ni siquiera de muchos muy
