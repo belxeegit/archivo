@@ -158,7 +158,7 @@ moki|Los vecinos pequeños de Niwen, con más cola que cuerpo. Casi todos tienen
 dr kawashima, kawashima|Una cabeza sonriente que te pone sumas y te dice la edad de tu cerebro. El doctor existe de verdad, y es neurocientífico.
 spyro|Un dragón morado, pequeño y muy seguro de sí mismo. Aquí Ripto le ha desperdigado las libélulas, y toca ir cazándolas con burbujas.
 monado|La espada de luz que solo unos pocos pueden empuñar. A Shulk le enseña trozos del futuro, y él se empeña en cambiarlos.
-# Tandas de diciembre (5.1.0)
+# Tandas de diciembre (5.2.0)
 epona@ocarina|La yegua del rancho Lon Lon. Solo se deja montar por quien sabe su canción, y Link se la gana a Ingo en una carrera.
 gerudo guard, guardia gerudo|Vigilan la fortaleza del desierto, y a quien pillan lo echan al calabozo. A Link, después de verlo pelear, le dan un carné y lo dejan pasar como a una más.
 king zora, rey zora|Está sentado justo delante del paso a la Fuente Zora. Se aparta cuando le llevas la carta de su hija Ruto, poquito a poco y sin ninguna prisa.

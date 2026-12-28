@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.1.0
+## 5.2.0
 
 - **82 objetos nuevos para la Vitrina.** Veintitrés de Zelda, dieciséis de Final Fantasy, y de Mario, Digimon, Persona, League of Legends, Grand Theft Auto… Cada uno
   con su descripción corta, y con su tamaño real en Tu setup. Las medidas que no son oficiales van aproximadas.
