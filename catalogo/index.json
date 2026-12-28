@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-21T01:14:50+00:00",
+ "updated": "2026-12-28T13:30:28+00:00",
  "catalogs": [
   {
    "id": "snes",
@@ -46,12 +46,12 @@
    "name": "PlayStation",
    "maker": "Sony",
    "year": 1994,
-   "games": 6264,
+   "games": 6303,
    "covers": 5160,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 995962,
-   "rawBytes": 21957641,
-   "sha256": "9e9fb2eb862c51ceb9066d405b026639b86fc0437f9869af98fb15b50426591e",
+   "updated": "2026-12-28T13:30:28+00:00",
+   "bytes": 999287,
+   "rawBytes": 22003285,
+   "sha256": "560b29c87205c1da1f6ad1fab9b7b7ccaf54b0f5d3ed2ad4d6cfcc65b00c1768",
    "file": "ps1.json.gz"
   },
   {
@@ -85,12 +85,12 @@
    "name": "PlayStation 2",
    "maker": "Sony",
    "year": 2000,
-   "games": 6528,
+   "games": 6551,
    "covers": 4541,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 1029756,
-   "rawBytes": 22598063,
-   "sha256": "4e1ca157f8113a1243496ee6bee8b886a481cb0c835193db36d03bfdb73a36fc",
+   "updated": "2026-12-28T13:30:28+00:00",
+   "bytes": 1031009,
+   "rawBytes": 22620210,
+   "sha256": "32caa2d25458e74ac5529b9e2a4cd3ed16dc7e789a2721951b1e8ebf752b29c7",
    "file": "ps2.json.gz"
   },
   {
@@ -100,10 +100,10 @@
    "year": 2001,
    "games": 804,
    "covers": 644,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 184534,
-   "rawBytes": 4184949,
-   "sha256": "af20a1012cb9cbf75d680c2f4c2d51ad259fbb127319ae757854a553e98ddf16",
+   "updated": "2026-12-28T13:30:28+00:00",
+   "bytes": 184698,
+   "rawBytes": 4187723,
+   "sha256": "3733ebe1edce46a42e11404aa7c28c77606fd685fe14e4c556b23e88845442ad",
    "file": "gc.json.gz"
   },
   {
@@ -111,12 +111,12 @@
    "name": "Dreamcast",
    "maker": "Sega",
    "year": 1998,
-   "games": 948,
+   "games": 957,
    "covers": 724,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 148561,
-   "rawBytes": 3207171,
-   "sha256": "3253322a239c484dd6e19e4cdb9697785520b9498fbfd282663820c056243ce1",
+   "updated": "2026-12-28T13:30:28+00:00",
+   "bytes": 148999,
+   "rawBytes": 3213696,
+   "sha256": "6fb2736f9b1043848087c3b2104b73983ad205b9162b2eeb544744b0e50656b2",
    "file": "dc.json.gz"
   },
   {
@@ -124,12 +124,12 @@
    "name": "Wii",
    "maker": "Nintendo",
    "year": 2006,
-   "games": 1657,
+   "games": 1659,
    "covers": 1513,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 346860,
-   "rawBytes": 7368187,
-   "sha256": "ec2f8cccd0fc4bfd1d51f67aefac8af86d848d2c87fd669292395d5fb398aa84",
+   "updated": "2026-12-28T13:30:28+00:00",
+   "bytes": 347591,
+   "rawBytes": 7382506,
+   "sha256": "d183d3feb12000f964d326ccf0066f03c76bfd9c894208b5a354d2b8a15ad940",
    "file": "wii.json.gz"
   },
   {
@@ -163,12 +163,12 @@
    "name": "PlayStation 3",
    "maker": "Sony",
    "year": 2006,
-   "games": 2190,
-   "covers": 2104,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 298463,
-   "rawBytes": 4776792,
-   "sha256": "d2de9de71a5d6b2fb6c9de1236e5c30cc4b7e79eedb1ad2eb041b0116c1034ab",
+   "games": 2216,
+   "covers": 2130,
+   "updated": "2026-12-28T13:30:28+00:00",
+   "bytes": 302567,
+   "rawBytes": 4861517,
+   "sha256": "8474471e68400936e07d5d1634294e3b2db8316f41c73d155d491920208ac080",
    "file": "ps3.json.gz"
   },
   {
@@ -176,12 +176,12 @@
    "name": "Xbox 360",
    "maker": "Microsoft",
    "year": 2005,
-   "games": 1961,
-   "covers": 1612,
-   "updated": "2026-12-14T21:15:31+00:00",
-   "bytes": 202310,
-   "rawBytes": 3542157,
-   "sha256": "5faf2eba53fd337652d3ad2ff6a5adb73d4d5b145f062ca58811357eb826fa99",
+   "games": 1984,
+   "covers": 1633,
+   "updated": "2026-12-28T13:30:28+00:00",
+   "bytes": 204819,
+   "rawBytes": 3596577,
+   "sha256": "0f035423cc94c8c57424362ee72499801088e17747703cccc1ba4dc8a7e9876f",
    "file": "x360.json.gz"
   }
  ]
