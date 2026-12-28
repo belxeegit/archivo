@@ -5,6 +5,7 @@
 - **82 objetos nuevos para la Vitrina.** Veintitrés de Zelda, dieciséis de Final Fantasy, y de Mario, Digimon, Persona, League of Legends, Grand Theft Auto… Cada uno
   con su descripción corta, y con su tamaño real en Tu setup. Las medidas que no son oficiales van aproximadas.
 - Digimon, League of Legends, Harvest Moon y Grand Theft Auto tienen su propia saga en la Vitrina.
+- Un objeto o una carta de un juego que no está en el archivo ya no sale con la ficha de otro que se llama parecido.
 
 ## 5.0.0
 

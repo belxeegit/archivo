@@ -132,7 +132,9 @@
       const partial = new Set();
       for (let i = 0; i < n.length && partial.size < 2; i++) for (let j = i + 5; j <= n.length; j++) { const t = n.slice(i, j); if (N.ent.has(t)) partial.add(t); }
       for (let i = N.junto.indexOf(n); i >= 0 && partial.size < 2; i = N.junto.indexOf(n, i + 1)) partial.add(N.junto.slice(N.junto.lastIndexOf('\n', i) + 1, N.junto.indexOf('\n', i)));
-      if (partial.size === 1) list = N.ent.get([...partial][0]);
+      // 5.2.0: con palabras enteras: «League of Legends» salía con la ficha de «Legend», de Super Nintendo.
+      const [t] = partial, entero = (a, b) => ` ${a} `.includes(` ${b} `);
+      if (partial.size === 1 && (entero(n, t) || entero(t, n))) list = N.ent.get(t);
     }
     let best = null, bestScore = -1;
     for (const g of list || []) {
