@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 5.3.1
+
+- **«Descargar de ScreenScraper» ya no se queda atascada.** Hay juegos cuya respuesta llega siempre mal desde ScreenScraper. Si en una consola solo quedaban de
+  esos, la descarga esperaba cada vez más y no pasaba a la siguiente. Ahora los prueba dos veces, los deja para otro día y sigue.
+- Si la respuesta solo trae algún carácter de más, relicario la arregla y el juego se baja.
+- Si ScreenScraper manda un aviso (límite del día, claves que no valen, cerrado…), se lee ese aviso en vez de «ha respondido a medias».
+- En pausa ya no se queda puesto «vuelvo a probar en un rato», que no era verdad.
+
 ## 5.3.0
 
 - **El Bingo, más fácil pero sin regalarlo.** Cada casilla tiene ahora varios juegos conocidos que valen (seis o más, y dos de ellos muy conocidos; si es de una

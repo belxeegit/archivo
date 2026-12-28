@@ -111,6 +111,14 @@ const nfOf = (p) => (orden.RANKED.has(p) ? 3 : NF);
 // 5.2.1: contraportada y lomo de PS4 y Switch que ScreenScraper no tiene: se bajan de LaunchBox (cajas-lb.js). Va aparte de los demás
 // tipos, como SAGA, y no gasta peticiones de ScreenScraper. Lo probado se apunta en x.lb: { tipo: 1 bajada, 0 no valía }.
 const LB = 'launchbox', LB_FACES = ['box_back', 'box_spine'];
+// 5.3.1: ScreenScraper a veces mete en la respuesta un aviso suyo por delante o por detrás, o un salto de línea o una barra sueltos
+// dentro de un texto. Se arregla lo que se pueda; null = está cortada de verdad.
+function parseSS(text) {
+  try { return JSON.parse(text); } catch (e) { /* se prueba arreglada */ }
+  const a = text.indexOf('{'), b = text.lastIndexOf('}'); if (a < 0 || b < a) return null;
+  const t = text.slice(a, b + 1).replace(/[\u0000-\u001f]+/g, ' ').replace(/\\(u[0-9a-fA-F]{4}|["\\/bfnrt])|\\/g, (m, ok) => (ok ? m : ''));
+  try { return JSON.parse(t); } catch (e) { return null; }
+}
 const IMG_OK = (h) => (h[0] === 0xff && h[1] === 0xd8) || h.toString('latin1', 1, 4) === 'PNG' || h.toString('latin1', 8, 12) === 'WEBP' || h.toString('latin1', 0, 3) === 'GIF';
 const PDF_OK = (h) => h.toString('latin1', 0, 4) === '%PDF';
 const MP4_OK = (h) => h.toString('latin1', 4, 8) === 'ftyp' || (h[0] === 0x1a && h[1] === 0x45);
@@ -400,6 +408,12 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     return err;
   }
   const count = () => { if (st.day !== today()) { st.day = today(); st.today = 0; } st.today++; st.total++; speed.req++; };
+  // Lo que se apunta en registro.txt o se enseña, sin tus claves.
+  function sinClaves(t) {
+    const c = creds();
+    for (const k of [c.password, c.devpassword, c.user, c.devid].map((x) => (x || '').trim())) if (k) t = t.split(k).join('···').split(encodeURIComponent(k)).join('···');
+    return t;
+  }
   // Devuelve el JSON, null si ScreenScraper no conoce el juego, o lanza un error (.fatal, .tomorrow, .busy, .offline o nada: repetir más tarde).
   async function ss(endpoint, extra, noUser) {
     const p = params(noUser);
@@ -408,7 +422,10 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     let r, text;
     try { r = await net.fetch(SS + endpoint + '?' + p, { headers: { 'User-Agent': SOFT }, signal: AbortSignal.timeout(TIMEOUT) }); text = await r.text(); }
     catch (e) { throw offline(e); }
-    if (r.status === 403 && p.has('ssid') && /utilisateur/i.test(text)) {
+    // 5.3.1: el buscador (jeuRecherche, el de PS4 y Switch) manda sus errores como texto suelto y con un 200, como si todo fuera bien.
+    // Antes salían como «ha respondido a medias» y no se sabía qué pasaba.
+    const aviso = r.ok && !/^\s*[{[]/.test(text) && !parseSS(text) ? text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() : '';
+    if ((r.status === 403 || aviso) && p.has('ssid') && /utilisateur/i.test(text)) {
       if (!rejected(creds())) log('ScreenScraper (descargas): no acepta tu usuario o contraseña; sigo sin él, de uno en uno');
       badUser = userKey(creds()); badAt = Date.now(); setThreads(1);
       return ss(endpoint, extra, true);
@@ -420,9 +437,21 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       if (r.status === 403) { const err = new Error('ScreenScraper no acepta las claves de desarrollador'); err.fatal = true; throw err; }
       throw failure(r.status);
     }
+    if (aviso) {
+      const dice = sinClaves(aviso).slice(0, 120);
+      log('ScreenScraper (descargas)', endpoint, r.status, 'aviso:', dice);
+      if (/d[ée]velopp/i.test(aviso)) { const err = new Error('ScreenScraper no acepta las claves de desarrollador'); err.fatal = true; throw err; }
+      if (/thread/i.test(aviso)) throw failure(429);
+      if (/quota/i.test(aviso)) throw failure(430);
+      throw new Error('ScreenScraper dice «' + dice + '»');
+    }
     let json = null;
     // 2.26.0: una respuesta a medias ya no cuenta como «no está» (se quedaba sin arte para siempre): se repite luego.
-    try { json = JSON.parse(text); } catch (e) { throw new Error('ScreenScraper ha respondido a medias'); }
+    json = parseSS(text);
+    if (!json) {
+      log('ScreenScraper (descargas)', endpoint, 'respuesta a medias ·', extra.recherche || extra.gameid || extra.romnom || '', '·', text.length, 'letras · acaba en:', sinClaves(text).slice(-80).replace(/\s+/g, ' '));
+      const err = new Error('ScreenScraper ha respondido a medias'); err.broken = true; throw err;
+    }
     // Con tu usuario, ScreenScraper dice cuántas llevas hoy y cuántas puedes: se usa eso.
     const u = json && json.response && json.response.ssuser;
     if (u) { if (+u.requeststoday) st.today = Math.max(st.today, +u.requeststoday); if (+u.maxrequestsperday) st.ssMax = +u.maxrequestsperday; if (+u.maxrequestspermin) perMin = +u.maxrequestspermin; }
@@ -757,6 +786,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       next();
     });
   }
+  const rotos = new Set(); // juegos distintos con la respuesta a medias desde el último que fue bien
   async function one(p, it, q) {
     const { g, need } = it;
     current = { platform: p, title: g.title };
@@ -766,7 +796,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
       const c = counts && counts[p];
       if (c && r.better) c.better += r.better;
       if (c && !r.left) { c.pending = Math.max(0, c.pending - 1); if (r.nf) c.nf++; else c.done++; for (const k of need) if (c.miss && c.miss[k]) c.miss[k]--; if (c.best && isBest(g)) { c.best.pending = Math.max(0, c.best.pending - 1); c.best.quedan -= need.length; } pedido += need.length; }
-      okCount++; fails = 0; rounds = 0;
+      okCount++; fails = 0; rounds = 0; rotos.clear();
       if (!hold) lastError = '';
       if (Date.now() - lastFlush > 15e3) { lastFlush = Date.now(); save(); }
       if (++speed.games >= 25) speedLog();
@@ -781,10 +811,21 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         lessAt = Date.now();
         snooze(Math.min(60e3, 10e3 * ++rounds), e.message + ': espero un momento'); return;
       }
+      // 5.3.1: hay juegos cuya respuesta llega siempre mal, y el problema es de ellos. Si la consola acababa solo con esos por bajar,
+      // la descarga entera se quedaba horas esperando sin pasar a la siguiente. Ahora se prueban dos veces y se sigue; solo se
+      // espera si van mal muchos juegos distintos seguidos.
+      if (e.broken) {
+        rotos.add(g.id);
+        if (rotos.size < 8) {
+          if (++it.tries >= 2) log('ScreenScraper (descargas): dejo para otro día', g.id, '·', g.title, '·', e.message);
+          else q.push(it);
+          return;
+        }
+      }
       // Si otros juegos van bien y este falla una y otra vez, el problema es él: se deja pendiente para otro día.
       if (!e.offline) {
         if (!it.tries++) it.ok = okCount;
-        if (it.tries >= 4 && okCount > it.ok) { log('ScreenScraper (descargas): dejo para otro día', g.id, '·', e.message); return; }
+        if (it.tries >= 4 && (e.broken || okCount > it.ok)) { log('ScreenScraper (descargas): dejo para otro día', g.id, '·', g.title, '·', e.message); return; }
         q.push(it);
       } else q.unshift(it);
       // Un fallo suelto no para a los demás; tres seguidos sin que nada vaya bien (o sin conexión), sí.
@@ -794,7 +835,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
   }
   async function loop() {
     if (running) return;
-    running = true; stopAsked = false; lastError = ''; fails = 0; rounds = 0;
+    running = true; stopAsked = false; lastError = ''; fails = 0; rounds = 0; rotos.clear();
     try {
       await wait(0);
       const games = await rawGames();
@@ -817,7 +858,7 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
         else q.sort((a, b) => b[1].length - a[1].length || byTitle(a, b));
         await runQueue(p, q.map(([g, need]) => ({ g, need, tries: 0, ok: 0 })));
       }
-      if (!stopAsked && !again) { st.on = false; current = null; }
+      if (!stopAsked && !again) { st.on = false; current = null; lastError = ''; }
     } catch (e) { lastError = e.message; log('ScreenScraper (descargas):', e.stack || e.message); }
     finally {
       flush(); saveState(); running = false; current = null; resetMemo(); push();
@@ -839,7 +880,8 @@ function createDescargador({ net, dataDir, creds, rawGames, ssSystems, hasLocal 
     else { again = true; if (wake) wake(); if (pump) pump(); }
     return status();
   }
-  function pause() { st.on = false; stopAsked = true; saveState(); if (wake) wake(); push(); return status(); }
+  // 5.3.1: en pausa ya no queda puesto el aviso de la última espera («vuelvo a probar en un rato»), que no era verdad.
+  function pause() { st.on = false; stopAsked = true; lastError = ''; saveState(); if (wake) wake(); push(); return status(); }
   function configure(opts = {}) {
     if (opts.platforms) st.platforms = opts.platforms.filter((p) => ssSystems[p]);
     if (opts.mode) st.mode = MODES.includes(opts.mode) ? opts.mode : 'esencial';
