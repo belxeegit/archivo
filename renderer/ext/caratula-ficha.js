@@ -2,7 +2,7 @@
 // El logo no viaja (a Juanjo se le hacía raro): se apaga en un sitio y aparece ya puesto en el otro. Solo con la ficha «Pestañas laterales»; con las demás, el cambio es el de siempre.
 // Las dos pantallas no se tocan: se mide dónde está la carátula en cada una y una copia va de un sitio al otro, por
 // encima, solo con transform y opacity. Más abajo, lo mismo en Música: la carátula de un juego crece hasta su lista y el disco
-// hasta el reproductor. La consola que crece hasta su lista y los apartados, no: a Juanjo no le gustó. Se quita en Ajustes → «Transiciones entre pantallas».
+// hasta el reproductor. La consola que crece hasta su lista, no: a Juanjo no le gustó. Se quita en Ajustes → «Transiciones entre pantallas».
 (function () {
   const B = window.Boxshelf;
   if (!B) return;
@@ -178,10 +178,13 @@
     finish(waits);
   }
 
-  // ---------- Del inicio a la Biblioteca y vuelta ----------
-  // Como acercarse: el inicio se abre y se apaga mientras las consolas llegan desde un poco más atrás, en onda a partir
-  // de la elegida. Al volver, al revés. «Biblioteca» está escrito en las dos pantallas y va de un sitio al otro: con un
-  // fundido se veía doble. «desde» = lo que se veía de la pantalla que se va, si había otro cambio a medias.
+  // ---------- Del inicio a lo que se abre desde su menú, y vuelta ----------
+  // Como acercarse: el inicio se abre y se apaga mientras las tarjetas de la otra pantalla (las consolas de la Biblioteca,
+  // los paneles de un apartado) llegan desde un poco más atrás, en onda a partir de la elegida. Las que no tienen tarjetas
+  // llegan enteras. Al volver, al revés. El nombre está escrito en las dos pantallas y va de un sitio al otro: con un fundido se veía doble. «desde» = lo que se veía de la pantalla que se va, si había otro cambio a medias.
+  // Lo que abre el menú del inicio. Una consola abierta desde la fila («Consolas en fila») no: ahí se queda el cambio de siempre.
+  const delMenu = (s) => ['biblioteca', 'apartado', 'estanteria3d', 'jugar'].includes(s) || (s === 'games' && !!(B.platform && B.platform.games));
+  const en3D = (scr) => scr.classList.contains('e3-screen'); // va a sangre: encogida se le verían los bordes
   function letras(el) { // dónde están las letras, sin el hueco que sobra a la derecha
     const t = document.createRange(); t.selectNodeContents(el);
     const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, radius: 0 };
@@ -197,11 +200,16 @@
     fly.layer.appendChild(el); hide(a); hide(b);
     return land({ el, move: travel(el, big, ra, rb, 460) }, b, 60);
   }
-  function entraBiblioteca(from, to, desde, elegida) {
+  function entraMenu(from, to, desde, elegida) {
     start(from, to);
     if (elegida) { elegida.classList.add('focused'); fly.elegida = elegida; } // que no pierda el marco antes de irse
-    const t = titulo(from, to), head = $('.bib-head', to), cards = [...to.querySelectorAll('.bib-c')], sel = $('.bib-c.focused', to) || cards[0];
+    const t = titulo(from, to), head = $('.bib-head, .mg-head', to), cards = [...to.querySelectorAll('.bib-c, .mg-grid > .mg-panel')], sel = cards.find((c) => c.classList.contains('focused')) || cards[0];
     anim(from, [{ opacity: desde, scale: 1 }, { opacity: 0, scale: 1.05 }], { duration: 190, easing: 'cubic-bezier(.4, 0, .8, .7)' });
+    if (!cards.length) {
+      anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 130, easing: 'linear' });
+      if (!en3D(to)) anim(to, [{ scale: .95 }, { scale: 1 }], { duration: 480, delay: 130 });
+      return finish(t ? [t] : []);
+    }
     if (head) anim(head, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 160, easing: 'linear' });
     const centro = (el) => [el.offsetLeft + el.offsetWidth / 2, el.offsetTop + el.offsetHeight / 2], [sx, sy] = sel ? centro(sel) : [0, 0];
     cards.forEach((el) => {
@@ -211,10 +219,10 @@
     });
     finish(t ? [t] : []);
   }
-  function saleBiblioteca(from, to, desde) {
+  function saleMenu(from, to, desde) {
     start(from, to);
     const t = titulo(from, to);
-    anim(from, [{ opacity: desde, scale: 1 }, { opacity: 0, scale: .95 }], { duration: 180, easing: 'cubic-bezier(.4, 0, .8, .7)' });
+    anim(from, [{ opacity: desde, scale: 1 }, { opacity: 0, scale: en3D(from) ? 1 : .95 }], { duration: 180, easing: 'cubic-bezier(.4, 0, .8, .7)' });
     anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 130, easing: 'linear' });
     anim(to, [{ scale: 1.05 }, { scale: 1 }], { duration: 480, delay: 130 });
     finish(t ? [t] : []);
@@ -283,7 +291,7 @@
     const el = fly && $('.cvf-caja', fly.layer), im = el && $('img', el);
     const mid = el && { ...now(el, im.getAttribute('src')), nw: im.naturalWidth, nh: im.naturalHeight };
     const g = B.game, scr = $('.screen.active');
-    const visto = fly && scr ? +getComputedStyle(scr).opacity * +getComputedStyle($('.bib-c.focused', scr) || scr).opacity : 1;
+    const visto = fly && scr ? +getComputedStyle(scr).opacity * +getComputedStyle($('.bib-c.focused, .mg-panel.focused', scr) || scr).opacity : 1;
     stop();
     if (!usable() || !scr || from === to) return;
     const after = (fn) => queueMicrotask(() => { try { fn(); } catch (e) { console.error(e); stop(); } });
@@ -292,8 +300,8 @@
     let pic = null, go = null;
     if (from === 'musica' && to === 'musica-ahora') { const m = $('.mu-player .mu-cov', scr), r = m && box(m); if (r) after(() => openPlayer(scr, dest, m, r)); return; }
     if (from === 'musica-ahora' && to === 'musica') { const m = $('.mu-cov.huge', scr), r = m && box(m); if (r) after(() => closePlayer(scr, dest, m, r)); return; }
-    if (from === 'platforms' && to === 'biblioteca') { const e = $('.focused', scr); after(() => entraBiblioteca(scr, dest, visto, e)); return; }
-    if (from === 'biblioteca' && to === 'platforms') { after(() => saleBiblioteca(scr, dest, visto)); return; }
+    if (from === 'platforms' && dir === 'forward' && delMenu(to)) { const e = $('.focused', scr); after(() => entraMenu(scr, dest, visto, e)); return; }
+    if (to === 'platforms' && dir === 'back' && delMenu(from)) { after(() => saleMenu(scr, dest, visto)); return; }
     if (!g) return;
     if (to === 'detail' && dir === 'forward' && g.cover) {
       pic = measure(coverIn(scr, g.cover));
