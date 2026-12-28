@@ -5,13 +5,32 @@
 //
 // Quitar lo borrado de games.json es lento, así que se hace al acabar cada trabajo. Mientras, cada imagen se apunta en
 // Relicario-datos/verdes-pendientes.txt ANTES de borrarla: si relicario se cierra a medias, se quita al volver a abrir.
-const fs = require('fs'), path = require('path');
+//
+// Con decenas de miles de imágenes tarda mucho, así que lo ya mirado se apunta en verdes-revisadas.txt: si se para, la
+// siguiente vez sigue desde ahí.
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { creaTiempo, junta } = require('./renderer/tiempo');
-const { findGreen, imagesIn } = require('./skraper');
+const { findGreen, imagesIn, withLimit, LATE } = require('./skraper');
 
-function createVerdes({ dataDir, log, roots, trash, forget, fileUrl, libraryDirs, busy, notify }) {
+const SEEN_VERSION = 'v1'; // súbela si cambia qué cuenta como verde: se vuelve a mirar todo
+
+function createVerdes({ dataDir, log, roots, trash, forget, fileUrl, libraryDirs, busy, notify, readLimit = 20e3, trashLimit = 60e3 }) {
   const pendingFile = () => path.join(dataDir(), 'verdes-pendientes.txt');
   const idOf = (job) => (job.folder ? 'dir:' + job.folder : String(job.platform || '*'));
+  const seenFile = () => path.join(dataDir(), 'verdes-revisadas.txt');
+  // Las ya miradas, por una huella corta de ruta, tamaño y fecha. save() las guarda cada poco, no de una en una.
+  function openSeen() {
+    let lines = []; try { lines = fs.readFileSync(seenFile(), 'utf8').split('\n'); } catch (e) { /* la primera vez */ }
+    const fresh = lines[0] !== SEEN_VERSION, set = new Set(fresh ? [] : lines);
+    if (fresh) fs.writeFileSync(seenFile(), SEEN_VERSION + '\n');
+    const hash = (key) => crypto.createHash('md5').update(key).digest('base64').slice(0, 14);
+    let news = [];
+    return {
+      has: (key) => set.has(hash(key)),
+      add: (key) => { const h = hash(key); if (!set.has(h)) { set.add(h); news.push(h); } },
+      save: () => { if (!news.length) return; try { fs.appendFileSync(seenFile(), news.join('\n') + '\n'); news = []; } catch (e) { /* a la próxima */ } },
+    };
+  }
   const n = (x) => x.toLocaleString('es');
   let queue = [], current = null, running = null, done = {};
 
@@ -33,7 +52,7 @@ function createVerdes({ dataDir, log, roots, trash, forget, fileUrl, libraryDirs
   // Sin id, para todo. Lo que ya está en la papelera se queda allí. La promesa acaba cuando ya no se toca ningún archivo.
   async function stop(id) {
     queue = queue.filter((j) => id && j.id !== id);
-    if (current && (!id || current.id === id)) current.stopped = true;
+    if (current && (!id || current.id === id)) { current.stopped = true; current.text = 'parando…'; }
     tell();
     if (!id) await running;
   }
@@ -55,24 +74,46 @@ function createVerdes({ dataDir, log, roots, trash, forget, fileUrl, libraryDirs
     const lists = [];
     for (const r of j.folder ? [j.folder] : roots(j.platform)) lists.push([r, await imagesIn(r)]);
     const total = lists.reduce((a, [, l]) => a + l.length, 0);
-    const paint = (seen) => { j.text = junta(tiempo.texto(seen, total), `${n(j.trashed)} a la papelera`); tell(); };
-    paint(0);
+    const seen = openSeen();
+    let at = 0, file = '', since = Date.now(), noted = Date.now(), late = 0, stuck = 0; // late y stuck: seguidas sin respuesta
+    // Con su propio reloj: así se ve si está esperando al disco o a la papelera en vez de quedarse el número quieto.
+    const paint = () => {
+      const waiting = Date.now() - since > 4000 ? 'esperando al disco' : '';
+      j.text = j.stopped ? 'parando…' : junta(tiempo.texto(at, total), `${n(at)} de ${n(total)}`, waiting, `${n(j.trashed)} a la papelera`);
+      tell();
+      seen.save();
+      if (Date.now() - told > 5000) tellGone();
+      if (Date.now() - noted > 5 * 60e3) { noted = Date.now(); log(`Borrar verdes: va por ${at} de ${total}, ${j.trashed} a la papelera · ${file}`); }
+    };
+    paint();
+    const clock = setInterval(paint, 700);
     try {
       for (const [r, files] of lists) {
         if (j.stopped) break;
         const t0 = Date.now(), before = j.scanned;
         const res = await findGreen(files, {
+          readLimit,
           stop: () => j.stopped,
-          progress: (i) => { paint(before + i); if (Date.now() - told > 5000) tellGone(); },
+          known: seen.has, onClean: (key) => { stuck = 0; seen.add(key); },
+          progress: (i, f) => { at = before + i; file = f; since = Date.now(); },
+          onStuck: (f) => {
+            log(`Borrar verdes: el disco no acaba de leer ${f}; me la salto`);
+            if (++stuck >= 5) throw new Error('El disco no contesta');
+          },
           onGreen: async (f) => {
             fs.appendFileSync(pendingFile(), path.resolve(f) + '\n');
-            try { await trash(f); j.trashed++; urls.push(fileUrl(f)); } catch (e) { j.failed++; }
+            const res1 = await withLimit(trash(f).then(() => 'ok', (e) => e), trashLimit);
+            if (res1 === 'ok') { late = 0; j.trashed++; urls.push(fileUrl(f)); return; }
+            j.failed++;
+            log(`Borrar verdes: no se pudo mandar a la papelera ${f}: ${res1 === LATE ? 'Windows no contesta' : res1.message}`);
+            if (res1 === LATE && ++late >= 3) throw new Error('La papelera de Windows no contesta');
           },
         });
-        j.scanned = before + res.scanned;
-        log(`Borrar verdes: ${r} · ${res.scanned} imágenes, ${res.green} verdes, ${res.undecoded} sin poder leer, ${Math.round((Date.now() - t0) / 1000)} s${j.stopped ? ' (parado)' : ''}`);
+        at = j.scanned = before + res.scanned;
+        log(`Borrar verdes: ${r} · ${res.scanned} imágenes, ${res.green} verdes, ${res.undecoded} sin poder abrir, ${res.unread} sin poder leer del disco, ${Math.round((Date.now() - t0) / 1000)} s${j.stopped ? ' (parado)' : ''}`);
       }
     } finally {
+      clearInterval(clock); seen.save();
       tellGone();
       j.text = 'quitándolas de las fichas…'; tell();
       for (const step of cleanSteps()) { step(); await new Promise((r) => setTimeout(r, 20)); } // entre biblioteca y biblioteca, suelta la app

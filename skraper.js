@@ -129,8 +129,20 @@ const GREEN_MAX = 8e6; // 2.22.7: las plantillas verdes son pequeñas; no se des
 function isGreenTemplate(f) {
   try { return fs.statSync(f).size <= GREEN_MAX && isGreenBuf(f, fs.readFileSync(f)); } catch (e) { return false; }
 }
-// Lee la imagen sin parar la app (el disco puede ir lento). null si no hace falta mirarla o no se puede leer.
-const greenRead = async (f) => { try { return (await fsp.stat(f)).size <= GREEN_MAX ? await fsp.readFile(f) : null; } catch (e) { return null; } };
+// Lee la imagen sin parar la app (el disco puede ir lento). Devuelve { key, buf }: sin buf no hace falta mirarla. key cambia si
+// cambia el archivo; known(key) dice si ya se miró otra vez y no era verde.
+async function greenRead(f, known) {
+  const { size, mtimeMs } = await fsp.stat(f), key = `${f}|${size}|${mtimeMs}`;
+  if (known(key) || size > GREEN_MAX) return { key };
+  if (size <= GREEN_HEAVY) return { key, buf: await fsp.readFile(f) };
+  // De las que pesan solo se miran las apaisadas (ver isGreenBuf): con la cabecera basta para descartar el resto.
+  const h = await fsp.open(f);
+  try {
+    const head = Buffer.alloc(65536), { bytesRead } = await h.read(head, 0, head.length, 0), d = headerSize(head.subarray(0, bytesRead));
+    return d && !isWide(d) ? { key } : { key, buf: await h.readFile() };
+  } finally { await h.close(); }
+}
+const GREEN_HEAVY = 250e3, isWide = (d) => d.w > d.h * 1.2;
 function isGreenBuf(f, buf) {
   let key = '';
   try {
@@ -138,7 +150,7 @@ function isGreenBuf(f, buf) {
     // 2.22.9: descodificar cada imagen grande costaba ~0,1 s (con decenas de miles parecía colgado). Una imagen casi toda
     // verde liso pesa muy poco, así que lo que pesa más de 250 KB solo se mira si es apaisado (caja desplegada con media
     // caja verde); el tamaño en píxeles se lee de la cabecera, sin descodificar.
-    if (size > 250e3) { const d = headerSize(buf); if (d && d.w <= d.h * 1.2) return false; }
+    if (size > GREEN_HEAVY) { const d = headerSize(buf); if (d && !isWide(d)) return false; }
     key = buf.length + ':' + require('crypto').createHash('md5').update(buf).digest('hex');
     if (greenByHash.has(key)) return greenByHash.get(key);
   } catch (e) { return false; }
@@ -169,23 +181,34 @@ function isGreenBuf(f, buf) {
   return out;
 }
 // Busca las plantillas verdes entre files (ver imagesIn) y avisa de cada una con onGreen (se la espera) nada más verla.
-// 3.4.4: progress recibe las imágenes que lleva miradas. stop() a true la para. Devuelve { scanned, green, undecoded }.
+// progress(i, f) dice por cuál va; se llama antes de cada imagen. stop() a true la para. known/onClean: las que ya se miraron
+// otra vez. Una imagen que el disco no acaba de leer se salta (onStuck) para que no lo pare todo.
+// Devuelve { scanned, green, undecoded, unread }.
 const imagesIn = async (root) => (await walk(root)).filter((f) => isImage(path.extname(f).toLowerCase()));
 const GREEN_AHEAD = 6; // imágenes que se van leyendo del disco por adelantado
-async function findGreen(files, { onGreen, progress = () => {}, stop = () => false } = {}) {
+async function findGreen(files, { onGreen, onClean = () => {}, onStuck = () => {}, known = () => false, progress = () => {}, stop = () => false, readLimit = 20e3 } = {}) {
   undecoded = 0;
   const ahead = [];
-  let i = 0, green = 0, last = 0, breath = Date.now();
+  let i = 0, green = 0, unread = 0, breath = Date.now();
+  const read = (f) => greenRead(f, known).catch((e) => ({ error: e }));
   for (; i < files.length && !stop(); i++) {
-    while (ahead.length < GREEN_AHEAD && i + ahead.length < files.length) ahead.push(greenRead(files[i + ahead.length]));
-    const buf = await ahead.shift();
-    if (buf && isGreenBuf(files[i], buf)) { green++; await onGreen(files[i]); }
+    const f = files[i];
+    progress(i, f);
+    while (ahead.length < GREEN_AHEAD && i + ahead.length < files.length) ahead.push(read(files[i + ahead.length]));
+    const r = await withLimit(ahead.shift(), readLimit);
+    if (r === LATE) { unread++; onStuck(f); } else if (r.error) unread++;
+    else if (r.buf && isGreenBuf(f, r.buf)) { green++; await onGreen(f); } else onClean(r.key);
     // 2.22.7: suelta la app cada pocos ms: con miles de imágenes relicario dejaba de responder.
-    if (Date.now() - breath > 12) { await new Promise((r) => setTimeout(r, 4)); breath = Date.now(); }
-    if (Date.now() - last > 700) { last = Date.now(); progress(i + 1); }
+    if (Date.now() - breath > 12) { await new Promise((r2) => setTimeout(r2, 4)); breath = Date.now(); }
   }
   const bad = undecoded; undecoded = 0;
-  return { scanned: i, green, undecoded: bad };
+  return { scanned: i, green, undecoded: bad, unread };
+}
+// Lo que dé la promesa, o LATE si tarda más de ms (lo que hubiera en marcha sigue, pero ya no se espera).
+const LATE = Symbol('tarde');
+function withLimit(promise, ms) {
+  let t;
+  return Promise.race([promise, new Promise((r) => { t = setTimeout(r, ms, LATE); })]).finally(() => clearTimeout(t));
 }
 const isImage = (ext) => ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
 async function walk(dir, out = []) {
@@ -409,4 +432,4 @@ async function importSkraper(root, lib, libDir, progress = () => {}, opts = {}) 
   return { ok: true, matched, perBase, unmatched: unmatched.length, examples: unmatched.slice(0, 5), files, total: seenGames, unchanged, changed };
 }
 
-module.exports = { importSkraper, findGreen, imagesIn, _test: { norm, kindOf, decode, isChroma, isGreenTemplate, headerSize } };
+module.exports = { importSkraper, findGreen, imagesIn, withLimit, LATE, _test: { norm, kindOf, decode, isChroma, isGreenTemplate, headerSize } };

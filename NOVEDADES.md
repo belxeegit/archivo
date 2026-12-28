@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.3.3
+
+- **Borrar imágenes verdes ya no se queda esperando para siempre.** Si el disco no acaba de leer una imagen o la papelera no contesta, la salta, la apunta en el
+  registro y sigue.
+- **Si la paras, luego sigue por donde iba.** Las imágenes ya revisadas se recuerdan, también al cerrar relicario, y solo se miran las nuevas o cambiadas.
+- **Se ve que avanza.** Pone por qué imagen va y cuántas hay («26.545 de 94.800»), y si está esperando al disco.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista

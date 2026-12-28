@@ -16,9 +16,9 @@
     if (st.queue.includes(id)) return 'en cola';
     const d = st.done[id];
     if (!d) return 'Buscar y borrar ›';
-    if (d.error) return 'no se pudo acabar · otra vez ›';
+    if (d.error) return `${d.error} · otra vez ›`;
     const trashed = `${n(d.trashed)} a la papelera${d.failed ? ` (${n(d.failed)} no se pudieron)` : ''}`;
-    if (d.stopped) return `parado · ${trashed} · otra vez ›`;
+    if (d.stopped) return `parado · ${trashed} · seguir ›`;
     return d.trashed || d.failed ? `${trashed} ✓` : `ninguna verde (${n(d.scanned)} revisadas) ✓`;
   }
   const screen = () => document.querySelector('.screen[data-screen="verdes"]');
@@ -29,7 +29,7 @@
   const row = (id, label) => `<button type="button" class="setting" data-nav data-verde="${esc(id)}"><span class="setting-label">${label}</span><span class="setting-value"></span></button>`;
   async function render(el) {
     el.innerHTML = `<h1 class="settings-title">Borrar imágenes verdes</h1>
-      <p class="acc-help">Elige una consola: relicario busca sus imágenes verdes de ScreenScraper y las manda a la papelera según las encuentra, sin preguntar una por una. También las quita de las fichas. Puedes poner varias en cola, seguir usando relicario mientras tanto y pararlo cuando quieras pulsando otra vez.</p>
+      <p class="acc-help">Elige una consola: relicario busca sus imágenes verdes de ScreenScraper y las manda a la papelera según las encuentra, sin preguntar una por una. También las quita de las fichas. Puedes poner varias en cola, seguir usando relicario mientras tanto y pararlo cuando quieras pulsando otra vez: luego sigue por donde iba.</p>
       <div class="acc-list verdes-lista"><p class="acc-help">Mirando tus consolas…</p></div>`;
     const box = el.querySelector('.verdes-lista');
     [list, st] = await Promise.all([api.greenConsoles(), api.greenStatus()]);
