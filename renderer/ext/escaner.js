@@ -115,6 +115,7 @@
   // El móvil pide abrir un juego.
   api.onEscanerAbrir((o) => {
     const g = (B.library.games || []).find((x) => String(x.id) === String(o.id));
+    if (!g && ((B.library.escondidos || {}).cuenta || {})[(/^igdb-(ps4|switch)-/.exec(String(o.id)) || [])[1]]) { B.toast('Ese juego está escondido. Para verlo: Ajustes → Biblioteca → «Juegos de PS4 y Switch»'); return; }
     if (!g) { B.toast('El móvil ha mandado un juego que no está en tu archivo'); return; }
     B.openGame(g, o.version || '');
     setTimeout(() => B.toast(`Desde el móvil · ${g.title}`), 400);

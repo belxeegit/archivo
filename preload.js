@@ -122,6 +122,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   catalogInstall: (id, lote) => invoke('catalog-install', id, lote),
   catalogRemove: (id) => invoke('catalog-remove', id),
   onCatalogProgress: (cb) => ipcRenderer.on('catalog-progress', (_e, t) => cb(t)),
+  onEscondidosListo: (cb) => ipcRenderer.on('escondidos-listo', () => cb()),
   onCatalogsUpdated: (cb) => ipcRenderer.on('catalogs-updated', (_e, n) => cb(n)),
   onCatalogsNew: (cb) => ipcRenderer.on('catalogs-new', (_e, r) => cb(r)),
   updateState: () => invoke('update-state'),

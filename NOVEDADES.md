@@ -7,6 +7,16 @@
 - Digimon, League of Legends, Harvest Moon y Grand Theft Auto tienen su propia saga en la Vitrina.
 - Un objeto o una carta de un juego que no está en el archivo ya no sale con la ficha de otro que se llama parecido.
 
+## 5.1.0
+
+- **PS4 y Switch, solo con los buenos.** Se enseñan los tuyos, los conocidos y los indies bien valorados, los mismos que la descarga de ScreenScraper baja
+  primero. El resto queda escondido en todo relicario: consolas, buscador, minijuegos, tienda y también en la copia del móvil cuando la vuelvas a preparar.
+- **Escondidos, no borrados.** En Ajustes → Biblioteca → «Juegos de PS4 y Switch» eliges «Solo los buenos» o «Todos». En la Biblioteca pone cuántos hay
+  escondidos en cada una.
+- **Lo tuyo no se esconde nunca.** Si un juego está en tu diario, estanterías, tierlists, Steam, perfil o música, se ve siempre. Para rescatar uno, pon «Todos» y
+  apúntalo en cualquiera de esos sitios.
+- Las notas salen de IGDB y se renuevan solas cada dos semanas. Mientras no estén, no se esconde nada.
+
 ## 5.0.0
 
 - **La Vitrina, ordenada por sagas.** Zelda con Zelda, Mario con Mario… La fila de abajo enseña solo la saga en la que estás, con los nombres de las sagas
