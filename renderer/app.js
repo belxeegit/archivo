@@ -3905,16 +3905,28 @@
       <div class="mg-head"><div class="hero-kicker">Apartado</div><h1 class="mg-h1">${esc(g.name)}</h1><p>${esc(g.sub)}</p></div>
       <div class="mg-grid">${items.map((x, i) => `<button type="button" class="mg-panel mg-p-${esc(x.id)}" data-nav data-hub="${i}">
         <div class="mg-art">${hubArt(x)}</div><div class="mg-tx"><h2>${esc(x.name)}</h2><small>${esc(x.meta ? x.meta() : '')}</small></div></button>`).join('')}</div></div>`;
-    host.querySelectorAll('.mg-photos img').forEach((im) => cleanPhoto(im.dataset.photo).then((u) => { if (u && im.isConnected) im.src = u; }));
+    ponFotos(host);
     if (window.RelicarioSobres && window.RelicarioSobres.fitCovers) window.RelicarioSobres.fitCovers(host);
     if (window.RelicarioPaneles) { try { window.RelicarioPaneles.after(host); } catch (e) { console.warn('Paneles:', e); } }
     host.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openHubItem(items[+b.dataset.hub]); });
+    dibujosALaVez(host.querySelector('.mg-grid'));
     host._mgItems = items;
     if (scroll) hubRows(host);
     paintPackTimer(host);
     setTimeout(() => focus(host.querySelector('[data-hub]'), true));
   }
   // 2.15.1: alto de cada fila con scroll: cabe una fila entera y buena parte de la siguiente (para que se vea que hay más).
+  // Los dibujos de los paneles salen a la vez, cuando sus imágenes están listas; a la que tarde más de la cuenta no se la espera.
+  function dibujosALaVez(grid) {
+    const ims = [...grid.querySelectorAll('.mg-art img')].filter((im) => im.loading !== 'lazy');
+    if (!ims.length) return;
+    grid.classList.add('mg-espera');
+    const lista = async (im) => {
+      if (!im.complete || !im.src) await new Promise((ok) => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); });
+      await im.decode().catch(() => {});
+    };
+    Promise.race([Promise.all(ims.map(lista)), new Promise((ok) => setTimeout(ok, 1200))]).then(() => grid.classList.remove('mg-espera'));
+  }
   function hubRows(host) {
     const gr = host.querySelector('.mg-scroll .mg-grid'); if (!gr) return;
     const cs = getComputedStyle(gr), gap = parseFloat(cs.rowGap) || 0;

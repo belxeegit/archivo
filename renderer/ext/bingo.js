@@ -57,7 +57,7 @@
   const JUNK = /\b(demo|beta|proto(type)?|sample|kiosk|test ?cart|competition|powerfest|menu program|bios|unl|pirate|hack|homebrew|aftermarket|collection|compilation|anthology|\d+\s*-?in\s*-?\d+|vol(ume)?\.?\s*\d)\b/i;
   // Lo famoso (como en el quiz): para dar más puntos a lo poco conocido y elegir las consolas y sagas del cartón.
   const FAMOUS = /\b(zelda|mario|luigi|yoshi|wario|donkey kong|kirby|metroid|pok[eé]mon|star ?fox|starwing|f-zero|smash bros|pikmin|animal crossing|fire emblem|earthbound|mother|golden ?eye|perfect dark|banjo|conker|sonic|final fantasy|dragon quest|kingdom hearts|chrono|secret of mana|seiken|castlevania|mega ?man|rockman|street fighter|tekken|mortal kombat|resident evil|biohazard|silent hill|metal gear|crash bandicoot|spyro|gran turismo|tomb raider|tony hawk|ratchet|jak|sly cooper|god of war|okami|devil may cry|halo|souls|ace attorney|phoenix wright|layton|tetris|pac-man|bomberman|contra|ninja gaiden|double dragon|prince of persia|rayman|spider-man|grand theft auto|need for speed|fifa|pro evolution|winning eleven|persona|xenoblade|splatoon|wave race|pilotwings|crazy taxi|shenmue|soul ?calibur|virtua|ridge racer|wipeout|parappa|klonoa|monster hunter|doom|quake|tales of|suikoden|wild arms|breath of fire|star ocean|valkyrie profile|vagrant story|xenogears|parasite eve|dino crisis|onimusha|kid icarus|punch-out|excitebike|dr\. mario)\b/i;
-  const fame = guarda((g) => {
+  const fameBase = (g) => {
     let s = 1;
     s += Math.min(6, (g.versions || []).length) * 0.6;
     s += Math.min(8, (g.art || []).filter((a) => a.type === 'box_front').length) * 0.5;
@@ -66,107 +66,32 @@
     if ((g.manualPages || []).length || g.manualUrl) s += 0.7;
     if ((g.soundtracks || []).length || (g.soundtrack || []).length) s += 0.7;
     if (g.developer) s += 0.3;
-    if (FAMOUS.test(g.title || '')) s += 6;
+    if (FAMOUS.test(g.title || '')) s += 3;
     return s;
-  });
+  };
 
-  // ---------- Color de la portada (2.27.0) ----------
-  // Cuenta la portada que enseña la app para ese juego (la de su ficha; si cambias la carátula, se vuelve a mirar).
-  // Se reduce a 40 × 56, se quitan los bordes y la franja de la consola (la negra de PS2, la blanca de DS, la tira de
-  // GBA…) y cada píxel se cuenta como uno de 8 colores, o gris si no tiene color claro. Solo vale si un color ocupa al
-  // menos la mitad de lo que queda y el segundo no pasa de una quinta parte. Si no, es dudosa: no cuenta para ninguno.
-  // En el cartón solo salen los 6 colores que cualquiera nombra igual (naranja y morado cuentan, pero no salen).
-  const COLORS = [
-    ['roja', 'Roja', 'roja'], ['azul', 'Azul', 'azul'], ['verde', 'Verde', 'verde'],
-    ['amarilla', 'Amarilla', 'amarilla'], ['negra', 'Negra', 'negra'], ['blanca', 'Blanca', 'blanca'],
-  ];
-  const CLEAR = 0.5, SECOND = 0.2;
-  // Zona que se mira de cada portada [x0, x1, y0, y1] (sin la franja de la consola).
-  const CROP = { def: [0.12, 0.9, 0.15, 0.92], nds: [0.1, 0.84, 0.22, 0.92], '3ds': [0.1, 0.84, 0.22, 0.92], gba: [0.17, 0.92, 0.12, 0.92],
-    gb: [0.17, 0.92, 0.12, 0.92], gbc: [0.17, 0.92, 0.12, 0.92], ps2: [0.1, 0.92, 0.16, 0.94], gc: [0.1, 0.92, 0.16, 0.94],
-    wii: [0.1, 0.92, 0.17, 0.94], x360: [0.1, 0.92, 0.17, 0.94], ps3: [0.1, 0.92, 0.17, 0.94], ps1: [0.14, 0.92, 0.12, 0.92] };
-  function pixelColor(r, g, b) {
-    const max = Math.max(r, g, b), min = Math.min(r, g, b), v = max / 255, s = max ? (max - min) / max : 0;
-    if (v < 0.22 || (v < 0.32 && s < 0.5)) return 'negra';
-    if (s < 0.16 && v > 0.8) return 'blanca';
-    if (s < 0.28) return 'gris';
-    const d = max - min;
-    let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-    h = (h * 60 + 360) % 360;
-    if (h < 18 || h >= 340) return 'roja';
-    if (h < 42) return v < 0.6 ? 'gris' : 'naranja'; // marrón: sin color claro
-    if (h < 68) return 'amarilla';
-    if (h < 165) return 'verde';
-    if (h < 255) return 'azul';
-    return 'morada';
-  }
-  function coverShares(img, pid) {
-    const W = 40, H = 56, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const x = cv.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
-    const d = x.getImageData(0, 0, W, H).data, n = {}, [x0, x1, y0, y1] = CROP[pid] || CROP.def; let tot = 0;
-    for (let y = Math.round(H * y0); y < Math.round(H * y1); y++) for (let i = Math.round(W * x0); i < Math.round(W * x1); i++) {
-      const o = (y * W + i) * 4; if (d[o + 3] < 128) continue;
-      const k = pixelColor(d[o], d[o + 1], d[o + 2]); n[k] = (n[k] || 0) + 1; tot++;
-    }
-    const list = Object.entries(n).map(([k, m]) => [k, Math.round((m / (tot || 1)) * 100) / 100]).sort((a, b) => b[1] - a[1]);
-    const [a, b] = list;
-    return { color: a && a[0] !== 'gris' && a[1] >= CLEAR && (!b || b[1] <= SECOND) ? a[0] : '', list };
-  }
-  const loadImg = (src) => new Promise((ok) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-  // Las portadas de los catálogos de GitHub ya vienen miradas (bingo-colores-datos.js). Las demás que estén en tu disco
-  // (las de Skraper, por ejemplo) se van mirando en segundo plano y se guardan en usuario/bingo-colores.json; nada se
-  // descarga para esto. Si respondes con un juego cuya portada no se ha mirado, se mira en ese momento.
-  const COVERS = (() => {
-    let data = {}, loaded = false, dirty = 0, running = false, counts = null;
-    const st = { ver: 0 };
-    const sig = (src) => String(src || '').length + ':' + String(src || '').slice(-32);
-    Promise.resolve(B.store.get('bingo-colores')).then((d) => { if (d && d.c) data = d.c; }).catch(() => {}).then(() => { loaded = true; st.ver++; });
-    const persist = () => { try { Promise.resolve(B.store.set('bingo-colores', { v: 1, c: data })).catch(() => {}); } catch (e) { /* sin disco */ } };
-    const SHIP = window.RelicarioBingoColores || {}, LETTER = { r: 'roja', a: 'azul', v: 'verde', y: 'amarilla', n: 'negra', b: 'blanca' };
-    // ¿Es la portada del catálogo de GitHub? (…/catalogos/Archivo-biblioteca-x/media/x/box_front/<archivo>)
-    const catFile = guarda((src) => { let p = ''; try { p = decodeURIComponent(String(src || '')); } catch (e) { p = String(src || ''); } const m = p.match(/[\\/]catalogos[\\/]Archivo-biblioteca-[^\\/]+[\\/]media[\\/][^\\/]+[\\/]box_front[\\/]([^\\/]+)\.\w+$/); return m ? m[1] : null; });
-    const entry = (g) => {
-      const e = data[g.id]; if (e && e[1] === sig(g.cover)) return e;
-      const f = catFile(g.cover); if (f == null) return null;
-      const x = SHIP[g.id]; return [x && x.slice(1) === f ? LETTER[x[0]] : '', sig(g.cover)];
+  // ---------- Lo conocido que es cada juego (5.3.0) ----------
+  // En cuántas Wikipedias tiene artículo (fama-datos.js, sale de Wikidata), en esa misma consola. Con ello un cartón solo pide
+  // cosas que se pueden contestar con juegos conocidos; los demás siguen valiendo como respuesta.
+  const CONOCIDO = 10, MUY = 20;
+  // «Legend of Zelda, The - Ocarina» = «The Legend of Zelda: Ocarina»
+  const mkey = (t) => key(t).replace(/\b(the|a|an)\b/g, ' ').replace(/ +/g, ' ').trim();
+  const FAMA = (() => {
+    let por = null;
+    const lee = () => {
+      por = {};
+      for (const [pid, l] of Object.entries(window.RelicarioFama || {})) { const m = (por[pid] = new Map()); for (const [n, t] of Object.entries(l)) for (const k of t.split('|')) m.set(k, +n); }
     };
-    const local = (src) => /^boxshelf:\/\/local\//.test(String(src || '')) && catFile(src) == null;
-    const changed = () => { st.ver++; counts = null; };
-    async function analyze(g) {
-      if (!g.cover) return '';
-      const e = entry(g); if (e) return e[0];
-      const im = await loadImg(g.cover);
-      let c = '';
-      try { if (im) c = coverShares(im, g.platform).color; } catch (err) { /* portada que no se deja leer */ }
-      data[g.id] = [c, sig(g.cover)];
-      if (++dirty % 40 === 0) { changed(); persist(); }
-      return c;
-    }
-    async function run() {
-      if (running || !loaded || !B.library.games.length) return;
-      running = true;
-      try {
-        await lista.pronto();
-        const by = new Map(); let n = 0;
-        for (const t of titles) { if (++n % 100 === 0) await new Promise((ok) => setTimeout(ok)); for (const g of t.games) if (g.cover && local(g.cover) && !entry(g)) { if (!by.has(g.platform)) by.set(g.platform, []); by.get(g.platform).push([t.fame, g]); } }
-        const lanes = [...by.values()].map((l) => l.sort((a, b) => b[0] - a[0]).map((x) => x[1]));
-        const queue = [];
-        for (let i = 0; lanes.some((l) => i < l.length); i++) for (const l of lanes) if (l[i]) queue.push(l[i]);
-        for (const g of queue) {
-          await analyze(g);
-          await new Promise((ok) => setTimeout(ok, document.hidden ? 400 : 150));
-        }
-      } finally { running = false; changed(); persist(); }
-    }
-    return {
-      st, run, analyze,
-      color: (g) => { const e = g.cover && entry(g); return e ? e[0] : ''; },
-      pending: (gs) => gs.some((g) => g.cover && !entry(g)),
-      // Antes de dar por mala una respuesta en una casilla de color, se miran las portadas que falten.
-      ensure: async (gs) => { const todo = gs.filter((g) => g.cover && !entry(g)).slice(0, 8); if (!todo.length) return; await Promise.all(todo.map(analyze)); changed(); },
-      count: (c) => { if (!counts) { counts = {}; for (const g of B.library.games) { const e = g.cover && entry(g); if (e && e[0]) counts[e[0]] = (counts[e[0]] || 0) + 1; } } return counts[c] || 0; },
-    };
+    const clave = (t) => { const k = mkey(t); return /pokemon/.test(k) ? k.replace(/\b(version|edition)\b/g, ' ').replace(/ +/g, ' ').trim() : k; };
+    return guarda((g) => {
+      if (!por) lee();
+      const m = por[g.platform]; if (!m) return 0;
+      let n = m.get(clave(g.title)) || 0;
+      for (const v of g.versions || []) if (v && v.title && v.title !== g.title) n = Math.max(n, m.get(clave(v.title)) || 0);
+      return n;
+    });
   })();
+  const fame = guarda((g) => fameBase(g) + Math.min(FAMA(g), 50) * 0.5);
 
   // ---------- Nota de 90 o más (2.27.0) ----------
   // Lista de IGDB con sus claves (igdb-top90.json, 30 días). Se empareja por consola y nombre (o nombres alternativos);
@@ -175,7 +100,6 @@
   const SCORES = (() => {
     const ids = new Set(), st = { ver: 0 };
     let list = null, size = -1;
-    const mkey = (t) => key(t).replace(/\b(the|a|an)\b/g, ' ').replace(/ +/g, ' ').trim(); // «Legend of Zelda, The - Ocarina» = «The Legend of Zelda: Ocarina»
     function match() {
       size = B.library.games.length; ids.clear();
       if (!list) return;
@@ -245,7 +169,6 @@
   //   · multi: salió en 3 o más consolas de tu archivo.
   //   · word: una palabra en el título («Super», «Dragon», «Star»…).
   //   · score: nota de la crítica de 90 o más (IGDB, con sus claves).
-  //   · color: portada en la que manda claramente un color (las dudosas no cuentan).
   // Y los ejes van cambiando: consolas a la izquierda, consolas arriba, grupos de consolas, o cartones sin consolas.
   const GROUPS = [
     ['port', 'Una portátil', 'de una portátil', ['gb', 'gbc', 'gba', 'nds', '3ds', 'psp', 'vita', 'gg', 'switch']],
@@ -257,7 +180,7 @@
   const inGroup = (G, pid) => { const p = plat(pid); return G[3] ? G[3].includes(pid) : !!p && p.media === G[0]; };
   const WORDS = ['super', 'dragon', 'star', 'world', 'legend', 'adventure', 'battle', 'dark', 'monster', 'king', 'island', 'ninja', 'quest', 'wars', 'party', 'street', 'space', 'magic', 'tales'];
   const wordRe = (w) => new RegExp(`(^| )${w}s?( |$)`);
-  // Una categoría guardada es { k, v }: plat, genre, studio, saga, decade, letter, group, multi, word, score, color.
+  // Una categoría guardada es { k, v }: plat, genre, studio, saga, decade, letter, group, multi, word, score.
   // 4.10.2: de cada categoría se saca una vez cómo se comprueba, y ya no se vuelve a buscar con cada juego.
   const pruebas = new Map();
   function test(c, g) {
@@ -278,7 +201,6 @@
       case 'multi': return (g) => { const t = tByKey && tByKey.get(key(g.title)); return !!t && t.pids.size >= 3; };
       case 'word': { const re = wordRe(v); return (g) => re.test(key(g.title)); }
       case 'score': return (g) => SCORES.has(g.id);
-      case 'color': return (g) => COVERS.color(g) === v;
       default: return () => false;
     }
   }
@@ -294,7 +216,7 @@
       case 'multi': return { kick: 'Multiconsola', v: 'En 3 o más consolas', q: 'que saliera en 3 o más consolas' };
       case 'word': { const w = c.v[0].toUpperCase() + c.v.slice(1); return { kick: 'En el título', v: `«${w}»`, q: `con «${w}» en el título` }; }
       case 'score': return { kick: 'Crítica', v: 'Nota de 90 o más', q: 'con nota de 90 o más' };
-      case 'color': { const C = COLORS.find((x) => x[0] === c.v) || []; return { kick: 'Portada', v: C[1] || c.v, q: `con la portada ${C[2] || c.v}` }; }
+      case 'color': return { kick: 'Portada', v: c.v[0].toUpperCase() + c.v.slice(1), q: `con la portada ${c.v}` }; // ya no sale (5.3.0): cartones acabados antes
       default: return { kick: '', v: '', q: '' };
     }
   }
@@ -336,11 +258,11 @@
   // Los juegos de cada categoría se miran una vez y se guardan (para que hacer un cartón sea rápido con 40.000 juegos).
   let catCache = new Map(), catSize = -1;
   const answersDe = new Map(); // «fila × columna» → sus respuestas
-  const catId = (c) => c.k + ':' + c.v + (c.k === 'color' ? ':' + COVERS.st.ver : c.k === 'score' ? ':' + SCORES.st.ver : '');
+  const catId = (c) => c.k + ':' + c.v + (c.k === 'score' ? ':' + SCORES.st.ver : '');
   function catGames(c) {
     build();
     if (catSize !== B.library.games.length) { catCache = new Map(); catSize = B.library.games.length; }
-    // Lo de color y nota cambia mientras se van mirando portadas o llega la lista de IGDB: va con su número de versión.
+    // Lo de la nota cambia cuando llega la lista de IGDB: va con su número de versión.
     const k = catId(c);
     let set = catCache.get(k);
     if (!set) { set = new Set(limpios.filter(prueba(c))); catCache.set(k, set); }
@@ -350,9 +272,10 @@
     const id = catId(r) + '×' + catId(c), ya = answersDe.get(id);
     if (ya) return ya;
     const A = catGames(r), C = catGames(c), [sm, bg] = A.size <= C.size ? [A, C] : [C, A];
-    const out = new Map();
-    for (const g of sm) if (bg.has(g)) { const t = tByKey.get(key(g.title)); if (t) out.set(t.k, t); }
-    const l = [...out.values()].sort((a, b) => b.fame - a.fame);
+    const out = new Map(); // título → lo conocido que es en las consolas que valen aquí
+    for (const g of sm) if (bg.has(g)) { const t = tByKey.get(key(g.title)); if (t) out.set(t, Math.max(out.get(t) || 0, FAMA(g))); }
+    const l = [...out.keys()].sort((a, b) => b.fame - a.fame);
+    l.con = l.filter((t) => out.get(t) >= CONOCIDO); l.muy = l.con.filter((t) => out.get(t) >= MUY).length;
     if (answersDe.size > 300) answersDe.clear();
     answersDe.set(id, l);
     return l;
@@ -364,15 +287,23 @@
   function wpick(r, list, w) { let tot = 0; for (const x of list) tot += w(x); let v = r() * tot; for (const x of list) { v -= w(x); if (v <= 0) return x; } return list[list.length - 1]; }
   // Siempre 4 × 4 (Juanjo, 22-dic).
   const sizePref = () => 4;
-  const NONCONS = ['genre', 'studio', 'saga', 'decade', 'letter', 'multi', 'word', 'score', 'color'];
+  const VER = 2; // 5.3.0: los cartones hechos antes (sin v) pedían juegos que no conoce nadie y colores de portada: se rehacen
+  const NONCONS = ['genre', 'studio', 'saga', 'decade', 'letter', 'multi', 'word', 'score'];
   // Más género, estudio y saga; lo demás, de vez en cuando para que cada cartón sea distinto.
-  const KW = { genre: 3, studio: 3, saga: 2.5, decade: 1, letter: 0.8, multi: 0.25, word: 1.2, score: 0.6, color: 1.5 };
+  const KW = { genre: 3, studio: 3, saga: 2.5, decade: 1, letter: 0.8, multi: 0.25, word: 1.2, score: 0.6 };
   const LIM = { genre: 2, studio: 2 };
-  const MIN = { saga: 2 };
   // Lo que puede ir en un eje en los cartones sin consolas (categorías anchas, sin sagas).
-  const BASEK = { color: 3, genre: 2, letter: 1.5, decade: 1.5, score: 0.8, word: 1, multi: 0.4 };
-  const BASELIM = { color: 2 };
-  const minFor = (a, b) => Math.min(MIN[a.k] || 4, MIN[b.k] || 4);
+  const BASEK = { genre: 2.5, letter: 1.5, decade: 2, score: 0.8, word: 1, multi: 0.4 };
+  const BASELIM = { genre: 2, letter: 2, decade: 2 };
+  // 5.3.0 (Juanjo: «más fácil, pero tampoco un juego de niños»). Lo que pide cada casilla: con, juegos conocidos que valgan;
+  // muy, cuántos de ellos muy conocidos; saga, los conocidos si va con una saga, que tiene menos juegos. Si con tus consolas no
+  // sale ninguno así, se va aflojando. Y para que tenga gracia, en el cartón entero: como poco cuatro casillas que hagan pensar
+  // (DUDA juegos conocidos o menos) y como mucho seis en las que valga casi cualquier cosa (más de SOBRA).
+  const DUDA = 15, SOBRA = 60;
+  const equilibrio = (cs) => cs.filter((l) => l.length <= DUDA).length >= 4 && cs.filter((l) => l.length > SOBRA).length <= 6;
+  const PIDE = [{ con: 6, muy: 2, saga: 3 }, { con: 4, muy: 1, saga: 2 }, { con: 2, muy: 0, saga: 1 }];
+  const pideDe = (tries) => PIDE[tries < 300 ? 0 : tries < 550 ? 1 : 2];
+  const basta = (l, a, b, P) => (a.k === 'saga' || b.k === 'saga' ? l.con.length >= P.saga : l.con.length >= P.con && l.muy >= P.muy);
   // A trozos (los yield), para que la pantalla no se quede parada mientras sale. El tiempo que se le da cuenta solo lo
   // que está trabajando, no los descansos.
   function* hazCarton(seed, N = sizePref()) {
@@ -380,14 +311,16 @@
     const r = rng(seed);
     const games = B.library.games;
     const count = new Map();
-    for (const g of limpios) count.set(g.platform, (count.get(g.platform) || 0) + 1);
-    const plats = [...count.entries()].filter(([id, n]) => n >= 60 && plat(id) && !/steam|pc/i.test(id)).map(([id, n]) => ({ id, n }));
+    let v = 0;
+    for (const g of limpios) { if (++v % 200 === 0) yield; if (FAMA(g) >= CONOCIDO) count.set(g.platform, (count.get(g.platform) || 0) + 1); }
+    const plats = [...count.entries()].filter(([id, n]) => n >= 20 && plat(id) && !/steam|pc/i.test(id)).map(([id, n]) => ({ id, n }));
     if (plats.length < N) return null;
     const groups = GROUPS.filter((G) => plats.filter((p) => inGroup(G, p.id)).length >= (G[3] ? 2 : 3));
     for (let tries = 0; tries < 700; tries++) {
       yield;
+      const P = pideDe(tries);
       // Qué va en cada lado: consolas a la izquierda, consolas arriba, grupos de consolas, o ninguna consola.
-      const type = wpick(r, ['cons', 'cross', 'group', 'free'], (x) => ({ cons: 4, cross: 3, group: groups.length >= N ? 2 : 0, free: 7 }[x]));
+      const type = wpick(r, ['cons', 'cross', 'group', 'free'], (x) => ({ cons: 4, cross: 3, group: groups.length >= N ? 2 : 0, free: 4 }[x]));
       const pickCat = (k, list) => {
         if (k === 'genre') return { k, v: list.genre[Math.floor(r() * list.genre.length)].v };
         const c = wpick(r, list[k], (x) => x.w); return { k, v: c.v };
@@ -406,7 +339,6 @@
           multi: [{ v: 3, w: 1 }],
           word: WORDS.map((v) => ({ v, w: 1 })),
           score: SCORES.size >= 100 ? [{ v: 90, w: 1 }] : [],
-          color: COLORS.filter((x) => COVERS.count(x[0]) >= 60).map((x) => ({ v: x[0], w: 1 })),
         };
       };
       // Las respuestas de una casilla, con un respiro si hay que buscarlas.
@@ -423,7 +355,7 @@
           const k = wpick(r, Object.keys(BASEK), (x) => (all[x].length && (n[x] || 0) < (BASELIM[x] || 1) ? BASEK[x] : 0));
           if (!all[k].length || (n[k] || 0) >= (BASELIM[k] || 1)) continue;
           const c = pickCat(k, all);
-          if (cons.some((x) => x.k === c.k && x.v === c.v) || catGames(c).size < 40) continue;
+          if (cons.some((x) => x.k === c.k && x.v === c.v)) continue;
           cons.push(c); n[k] = (n[k] || 0) + 1;
         }
       } else {
@@ -444,27 +376,27 @@
         const o = pickCat(k, cand);
         if (other.some((x) => x.k === k && x.v === o.v)) continue;
         let vale = true;
-        for (const x of cons) if ((yield* cruza(x, o)).length < minFor(x, o)) { vale = false; break; }
+        for (const x of cons) if (!basta(yield* cruza(x, o), x, o, P)) { vale = false; break; }
         if (!vale) continue;
         other.push(o); used.set(k, (used.get(k) || 0) + 1);
       }
       if (other.length < N) continue;
       const swap = type === 'cross' || (type === 'free' && r() < 0.5);
       const [rows, cols] = swap ? [other, cons] : [cons, other];
-      // Cada casilla tiene que tener juegos de sobra, y el cartón tiene que poder completarse con juegos distintos.
+      // Cada casilla tiene que tener juegos de sobra, y el cartón tiene que poder completarse solo con los conocidos.
       const lists = [];
       let ok = true;
-      for (const row of rows) { for (const col of cols) { const a = yield* cruza(row, col); if (a.length < minFor(row, col)) { ok = false; break; } lists.push(a); } if (!ok) break; }
-      if (!ok || !solvable(lists)) continue;
-      return { n: N, rows, cols };
+      for (const row of rows) { for (const col of cols) { const a = yield* cruza(row, col); if (!basta(a, row, col, P)) { ok = false; break; } lists.push(a.con); } if (!ok) break; }
+      if (!ok || (P !== PIDE[2] && !equilibrio(lists)) || !solvable(lists)) continue;
+      return { n: N, v: VER, rows, cols };
     }
     return null;
   }
-  // Hace un cartón sin parar la pantalla: trabaja como mucho 10 ms seguidos, hasta 6 s en total.
+  // Hace un cartón sin parar la pantalla: trabaja como mucho 10 ms seguidos, hasta 12 s en total.
   async function makeBoard(seed) {
     const pasos = hazCarton(seed);
     await lista.pronto();
-    for (let usado = 0; usado < 6000;) {
+    for (let usado = 0; usado < 12000;) {
       const t0 = performance.now(); let x;
       do { x = pasos.next(); } while (!x.done && performance.now() - t0 < 10);
       if (x.done) return x.value;
@@ -490,12 +422,12 @@
   let G = null, root = null, sel = 0, typed = '', sugs = [], kbOpen = false, giveUp = 0;
   const blank = (bd) => { const n = (bd.n || 3) * (bd.n || 3); return { n: bd.n || 3, ...bd, cells: Array(n).fill(null), gid: Array(n).fill(''), pts: Array(n).fill(0), fails: 0, done: false, won: false }; };
   // 3.4.0: cartones ya hechos, para que el PC y el móvil jueguen el mismo. Van como texto: así, al juntar dos PCs, no se mezclan.
-  const deCal = (d) => { try { const [r, c] = JSON.parse((Q.cal || {})[d]), f = (l) => l.map(([k, v]) => ({ k, v })); return r.length === sizePref() ? { n: r.length, rows: f(r), cols: f(c) } : null; } catch (e) { return null; } };
-  const aCal = (b) => JSON.stringify([b.rows, b.cols].map((l) => l.map((c) => [c.k, c.v])));
+  const deCal = (d) => { try { const [r, c, v] = JSON.parse((Q.cal || {})[d]), f = (l) => l.map(([k, v]) => ({ k, v })); return r.length === sizePref() && v === VER ? { n: r.length, v, rows: f(r), cols: f(c) } : null; } catch (e) { return null; } };
+  const aCal = (b) => JSON.stringify([...[b.rows, b.cols].map((l) => l.map((c) => [c.k, c.v])), VER]);
   async function dailyGame() {
     const today = iso();
-    // Si cambias el tamaño en Ajustes antes de empezar el de hoy, el cartón de hoy se rehace con el tamaño nuevo.
-    const fresh = Q.daily && Q.daily.date === today && !Q.daily.done && !(Q.daily.cells || []).some(Boolean) && (Q.daily.n || 3) !== sizePref();
+    // El de hoy, si es de antes de la 5.3.0, se rehace; empezado se respeta, salvo que pida colores de portada.
+    const d = Q.daily, fresh = d && d.date === today && !d.done && d.rows && d.v !== VER && (!(d.cells || []).some(Boolean) || [...d.rows, ...d.cols].some((c) => c.k === 'color'));
     if (!Q.daily || Q.daily.date !== today || !Q.daily.rows || fresh) {
       const bd = deCal(today) || await makeBoard('relicario-bingo-' + today);
       if (!bd) return null;
@@ -519,12 +451,6 @@
     if (s.cells.includes(t.k)) { B.toast('Ese juego ya está en otra casilla'); B.play('back'); return; }
     const [r, c] = rc(sel);
     build();
-    // Casilla de color: si alguna portada de ese juego no se ha mirado aún, se mira ahora y luego se corrige.
-    if ((r.k === 'color' || c.k === 'color') && COVERS.pending(t.games)) {
-      const cell = sel, g0 = G;
-      COVERS.ensure(t.games).then(() => { if (G === g0 && sel === cell && !G.s.done) answer(t); });
-      return;
-    }
     if (fits(t, r, c)) {
       const list = answers(r, c), i = Math.max(0, list.findIndex((x) => x.k === t.k)), p = list.length > 1 ? i / (list.length - 1) : 0;
       s.cells[sel] = t.k; s.gid[sel] = (gameFor(t, r, c) || {}).id || ''; s.pts[sel] = 10 + 5 * Math.round(4 * p);
@@ -586,7 +512,7 @@
     el.classList.add('bn-screen');
     // Cabeceras: la consola con su logo; lo demás, con su rótulo pequeño encima.
     const headIn = (c) => { const p = c.k === 'plat' ? plat(c.v) : null, l = label(c);
-      return p && p.logo ? `<img src="${esc(p.logo)}" alt="${esc(l.v)}">` : `<span>${esc(l.kick)}</span><b>${esc(l.v)}</b>`; };
+      return p && p.logo ? `<img src="${esc(p.logo)}" alt="${esc(l.v)}">` : `<span>${esc(l.kick)}</span><b${l.v.length > 13 || l.v.split(/\s+/).some((x) => x.length > 8) ? ' class="largo"' : ''}>${esc(l.v)}</b>`; };
     const heads = s.cols.map((c) => `<div class="bn-ch${c.k === 'plat' ? ' logo' : ''}">${headIn(c)}</div>`).join('');
     let grid = '<div class="bn-corner"></div>' + heads;
     s.rows.forEach((r, ri) => {
@@ -724,7 +650,6 @@
       el.innerHTML = '<div class="qz-loading">Preparando el cartón…</div>';
       Promise.all([ready, SCORES.ready(), lista.pronto()]).then(async () => {
         if (root !== el) return;
-        setTimeout(() => COVERS.run(), 3000);
         const g = await dailyGame() || await freeGame();
         if (root !== el) return;
         G = g;
@@ -768,8 +693,8 @@
   });
 
 
-  // Las portadas se empiezan a mirar al rato de abrir relicario (despacio, sin estorbar).
-  setTimeout(() => { SCORES.ready().then(() => COVERS.run()); }, 45000);
+  // La lista de notas se pide al rato de abrir relicario, para que ya esté al entrar.
+  setTimeout(() => SCORES.ready(), 45000);
 
   B.registerExplore({ id: 'bingo', icon: '#', name: 'Bingo', color: '#1e4a5a', open: () => B.openScreen('bingo'),
     meta: () => {
@@ -779,7 +704,7 @@
       if (d && d.cells && d.cells.some(Boolean)) return `Cartón nº ${dayNum()} a medias · ${d.cells.filter(Boolean).length} de ${d.cells.length}`;
       return `Cartón nº ${dayNum()} sin jugar${s ? ` · racha de ${s} ${s === 1 ? 'día' : 'días'}` : ''}`;
     },
-    text: () => 'Un cartón de 4 × 4 que cruza consolas, géneros, sagas, estudios, décadas, notas, colores de portada, palabras del título… Encuentra un juego para cada una; si completas el cartón, sobre de regalo.' });
+    text: () => 'Un cartón de 4 × 4 que cruza consolas, géneros, sagas, estudios, décadas, notas, palabras del título… Encuentra un juego para cada una; si completas el cartón, sobre de regalo.' });
   // Para el panel de Descubrir (paneles.js): las cabeceras y las carátulas del cartón de hoy.
   // ---------- Con el móvil (3.4.0) ----------
   // Los cartones de un año se van haciendo de uno en uno y solo cuando no estás tocando nada: cada uno tarda un momento.
@@ -791,7 +716,7 @@
     if (haciendo) return; haciendo = true;
     try {
       const hoy = iso(); Q.cal = Object.fromEntries(Object.entries(Q.cal || {}).filter(([d]) => d >= hoy));
-      if (Q.daily && Q.daily.date === hoy && Q.daily.rows && !Q.cal[hoy]) Q.cal[hoy] = aCal(Q.daily);
+      if (Q.daily && Q.daily.date === hoy && Q.daily.rows && Q.daily.v === VER && !deCal(hoy)) Q.cal[hoy] = aCal(Q.daily);
       let n = 0;
       for (let i = 0; i < dias; i++) {
         const d = mas(hoy, i); if (deCal(d)) continue;
@@ -804,6 +729,7 @@
     } finally { haciendo = false; }
   }
   // El logo de una consola en pequeño, para las cabeceras del móvil.
+  const loadImg = (src) => new Promise((ok) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   async function logoDe(id) {
     const p = plat(id), im = p && p.logo ? await loadImg(p.logo) : null; if (!im) return '';
     try {
@@ -825,7 +751,6 @@
       const k = c.k + ':' + c.v; if (ci.has(k)) return ci.get(k);
       const l = label(c), o = { k: c.k, c: isCons(c) ? 1 : 0, kick: l.kick, v: l.v, q: l.q, g: orden([...catGames(c)]) };
       if (c.k === 'plat') o.p = c.v;
-      if (c.k === 'color') o.x = orden(B.library.games.filter((g) => g.cover && COVERS.pending([g]))); // portadas sin mirar: en el móvil se dan por buenas
       ci.set(k, cats.length); cats.push(o); return ci.get(k);
     };
     const cs = [];
@@ -835,7 +760,7 @@
     }
     const logos = {}; for (const c of cats) if (c.p && !(c.p in logos)) logos[c.p] = await logoDe(c.p);
     await B.store.set('bingo', Q); // antes de subirlos, guardados: que el PC no los vuelva a hacer distintos
-    return { v: 1, dias: cs, cats, titulos, logos };
+    return { v: VER, dias: cs, cats, titulos, logos };
   }
   async function movilEstado() {
     await ready; const D = Q.daily;
