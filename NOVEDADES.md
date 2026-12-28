@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.1.0
+
+- **82 objetos nuevos para la Vitrina.** Veintitrés de Zelda, dieciséis de Final Fantasy, y de Mario, Digimon, Persona, League of Legends, Grand Theft Auto… Cada uno
+  con su descripción corta, y con su tamaño real en Tu setup. Las medidas que no son oficiales van aproximadas.
+- Digimon, League of Legends, Harvest Moon y Grand Theft Auto tienen su propia saga en la Vitrina.
+
 ## 5.0.0
 
 - **La Vitrina, ordenada por sagas.** Zelda con Zelda, Mario con Mario… La fila de abajo enseña solo la saga en la que estás, con los nombres de las sagas

@@ -13,6 +13,7 @@
     ['Persona', /persona/], ['Castlevania', /castlevania/], ['Mega Man', /mega man/], ['Street Fighter', /street fighter/], ['Monster Hunter', /monster hunter/],
     ['Uncharted', /uncharted/], ['The Last of Us', /last of us/], ['Ratchet & Clank', /ratchet/], ['Jak and Daxter', /^jak |daxter/], ['Assassin\'s Creed', /assassin s creed/],
     ['Tomb Raider', /tomb raider/], ['Devil May Cry', /devil may cry/], ['Banjo-Kazooie', /banjo/], ['EarthBound', /earthbound|mother 3/], ['BioShock', /bioshock/],
+    ['Digimon', /digimon/], ['League of Legends', /league of legends/], ['Harvest Moon', /harvest moon|story of seasons/], ['Grand Theft Auto', /grand theft auto|^gta /],
   ];
   const RESTO = 'Más juegos';
   const plano = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();

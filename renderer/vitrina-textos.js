@@ -158,6 +158,89 @@ moki|Los vecinos pequeños de Niwen, con más cola que cuerpo. Casi todos tienen
 dr kawashima, kawashima|Una cabeza sonriente que te pone sumas y te dice la edad de tu cerebro. El doctor existe de verdad, y es neurocientífico.
 spyro|Un dragón morado, pequeño y muy seguro de sí mismo. Aquí Ripto le ha desperdigado las libélulas, y toca ir cazándolas con burbujas.
 monado|La espada de luz que solo unos pocos pueden empuñar. A Shulk le enseña trozos del futuro, y él se empeña en cambiarlos.
+# Tandas de diciembre (5.1.0)
+epona@ocarina|La yegua del rancho Lon Lon. Solo se deja montar por quien sabe su canción, y Link se la gana a Ingo en una carrera.
+gerudo guard, guardia gerudo|Vigilan la fortaleza del desierto, y a quien pillan lo echan al calabozo. A Link, después de verlo pelear, le dan un carné y lo dejan pasar como a una más.
+king zora, rey zora|Está sentado justo delante del paso a la Fuente Zora. Se aparta cuando le llevas la carta de su hija Ruto, poquito a poco y sin ninguna prisa.
+lord jabu jabu, jabu jabu, senor jabu jabu|El guardián de los zora, tan grande que se recorre por dentro. Link le enseña un pez para que abra la boca y entra a buscar a la princesa Ruto.
+mido@zelda|Se nombró jefe de los kokiri él solo, y no deja pasar a Link sin espada ni escudo. Está colado por Saria y no lo lleva nada bien.
+malon@zelda|La hija del dueño del rancho Lon Lon. Le enseña a Link la canción que inventó su madre, la única que Epona escucha.
+queen gohma, gohma@zelda, reina gohma|El parásito que se come por dentro al Gran Árbol Deku. Espera en el techo a oscuras, y su único ojo es también su punto débil.
+honey darling|Bailan abrazados en la plaza del mercado y no miran a nadie más. Link puede hablarles, pero ellos siguen a lo suyo.
+guru guru|Lleva siete años furioso porque un niño con una ocarina le volvió loco el molino. Te enseña esa misma canción, y resulta que el niño eras tú.
+young zelda, zelda nina|Espía a Ganondorf por una ventana del castillo porque ha soñado con lo que va a pasar. Nadie la cree, y le pide ayuda a Link.
+kokiri emerald, esmeralda kokiri|La piedra espiritual del bosque. El Gran Árbol Deku se la confía a Link antes de morir, y es la primera de las tres.
+young link, link nino, link joven|Creció entre los kokiri, el único sin hada hasta que llegó Navi. Sale del bosque con una espada corta y un escudo de madera.
+bucha|El anciano de los kikwis, tan grande que su espalda parece un montículo del bosque. Le pide a Link que encuentre a los suyos, que se han escondido muy bien.
+makar|Un kolog pequeño que toca el violonchelo en la fiesta del Gran Árbol Deku. Su música acaba haciendo falta para devolverle la fuerza a la Espada Maestra.
+king red lions, mascaron rojo|Una barca que habla y que lleva a Link por todo el Gran Mar. Sabe mucho más de Hyrule de lo que cuenta al principio.
+twilit bloat, bloat@zelda|Se quedó con las últimas lágrimas de luz del lago Hylia. Flota sobre el agua soltando chispas, y Link tiene que pelear con él siendo lobo.
+clawshot, clawshots|Una garra con cadena que se engancha a rejas y enredaderas. Cuando Link consigue la segunda, va de una pared a otra sin pisar el suelo.
+beth@zelda|La hija de los tenderos de Ordon, que se cree la mayor del grupo. Los monstruos se la llevan con los demás niños, y Link sale tras ellos.
+ilia@zelda|La hija del alcalde de Ordon, y quien mejor cuida a Epona. El secuestro la deja sin recuerdos, y Link la ayuda a recuperarlos.
+princess midna, princesa midna|Midna sin el hechizo de Zant, tal y como era en su reino. Al despedirse deja una frase a medias y rompe el espejo que unía los dos mundos.
+rusl|El mejor espadachín de Ordon, y quien enseñó a Link. Le encarga llevar una espada al castillo de Hyrule, y ahí empieza todo.
+wolf link, link lobo|Al entrar en el Crepúsculo, Link se convierte en lobo. Excava, sigue rastros y entiende a los animales, con Midna montada encima.
+darbus|El patriarca de los goron. Toca una reliquia del Crepúsculo y se convierte en Fyrus, un gigante en llamas; al volver en sí no se acuerda de nada.
+koopa troopa@mario party|En los tableros espera en la salida y reparte monedas a quien pasa. Por una vez, una tortuga de Bowser que cae bien.
+wario|El rival de Mario desde pequeños, con la M del revés en la gorra. Por unas monedas es capaz de cualquier trampa.
+bowser@mario 64|Se ha quedado con el castillo de Peach y con sus estrellas. Hay que cogerlo por la cola, darle vueltas y lanzarlo contra una bomba.
+goomba|Una seta que se pasó al bando de Bowser. Suele ser lo primero que te encuentras, y lo primero que pisas.
+whomp|Una losa con patas que se deja caer encima de ti. Si te apartas a tiempo se queda boca abajo, y entonces toca saltarle en la espalda.
+mario head, cabeza mario|La cara que te recibe al encender la consola. Se le puede estirar de la nariz, del bigote o de la gorra, y siempre vuelve a su sitio.
+blade@super mario rpg|El acorazado de los Axem Rangers, con filo de hacha y cara de pocos amigos. Aparece en el volcán cuando Mario está a punto de llevarse la estrella.
+enguarde|El pez espada que ayuda a los Kong. Sale en los niveles de agua, nada más rápido que ellos y se abre paso a pinchazos.
+ancient minister, anciano ministro|Va por el mundo soltando bombas que se tragan ciudades enteras. No lo hace por gusto, y debajo de la túnica se esconde un viejo conocido.
+super sonic|Sonic con las siete esmeraldas del caos: dorado, invencible y volando. Le dura lo que le duren los anillos.
+wisps|Extraterrestres de colores a los que Eggman quiere sacar la energía. Cada uno le presta a Sonic un poder: láser, taladro, cohete…
+griffin@harvest|Lleva el Blue Bar, la taberna del valle, con Muffy. Habla poco, y a veces coge la guitarra.
+kassey|Él y su gemelo Patrick viven de los fuegos artificiales. Van siempre juntos, y al principio cuesta distinguirlos.
+takakura|El viejo amigo de tu padre, que soñaba con la granja tanto como él. Vive al lado, y va a la ciudad a vender lo que sacas de ella.
+garurumon|Lo que sale cuando Gabumon digievoluciona: un lobo de rayas azules con el pelo duro como el metal. Echa un fuego azul por la boca y no suelta la presa.
+patamon|Vuela con las orejas, aunque tan despacio que llegaría antes andando. Es el compañero de T.K., y por dentro lleva a un ángel.
+aeroveedramon|Solo los Veedramon que han salido vivos de muchísimos combates llegan a tener estas alas. Son tan pocos que hay quien los cree una leyenda.
+weregarurumon|Garurumon puesto en pie, con vaqueros rotos y puños de luchador. Es el compañero de Matt cuando la cosa se pone seria.
+ahri|Una zorra de nueve colas que se alimentaba de los recuerdos de los demás. Le acabaron pesando, y ahora busca de dónde viene ella.
+alistar|Un minotauro al que Noxus le quitó a su clan y lo echó a la arena a pelear. Se escapó, y no se lo ha perdonado.
+ziggs|Un yordle con más mechas que paciencia. No hay problema que no quiera arreglar con una bomba, y si no basta, con otra mayor.
+griever|El león del anillo de Squall. Artemisa se lo saca de la cabeza y lo convierte en lo más fuerte que él es capaz de imaginar.
+tiamat@final fantasy viii|Un dragón que guarda el castillo de Artemisa. Va deletreando el nombre de su ataque, y hay que tumbarlo antes de que termine la palabra.
+tri point|Vigila la bodega del castillo de Artemisa. Con el hielo y el fuego hay que andar con ojo, y a cada golpe contesta con un rayo.
+ultima weapon@final fantasy viii, arma artema@final fantasy viii|Espera en lo más hondo del Centro de Investigación Marino. Lleva dentro a Edén, y hay que quitárselo en pleno combate.
+armadodo|Un bicho acorazado que vive en las cuevas. A espadazos apenas se entera, así que mejor probar con magia.
+behemoth@final|Uno de los monstruos con peor fama de la saga, en la que lleva desde la segunda entrega. Cuernos, garras y muchísima vida.
+bomb@final|Una bola de fuego con cara que crece con cada golpe. Si tardas mucho en apagarla, explota.
+cactuar, cactilio|Un cactus que sale corriendo en cuanto lo miras. Cuando se queda, lanza mil agujas, y mil son los puntos de vida que quita.
+cockatrice@final|Mitad gallo, mitad reptil. Puede dejarte de piedra, y así te quedas hasta que alguien te cure.
+iron giant@final, gigante hierro@final|Una armadura gigante con una espada a su medida. No es rápido ni le hace falta: aguanta casi todo lo que le eches.
+odin@final fantasy viii|Sale cuando menos lo esperas, a caballo, y parte en dos a los enemigos. Para ganártelo hay que cruzar las ruinas de Centra contrarreloj.
+yojimbo|Un eón que trabaja por dinero. Según lo que le pagues, manda a su perro Daigoro o lo termina todo de un solo tajo.
+anima@final|Un eón encadenado que ataca con su propio dolor. Dentro está la madre de Seymour, que se entregó para que su hijo fuera fuerte.
+bahamut@final fantasy x|El rey de los dragones, y el eón más fuerte del camino. Quien lo sueña es un niño con capucha que se le aparece a Tidus.
+ixion@final|Un unicornio cargado de electricidad que Yuna consigue en el templo de Djose. Junta el rayo en el cuerno y lo suelta de golpe.
+shoopuf|Un animal enorme y tranquilo que cruza el gran río de Spira con los viajeros a la espalda. Bajo el agua hay una ciudad hundida, y desde arriba se ve.
+necronomicon@persona|La persona de Futaba, un platillo volante en el que se mete ella. No pelea, pero desde dentro ve los puntos débiles de todos.
+morgana cat@persona, morgana gato@persona|En el mundo real es un gato, y solo los Ladrones Fantasma lo entienden. Él jura que no lo es, y todas las noches te manda a la cama.
+arsene@persona|La primera persona de Joker, con chistera, garras y alas negras. Es Arsenio Lupin, y llega la primera vez que él decide no callarse.
+daxter@daxter|Era un chico hasta que se cayó en el eco oscuro. Aquí trabaja de exterminador de bichos mientras busca la manera de rescatar a Jak.
+osmo@daxter|El viejo exterminador que contrata a Daxter. Los bichos se le han ido de las manos, y él ya no está para esos trotes.
+precursor orb, orbe precursor|Reliquias de los Precursores, con forma de huevo y escondidas por todas partes. Siempre falta una.
+bobblun, bubblun|Un chico convertido en dragoncito que lanza pompas. Atrapa a los enemigos dentro y las revienta para subir de piso.
+rathalos|El rey de los cielos. Escupe fuego desde arriba y baja en picado con las garras envenenadas; verlo caer por fin no se olvida.
+bulborb|Duerme como un tronco hasta que un pikmin pasa demasiado cerca, y entonces se los come a puñados. Mejor ir por detrás.
+ashley robbins, ashley mizuki robbins|Está a punto de cumplir catorce años y busca en una isla a un padre al que creía muerto. La acompaña D, un fantasma que no recuerda quién fue.
+crazy redd, redd@animal, ladino@animal|Un zorro que vende muebles y cuadros en una tienda de campaña. Caros, a veces falsos y sin devoluciones.
+lyle@animal|Una nutria que vende seguros y no acepta un no. Pagas una vez, y cada accidente te da para poco más que un consuelo.
+mabel@animal, pili@animal|La eriza que te atiende en la tienda de ropa. Su hermana Sable cose al fondo, y hace falta hablarle muchos días para que conteste.
+pen pen|Un pingüino que vive con Misato, tiene su propia nevera y no perdona el baño caliente. Es de los pocos de la casa que duermen tranquilos.
+claude@grand theft|No dice una sola palabra en todo el juego. Su novia lo traiciona en un atraco, y le toca empezar de cero en Liberty City.
+carl johnson, cj@grand theft|Vuelve a Los Santos para el entierro de su madre y encuentra su barrio hecho polvo. Se fue cinco años, y no todos se lo perdonan.
+parappa|Un perro plano como un papel que cree en sí mismo. Aprende a rapear con un maestro de kárate con cabeza de cebolla, todo por impresionar a Sunny.
+leon s kennedy, leon kennedy, leon@resident|Llega tarde a su primer día de policía, y la ciudad ya está llena de zombis. Peor estreno, imposible.
+hunter pistol, pistola cazador@bloodborne|En Yharnam las pistolas hacen poco daño. Lo bueno es disparar justo cuando la bestia ataca: se queda de rodillas, y ahí es tuya.
+rayquaza|Vive en la capa de ozono y casi nunca baja. Cuando Groudon y Kyogre se pelean, es el único capaz de pararlos.
+bomb bug@darksiders|Un bicho que explota. Mejor de lejos, aunque a Furia le viene bien para abrirse paso en más de un puzle.
+sora@dream drop|Se examina de maestro de la llave espada junto a Riku. La prueba es dentro de los sueños, y de ahí no siempre se despierta.
 `;
 // Palabras del nombre del archivo que no cambian de qué objeto se trata.
 const DA_IGUAL = new Set('3d model modelo hd low poly lowpoly remake remaster fan art fanart game juego videogame prop replica cloud squall sephiroth sefirot kratos samus isaac dante sora snake phoenix wright'.split(' '));

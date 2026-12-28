@@ -4,7 +4,7 @@
 // grande (siempre en réplica). Detrás de @ va el juego, para los nombres que valen para varias cosas («ring@sonic»).
 // Los nombres van sin acentos ni artículos y da igual el orden de las palabras: «Casco de Samus» encuentra «casco samus».
 // Las alturas de los Pokémon son las de la Pokédex (en decímetros; «_» delante: es de largo, no de alto), vía pokeapi.co.
-// Los de Funky Kong y Ornstein cuentan hasta el brazo o la lanza que llevan en alto en su modelo.
+// Los de Funky Kong, Ornstein, la guardia gerudo y Guru-Guru cuentan hasta el brazo, la lanza o la bocina que llevan en alto en su modelo.
 const TABLA = `
 # Zelda
 105|a|master sword|espada maestra
@@ -24,7 +24,7 @@ const TABLA = `
 ~15|o|navi|fairy bottle|hada botella|fairy@zelda|hada@zelda
 ~100|a|bow light|hero bow|arco heroe|fairy bow
 ~40|o|sheikah slate|tableta sheikah@zelda|piedra sheikah
-~180|o|epona
+~240|o|epona
 ~170|p|link@zelda|link|dark link|link oscuro
 ~130|p|young link|toon link|link nino|link joven
 ~170|p|zelda|princess zelda|princesa zelda|sheik|impa
@@ -41,6 +41,25 @@ const TABLA = `
 ~110|p|link grandma|abuela link
 ~110|p|beedle|terri
 ~1200|c|helmaroc king|helmaroc|rey helmaroc
+~265|p|gerudo guard|guardia gerudo
+~350|c|king zora|rey zora
+~1500|c|lord jabu jabu|jabu jabu|senor jabu jabu
+~115|p|mido@zelda
+~130|p|malon@zelda|young zelda|zelda nina
+~185|p|guru guru
+~170|p|honey darling
+~450|c|queen gohma|gohma@zelda|reina gohma
+~15|o|kokiri emerald|esmeralda kokiri
+~250|p|bucha@zelda|bucha
+~60|p|makar
+~300|c|twilit bloat|bloat@zelda
+~50|o|clawshot|clawshots
+~115|p|beth@zelda
+~163|p|ilia@zelda
+~180|p|rusl
+~195|p|princess midna|princesa midna
+~105|p|wolf link|link wolf|link lobo
+~260|p|darbus
 # Mario
 155|p|mario|dr mario
 175|p|luigi
@@ -59,6 +78,11 @@ const TABLA = `
 ~180|p|pauline
 ~110|p|nabbit|caco gazapo
 ~600|c|honey queen|queen bee|reina abeja
+~250|p|whomp|whomp@mario
+~60|o|mario head|cabeza mario
+~3000|c|blade@super mario rpg
+~250|o|enguarde
+~150|p|ancient minister|anciano ministro
 ~500|c|dino piranha|dino pirana
 ~500|c|guppy@mario
 ~150|p|tostarenan
@@ -159,6 +183,20 @@ const TABLA = `
 167|p|kefka
 ~4000|c|airship|highwind|aeronave|fahrenheit@final
 ~1000|c|bahamut
+~400|c|griever
+~1200|c|tiamat@final
+~350|c|tri point
+~800|c|ultima weapon@final fantasy viii|arma artema@final fantasy viii
+~250|c|armadodo
+~600|c|behemoth@final|begimo@final
+~150|c|bomb@final|bomba@final
+~300|c|cockatrice@final
+~450|c|iron giant@final|gigante hierro@final
+~400|c|odin@final
+~280|p|yojimbo
+~600|c|anima@final
+~350|c|ixion@final
+~1000|c|shoopuf
 # Kingdom Hearts
 95|a|kingdom key|keyblade|llave espada|llave reino|oathkeeper|oblivion@kingdom|llavero
 160|p|sora|kairi|roxas|ventus|aqua@kingdom|xion
@@ -179,6 +217,9 @@ const TABLA = `
 ~120|a|virtuous contract|contrato virtuoso|virtuous treaty
 175|p|joker@persona|ren amamiya|akira kurusu
 60|p|morgana
+~45|p|morgana cat|morgana gato
+~250|c|arsene@persona
+~600|c|necronomicon@persona
 170|p|ryuji|makoto yuki
 165|p|ann takamaki|makoto niijima
 152|p|futaba
@@ -207,6 +248,7 @@ const TABLA = `
 ~200|a|greatsword|espadon|zweihander|claymore|moonlight
 ~30|a|blood vial|vial sangre
 ~20|p|messengers|mensajeros@bloodborne
+~45|a|hunter pistol|pistola cazador
 ~60|e|grass crest shield|sunlight shield|escudo solaire
 ~185|p|solaire|siegmeyer|siegward|hunter@bloodborne|cazador@bloodborne|lady maria|tarnished|sinluz|chosen undead|melina|patches|ashen one|fire keeper|guardiana fuego
 ~150|p|ranni|plain doll|muneca@bloodborne
@@ -242,6 +284,7 @@ const TABLA = `
 186|p|barry burton
 180|p|carlos oliveira|hunk
 167|p|ashley graham|ashley@resident
+~155|p|ashley robbins|ashley mizuki robbins
 ~220|p|mr x|tyrant|nemesis
 290|p|lady dimitrescu|dimitrescu|alcina
 ~180|p|merchant@resident|buhonero|licker
@@ -394,6 +437,8 @@ const TABLA = `
 ~30|o|ring@sonic|anillo@sonic|sonic ring|anillo sonic|power ring
 ~12|o|chaos emerald|esmeralda caos
 ~150|c|master emerald|esmeralda maestra
+100|p|super sonic
+~80|o|wisps|wisp
 ~60|o|item monitor|monitor@sonic
 ~25|o|sonic shoe|zapatilla sonic|sneaker|zapatilla
 ~140|p|crash|crash bandicoot|coco bandicoot|neo cortex|cortex
@@ -410,6 +455,7 @@ const TABLA = `
 ~50|o|omniwrench|llave inglesa@ratchet
 178|p|jak
 86|p|daxter
+~120|p|osmo
 ~20|o|precursor orb|orbe precursor
 ~150|p|sly cooper|sly
 ~150|a|sly cane|baston sly
@@ -432,12 +478,29 @@ const TABLA = `
 ~25|o|bomberman bomb|bomba bomberman
 ~90|p|klonoa|astro bot|astro
 ~150|p|parappa
+~60|p|bobblun|bubblun
+~60|p|pen pen
+~45|p|patamon
+~300|c|garurumon
+~220|p|weregarurumon|were garurumon
+~350|c|aeroveedramon|aero veedramon
+~165|p|ahri
+~250|p|alistar
+~100|p|ziggs
+1700|c|rathalos
+~185|p|griffin@harvest
+~170|p|kassey|patrick@harvest
+~165|p|takakura
+183|p|claude@grand theft|carl johnson|cj@grand theft
+~100|o|bomb bug@darksiders
 ~120|p|sackboy
 ~100|o|amaterasu|okami wolf
 ~200|p|earthworm jim
 ~30|p|lemming|lemmings
 # Animal Crossing, indies
 ~80|p|tom nook|isabelle|canela|k k slider|totakeke|timmy|tommy@animal|villager|celeste@animal
+~85|p|crazy redd|redd@animal|ladino|lyle@animal
+~70|p|mabel@animal|sable@animal|pili@animal
 ~30|o|leaf@animal|hoja@animal|animal crossing leaf|bell bag|saco bayas|fossil@animal|fosil@animal
 ~90|a|net@animal|red@animal|shovel@animal|pala@animal|fishing rod@animal
 ~20|p|knight@hollow|the knight|caballero@hollow|hollow knight|grub|oruga@hollow|quirrel
