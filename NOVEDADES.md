@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.3.2
+
+- **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista
+  estaba, pero se quedaba sin sitio. Ahora cabe siempre, y mientras escribes se apartan los puntos y los fallos.
+- Más nombres de columna que salían cortados, como «Hudson Soft» o «Una portátil», ya caben.
+
 ## 5.3.1
 
 - **«Descargar de ScreenScraper» ya no se queda atascada.** Hay juegos cuya respuesta llega siempre mal desde ScreenScraper. Si en una consola solo quedaban de

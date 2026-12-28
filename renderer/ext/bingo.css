@@ -58,6 +58,11 @@
 .bn-dots i.x { background: #e0565b; }
 .bn-note { color: #8e97ad; font-size: .85em; line-height: 1.5; margin: 1.2em 0 0; }
 .qz-typing .bn-tag, .qz-typing .bn-stats, .qz-typing .bn-note { display: none; }
+/* 5.3.2: con un enunciado de cuatro líneas la lista de juegos se quedaba sin alto y no se veía. Nada se encoge: los
+   enunciados largos van más pequeños y, mientras hay lista, dejan su sitio las cifras y la nota. */
+.bn-side > * { flex: none; }
+.bn-side > .qz-h1.larga { font-size: 1.7em; }
+.bn-side:has(> .qz-sugs:not(:empty)) > :is(.bn-stats, .bn-note) { display: none; }
 .bn-big { font-family: var(--bs-font-title); font-size: 4.2em; letter-spacing: .05em; line-height: 1; margin: .15em 0 .35em; color: #e9d29a; text-shadow: 0 0 .6em rgba(226, 194, 110, .4); }
 .bn-big.lose { color: #cfd5e3; text-shadow: none; font-size: 3em; }
 .bn-rare { display: grid; grid-template-columns: 1fr auto; gap: .2em 1em; border-radius: 12px; background: rgba(14, 17, 28, .66); border: 1px solid rgba(255, 255, 255, .07); padding: .8em 1.1em; margin-bottom: 1.1em; }
