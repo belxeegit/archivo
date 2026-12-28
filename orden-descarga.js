@@ -4,6 +4,7 @@
 //   1 · los conocidos y los buenos, que incluye los indies con pocas notas pero altas
 //   2 · los que tienen alguna nota, son de una saga o alguien los esperaba
 //   3 · los que en IGDB no ha puntuado nadie
+// 5.1.0: con esos mismos grupos se decide qué se enseña y qué se esconde (escondidos, abajo).
 // Todo sale de IGDB (igdb.fame): nota media, cuántas notas, cuánta gente lo esperaba y los más queridos en Steam.
 'use strict';
 const RANKED = new Set(['ps4', 'switch']);
@@ -49,4 +50,23 @@ function rank(g, mine, fame) {
   return mine.ids.has(g.id) || mine.titles.has(key(g.title)) ? { tier: 0, s: r.s } : r;
 }
 
-module.exports = { RANKED, score, mineOf, rank, key };
+// 5.1.0 · Enseñar solo los dos primeros grupos (los mismos que cuenta la pantalla de descarga) y esconder el resto. No se borra
+// nada: games.json queda igual. Nunca se esconde un juego con algo tuyo; citados: ids que salen en tu perfil, tu música, etc.
+// Sin las notas de IGDB de una consola (fame → null) no se esconde ninguno de ella: con la nota del catálogo sola caerían
+// también los buenos. Devuelve { ids: Set de escondidos, cuenta: { consola: cuántos }, faltan: [consolas sin notas] }.
+function escondidos(games, { store, fame, citados = new Set() }) {
+  const ids = new Set(), cuenta = {}, fames = new Map();
+  let mine = null;
+  for (const g of games) {
+    const p = g.platform;
+    if (!RANKED.has(p)) continue;
+    if (!fames.has(p)) fames.set(p, fame(p));
+    if (!fames.get(p) || citados.has(g.id)) continue;
+    mine = mine || mineOf(games, store);
+    if (rank(g, mine, fames.get(p)).tier <= 1) continue;
+    ids.add(g.id); cuenta[p] = (cuenta[p] || 0) + 1;
+  }
+  return { ids, cuenta, faltan: [...fames].filter(([, f]) => !f).map(([p]) => p) };
+}
+
+module.exports = { RANKED, score, mineOf, rank, key, escondidos };

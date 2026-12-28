@@ -223,6 +223,9 @@
   const gamesOf = (pid) => gamesBy.get(pid) || [];
   const platformById = new Map(lib.platforms.map((p) => [p.id, p]));
   const platformOf = (g) => platformById.get(g.platform) || { name: g.platform || '', color: '#455a64' };
+  // 5.1.0: juegos de PS4 y Switch que no se enseñan (Ajustes → Biblioteca)
+  let escondidosT = 0;
+  const escondidosDe = (pid) => { const n = ((lib.escondidos || {}).cuenta || {})[pid]; return n ? ` · ${n.toLocaleString('es')} ${n === 1 ? 'escondido' : 'escondidos'}` : ''; };
   const letterOf = (g) => {
     const c = (g.title || '').normalize('NFD').replace(/[̀-ͯ]/g, '').charAt(0).toUpperCase();
     return /[A-Z]/.test(c) ? c : '#';
@@ -737,7 +740,7 @@
         const p = PL[i]; if (!p) return;
         const n = gamesOf(p.id).length;
         setHero('platforms', [p.maker, p.year].filter(Boolean).join(' · '), p.name,
-          `${n.toLocaleString('es')} ${n === 1 ? 'juego' : 'juegos'} en el archivo · ${p.media === 'digital' ? 'tu biblioteca digital' : 'formato ' + (p.media === 'disc' ? 'disco' : 'cartucho')}`, p.logo);
+          `${n.toLocaleString('es')} ${n === 1 ? 'juego' : 'juegos'} en el archivo${escondidosDe(p.id)} · ${p.media === 'digital' ? 'tu biblioteca digital' : 'formato ' + (p.media === 'disc' ? 'disco' : 'cartucho')}`, p.logo);
         if (p.background) setBackground('p-' + p.id, p.background, p.color);
         else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
         Theme.tint(null, p.color);
@@ -1823,6 +1826,20 @@
         toast(`Steam: ${r.games.toLocaleString('es')} juegos (${r.played.toLocaleString('es')} jugados). Recargando…`);
         setTimeout(() => location.reload(), 2500);
       } }] : []),
+    // 5.1.0: solo los tuyos y los conocidos (main.js, sinEscondidos) o todos. Se guarda y se recarga la biblioteca.
+    ...(lib.escondidos ? [{ label: 'Juegos de PS4 y Switch', value: () => {
+        if (config.ui.ps4SwitchTodos) return 'Todos';
+        const e = lib.escondidos, n = Object.values(e.cuenta).reduce((a, b) => a + b, 0);
+        if (!e.activo) return 'Solo los buenos';
+        if (n) return `Solo los buenos · ${milesDe(n)} escondidos`;
+        return e.faltan.length ? 'Solo los buenos · esperando las notas de IGDB' : 'Solo los buenos';
+      }, change: () => {
+        config.ui.ps4SwitchTodos = !config.ui.ps4SwitchTodos;
+        clearTimeout(escondidosT);
+        if (!!config.ui.ps4SwitchTodos === !lib.escondidos.activo) return; // has vuelto a lo que había
+        toast(config.ui.ps4SwitchTodos ? 'Enseñando todos los de PS4 y Switch…' : 'Dejando solo los buenos de PS4 y Switch…');
+        escondidosT = setTimeout(() => location.reload(), 1800);
+      } }] : []),
     ...(api.igdbSync ? [{ label: 'Completar con IGDB', value: () => 'descripciones, tráilers y carátulas grandes', accept: async () => {
         toast('IGDB: conectando…');
         const r = await api.igdbSync();
@@ -1874,7 +1891,7 @@
     ['jugar', 'Jugar y RetroAchievements', 'tus emuladores, tus ROMs y tus logros'],
   ];
   const SECTION_OF = {
-    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca',
+    'Añadir carpeta de biblioteca': 'biblioteca', 'Catálogos de consolas': 'biblioteca', 'Carpeta de guías y revistas': 'biblioteca', 'Importar carpeta de Skraper': 'biblioteca', 'Importar solo lo nuevo de Skraper': 'biblioteca', 'Borrar imágenes verdes': 'biblioteca', 'Completar con IGDB': 'biblioteca', 'Biblioteca de Steam': 'biblioteca', 'Juegos de PS4 y Switch': 'biblioteca',
     'Música de fondo': 'musica', 'Carpeta de música': 'musica', 'Añadir canciones': 'musica', 'Fundido al cambiar de pantalla': 'musica', 'Volumen': 'musica',
     'Aleatorio': 'musica', 'Siguiente canción': 'musica', 'Sonido ambiente': 'musica', 'Volumen del ambiente': 'musica', 'Sonidos de la interfaz': 'musica', 'Sonidos finos': 'musica',
     'Volumen de los sonidos': 'musica', 'Bandas sonoras de fondo': 'musica',
@@ -2437,6 +2454,7 @@
       },
     });
     if (api.onCatalogProgress) api.onCatalogProgress(toastAvance);
+    if (api.onEscondidosListo) api.onEscondidosListo(() => toast('PS4 y Switch: ya tengo las notas de IGDB. Al volver a abrir relicario saldrán solo los buenos.'));
     if (api.onCatalogsUpdated) api.onCatalogsUpdated((n) => toast(`Catálogos actualizados: ${n.join(', ')}. Se verán la próxima vez que abras relicario.`));
     // Consolas nuevas publicadas: instaladas solas (si tenías todas) o aviso para bajarlas en Catálogos.
     if (api.onCatalogsNew) api.onCatalogsNew((r) => {
@@ -4078,7 +4096,7 @@
       b.addEventListener('bs-focus', () => {
         bibSel = i;
         const k = p.open ? 0 : gamesOf(p.id).length;
-        host.querySelector('.bib-head p').innerHTML = `<b>${esc(p.name)}</b>${esc(p.open ? p.meta() : [p.maker, p.year, `${milesDe(k)} ${k === 1 ? 'juego' : 'juegos'}`].filter(Boolean).join(' · '))}`;
+        host.querySelector('.bib-head p').innerHTML = `<b>${esc(p.name)}</b>${esc(p.open ? p.meta() : [p.maker, p.year, `${milesDe(k)} ${k === 1 ? 'juego' : 'juegos'}${escondidosDe(p.id)}`].filter(Boolean).join(' · '))}`;
         if (p.open) rotateArt('x-' + p.id, lib.games, p.color);
         else if (p.background) setBackground('p-' + p.id, p.background, p.color);
         else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
