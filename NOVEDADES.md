@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 5.2.1
+
+- **Más cajas de PS4 y Switch con su contraportada y su lomo.** ScreenScraper no tiene la caja de la mayoría de los juegos de PS4, ni siquiera de muchos muy
+  conocidos, y salían con la de por defecto. Las que le faltan se buscan ahora en LaunchBox: tiene la contraportada de unos 660 juegos de PS4 y otros 650 de Switch.
+- Llegan solas al abrir la ficha de un juego y también con «Descargar de ScreenScraper», incluidos los que allí «no están». No gastan peticiones de tu cuenta.
+- Los que no están en ninguno de los dos sitios, o que solo salieron en digital, siguen con la caja por defecto.
+- En PS4 y Switch, la ficha ya no puede coger la caja de otro juego que salga primero en la búsqueda.
+
 ## 5.2.0
 
 - **82 objetos nuevos para la Vitrina.** Veintitrés de Zelda, dieciséis de Final Fantasy, y de Mario, Digimon, Persona, League of Legends, Grand Theft Auto… Cada uno

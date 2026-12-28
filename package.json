@@ -1,6 +1,6 @@
 {
   "name": "boxshelf",
-  "version": "5.2.0",
+  "version": "5.2.1",
   "description": "relicario",
   "main": "main.js",
   "scripts": {
@@ -37,6 +37,7 @@
       "descargador-ss.js",
       "orden-descarga.js",
       "nombre-ss.js",
+      "cajas-lb.js",
       "ost.js",
       "wiki.js",
       "rips.js",

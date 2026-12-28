@@ -1026,12 +1026,13 @@ ipcMain.handle('rips-import', async (_e, file, g) => {
 });
 // ---------- Papel (guías y revistas) y manuales de ScreenScraper ----------
 const papel = require('./papel').createPapel({
+  imageSize: (b) => require('./skraper')._test.headerSize(b),
   isGreen: (f) => { try { return require('./skraper')._test.isGreenTemplate(f); } catch (e) { return false; } },
   net, dataDir, log: logLine,
   creds: () => { const e = accountsEnv(); return { user: e.SCREENSCRAPER_USER || '', password: e.SCREENSCRAPER_PASSWORD || '', devid: e.SCREENSCRAPER_DEVID || '', devpassword: e.SCREENSCRAPER_DEVPASSWORD || '' }; },
   folders: () => { const c = loadConfig(); return [c.papel && c.papel.folder].filter(Boolean); },
 });
-const papelGame = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), ssId: g && g.ssId || '', ed: /^(jp|us|eu)$/.test(g && g.ed) ? g.ed : '', falta: ['back', 'spine'].filter((k) => !(g && Array.isArray(g.falta)) || g.falta.includes(k)) });
+const papelGame = (g) => ({ id: String(g && g.id || ''), title: String(g && g.title || ''), platform: String(g && g.platform || ''), year: +(g && g.year) || 0, ssId: g && g.ssId || '', ed: /^(jp|us|eu)$/.test(g && g.ed) ? g.ed : '', falta: ['back', 'spine'].filter((k) => !(g && Array.isArray(g.falta)) || g.falta.includes(k)) });
 ipcMain.handle('papel-find', async (_e, g) => {
   try { const r = await papel.find(papelGame(g)); return { ok: true, ...r, local: r.local.map((f) => ({ ...f, url: fileUrl('', f.file) })) }; }
   catch (err) { return { ok: false, error: err.message }; }
@@ -1057,7 +1058,7 @@ ipcMain.handle('ss-manual', async (e, g) => {
   catch (err) { logLine('Manual:', err.message); return { ok: false, error: err.message }; }
 });
 ipcMain.handle('ss-box', async (_e, g) => {
-  try { const r = await papel.boxArt(papelGame(g)); return { ok: true, back: r.back ? fileUrl('', r.back) : '', spine: r.spine ? fileUrl('', r.spine) : '', eds: r.eds }; }
+  try { const r = await papel.boxArt(papelGame(g)); return { ok: true, back: r.back ? fileUrl('', r.back) : '', spine: r.spine ? fileUrl('', r.spine) : '', eds: r.eds, de: r.de }; }
   catch (err) { logLine('Caja:', err.message); return { ok: false, error: err.message }; }
 });
 ipcMain.handle('ss-test', async () => {

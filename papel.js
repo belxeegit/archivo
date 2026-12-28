@@ -9,6 +9,7 @@ const { creaTiempo, dura } = require('./renderer/tiempo'); // 3.4.4
 const fs = require('fs');
 const path = require('path');
 const { editionOf, sameBox } = require('./descargador-ss'); // 3.11.1
+const { RANKED } = require('./orden-descarga'), nombre = require('./nombre-ss'), cajasLB = require('./cajas-lb'); // 5.2.1
 
 const IA = process.env.ALEJANDRIA_IA_URL || 'https://archive.org';
 const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/';
@@ -33,7 +34,7 @@ const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 // Para buscar: el título sin lo que va entre paréntesis ni comillas.
 const query = (s) => String(s || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/["\\:()]/g, ' ').replace(/\s+/g, ' ').trim();
 
-function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => false, log = () => {} }) {
+function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => false, imageSize = () => null, log = () => {} }) {
   const cache = new Map();
   const dl = new Map(); // descargas en curso (para no bajar dos veces lo mismo)
 
@@ -234,6 +235,17 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
   async function gameInfo(g) {
     const sys = SS_SYSTEMS[g.platform];
     let gameid = g.ssId || '';
+    // 5.2.1: PS4 y Switch, como en la descarga (nombre-ss.js). Antes, si no salía con su nombre, se cogía la caja del primero de la lista.
+    if (!gameid && RANKED.has(g.platform)) {
+      let best = null;
+      for (const q of nombre.queries(g.title, 3)) {
+        const r = await ss('jeuRecherche.php', { recherche: q, systemeid: String(sys) });
+        const jeux = ((r.response && r.response.jeux) || []).filter((j) => j && j.id), es = (n) => jeux.find((j) => nameOf(j).some((x) => nombre.match(x, g.title) === n));
+        const hit = es(2); best = hit || best || es(1); if (hit) break;
+      }
+      if (!best) throw new Error('ScreenScraper no conoce este juego');
+      gameid = best.id;
+    }
     if (!gameid) {
       const r = await ss('jeuRecherche.php', { recherche: query(g.title), ...(sys ? { systemeid: String(sys) } : {}) });
       const jeux = ((r.response && r.response.jeux) || []).filter((j) => j && j.id);
@@ -254,15 +266,16 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
     return enCurso.get(k);
   }
   async function boxArtDe(g) {
-    const ed = g.ed || '', FACES = [['back', 'box-2D-back'], ['spine', 'box-2D-side']], out = { eds: {} };
+    const ed = g.ed || '', FACES = [['back', 'box-2D-back'], ['spine', 'box-2D-side']], out = { eds: {}, de: {} };
     const pon = (l, e) => { for (const f in l) if (!out[f]) { out[f] = l[f]; out.eds[f] = e; } };
     pon(boxLocal(g.id, ed), ed);
     if (out.back && out.spine) return out;
     const visto = ed && boxFile(g.id, 'visto', ed).replace(/img$/, 'txt'), marca = () => { if (visto) try { fs.mkdirSync(boxDir(), { recursive: true }); fs.writeFileSync(visto, '1'); } catch (e) { /* se mirará otra vez */ } };
     const falta = (f) => ed !== 'jp' && !out[f] && (g.falta || ['back', 'spine']).includes(f);
     if (visto) try { if (Date.now() - fs.statSync(visto).mtimeMs < VISTO) { if (ed !== 'jp') pon(boxLocal(g.id), ''); return out; } } catch (e) { /* aún no se ha mirado */ }
-    let medias;
-    try { medias = (await gameInfo(g)).medias || []; } catch (e) { if (/no conoce este juego/.test(e.message)) marca(); throw e; }
+    let medias, fallo = null;
+    try { medias = (await gameInfo(g)).medias || []; }
+    catch (e) { if (/no conoce este juego/.test(e.message)) marca(); if (!cajasLB.find(g)) throw e; medias = []; fallo = e; }
     const pick = (type, propia) => medias.filter((m) => m.type === type && m.url && (propia ? editionOf(m.region) === ed : sameBox(ed, editionOf(m.region))))
       .sort((a, b) => (REGIONS.indexOf(a.region) + 1 || 99) - (REGIONS.indexOf(b.region) + 1 || 99))[0];
     for (const [face, type] of FACES) {
@@ -278,7 +291,17 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
       const m = falta(face) && pick(type);
       if (m) { out[face] = await download(m.url, boxFile(g.id, face), () => {}, 'imagen', IMG_OK); out.eds[face] = ''; }
     }
-    marca();
+    // 5.2.1: lo que ScreenScraper no tiene de PS4 y Switch, de LaunchBox.
+    const lb = cajasLB.find(g) || {};
+    for (const [face] of FACES) {
+      const m = falta(face) && lb['box_' + face]; if (!m) continue;
+      const f = await download(m.url, boxFile(g.id, face), () => {}, 'imagen', IMG_OK).catch((e) => { log('Caja: LaunchBox:', e.message); return ''; });
+      if (!f) continue;
+      if (!cajasLB.fits(g.platform, 'box_' + face, imageSize(fs.readFileSync(f)))) { fs.unlinkSync(f); continue; }
+      out[face] = f; out.eds[face] = ''; out.de[face] = 'LaunchBox';
+    }
+    if (!fallo) marca();
+    if (fallo && !out.back && !out.spine) throw fallo;
     if (!out.back && !out.spine) throw new Error('ScreenScraper no tiene contraportada ni lomo de este juego');
     return out;
   }

@@ -1246,10 +1246,10 @@
       // 2.21.3: si pusiste las claves de ScreenScraper con la app abierta, se vuelve a mirar (antes hacía falta reiniciar).
       if (!ssReady && api.ssReady) ssReady = await api.ssReady().catch(() => false);
       if (!ssReady || !api.ssBox) { boxAsked.delete(key); return null; }
-      const r = await api.ssBox({ id: g.id, title: g.title, platform: g.platform, ssId: g.ssId, ed, falta: ['back', 'spine'].filter((k) => !bx[k]) });
+      const r = await api.ssBox({ id: g.id, title: g.title, platform: g.platform, year: g.year, ssId: g.ssId, ed, falta: ['back', 'spine'].filter((k) => !bx[k]) });
       if (!r || !r.ok) return null;
       const art = (g.art = g.art || []), eds = r.eds || {}; let n = 0;
-      for (const k of ['back', 'spine']) if (r[k] && !art.some((a) => a.src === r[k])) { art.push({ type: 'box_' + k, src: r[k], label: 'ScreenScraper', ...(eds[k] ? { ed: eds[k] } : {}) }); n++; }
+      for (const k of ['back', 'spine']) if (r[k] && !art.some((a) => a.src === r[k])) { art.push({ type: 'box_' + k, src: r[k], label: (r.de || {})[k] || 'ScreenScraper', ...(eds[k] ? { ed: eds[k] } : {}) }); n++; }
       if (n) emit('caja', g);
       return r;
     })().catch(() => null));
