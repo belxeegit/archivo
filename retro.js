@@ -341,6 +341,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   const running = new Map();
   let ultimo = null;
   const vivo = () => !!ultimo && ultimo.exitCode === null && ultimo.signalCode === null;
+  const pid = () => (vivo() ? ultimo.pid : 0);
   // Cierre educado, como pulsar la X: el emulador guarda la partida antes de salir.
   function cierra() { if (!vivo()) return false; if (isWin) spawn('taskkill', ['/PID', String(ultimo.pid)], { windowsHide: true, stdio: 'ignore' }); else ultimo.kill('SIGTERM'); return true; }
   // RetroArch: -f lo abre a pantalla completa; para la ventana no hay argumento y se le pasa un ajuste añadido, solo si el
@@ -422,7 +423,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return false;
   }
 
-  return { ready, index, game, profile, findRom, owned, maquinas, matchRom, plan, launch, vivo, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
+  return { ready, index, game, profile, findRom, owned, maquinas, matchRom, plan, launch, vivo, pid, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
     _test: { romHash, titleKeys, norm, scanRoms } };
 }
 
