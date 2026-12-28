@@ -495,8 +495,25 @@ function loadLibraryAll() {
   try { attachLocalSoundtracks(all); } catch (e) { logLine('Bandas sonoras locales:', e.message); }
   // Consolas en orden cronológico (las que no tienen año, al final), como en una estantería de museo.
   all.platforms.sort((a, b) => (+a.year || 9999) - (+b.year || 9999) || String(a.name).localeCompare(String(b.name)));
+  all.games = sinEscondidos(all.games, (r) => { all.escondidos = { activo: r.activo, cuenta: r.cuenta, faltan: r.faltan }; });
   return all;
 }
+// 5.1.0: de PS4 y Switch se enseñan solo los tuyos y los conocidos (orden-descarga.js). Se cambia en Ajustes → Biblioteca →
+// «Juegos de PS4 y Switch» (config.ui.ps4SwitchTodos). games.json no se toca y ScreenScraper sigue viendo todos.
+const CON_JUEGOS = ['perfil', 'musica', 'versiones', 'manuales3d', 'sobres', 'diary', 'estanterias', 'tierlists'];
+function sinEscondidos(games, cuenta = () => {}) {
+  const orden = require('./orden-descarga');
+  if (!games.some((g) => orden.RANKED.has(g.platform))) return games;
+  if (soloBuenosNo()) { cuenta({ activo: false, cuenta: {}, faltan: [] }); return games; }
+  try {
+    const citados = new Set();
+    for (const n of CON_JUEGOS) { let t = ''; try { t = fs.readFileSync(storeFile(n), 'utf8'); } catch (e) { continue; } for (const m of t.match(/igdb-(?:ps4|switch)-\d+/g) || []) citados.add(m); }
+    const r = orden.escondidos(games, { store: (n) => readJSON(storeFile(n), null), fame: (p) => igdb.fame(p), citados });
+    cuenta({ activo: true, cuenta: r.cuenta, faltan: r.faltan });
+    return r.ids.size ? games.filter((g) => !r.ids.has(g.id)) : games;
+  } catch (e) { logLine('Esconder juegos de PS4 y Switch:', e.message); return games; }
+}
+const soloBuenosNo = () => !!(readJSON(path.join(dataDir(), 'config.json'), {}).ui || {}).ps4SwitchTodos;
 
 function listThemes() {
   const dir = path.join(dataDir(), 'themes');
@@ -701,7 +718,7 @@ app.whenReady().then(async () => {
     .then(() => catalogs.addNew((t) => sendWin('catalog-progress', t)))
     .then((r) => { if (r && (r.installed.length || r.available.length)) sendWin('catalogs-new', r); })
     .catch((e) => logLine('Catálogos:', e.message))
-    .then(() => igdbAutoCatalogs()), 12000);
+    .then(() => igdbAutoCatalogs()).then(() => famaParaEsconder()), 12000);
 });
 
 const upd = require('./updater').setup({ send: (c, d) => { if (win && !win.isDestroyed()) win.webContents.send(c, d); }, log: logLine });
@@ -1065,7 +1082,7 @@ const ssdl = require('./descargador-ss').createDescargador({
   imageSize: (b) => require('./skraper')._test.headerSize(b),
   shrink: shrinkCover,
   store: (n) => readJSON(storeFile(n), null), // 4.14.0: tus juegos van delante en PS4 y Switch (orden-descarga.js)
-  fame: (p) => igdb.fame(p), refreshFame: (ps) => igdb.refreshFame(ps),
+  fame: (p) => igdb.fame(p), refreshFame: (ps) => renuevaFama(ps),
   send: (s) => sendWin('ssdl-status', s),
 });
 // 2.26.5: hay portadas de varios MB (PNG enormes) y son miles. Las que pesan y no tienen transparencia pasan a JPEG al
@@ -1110,6 +1127,17 @@ const igdb = require('./igdb').createIgdb({
   creds: () => { const e = accountsEnv(); return { id: e.IGDB_CLIENT_ID || '', secret: e.IGDB_CLIENT_SECRET || '' }; },
 });
 let igdbBusy = false;
+// 5.1.0: las notas de IGDB también hacen falta para saber qué esconder, aunque no se baje nada de ScreenScraper. Una petición a la vez.
+let famaJob = null;
+const renuevaFama = (ps) => (famaJob = famaJob || igdb.refreshFame(ps).finally(() => { famaJob = null; }));
+async function famaParaEsconder() {
+  if (soloBuenosNo()) return;
+  const ps = rawPlatforms().map((p) => p.id).filter((p) => require('./orden-descarga').RANKED.has(p));
+  if (!ps.length) return;
+  const sin = ps.filter((p) => !igdb.fame(p));
+  try { await renuevaFama(ps); } catch (e) { logLine('Notas de IGDB para PS4 y Switch:', e.message); return; }
+  if (sin.some((p) => igdb.fame(p))) sendWin('escondidos-listo');
+}
 ipcMain.handle('igdb-sync', async (e) => {
   if (igdbBusy) return { ok: false, error: 'Ya se está completando con IGDB.' };
   igdbBusy = true;
@@ -1975,7 +2003,7 @@ function getCopia() {
     source: () => {
       const { libs, merged } = rawLibraries(), entities = new Map();
       for (const { lib } of libs) for (const e of lib.entities || []) if (e && e.id && e.name && !entities.has(e.id)) entities.set(e.id, e.name);
-      return { platforms: merged.platforms, games: merged.games, entities };
+      return { platforms: merged.platforms, games: sinEscondidos(merged.games), entities }; // 5.1.0: en el móvil, los mismos que en el PC
     },
     // Del disco si está; si no, se baja a memoria (no se guarda: el PC lo bajará a tamaño completo cuando lo mires).
     image: async (dir, src, url) => {

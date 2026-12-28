@@ -31,10 +31,13 @@
     const i = n.lastIndexOf(' - ');
     return { title: (i > 0 ? n.slice(0, i) : n).trim(), gameName: i > 0 ? n.slice(i + 3).trim() : '' };
   }
+  // Juegos de ordenador, que no están en el archivo: sin ficha antes que con la de otro que se llame parecido.
+  const SOLO_PC = /^(league of legends|digimon masters)$/i;
   const gameOf = (m) => {
     if (m.game !== undefined) return m.game;
     const S = window.RelicarioSobres;
     m.game = m.gameName && S && S.gameOfName ? S.gameOfName(m.gameName) : null;
+    if (m.game && SOLO_PC.test(m.gameName) && B.norm(m.game.title) !== B.norm(m.gameName)) m.game = null;
     return m.game;
   };
   // 4.5.0: descripción corta de cada objeto: la tuya (el .txt junto al modelo) o la que trae la app (renderer/vitrina-textos.js).
