@@ -238,7 +238,7 @@
     render,
     // Al volver de una de sus pantallas puede haber cambiado algo (nombre, avatar, diario).
     onAction: (a) => enPortada() && Profile.pantalla.onAction(a),
-    onShow: (el) => { if (enPortada()) { Profile.pantalla.onShow(el); return; } if (!el.querySelector('.yo-o')) return; const i = B.focused && B.focused.dataset ? B.focused.dataset.yo : ''; render(el); const b = el.querySelector(`[data-yo="${i || 0}"]`); if (b) setTimeout(() => B.focus(el.querySelector('.yo-o.focused') || b), 0); },
+    onShow: (el) => { if (enPortada()) { Profile.pantalla.onShow(el); return; } if (!el.querySelector('.yo-o')) { if (el.classList.contains('pf-screen')) render(el); return; } const i = B.focused && B.focused.dataset ? B.focused.dataset.yo : ''; render(el); const b = el.querySelector(`[data-yo="${i || 0}"]`); if (b) setTimeout(() => B.focus(el.querySelector('.yo-o.focused') || b), 0); },
     get hints() { return enPortada() ? Profile.pantalla.hints : [['A', 'Abrir'], ['Select', 'Cerrar'], ['B', 'Volver']]; },
   });
   window.RelicarioYo = {

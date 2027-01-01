@@ -139,7 +139,7 @@ IncidentLight directLight;`)
     if (sube > 0 && sube < 1) { sube = Math.min(1, sube + dt / 0.7); U.lzM.value = U.lzR.value = sube; return true; } return false;
   };
   // Lo mismo, pero antes de enseñar el cuarto: así, al entrar, la luz ya está. sigue(): si aún se puede.
-  api.adelanta = async (sigue) => { const t = performance.now(); while (!api.lista && performance.now() - t < 20000 && sigue()) { api.paso(0.3); if (sube > 0) sube = 1; await new Promise((ok) => setTimeout(ok, 40)); } if (sube >= 1) U.lzM.value = U.lzR.value = 1; if (!dentro) U.lzR.value = 0; };
+  api.adelanta = async (sigue) => { const t = performance.now(); modo(); while (si && !api.lista && performance.now() - t < 20000 && sigue()) { api.paso(0.3); if (sube > 0) sube = 1; await new Promise((ok) => setTimeout(ok, 40)); } if (sube >= 1) U.lzM.value = U.lzR.value = 1; if (!dentro) U.lzR.value = 0; };
   api.fuera = () => { dentro = false; U.lzK.value = U.lzR.value = 0; }; api.dentro = () => { dentro = true; modo(); llano(); U.lzK.value = +si; U.lzR.value = si ? sube : 0; };
   return Object.defineProperties(Object.assign(api, { viste, U, firma }), { lista: { get: () => sube >= 1 && !tercia && cara < 0 }, sello: { get: () => sello } });
 }

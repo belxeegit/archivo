@@ -164,7 +164,8 @@
   // 3.8.0: tu setup (setup.js) en lugar del rincón de siempre. Si algo falla, el de siempre.
   const ST = () => window.RelicarioSetup, puedeDecorar = () => !!(ST() && activa() && window.RelicarioConsolas);
   async function cuarto(V, C, si, tope) { // tope: lo que se espera a tu setup antes de entrar con el rincón de siempre
-    const s = ST(); if (!s) return; H.C = C; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, H.elegida || porConsola(C)); if (si && H.setup) H.setup.X.calma = () => !!S && !/^(va|vuelve|espera|fin)$/.test(S.fase); // 5.11.1: mientras el juego vuela, la luz no se recalcula H.cam.far = si ? 24000 : 6000;
+    const s = ST(); if (!s) return; H.C = C; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, H.elegida || porConsola(C)); if (si && H.setup) H.setup.X.calma = () => !!S && !/^(va|vuelve|espera|fin)$/.test(S.fase); // 5.11.1: mientras el juego vuela, la luz no se recalcula
+    H.cam.far = si ? 24000 : 6000;
   }
   function prepara(V, g, f) { // f: su caja en la estantería, si ya está abierta
     if (!puede(g)) return Promise.resolve(null); if (prep && prep.id === g.id) return prep.p;
