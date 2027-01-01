@@ -7,7 +7,7 @@
 //      'no'        sin tarjeta
 //    3.5.0: se abren en la estantería 3D (estanteria3d.js) o en la lista de siempre (config.ui.tusJuegosVista: '3d' | 'lista'),
 //    y aparte «Marca en tus juegos» (config.ui.tusJuegosMarca): un ▶ sobre la carátula de los que tienes, en todas las listas.
-//  · 5.12.0: con Y («Organizar») se elige cómo se reparten (config.ui.tusJuegosOrden) y se salta a cualquier grupo.
+//  · 5.13.0: con Y («Organizar») se elige cómo se reparten (config.ui.tusJuegosOrden) y se salta a cualquier grupo.
 // No toca nada de lo que ya había: si no tienes carpeta de ROMs, la tarjeta te lleva a elegirla.
 (() => {
   const B = window.Boxshelf, api = window.boxshelf;
@@ -43,7 +43,7 @@
     return loaded;
   }
 
-  // ---------- Organizaciones (5.12.0) ----------
+  // ---------- Organizaciones (5.13.0) ----------
   // config.ui.tusJuegosOrden dice cómo se reparten. Cada una devuelve baldas: [{ id, name, games, … }] y cada juego sale al menos en una.
   //    salto: { label, de(g) }  LB/RB salta de un tramo a otro dentro de la balda (consola, año); sin él, cambia de balda.
   //    porAno: los juegos van por año, así que LT/RT no salta por letra.

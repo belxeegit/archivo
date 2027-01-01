@@ -6,7 +6,7 @@
   font-size: max(11px, .62em); line-height: 1; color: #fff; background: rgba(10, 12, 20, .9);
   box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 4px 12px rgba(0, 0, 0, .55); pointer-events: none; }
 
-/* 5.12.0: panel «Organizar» (Y): a la izquierda cómo se reparten, a la derecha sus grupos. */
+/* 5.13.0: panel «Organizar» (Y): a la izquierda cómo se reparten, a la derecha sus grupos. */
 .tj-panel { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-columns: calc(23 * var(--vw)) 1fr; gap: calc(3 * var(--vw)); box-sizing: border-box;
   padding: max(96px, calc(6.4 * var(--vw))) var(--pad) calc(72px + var(--hints-lift)); background: rgba(8, 9, 13, .96); animation: tj-sale .18s ease-out; }
 @keyframes tj-sale { from { opacity: 0; } }

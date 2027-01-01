@@ -335,7 +335,7 @@
   function loop(t) {
     raf = 0; if (B.screen !== SCR || !V || !el || !el.isConnected || !sel()) { tapa(false); cuenta(); return; } // fuera de la estantería no se dibuja nada
     raf = requestAnimationFrame(loop);
-    if (E.org && E.org.abierto && listo) { reloj = 0; return; } // 5.12.0: con el panel de organizar delante, la balda no se dibuja
+    if (E.org && E.org.abierto && listo) { reloj = 0; return; } // 5.13.0: con el panel de organizar delante, la balda no se dibuja
     const ms = t - (reloj || t), dt = Math.min(0.05, ms / 1000); reloj = t; mira(ms);
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.8, st.y * dt * 1.8);
@@ -380,7 +380,7 @@
   }
   const letra = (g) => { const c = B.norm(titleOf(g)).replace(/^[^a-z0-9]+/, '').charAt(0); return /[a-z]/.test(c) ? c : '#'; };
   function saltaLetra(d) {
-    const G = bal().games, cur = letra(G[E.i]); let i = E.i; if (bal().porAno) { if (elige(i + d * 10)) B.play('move'); return; } // 5.12.0: van por año, no por letra
+    const G = bal().games, cur = letra(G[E.i]); let i = E.i; if (bal().porAno) { if (elige(i + d * 10)) B.play('move'); return; } // 5.13.0: van por año, no por letra
     if (d > 0) { while (i < G.length && letra(G[i]) === cur) i++; if (i >= G.length) return; }
     else { if (i > 0 && letra(G[i - 1]) === cur) { while (i > 0 && letra(G[i - 1]) === cur) i--; } else { if (!i) return; i--; const p = letra(G[i]); while (i > 0 && letra(G[i - 1]) === p) i--; } }
     if (elige(i)) B.play('move');

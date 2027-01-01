@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.12.0
+## 5.13.0
 
 - **Más formas de organizar «Tus juegos»**, para cuando tienes cientos. Además de Discos, Cartuchos y Todos, se pueden repartir por consola, por saga, por género, por época, por estudio,
   según cómo los llevas en tu diario (jugando, pendientes, sin empezar, jugados, abandonados y favoritos) o de la A a la Z.

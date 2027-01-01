@@ -121,7 +121,7 @@
     get config() { try { return config; } catch (e) { return {}; } }, // 1.3: config, para la pantalla Música
     // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
     sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
-    openCollection: (col, replace) => openCollection(col, replace), // replace (5.12.0): en lugar de la lista que hay, sin sumar otra a «Volver»
+    openCollection: (col, replace) => openCollection(col, replace), // replace (5.13.0): en lugar de la lista que hay, sin sumar otra a «Volver»
     studios: () => entityList('company'), studioOf: (name) => entByName.get(entKey(name)) || null, openEntity: (e) => openEntity(e),
     wiki: { game: (g) => (api.wikiGame ? api.wikiGame({ title: g.title, year: g.year, platform: g.platform, developer: g.developer, publisher: g.publisher }) : Promise.resolve({ ok: false })),
       person: (q) => (api.wikiPerson ? api.wikiPerson(q) : Promise.resolve({ ok: false })),
