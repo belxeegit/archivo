@@ -13,6 +13,22 @@ html.reduce-motion .yo-capa { transition: none; }
   linear-gradient(90deg, rgba(8, 8, 14, .9) 0, rgba(8, 8, 14, .74) 32%, rgba(8, 8, 14, .14) 62%, transparent 78%),
   linear-gradient(0deg, rgba(8, 8, 14, .94) 0, rgba(8, 8, 14, .74) 10%, transparent 38%),
   linear-gradient(180deg, rgba(8, 8, 14, .72) 0, rgba(8, 8, 14, .42) 10%, transparent 20%); }
+/* 5.10.0: lo tuyo de cada opción (avatar, logro, juego o consola), a la derecha sobre sus colores */
+.yo-capa.tuyo canvas { opacity: .62; }
+.yo-bg.con-tuyo::after { background: linear-gradient(90deg, rgba(8, 8, 14, .86) 0, rgba(8, 8, 14, .6) 32%, rgba(8, 8, 14, .1) 62%, transparent 78%), linear-gradient(0deg, rgba(8, 8, 14, .8) 0, transparent 17%), linear-gradient(180deg, rgba(8, 8, 14, .5) 0, transparent 16%); }
+.yo-r { position: absolute; right: calc(8 * var(--vw)); top: 13%; bottom: 17%; width: calc(34 * var(--vw)); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; }
+.yo-r .yo-av { width: calc(25 * var(--vw)); max-width: 46vh; font-size: calc(6 * var(--vw)); box-shadow: none; background: none; }
+.yo-r .yo-av:not(.has-img) { background: var(--av); }
+.yo-r .yo-av img { filter: none; }
+.yo-capa .yo-r img { position: static; inset: auto; }
+.yo-capa .yo-r .yo-av img { width: 100%; height: 100%; object-fit: cover; }
+.yo-capa .yo-r .yo-tapa { width: auto; height: auto; max-width: calc(31 * var(--vw)); max-height: 50vh; min-height: 30vh; object-fit: contain; border-radius: 6px; filter: drop-shadow(0 calc(1.6 * var(--vw)) calc(2.2 * var(--vw)) rgba(0, 0, 0, .5)); }
+.yo-capa .yo-r .yo-con { max-width: calc(28 * var(--vw)); min-height: 0; max-height: 38vh; padding: calc(1.4 * var(--vw)) calc(1.8 * var(--vw)); box-sizing: border-box; background: #fff; border-radius: calc(1.2 * var(--vw)); }
+.yo-capa .yo-r .yo-ra { width: calc(13 * var(--vw)); height: auto; border-radius: 12%; }
+.yo-r small { margin-top: calc(1.7 * var(--vw)); font-size: calc(1.2 * var(--vw)); color: rgba(255, 255, 255, .84); }
+.yo-r b { margin-top: calc(.3 * var(--vw)); font-family: var(--bs-font-title, inherit); font-size: calc(2 * var(--vw)); line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.yo-r .pf-avatar + b { margin-top: calc(1.7 * var(--vw)); }
+.yo-r > span { margin-top: calc(.5 * var(--vw)); font-size: calc(1.2 * var(--vw)); color: rgba(255, 255, 255, .84); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .pf-bg .yo-capa canvas { opacity: .22; }
 
 .yo-l { position: absolute; left: calc(6 * var(--vw)); top: calc(7.4 * var(--vw)); width: calc(44 * var(--vw)); display: flex; flex-direction: column; align-items: flex-start; }

@@ -153,6 +153,15 @@
     paint(g);
   }
 
+  // 5.10.0: las ilustraciones apaisadas de un juego, sin abrir su ficha ni tocar su arte (el menú de Mi perfil, yo.js).
+  window.RelicarioIgdb = {
+    async ilustraciones(g) {
+      let d = mem.get(g.id);
+      if (!d) { const r = await api.igdbExtras(arg(g)).catch(() => null); d = r && r.ok ? r.data : null; }
+      return ((d && d.artworks) || []).filter((a) => !a.w || (a.w >= 1200 && a.w > a.h * 1.25)).map((a) => a.src);
+    },
+  };
+
   // ---------- Ajustes ----------
   const SETTINGS = [
     ['igdbEdad', 'Edad (IGDB) en la ficha', [['notas', 'Junto a las notas'], ['caratula', 'Sobre la carátula'], ['datos', 'En los datos']]],

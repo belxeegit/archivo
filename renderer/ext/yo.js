@@ -1,7 +1,11 @@
 // relicario 5.9.0 — menú «Mi perfil» (pantalla «yo»): una lista y, detrás, una ilustración a pantalla completa que cambia con
 // cada opción (Juanjo eligió esta entre tres). Abajo, lo tuyo de esa opción: portadas de tus juegos o tus avatares.
-// El arte sale de las cartas que ya tienes (las que aún no te han tocado no se enseñan) de los juegos de esa opción; si no hay
-// ninguna, del arte del propio juego. Cambia cada día. Lo usa también Mi perfil (profile.js).
+// 5.10.0 (Juanjo): qué sale a la derecha se elige en Ajustes → «Fondo del menú Mi perfil» (config.ui.yoArte):
+//  · mezcla (de serie): tu avatar y tu último logro en las dos primeras; en las demás, la ilustración de su juego.
+//  · tuyo: cada opción con lo suyo (avatar, último logro, juego del año, lo último que jugaste…) sobre sus colores.
+//  · favoritos: ilustraciones de tus juegos favoritos.   · setup: tu cuarto, como lo dejaste.
+//  · cartas (5.9.0): las ilustraciones de las cartas que ya tienes (las que aún no te han tocado no se enseñan); si no hay, el arte del juego.
+// Cambia cada día. Mi perfil (profile.js) usa siempre las cartas.
 (function () {
   const B = window.Boxshelf, D = window.Diary;
   if (!B || !D || !B.yoItems) return;
@@ -77,6 +81,55 @@
     for (const x of juegos.slice(0, 12)) if (x.cover && !usadas.has(x.cover)) { const im = await mide(x.cover); if (im) return { ...im, tapa: true }; }
     return null;
   }
+  // La ilustración de un juego: la suya (Skraper, ScreenScraper o IGDB) y, si no tiene, la de una carta tuya de ese juego.
+  async function ilustraDe(juegos, usadas) {
+    const I = window.RelicarioIgdb; let tapa = null;
+    for (const x of juegos.slice(0, 6)) {
+      if (x.g) {
+        const suyas = [x.g.background, ...(x.g.art || []).filter((a) => a.type === 'fanart' || a.type === 'artwork').map((a) => a.src)].filter(Boolean);
+        for (const de of [() => suyas, () => (I ? Promise.race([I.ilustraciones(x.g), new Promise((ok) => setTimeout(() => ok([]), 6000))]) : [])]) {
+          for (const s of gira([...new Set(await de())], dia()).slice(0, 4)) { if (usadas.has(s)) continue; const im = await mide(s); if (im && im.w >= 1100 && im.w > im.h * 1.25) return im; }
+        }
+      }
+      const a = await arteDe([x], usadas);
+      if (a && !a.tapa) return a;
+      tapa = tapa || a;
+    }
+    return tapa;
+  }
+  // «Lo tuyo»: qué es de cada opción. x: el juego, si es un juego.
+  const notaDe = (e) => (e.rating ? `${(e.rating / 2).toLocaleString('es')} ★` : '');
+  const fecha = (f) => (/^\d{4}-\d\d-\d\d/.test(f || '') ? D.fmtDateLong(String(f).slice(0, 10)) : '');
+  function loTuyo(label, valor, l, js) {
+    const P = window.Profile, juego = (x, arriba, abajo) => (x ? { x, src: x.cover, pieza: x.cover ? `<img class="yo-tapa" src="${esc(x.cover)}" alt="">` : '', arriba, titulo: x.title, abajo } : null);
+    const consola = (p, arriba, abajo) => (p && (p.photo || p.logo) ? { src: p.photo || p.logo, pieza: `<img class="yo-tapa yo-con" src="${esc(p.photo || p.logo)}" alt="">`, arriba, titulo: p.name, abajo } : null);
+    const avatar = (id) => { const t = document.createElement('template'); t.innerHTML = P.avatarHtml(id, 'yo-av'); const im = t.content.querySelector('img'); return { src: im ? im.getAttribute('src') || im.dataset.stillOf : '', pieza: t.innerHTML }; };
+    if (label === 'Mi perfil' && P) { const av = personaje(); if (av) return { ...avatar(av.id), arriba: '', titulo: av.name, abajo: P.frase(av.id) ? `«${P.frase(av.id)}»` : av.from || '' }; }
+    if (label === 'Logros y avatares' && P) {
+      const u = P.data.unlocked || {}, a = P.ACHIEVEMENTS.filter((q) => u[q.id]).sort((p, q) => String(u[q.id]).localeCompare(String(u[p.id])))[0];
+      const R = window.RelicarioRA, r = R && R.recent ? R.recent(1)[0] : null;
+      if (r && (!a || String(r.date) > String(u[a.id]))) return { src: r.badge, pieza: `<img class="yo-ra" src="${esc(r.badge)}" alt="">`, arriba: 'Tu último logro', titulo: r.title, abajo: r.game };
+      if (a) return { ...avatar(a.avatar.id), arriba: 'Tu último logro', titulo: a.title, abajo: a.desc };
+    }
+    if (label === 'Mi año en relicario' && l[0]) return juego(l[0], `Tu juego de ${(/\d{4}/.exec(valor) || [new Date().getFullYear()])[0]}`, notaDe(l[0].e));
+    if (label === 'Mi historia' && js.length) { const x = js.reduce((a, b) => (String(b.fechas[0] || '9') < String(a.fechas[0] || '9') ? b : a)); return juego(x, 'El primero de tu diario', fecha(x.fechas[0])); }
+    if (label === 'Tu vida jugona' && js.length) {
+      const n = new Map(); for (const x of js) if (x.g) n.set(x.g.platform, (n.get(x.g.platform) || 0) + 1);
+      const m = [...n].sort((a, b) => b[1] - a[1])[0], c = m && consola(B.platformOf ? B.platformOf({ platform: m[0] }) : (B.library.platforms || []).find((p) => p.id === m[0]), 'Tu consola más jugada', `${m[1]} ${m[1] === 1 ? 'juego' : 'juegos'}`);
+      if (c) return c;
+    }
+    if (label === 'Mi mes' || label === 'Tu vida jugona') return juego(l[0] && label === 'Mi mes' ? l[0] : js[0], 'Lo último que jugaste', js.length ? fecha((l[0] && label === 'Mi mes' ? l[0] : js[0]).ult) : '');
+    const f = nota(js)[0]; return f && juego(f, f.e.favorite ? 'Tu favorito' : 'El de mejor nota', notaDe(f.e));
+  }
+  // De la foto del cuarto se guarda una dirección por sesión: la anterior se suelta al hacer otra.
+  let cuartoUrl = '';
+  async function cuarto() {
+    const S = window.RelicarioSetup, f = S && S.fotoGrande && S.hay() ? await S.fotoGrande().catch(() => null) : null;
+    if (!f) return null;
+    if (typeof f === 'string') return { src: f, w: 800, h: 450 };
+    const vieja = cuartoUrl; cuartoUrl = URL.createObjectURL(f); if (vieja) setTimeout(() => URL.revokeObjectURL(vieja), 5000);
+    return { src: cuartoUrl, w: 1600, h: 900 };
+  }
   // El mismo dibujo, pequeño y desenfocado una sola vez (no un filtro en cada fotograma).
   function suave(im) {
     const c = document.createElement('canvas'); c.width = 160; c.height = 90;
@@ -88,16 +141,27 @@
     if (!bg) return;
     const t = (bg._t = (bg._t || 0) + 1);
     const capa = document.createElement('div'); capa.className = 'yo-capa';
-    if (art) {
+    if (art && art.pieza != null) {
+      const im = new Image(); im.src = art.src || ''; capa.classList.add('tuyo');
+      try { await im.decode(); } catch (e) { /* sin imagen: solo el texto */ }
+      if (bg._t !== t) return;
+      if (im.naturalWidth) capa.append(suave(im));
+      const r = document.createElement('div'); r.className = 'yo-r';
+      r.innerHTML = `${art.pieza}${art.arriba ? `<small>${esc(art.arriba)}</small>` : ''}<b>${esc(art.titulo)}</b>${art.abajo ? `<span>${esc(art.abajo)}</span>` : ''}`;
+      capa.append(r);
+    } else if (art) {
       const im = new Image(); im.src = art.src; im.alt = '';
       try { await im.decode(); } catch (e) { return; }
       if (bg._t !== t) return;
       if (art.tapa) capa.classList.add('tapa'); else if (art.w <= art.h * 1.25) capa.classList.add('alto');
       capa.append(suave(im), im);
     }
+    bg.classList.toggle('con-tuyo', !!art && art.pieza != null);
     bg.append(capa); void capa.offsetWidth; capa.classList.add('on');
     bg.querySelectorAll('.yo-capa').forEach((c) => { if (c !== capa) { c.classList.remove('on'); setTimeout(() => c.remove(), 650); } });
   }
+
+  const modo = () => { const m = ((B.config && B.config.ui) || {}).yoArte; return ['tuyo', 'favoritos', 'setup', 'cartas'].includes(m) ? m : 'mezcla'; };
 
   // ---------- Qué lleva cada opción (se calcula al abrir el menú) ----------
   let plan = null; // etiqueta → { arte, tira }
@@ -105,13 +169,25 @@
   function prepara() {
     const js = jugados(), usadas = new Set(), out = new Map();
     const sobres = window.RelicarioSobres && RelicarioSobres.ready ? RelicarioSobres.ready().catch(() => {}) : Promise.resolve();
-    let cadena = sobres;
+    const m = modo(), favs = nota(js).filter((x) => x.e.favorite), fav = gira(favs.length ? favs.slice(0, 12) : nota(js).slice(0, 8), dia());
+    const foto = m === 'setup' ? cuarto() : null; // una para todas
+    const yaDe = new Set(m === 'mezcla' ? B.yoItems().map((x) => { const q = x.s.label, v = (() => { try { return x.s.value() || ''; } catch (e) { return ''; } })(); return ['Mi año en relicario', 'Mi mes', 'Mi historia'].includes(q) ? (loTuyo(q, v, deOpcion(q, v, js), js) || {}).x : null; }).filter(Boolean) : []); // los que ya salen en su opción
+    let cadena = sobres, turno = 0;
     for (const x of B.yoItems()) {
       const label = x.s.label; let v = ''; try { v = x.s.value() || ''; } catch (e) { /* sin dato */ }
       const l = deOpcion(label, v, js);
+      const k = turno++, cartas = () => arteDe(l.length ? l : nota(js), usadas, label === 'Mi perfil' ? personaje() : null);
       const arte = cadena = cadena.then(async () => {
-        const a = await arteDe(l.length ? l : nota(js), usadas, label === 'Mi perfil' ? personaje() : null).catch((e) => { console.warn('yo:', e); return null; });
-        if (a) usadas.add(a.src);
+        const saca = async () => {
+          if (m === 'cartas') return cartas();
+          if (m === 'favoritos') return (fav.length && await ilustraDe(gira(fav, k), usadas)) || cartas();
+          if (m === 'setup') { const f = await foto; if (f) return f; } // sin foto del cuarto todavía: la mezcla
+          const t = loTuyo(label, v, l, js);
+          if (t && (m === 'tuyo' || !t.x && k < 2)) return t;
+          return (await ilustraDe((t && t.x && /^Mi /.test(label) ? [...new Set([t.x, ...l, ...nota(js)])] : [...l, ...nota(js)].filter((x) => !yaDe.has(x))), usadas)) || cartas();
+        };
+        const a = await saca().catch((e) => { console.warn('yo:', e); return null; });
+        if (a && a.pieza == null) usadas.add(a.src);
         return a;
       });
       out.set(label, { arte, tira: l.filter((y) => y.cover).slice(0, 6) });
@@ -148,6 +224,12 @@
       b.onclick = async () => { if (window.Theme) Theme.play('accept'); await x.s.accept(); };
     });
   }
+  const MODOS = [['mezcla', 'Mezcla'], ['tuyo', 'Cada opción con lo suyo'], ['favoritos', 'Tus favoritos'], ['setup', 'Tu setup'], ['cartas', 'Tus cartas']];
+  B.registerSetting({
+    label: 'Fondo del menú Mi perfil', section: 'pantalla',
+    value: () => MODOS.find((q) => q[0] === modo())[1],
+    change: (d) => { const i = MODOS.findIndex((q) => q[0] === modo()); B.config.ui.yoArte = MODOS[(i + (d || 1) + MODOS.length) % MODOS.length][0]; },
+  });
   B.registerScreen('yo', {
     crumb: ['Mi perfil'],
     render,

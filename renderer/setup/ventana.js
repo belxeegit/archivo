@@ -82,8 +82,11 @@ export async function ventana(v, C4) {
   // Qué fotos hacen falta con esta vista, esta hora y este tiempo. Hasta que llegan se queda la de antes.
   let pide = '', tirada = false;
   const pon5 = () => { U.pesos.value.copy(V.cielo); U.agua.value = V.lluvia.value; };
+  const cuales = () => {
+    const vi = (C4.est && VISTAS.some(([k]) => k === C4.est.vista) && C4.est.vista) || VISTAS[0][0], c = V.cielo, ll = V.lluvia.value > 0.001, h = [...(c.x > 0.001 && !ll ? ['dia'] : []), ...(c.y > 0.001 && !ll ? ['tarde'] : []), ...(c.z > 0.001 ? ['noche'] : []), ...(ll && c.x + c.y > 0.001 ? ['lluvia'] : [])]; return [vi, h];
+  };
   async function mira() {
-    const vi = (C4.est && VISTAS.some(([k]) => k === C4.est.vista) && C4.est.vista) || VISTAS[0][0], c = V.cielo, ll = V.lluvia.value > 0.001, h = [...(c.x > 0.001 && !ll ? ['dia'] : []), ...(c.y > 0.001 && !ll ? ['tarde'] : []), ...(c.z > 0.001 ? ['noche'] : []), ...(ll && c.x + c.y > 0.001 ? ['lluvia'] : [])], k = vi + ':' + h;
+    const [vi, h] = cuales(), k = vi + ':' + h;
     if (k === pide) { if (!mira.falta) pon5(); return; } pide = k; mira.falta = true;
     try { const n = h.map((x) => `${vi}-${x}`), l = await Promise.all(n.map(foto)); if (tirada || pide !== k) return; h.forEach((x, i) => { U[x].value = l[i]; }); for (const x of ['dia', 'tarde', 'noche', 'lluvia']) if (!h.includes(x)) U[x].value = l[0]; mira.falta = false; pon5(); aligera(n); C4.sucio(); } catch (e) { if (pide === k) console.error('Ventana:', e); throw e; }
   }
@@ -102,6 +105,12 @@ export async function ventana(v, C4) {
     telas.visible = te !== null; if (te !== null) tela.color.set(te); const an = AN + 2 * CERCO; [M.w, M.h, M.d] = telas.visible ? [an + 550, AL + 2 * CERCO + 154, 130] : [an + 40, AL + 2 * CERCO + 60, 84]; C4.sucio();
   };
   M.pinta(v);
-  M.anima = (dt) => { mira().catch(() => {}); if (M.vivo() && !document.documentElement.classList.contains('reduce-motion')) U.t.value += dt; tela.emissive.copy(V.claro).multiply(tela.color).multiplyScalar(0.2); };
+  // 5.10.0: para la foto de otra hora. Busca ya las vistas que harán falta y devuelve cómo ponerlas; eso, a su vez, devuelve cómo volver a la de ahora.
+  const tinta = () => tela.emissive.copy(V.claro).multiply(tela.color).multiplyScalar(0.2);
+  M.otraHora = async () => {
+    const [vi, h] = cuales(), l = await Promise.all(h.map((x) => foto(`${vi}-${x}`)));
+    return () => { const K = ['dia', 'tarde', 'noche', 'lluvia'], a = K.map((x) => U[x].value); for (const x of K) U[x].value = l[Math.max(0, h.indexOf(x))]; pon5(); tinta(); return () => { K.forEach((x, i) => { U[x].value = a[i]; }); pon5(); tinta(); }; };
+  };
+  M.anima = (dt) => { mira().catch(() => {}); if (M.vivo() && !document.documentElement.classList.contains('reduce-motion')) U.t.value += dt; tinta(); };
   return M;
 }
