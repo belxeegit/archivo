@@ -21,9 +21,9 @@ Cada foto es un trozo de panorama de 180° de ancho, del 45° de arriba al 60° 
 
 ## Vistas en vídeo
 
-Grabaciones reales con la cámara quieta, recortadas, pasadas a 1080p, con el color algo retocado y unidas para que se repitan sin corte. La tarde, la noche, la lluvia y las luces están hechas a partir de la misma grabación. Los cielos de tarde, noche y lluvia de la costa y de Basilea son los de Poly Haven de arriba.
+Grabaciones reales con la cámara quieta y a velocidad real, recortadas, pasadas a 1080p, con el color algo retocado y unidas para que se repitan sin corte. La tarde, la noche, la lluvia y las luces están hechas a partir de la misma grabación. Los cielos de tarde, noche y lluvia de la costa y de Basilea son los de Poly Haven de arriba.
 
 - La costa (`costa`): [Coastal Town 1080](https://archive.org/details/CoastalTown1080), de Mother Nature, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - Pinos al viento (`pinos`): [Dancing Spruce Trees 1080](https://archive.org/details/DancingSpruceTrees1080), de Mother Nature, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
-- Basilea (`basilea`): [Basel Rhine in 4K](https://archive.org/details/BaselRhineIn4KCCBYNatureClip), de [NatureClip](http://natureclip.co.nr), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
+- Basilea (`basilea`): [River Rhine](https://archive.org/details/RiverRhineCCBYNatureClip), de [NatureClip](http://natureclip.co.nr), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)
 - Copenhague (`copenhague`): [European City Footage - Copenhagen, Denmark](https://archive.org/details/Copenhagen1), de Mykyta Shuliahin, CC0. La cámara se movía un poco y está estabilizada.

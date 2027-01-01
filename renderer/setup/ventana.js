@@ -16,7 +16,7 @@ export const ALTURA = 690; // el centro del hueco
 const url = (n) => new URL(`./arte/vistas/${n}.webp`, import.meta.url).href;
 // Vistas con movimiento (5.17.0): detrás hay una grabación de verdad, con la cámara quieta, que se repite sin corte. La foto `dia` es la media de esa grabación; las otras horas salen de
 // multiplicar su foto por lo que la grabación se aparta de la media en cada punto: así las olas, las ramas y los barcos se mueven también de noche y lloviendo. cx: qué trozo queda en el centro.
-const VIVAS = { costa: 0.6, copenhague: 0.36, basilea: 0.56, pinos: 0.5 };
+const VIVAS = { costa: 0.6, copenhague: 0.36, basilea: 0.42, pinos: 0.5 };
 export const VISTAS = [['amsterdam', 'Ámsterdam'], ['mar', 'El mar'], ['venecia', 'Venecia'], ['pueblo', 'Pueblo junto al mar'], ['ocaso', 'Ciudad del Cabo'], ['cala', 'Una cala'], ['lago', 'El lago'], ['cascada', 'Cascada'], ['bosque', 'Bosque'], ['otono', 'Otoño'], ['nieve', 'Nieve'], ['jardin', 'Jardín chino'], ['ciudad', 'Hamburgo'], ['costa', 'La costa, en vídeo'], ['copenhague', 'Copenhague, en vídeo'], ['basilea', 'Basilea desde arriba, en vídeo'], ['pinos', 'Pinos al viento, en vídeo']].map(([k, t]) => [k, t, `center / cover url("${url(k + '-mini')}")`]);
 // Solo se cargan las fotos que tocan; se guardan las cuatro últimas. Se descifran fuera del hilo de dibujo, para que no haya tirón.
 const fotos = new Map();
