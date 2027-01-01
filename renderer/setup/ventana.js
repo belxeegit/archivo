@@ -30,7 +30,7 @@ const aligera = (usadas) => { for (const [n, p] of fotos) { if (fotos.size <= 4)
 function pelicula(vi) {
   const v = document.createElement('video'), t = new T.VideoTexture(v); v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.anisotropy = 8; t.colorSpace = T.NoColorSpace; // el color se pasa a lineal en el shader
   const P = { vi, t, v, lista: false, fin: false, u: '', visto: 0, reloj: 0, tira: () => { P.fin = true; clearInterval(P.reloj); v.pause(); v.removeAttribute('src'); v.load(); t.dispose(); if (P.u) URL.revokeObjectURL(P.u); } };
-  P.corre = (si) => { if (!P.lista || P.fin) return; P.visto = performance.now(); if (!si) { if (!v.paused) v.pause(); return; } if (v.paused) v.play().catch(() => {}); if (!P.reloj) P.reloj = setInterval(() => { if (performance.now() - P.visto > 700 || document.hidden) { v.pause(); clearInterval(P.reloj); P.reloj = 0; } }, 350); };
+  P.corre = (si) => { if (!P.lista || P.fin) return; P.visto = performance.now(); if (!si) { if (!v.paused) v.pause(); clearInterval(P.reloj); P.reloj = 0; return; } if (v.paused) v.play().catch(() => {}); if (!P.reloj) P.reloj = setInterval(() => { if (performance.now() - P.visto > 700 || document.hidden) { v.pause(); clearInterval(P.reloj); P.reloj = 0; } }, 350); };
   P.ya = fetch(new URL(`./arte/vistas/${vi}.webm`, import.meta.url).href).then((x) => x.blob()).then((b) => { if (P.fin) return; P.u = URL.createObjectURL(b); return new Promise((ok, mal) => { v.onloadeddata = ok; v.onerror = () => mal(v.error); v.src = P.u; }); }).then(() => { if (!P.fin) { P.lista = true; t.needsUpdate = true; } });
   return P;
 }
