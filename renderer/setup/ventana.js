@@ -1,5 +1,5 @@
-// relicario — Una ventana grande en una pared lateral del setup. Abre un hueco de verdad en la pared (con su grosor y su repisa) y detrás se ve una calle
-// fotografiada a varias horas: el cristal calcula qué trozo toca desde donde mira la cámara, así que lo de fuera queda lejos al moverse.
+// relicario — Una ventana grande en una pared lateral del setup. Abre un hueco de verdad en la pared (con su grosor y su repisa) y detrás se ve una calle,
+// el mar, Venecia… a varias horas. Lo de fuera está en un plano paralelo a la pared: sus líneas van a la par que las del marco y el horizonte, a la altura de los ojos.
 // La hora y si llueve los dice cuarto.js (V.cielo y V.lluvia). Medidas en mm.
 import * as T from '../vendor/three/three.module.min.js';
 import { tabla, SUELO, MADERAS } from './cuarto.js';
@@ -12,12 +12,20 @@ export const VENTANAS = Array.from({ length: TODAS }, (_, i) => `Marco ${MARCOS[
 export const otraTela = (v) => Math.floor(v / NT) * NT + ((v % NT) + 1) % NT, otroMarco = (v, d) => (v + d * NT + TODAS) % TODAS, telaDe = (v) => TELAS[v % NT][0];
 const AN = 1500, AL = 1150, HONDO = 130, CERCO = 66; // el hueco, el grosor de la pared y el marco que lo rodea
 export const ALTURA = 690; // el centro del hueco
-const carga = new T.TextureLoader(); let fotos = null;
-// Ámsterdam, De Pijp: «Amsterdam Sunset (Timelapse)», David Shamma, CC BY 2.0, retocada; el cielo de día es de Poly Haven (CC0).
-const lee = () => fotos || (fotos = Promise.all(['dia', 'tarde', 'noche', 'lluvia'].map((n) => carga.loadAsync(new URL(`./arte/vistas/amsterdam-${n}.webp`, import.meta.url).href).then((t) => { t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.anisotropy = 8; return t; }))).catch((e) => { fotos = null; throw e; }));
+// Las vistas (elige: «Cuarto»). Cada foto es un trozo de panorama de 180° de ancho, del 45 de arriba al -60 de abajo; créditos en arte/vistas/CREDITOS.md.
+const url = (n) => new URL(`./arte/vistas/${n}.webp`, import.meta.url).href;
+export const VISTAS = [['amsterdam', 'Ámsterdam'], ['mar', 'El mar'], ['venecia', 'Venecia'], ['ciudad', 'Rascacielos'], ['nieve', 'Nieve']].map(([k, t]) => [k, t, `center / cover url("${url(k + '-mini')}")`]);
+// Solo se cargan las fotos que tocan; se guardan las cuatro últimas. Se descifran fuera del hilo de dibujo, para que no haya tirón.
+const fotos = new Map();
+function foto(n) {
+  let p = fotos.get(n); if (p) { fotos.delete(n); fotos.set(n, p); return p; }
+  p = fetch(url(n)).then((x) => x.blob()).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', colorSpaceConversion: 'none' })).then((im) => { const t = new T.Texture(im); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.MirroredRepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; });
+  p.catch(() => fotos.delete(n)); fotos.set(n, p); return p;
+}
+const aligera = (usadas) => { for (const [n, p] of fotos) { if (fotos.size <= 4) return; if (!usadas.includes(n)) { fotos.delete(n); p.then((t) => { t.dispose(); t.image.close(); }).catch(() => {}); } } };
 
 const VS = 'varying vec2 mm; void main(){ mm=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }';
-const FS = `varying vec2 mm; uniform sampler2D dia,tarde,noche,lluvia; uniform vec3 pesos,ojo; uniform float agua,t,medio;
+const FS = `varying vec2 mm; uniform sampler2D dia,tarde,noche,lluvia; uniform vec3 pesos,ojo; uniform float agua,t,lado;
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ float n=h1(p); return vec2(n,h1(p+n+7.1)); }
 vec3 fuera(vec2 u,float b){ // la foto que toca, más o menos borrosa
@@ -30,15 +38,15 @@ vec3 quietas(vec2 p,float s,float hay,float f){ vec2 i=floor(p/s); vec2 r=h2(i+f
 vec4 bajan(vec2 p,float an,float f){ float c=floor(p.x/an),r=h1(vec2(c,f)),L=420.+260.*r,y=p.y+t*(26.+46.*r)+r*900.+18.*sin(t*(.5+r)+r*9.); float k=floor(y/L),q=h1(vec2(c,k+f)); if(q>.62) return vec4(0.); y=mod(y,L); float x0=(c+.5+(h1(vec2(k,c))-.5)*.5)*an, ond=4.*sin(y*.021+q*20.)+2.*sin(y*.057+q*9.), x=p.x-x0-ond, R=3.4+3.2*q; float yc=L*.22; vec2 d=vec2(x,(y-yc)*(y>yc?.62:.95)); float g=smoothstep(1.,.8,length(d)/R);
   float e=step(yc,y)*smoothstep(L*.98,yc,y), ras=smoothstep(R*.8,R*.45,abs(x))*e; float yy=mod(y,15.)-7.5; vec2 d2=vec2(x-1.2*sin(y),yy); float R2=R*.5*e*step(.35,h1(vec2(floor(y/15.),c+k))); float g2=R2>.3?smoothstep(1.,.7,length(d2)/R2):0.; return vec4(g>.01?d/R:d2/max(R2,.3),max(g,g2),ras); }
 void main(){
-  // La calle es un plano a unos dos metros por detrás que siempre mira a la cámara: así no se deforma aunque la ventana se vea de lado. Al moverse, corre un poco.
-  vec3 r=vec3(mm,0.)-ojo; float lejos=max(length(ojo.xz),1.),fondo=1900.*tanh(lejos/1900.); vec2 n0=ojo.xz/lejos; vec3 h=ojo+r*(lejos+fondo)/max(-dot(r.xz,n0),1.); vec2 q=vec2(dot(h.xz,vec2(n0.y,-n0.x)),h.y);
-  vec2 u=vec2(.60-.13*(n0.x-medio),.47)+q/vec2(3700.,1912.); u=mix(u,.1*exp((u-.1)/.1),step(u,vec2(.1))); u=mix(u,1.-.1*exp((.9-u)/.1),step(vec2(.9),u)); // cerca del borde de la foto se frena, para no salirse nunca
-  vec3 c=fuera(u,.35);
+  // Lo de fuera es un plano paralelo a la pared, un poco por detrás del cristal: se ve con la misma perspectiva que el marco. En alto sigue a los ojos, y así el horizonte no se mueve.
+  vec3 r=vec3(mm,0.)-ojo; float z=max(-r.z,1.); vec2 q=vec2(lado*(mm.x/1400.+.6*r.x/z),(mm.y-350.*tanh(ojo.y/350.))/1400.+.6*r.y/z); // tangentes de la foto
+  float az=atan(q.x); vec2 u=vec2(az/3.14159265+.5,(atan(q.y*cos(az))*57.29578+60.)/105.);
+  vec3 c=fuera(u,0.);
   if(agua>.001){
     vec3 a=quietas(mm,26.,.42,1.),b=quietas(mm+9.,13.,.4,2.),e=quietas(mm+4.,6.5,.34,3.); vec4 g=bajan(mm,58.,1.),j=bajan(mm+31.,83.,5.);
     vec3 n=e; if(b.z>n.z) n=b; if(a.z>n.z) n=a; float ras=max(g.w,j.w); n.z*=1.-ras*.9; if(g.z>.02) n=vec3(g.xy,g.z); if(j.z>.02) n=vec3(j.xy,j.z);
-    vec3 v=mix(fuera(u,.9),fuera(u,2.6),.35); vec3 bruma=fuera(vec2(.45,.86),7.); v=mix(v,max(bruma,vec3(.012)),.09*pesos.x+.07*pesos.y+.03*pesos.z); v=mix(v,fuera(u,1.2),ras*.7); // vaho, y el rastro lo limpia
-    vec2 w=vec2(q.x*.9+q.y*.10,q.y+t*2600.); float cae=smoothstep(.965,1.,h1(vec2(floor(w.x/5.),floor(w.y/330.+h1(vec2(floor(w.x/5.),3.))*7.)))); v+=cae*.05*(pesos.x*.9+pesos.y*.5+pesos.z*.22); // la que cae fuera
+    vec3 v=mix(fuera(u,1.1),fuera(u,2.9),.35); vec3 bruma=fuera(vec2(.45,.86),7.); v=mix(v,max(bruma,vec3(.012)),.09*pesos.x+.07*pesos.y+.03*pesos.z); v=mix(v,fuera(u,1.2),ras*.7); // vaho, y el rastro lo limpia
+    vec2 w=vec2(q.x*1260.+q.y*140.,q.y*1400.+t*2600.); float cae=smoothstep(.965,1.,h1(vec2(floor(w.x/5.),floor(w.y/330.+h1(vec2(floor(w.x/5.),3.))*7.)))); v+=cae*.05*(pesos.x*.9+pesos.y*.5+pesos.z*.22); // la que cae fuera
     vec3 k=fuera(u-n.xy*vec2(.10,.20),1.4); float b2=length(n.xy); k*=mix(1.12,.52,smoothstep(.45,1.,b2)); k+=smoothstep(.34,.12,length(n.xy-vec2(-.35,.42)))*(.30*pesos.x+.16*pesos.y+.07*pesos.z);
     c=mix(v,k,n.z*agua);
   }
@@ -56,7 +64,7 @@ function cortina(an, al, f, m) { // tela con pliegues, más abiertos abajo
 }
 
 export async function ventana(v, C4) {
-  const [dia, tarde, noche, lluvia] = await lee(), F = new T.Group(), G = new T.Group(), mats = [], mat = (o) => { const m = new T.MeshStandardMaterial(o); mats.push(m); return m; }, V = C4.V; F.add(G);
+  const F = new T.Group(), G = new T.Group(), mats = [], mat = (o) => { const m = new T.MeshStandardMaterial(o); mats.push(m); return m; }, V = C4.V; F.add(G);
   const blanco = mat({ roughness: 0.42 }), yeso = mat({ color: 0xd3cfc6, roughness: 0.9 }), laton = mat({ color: 0xb08a4a, metalness: 1, roughness: 0.32 });
   const pon = (w, h, d, x, y, z, m = blanco, b = 2) => { const o = tabla(w, h, d, m, b); o.position.set(x, y, z); G.add(o); return o; };
   const W = AN + 2 * CERCO, zc = -HONDO + 26; // zc: el plano del cristal
@@ -69,8 +77,17 @@ export async function ventana(v, C4) {
   // Dos hojas, cada una con su travesaño, el tope del medio y la manilla
   const L = 38, H2 = AN / 2 - 2; for (const s of [-1, 1]) { const x = s * AN / 4; for (const q of [-1, 1]) pon(L, AL - 4, 36, x + q * (H2 - L) / 2, 0, zc + 14); pon(H2 - 2 * L, L, 35, x, AL / 2 - L / 2 - 2, zc + 14); pon(H2 - 2 * L, L + 14, 35, x, -AL / 2 + L / 2 + 9, zc + 14); pon(H2 - 2 * L, 24, 30, x, AL * 0.2, zc + 13); }
   pon(26, AL - 6, 12, 0, 0, zc + 37); { const b = new T.Mesh(new T.CylinderGeometry(9, 9, 12, 24).rotateX(Math.PI / 2), laton), p = new T.Mesh(new T.CapsuleGeometry(5.5, 74, 6, 16), laton); b.position.set(0, -40, zc + 48); p.position.set(0, -76, zc + 60); b.castShadow = p.castShadow = true; G.add(b, p); }
-  const U = { dia: { value: dia }, tarde: { value: tarde }, noche: { value: noche }, lluvia: { value: lluvia }, pesos: { value: V.cielo }, agua: V.lluvia, t: { value: 40 }, ojo: { value: new T.Vector3() }, medio: { value: 0 } };
-  const mc = new T.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, toneMapped: false }); mats.push(mc); const cr = new T.Mesh(new T.PlaneGeometry(AN, AL), mc); cr.position.z = zc; cr.onBeforeRender = (r, e, cam) => { cr.worldToLocal(U.ojo.value.setFromMatrixPosition(cam.matrixWorld)); U.medio.value = cr.matrixWorld.elements[8] * -0.8; }; G.add(cr);
+  const nula = new T.Texture(), U = { dia: { value: nula }, tarde: { value: nula }, noche: { value: nula }, lluvia: { value: nula }, pesos: { value: new T.Vector3() }, agua: { value: 0 }, t: { value: 40 }, ojo: { value: new T.Vector3() }, lado: { value: 1 } };
+  // Qué fotos hacen falta con esta vista, esta hora y este tiempo. Hasta que llegan se queda la de antes.
+  let pide = '', tirada = false;
+  const pon5 = () => { U.pesos.value.copy(V.cielo); U.agua.value = V.lluvia.value; };
+  async function mira() {
+    const vi = (C4.est && VISTAS.some(([k]) => k === C4.est.vista) && C4.est.vista) || VISTAS[0][0], c = V.cielo, ll = V.lluvia.value > 0.001, h = [...(c.x > 0.001 && !ll ? ['dia'] : []), ...(c.y > 0.001 && !ll ? ['tarde'] : []), ...(c.z > 0.001 ? ['noche'] : []), ...(ll && c.x + c.y > 0.001 ? ['lluvia'] : [])], k = vi + ':' + h;
+    if (k === pide) { if (!mira.falta) pon5(); return; } pide = k; mira.falta = true;
+    try { const n = h.map((x) => `${vi}-${x}`), l = await Promise.all(n.map(foto)); if (tirada || pide !== k) return; h.forEach((x, i) => { U[x].value = l[i]; }); for (const x of ['dia', 'tarde', 'noche', 'lluvia']) if (!h.includes(x)) U[x].value = l[0]; mira.falta = false; pon5(); aligera(n); C4.sucio(); } catch (e) { if (pide === k) console.error('Ventana:', e); throw e; }
+  }
+  await mira();
+  const mc = new T.ShaderMaterial({ uniforms: U, vertexShader: VS, fragmentShader: FS, toneMapped: false }); mats.push(mc); const cr = new T.Mesh(new T.PlaneGeometry(AN, AL), mc); cr.position.z = zc; cr.onBeforeRender = (r, e, cam) => { cr.worldToLocal(U.ojo.value.setFromMatrixPosition(cam.matrixWorld)); U.lado.value = cr.matrixWorld.elements[8] < 0 ? -1 : 1; }; G.add(cr);
   // Lo que tapa el sol alrededor del hueco: no se ve, solo hace sombra.
   const nada = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); mats.push(nada); for (const [w, h, x, y] of [[3000, 2000, 0, AL / 2 + 1000], [3000, 2000, 0, -AL / 2 - 1000], [2000, AL, -AN / 2 - 1000, 0], [2000, AL, AN / 2 + 1000, 0]]) { const o = new T.Mesh(new T.BoxGeometry(w, h, 30), nada); o.position.set(x, y, -HONDO - 20); o.castShadow = true; o.userData.tapa = true; G.add(o); }
   const telas = new T.Group(); let tela = null; G.add(telas); { // barra negra y dos paños de lino
@@ -78,12 +95,12 @@ export async function ventana(v, C4) {
     for (const s of [-1, 1]) { const p = new T.Mesh(new T.SphereGeometry(15, 24, 16), negro), t = new T.Mesh(new T.CylinderGeometry(5, 5, 106, 12).rotateX(Math.PI / 2), negro); p.position.set(s * an / 2, y, 106); t.position.set(s * (an / 2 - 24), y, 53); p.castShadow = t.castShadow = true; telas.add(p, t); }
     tela = mat({ map: trama(), roughness: 1, side: T.DoubleSide, emissive: 0xffffff }); for (const s of [-1, 1]) { const o = cortina(300, lar, s * 1.3, tela); o.position.set(s * (an / 2 - 160), y - lar / 2 + 6, 108); telas.add(o); }
   }
-  const M = { o: F, hueco: [AN / 2, AL / 2], estantes: [{ y: -AL / 2, alto: AL - 40, x0: -AN / 2 + 6, x1: AN / 2 - 6, z0: zc + 46, z1: 80 }], orden: [0], vivo: () => V.lluvia.value > 0.001, tira: () => { G.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of mats) m.dispose(); } };
+  const M = { o: F, hueco: [AN / 2, AL / 2], estantes: [{ y: -AL / 2, alto: AL - 40, x0: -AN / 2 + 6, x1: AN / 2 - 6, z0: zc + 46, z1: 80 }], orden: [0], vivo: () => V.lluvia.value > 0.001, tira: () => { tirada = true; G.traverse((o) => o.geometry && o.geometry.dispose()); for (const m of mats) m.dispose(); } };
   M.pinta = (n) => {
     const [, col, ma] = MARCOS[Math.floor(n / NT)] || MARCOS[0], te = (TELAS[n % NT] || TELAS[0])[1], q = ma && MADERAS[ma]; blanco.color.set(col); blanco.map = q ? aLoLargo(ma, q.m[0]) : null; blanco.roughnessMap = q ? aLoLargo(ma, q.m[1]) : null; blanco.normalMap = q && q.nor ? q.m[2] : null; blanco.normalScale.setScalar(q ? q.nor : 1); blanco.roughness = q ? q.rug : 0.42; blanco.needsUpdate = true;
     telas.visible = te !== null; if (te !== null) tela.color.set(te); const an = AN + 2 * CERCO; [M.w, M.h, M.d] = telas.visible ? [an + 550, AL + 2 * CERCO + 154, 130] : [an + 40, AL + 2 * CERCO + 60, 84]; C4.sucio();
   };
   M.pinta(v);
-  M.anima = (dt) => { if (M.vivo() && !document.documentElement.classList.contains('reduce-motion')) U.t.value += dt; tela.emissive.copy(V.claro).multiply(tela.color).multiplyScalar(0.2); };
+  M.anima = (dt) => { mira().catch(() => {}); if (M.vivo() && !document.documentElement.classList.contains('reduce-motion')) U.t.value += dt; tela.emissive.copy(V.claro).multiply(tela.color).multiplyScalar(0.2); };
   return M;
 }

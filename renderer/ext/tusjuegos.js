@@ -55,13 +55,15 @@
     sib.forEach((c, i) => { c.crumb = () => (i ? [...head(), c.name] : head()); });
     return sib;
   }
-  // Baldas de la estantería 3D: cajas parecidas juntas y, dentro, por consola y por título.
-  const FAMILIAS = [['PlayStation', /^(ps\d|psx|psp|psvita|vita)$/], ['Nintendo', /^(gc|wii|wiiu|switch|nds|3ds|n3ds)$/], ['Xbox', /^(xbox|x360|xone|xboxone)$/],
-    ['Sega en disco', /^(dc|saturn|segacd|megacd)$/], ['Cartuchos', /./]];
+  // Apartados (5.3.4): discos, cartuchos (con las tarjetas de DS, 3DS y Switch) y todos. Si solo tienes de una clase, no se reparten.
+  const enDisco = (g) => window.Visor3D.isDisc(g.platform);
+  // Cada apartado es una balda de la estantería 3D; dentro, por consola y por título.
   function baldas() {
-    const de = new Map(FAMILIAS.map(([n]) => [n, []])), orden = new Map((B.library.platforms || []).map((p, i) => [p.id, i])), pos = (g) => (orden.has(g.platform) ? orden.get(g.platform) : 999);
-    for (const g of mine) de.get(FAMILIAS.find(([, re]) => re.test(g.platform))[0]).push(g);
-    return [...de].map(([name, games]) => ({ id: 'tj-' + name, name, porConsola: true, games: games.sort((a, b) => pos(a) - pos(b)) })); // «mine» ya viene por título
+    const orden = new Map((B.library.platforms || []).map((p, i) => [p.id, i])), pos = (g) => (orden.has(g.platform) ? orden.get(g.platform) : 999);
+    const todos = [...mine].sort((a, b) => pos(a) - pos(b)); // «mine» ya viene por título
+    return [['Discos', todos.filter(enDisco)], ['Cartuchos', todos.filter((g) => !enDisco(g))], ['Todos', todos]].filter(([, games]) => games.length)
+      .filter(([, games], i, l) => l.length > 2 || i === 0) // solo hay discos o solo cartuchos: «Todos» sería lo mismo
+      .map(([name, games]) => ({ id: 'tj-' + name, name, porConsola: true, games }));
   }
   async function open() {
     // Se abre al momento con lo que ya se sabe; por si has cambiado la carpeta de ROMs, se vuelve a mirar por detrás.
@@ -78,7 +80,7 @@
     try { B.refresh(); } catch (e) { /* nada */ }
     if (!mine.length) { B.toast(hasDir ? 'Ningún juego del archivo casa con tus ROMs todavía' : 'Elige la carpeta de tus ROMs'); return B.openScreen('jugar'); }
     const cs = collections(), lista = () => B.openCollection(cs[0]);
-    // 3.5.0: de serie, en la estantería 3D, con una balda por familia de consolas (Ajustes → «Tus juegos se ven en»).
+    // 3.5.0: de serie, en la estantería 3D, con una balda por apartado: discos, cartuchos y todos (Ajustes → «Tus juegos se ven en»).
     if (en3d()) return E3.open(baldas(), { miga: cs[0].crumb(), lista, tusJuegos: true });
     lista();
   }

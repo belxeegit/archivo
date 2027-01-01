@@ -5,6 +5,7 @@ import { catalogo, CATS, norma, dice, reloj as relojLava } from './cosas.js';
 import { ejemplos } from './ejemplos.js';
 import { usa as usaDiscos, panel } from './tocadiscos.js';
 import { TELES } from './teles.js';
+import { VISTAS } from './ventana.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
 // host: la pantalla de la estantería, donde va la bandeja; mundo: el grupo del cuarto; cam: su cámara; guarda(datos): a la configuración.
@@ -77,7 +78,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     if (otro) Object.assign(c, otro); if (c.g) { G.remove(c.g); tira(c.M); } c.M = M; c.g = g; G.add(g); sitio(c, 1); alumbra();
   }
   const mira = V3(); function meta(c, v = mira) { if (c.def.lado) return v.set(ladoX(c.z > 0 ? 1 : -1), c.y, c.x); if (c.def.pared) return v.set(c.x, c.y, ZT + 1); const s = sup(c.s); return v.set(c.x, s ? s.y : 0, c.z); }
-  function sitio(c, ya) { if (!c.g) return; if (c.M.vaSitio) { const s = /^h/.test(c.s) && sup(c.s); c.M.vaSitio(s ? s.alto / c.e : 0); } const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.lado) { c.g.rotation.set(0, c.z > 0 ? -Math.PI / 2 : Math.PI / 2, 0); c.g.position.y = c.p.y; } else if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.sinTecho && c.s === 'tv'); if (c.M.hueco) C4.ventana(c.p.z, c.p.y, c.z > 0 ? 1 : -1, c.M.hueco); C4.sucio(); }
+  function sitio(c, ya) { if (!c.g) return; if (c.M.vaSitio) { const s = /^h/.test(c.s) && sup(c.s); c.M.vaSitio(s ? s.alto / c.e : 0); } const p = meta(c); if (ya || !c.p) c.p = p.clone(); c.g.position.copy(c.p); c.g.position.y += c.sube || 0; if (c.def.lado) { c.g.rotation.set(0, c.z > 0 ? -Math.PI / 2 : Math.PI / 2, 0); c.g.position.y = c.p.y; } else if (c.def.pared) { c.g.rotation.set(0, 0, c.r); c.g.position.z += (c.sube || 0) * 1.5; } else c.g.rotation.set(0, c.r, 0); if (c.def.balda) c.g.scale.set(c.e, 1, 1); else c.g.scale.setScalar(c.e); c.g.visible = !(X.sinTecho && c.s === 'tv'); if (c.M.hueco) C4.ventana(c.p.z, c.p.y, c.z > 0 ? 1 : -1, c.M.hueco); if (ya) C4.sucio(); else C4.roce(); }
   function alumbra() { const l = cosas.filter((c) => c.M && c.M.luz && !(X.sinTecho && c.s === 'tv')), k = lerp(0.4, 1, C4.V.noche); luces.forEach((q, i) => { const c = l[i]; q.intensity = 0; if (!c) return; q.distance = c.M.luz.lejos || 1300; q.decay = c.M.luz.cae || 1.75; q.color.set(c.M.luz.col); q.intensity = c.M.luz.f * k; q.userData.c = c; }); C4.ancho(Math.max(1500, ...vits().map((v) => Math.abs(v.x - CX) + 260)), Math.max(1300, ...vits().filter((v) => v.M.estantes).map((v) => SUELO + v.M.h + 160))); }
   const pinta5 = () => luces.forEach((q) => { const c = q.userData.c; if (q.intensity && c && c.g) { q.position.set(...c.M.luz.p).multiplyScalar(c.e).applyAxisAngle(c.def.pared ? V3(0, 0, 1) : V3(0, 1, 0), c.r).add(c.g.position); } });
   function crea(d) { const def = de(d); if (!def) return null; const c = { id: d.id || sig++, k: d.k, def, s: d.s || (def.pared ? 'pared' : def.suelo ? 'suelo' : 'mesa'), x: d.x || 0, y: d.y || 0, z: d.z || 0, r: d.r || 0, e: d.e || 1, v: d.v || 0, t: d.t || 0, sube: 0 }; sig = Math.max(sig, c.id + 1); cosas.push(c); c.lista = monta(c).catch((e) => { console.warn('setup:', d.k, e); c.mal = true; }); return c; }
@@ -147,7 +148,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // 4.2.0: a su tamaño, el de verdad o el de su réplica.
   const suyo = (c) => c.e === 1 && (c.def.cat !== 'figuras' || !!c.t);
   async function real() {
-    const c = X.sel; if (!c || !c.M || cambiando.has(c)) return; if (puedeLlenar(c)) return llena(c); if (suyo(c)) return; if (c.def.cat !== 'figuras' || c.t) { ajusta(c, () => { c.e = 1; }); if (c.e !== 1) avisa('A su tamaño no cabe ahí: muévelo a otro sitio'); else B.hints(); return; }
+    const c = X.sel; if (!c || !c.M || cambiando.has(c)) return; if (c.def.lado) { const i = VISTAS.findIndex(([k]) => k === C4.est.vista); if (X.modo === 'escena') apunta(); C4.pon({ vista: VISTAS[(i + 1) % VISTAS.length][0] }); if (X.modo === 'escena') guarda(); suena('paso'); B.hints(); return; } if (puedeLlenar(c)) return llena(c); if (suyo(c)) return; if (c.def.cat !== 'figuras' || c.t) { ajusta(c, () => { c.e = 1; }); if (c.e !== 1) avisa('A su tamaño no cabe ahí: muévelo a otro sitio'); else B.hints(); return; }
     await pasa(c, { t: 1, e: 1 }); B.hints();
   }
   // 4.15.0: ya a su tamaño, el mismo botón agranda la figura hasta donde quepa en su balda sin tocar lo de al lado; otra vez, y vuelve a su tamaño.
@@ -236,7 +237,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
 
   // ---------- Bandeja ----------
   const cat = () => CATS[X.cat][0], hoja = $('fila'), EJ = ejemplos();
-  const CUARTO = [...LUCES.map(([k, t, c]) => ({ g: 'Luz', q: 'luz', k, t, c })), ...TIEMPOS.map(([k, t, c]) => ({ g: 'Por la ventana', q: 'tiempo', k, t, c })), ...TIRAS.map(([k, t, c]) => ({ g: 'Tira de detrás de la tele', q: 'tira', k, t, c })), ...PAREDES.map(([k, t, c]) => ({ g: 'Color de la pared', q: 'pared', k, t, c })), ...ACABADOS.map(([k, t, c]) => ({ g: 'Pared', q: 'acabado', k, t, c })), ...Object.entries(MADERAS).map(([k, m]) => ({ g: 'Mueble', q: 'mueble', k, t: m.t, c: m.c })), ...SUELOS.map(([k, t, c]) => ({ g: 'Suelo', q: 'suelo', k, t, c })), ...ALFOMBRAS.map(([k, t, c]) => ({ g: 'Alfombra', q: 'alfombra', k, t, c }))];
+  const CUARTO = [...LUCES.map(([k, t, c]) => ({ g: 'Luz', q: 'luz', k, t, c })), ...TIEMPOS.map(([k, t, c]) => ({ g: 'Por la ventana', q: 'tiempo', k, t, c })), ...VISTAS.map(([k, t, c]) => ({ g: 'Vista', q: 'vista', k, t, c })), ...TIRAS.map(([k, t, c]) => ({ g: 'Tira de detrás de la tele', q: 'tira', k, t, c })), ...PAREDES.map(([k, t, c]) => ({ g: 'Color de la pared', q: 'pared', k, t, c })), ...ACABADOS.map(([k, t, c]) => ({ g: 'Pared', q: 'acabado', k, t, c })), ...Object.entries(MADERAS).map(([k, m]) => ({ g: 'Mueble', q: 'mueble', k, t: m.t, c: m.c })), ...SUELOS.map(([k, t, c]) => ({ g: 'Suelo', q: 'suelo', k, t, c })), ...ALFOMBRAS.map(([k, t, c]) => ({ g: 'Alfombra', q: 'alfombra', k, t, c }))];
   const TEL = TELES.map((t) => ({ cat: 'teles', q: 'tele', k: t.k, t: t.t, s: t.s, img: t.img, a: t.a })), lista = () => (cat() === 'cuarto' ? CUARTO : cat() === 'teles' ? TEL : cat() === 'ejemplos' ? EJ : LISTA[cat()]);
   const HUECA = { juegos: 'Aquí salen los juegos que tienes en «Tus juegos»', posters: 'Aquí salen tus cartas de Arte, Escenas y Personajes: consíguelas en los sobres', cartas: 'Aquí salen tus cartas: consíguelas en los sobres', figuras: 'Aquí salen los modelos de tu Vitrina que ya has desbloqueado' };
   const dir = new URL('./arte/', import.meta.url).href, [atlas, REC] = await Promise.all([new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = dir + 'cosas.webp'; }), fetch(dir + 'cosas.json').then((x) => x.json()).catch(() => ({}))]);
@@ -268,7 +269,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     $('que').replaceChildren(Object.assign(document.createElement('b'), { textContent: q ? (q.q && q.g ? q.g : q.t) : '' }), q ? (q.q && q.g ? q.t : q.s || '') : '', ...(q && l.length > 70 ? [Object.assign(document.createElement('small'), { textContent: `${(i + 1).toLocaleString('es')} / ${l.length.toLocaleString('es')}` })] : []));
   }
   async function usa(rt) {
-    const q = lista()[X.i[cat()]]; if (!q || X.trae) return; if (q.q) { if (C4.est[q.q] === q.k) return; if (q.q === 'tele') return cambiaTele(q); apunta(); C4.pon({ [q.q]: q.k }); alumbra(); guarda(); suena('clic'); marca(); return; }
+    const q = lista()[X.i[cat()]]; if (!q || X.trae) return; if (q.q) { if (C4.est[q.q] === q.k) return; if (q.q === 'tele') return cambiaTele(q); apunta(); C4.pon({ [q.q]: q.k }); alumbra(); guarda(); suena('clic'); marca(); if (q.q === 'vista' && !cosas.some((c) => c.def.lado)) avisa('Para verla, pon antes la ventana'); return; }
     if (q.ej) { X.trae = true; apunta(); X.sel = null; suena('encaja'); try { await pone(q.haz(LISTA, de)); asienta(); guarda(); } finally { X.trae = false; } marca(); return; }
     toma(q, rt);
   }
@@ -296,7 +297,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   X.pistas = () => {
     if (X.modo === 'disco') return MUS.pistas();
     const c = X.sel, pie = c && (c.def.suelo || (c.M && c.M.estantes)), fijo = c && fija(c); if (X.modo === 'bandeja') return [['◀ ▶', 'Elegir'], ['A', ['teles', 'cuarto', 'ejemplos'].includes(cat()) ? 'Poner' : 'Coger'], ['LB RB', 'Apartado'], ...(porLetra() ? [['LT RT', 'Letra']] : []), ...(porConsola() ? [['X', 'Consola']] : []), ...(cosas.length ? [['▲', 'Lo que has puesto']] : []), ['Y', 'Deshacer'], ['B', 'Listo']];
-    const g = [...(c && c.def.lado ? [['LB RB', 'Cambiar de pared']] : fijo ? [] : [['LB RB', 'Girar']]), ...(c && c.def.otro ? [['LT RT', 'Color del marco']] : pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : c && puedeLlenar(c) ? [['Select', 'Más grande']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => (o.def.dice ? o.def.dice(o.v) : o.def.va[o.v]))(otra(c))]] : []), ['Y', 'Quitar']];
+    const g = [...(c && c.def.lado ? [['LB RB', 'Cambiar de pared']] : fijo ? [] : [['LB RB', 'Girar']]), ...(c && c.def.otro ? [['LT RT', 'Color del marco']] : pie ? [] : [['LT RT', 'Tamaño']]), ...(c && c.def.lado ? [['Select', 'Otra vista']] : c && c.M && !suyo(c) ? [['Select', 'Tamaño real']] : c && puedeLlenar(c) ? [['Select', 'Más grande']] : []), ...(c && c.def.va && (c.def.va.length > 1 || c.def.sigue) ? [['X', ((o) => (o.def.dice ? o.def.dice(o.v) : o.def.va[o.v]))(otra(c))]] : []), ['Y', 'Quitar']];
     return X.modo === 'mano' ? [['L', 'Mover'], ['A', 'Soltar'], ...g, ['B', 'Cancelar']] : c && c.def.usa ? [['◀ ▶ ▲ ▼', 'Elegir'], ['A', c.def.usa], ['X', 'Mover'], ...g.filter(([b]) => b !== 'X'), ['B', 'Volver']] : [['◀ ▶ ▲ ▼', 'Elegir'], ['A', 'Mover'], ...g, ['B', 'Volver']];
   };
   const talla = (c) => { const q = c.M && c.M.talla; if (!q) return ''; const cm = dice(q.cm * c.e); return ` · ${q.aprox ? 'unos ' : ''}${cm}` + (c.e !== 1 ? ` (${Math.round(c.e * 100)} %)` : q.x > 1 ? `, réplica 1:${q.x}` : ', tamaño real'); };
@@ -355,6 +356,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     relojLava.value = quieto() ? 40 : t; if (X.modo === 'mano' && ejes) empuja(ejes[0], ejes[1], dt); const k = 1 - Math.exp(-dt * 16);
     for (const c of cosas) { if (!c.g) continue; if (c.M.anima) c.M.anima(dt); const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
     maq.k = quieto() ? +!!maq.si : lim(maq.k + (maq.si ? dt : -dt) / 0.9, 0, 1); maq.j = quieto() ? +!!maq.juega : lim(maq.j + (maq.juega ? dt : -dt) / 0.8, 0, 1); cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
+    C4.turno();
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };
   X.entra = (vacio, sinBandeja) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; if (!sinBandeja) va('bandeja'); };

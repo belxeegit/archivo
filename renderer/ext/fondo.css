@@ -1,0 +1,4 @@
+/* 5.7.0: el fondo ya desenfocado (fondo.js), y nada de fondo cuando tu cuarto lo tapa entero. */
+.bg-hecho { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#bg .bg-layer.hecha { filter: none !important; background-image: none; }
+body.e3-tapa[data-screen="estanteria3d"] :is(#bg, #particles, #shade, #bg-caption) { display: none; }

@@ -6,7 +6,7 @@ Modelos de Sketchfab con licencia [CC BY 4.0](https://creativecommons.org/licens
 |---|---|---|---|
 | snes.glb | Super Nintendo | quick_loop | https://sketchfab.com/3d-models/d42c35b117974ade8842f0964f5fd59e |
 | n64.glb | Nintendo 64 | Ethanboor | https://sketchfab.com/3d-models/816d53eca00e4f3192a8d23f62388472 |
-| ps1.glb | PlayStation | ecjhr0awipso | https://sketchfab.com/3d-models/96bed8283f2940d7bb4b1866ab0637a2 |
+| ps1.glb | PlayStation One (**CC BY-NC-SA 4.0**, ver abajo) | Smoggybeard | https://sketchfab.com/3d-models/cde3de80e796410791b365d2f13c92e6 |
 | gc.glb | GameCube | Siul | https://sketchfab.com/3d-models/ff244730d22e4581a3f505201e63925e |
 | nes.glb | NES | mjgriffis01 | https://sketchfab.com/3d-models/a0ea940052974d1eaf109c88565c03e3 |
 | ps2.glb | PlayStation 2 | temp0.crazy | https://sketchfab.com/3d-models/99d0c0c7f024430ca1c6179a07d85ffa |
@@ -16,10 +16,12 @@ Modelos de Sketchfab con licencia [CC BY 4.0](https://creativecommons.org/licens
 | x360.glb | Xbox 360 | Rob Bryant, Jr | https://sketchfab.com/3d-models/f65ac4721fd34dd8a8b63adfa712f5b8 |
 | switch.glb | Nintendo Switch | gabrieljuan0322 | https://sketchfab.com/3d-models/b94e6a6a8c564fee81c2d794da6c5712 |
 | 3ds.glb | New Nintendo 3DS | Blueblaze97 | https://sketchfab.com/3d-models/1e820d14445d45edbda0434dff8fe037 |
-| nds.glb | Nintendo DS Lite | nigelkarp | https://sketchfab.com/3d-models/f825a2f4cf8c48439a46115e10c01552 |
-| gba.glb | Game Boy Advance | rafaelfrsy | https://sketchfab.com/3d-models/5e3a8a7ba87d4a9b913ae3ac7c491883 |
+| nds.glb | Nintendo DS Lite | Cianon | https://sketchfab.com/3d-models/ca529eb7208746e89b7a28fd2246659d |
+| gba.glb | Nintendo Game Boy Advance SP | synthetic worlds | https://sketchfab.com/3d-models/ff3ca9fc7c25443f90ca6423295663b3 |
 | gb.glb | Game Boy | lokeig | https://sketchfab.com/3d-models/ad2f6be906e948f793fe722bbae5d29c |
 | tele.glb | Tele de tubo | Timothy Ahene | https://sketchfab.com/3d-models/9ba4baa106e64319a0b540cf0af5aa9e |
+
+ps1.glb tiene licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): solo para uso no comercial, y esta versión adaptada (texturas más ligeras, tapa y botones separados) se comparte con esa misma licencia.
 
 La Dreamcast, la tele plana y el mueble están modelados para relicario (renderer/ext/consolas3d.js y meter-consola.js).
 

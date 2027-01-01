@@ -16,6 +16,7 @@
   const three = () => (T3 = T3 || (async () => {
     const base = new URL('vendor/three/', document.baseURI).href;
     const [THREE, { RoomEnvironment }] = await Promise.all([import(base + 'three.module.min.js'), import(base + 'RoomEnvironment.js')]);
+    if (window.RelicarioNitidez) RelicarioNitidez.aligera(THREE); // 5.7.0
     return { THREE, RoomEnvironment };
   })());
 
@@ -364,8 +365,8 @@
   async function stage() {
     if (V) return V;
     const { THREE, RoomEnvironment } = await three();
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    RelicarioNitidez.deCerca(renderer);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.className = 'v3-canvas';
@@ -504,7 +505,9 @@
     raf = 0;
     if (B.screen !== 'visor3d' || !V || !el || !el.isConnected) return; // fuera del visor no se dibuja
     const v = V, cv = v.renderer.domElement, host = cv.parentElement, w = host ? host.clientWidth : 0, h = host ? host.clientHeight : 0;
-    if (w && h && (cv.width !== Math.round(w * v.renderer.getPixelRatio()) || cv.height !== Math.round(h * v.renderer.getPixelRatio()))) { v.renderer.setSize(w, h, false); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    // 5.7.0: si los fotogramas no llegan a tiempo, un poco menos de nitidez. Antes, en ventana, el lienzo se creaba de nuevo en cada fotograma.
+    const nz = (v.nz = v.nz || RelicarioNitidez.medidor()), de = t - (v.antes || 0); v.antes = t; if (de > 400) { nz.abre(); v.desde = t; } else if (t - v.desde > 1200) nz.mide(de); else nz.limpia();
+    if (w && h && RelicarioNitidez.mide(v.renderer, w, h, nz.valor)) { cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
     const dt = Math.min(0.05, v.clock.getDelta());
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) { view.tYaw += st.x * dt * 2.8; view.tPitch = Math.max(-1.2, Math.min(1.2, view.tPitch + st.y * dt * 1.8)); view.last = t; }

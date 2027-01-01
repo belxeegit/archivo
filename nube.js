@@ -24,6 +24,7 @@ const { creaTiempo } = require('./renderer/tiempo'); // 3.4.4
 const API = 'https://api.github.com';
 const REPO = 'relicario-nube';
 const POR_PAQUETE = 60; // cartas por paquete (~6 MB): GitHub pone tope a cuántos archivos se suben por hora
+const FORMA_RETOS = 2; // 5.3.3: los retos subidos antes llevan las formas de «Adivina la carátula» al azar; se rehacen una vez
 const CADA = 5 * 60e3, PRONTO = 15e3;
 const sha = (t) => crypto.createHash('sha1').update(t).digest('hex');
 
@@ -200,9 +201,9 @@ function createNube({ dataDir, fetch, movil, musica, cifra, descifra, cuentas, t
     if (!ref) N.retos = {};
     else if (ref.object.sha !== T.rama) { // lo ha hecho otro PC
       const j = await pide('GET', `${R()}/contents/indice.json?ref=${ref.object.sha}`, null, { crudo: true });
-      N.retos = { rama: ref.object.sha, at: j.at, entero: j.entero, datos: j.datos, paquetes: j.paquetes || [] }; guarda();
+      N.retos = { rama: ref.object.sha, at: j.at, f: j.f, entero: j.entero, datos: j.datos, paquetes: j.paquetes || [] }; guarda();
     }
-    if (N.retos.entero && Date.now() - N.retos.at < MES) return true;
+    if (N.retos.entero && N.retos.f === FORMA_RETOS && Date.now() - N.retos.at < MES) return true;
     subida = { prepara: 'los retos del móvil' }; onChange();
     const r = await movil.retos().finally(() => { subida = null; onChange(); }); if (!r) return true; // con pocos juegos en la biblioteca no hay retos
     const quiero = [...r.caratulas.keys()], valen = new Set(quiero), viejos = N.retos.paquetes || [];
@@ -210,11 +211,11 @@ function createNube({ dataDir, fetch, movil, musica, cifra, descifra, cuentas, t
     const estan = new Set(paquetes.flatMap((p) => Object.keys(p.c))), faltan = quiero.filter((id) => !estan.has(id)), total = faltan.length;
     const buf = Buffer.from(JSON.stringify(r.datos)), datos = { n: 'r-' + sha(buf).slice(0, 12), sha: await blob(buf), size: buf.length };
     const envia1 = async (entero) => {
-      const ind = { v: 1, at: Date.now(), entero, datos, paquetes }, arbol = [{ path: 'indice.json', mode: '100644', type: 'blob', sha: await blob(Buffer.from(JSON.stringify(ind))) },
+      const ind = { v: 1, f: FORMA_RETOS, at: Date.now(), entero, datos, paquetes }, arbol = [{ path: 'indice.json', mode: '100644', type: 'blob', sha: await blob(Buffer.from(JSON.stringify(ind))) },
         { path: datos.n + '.pack', mode: '100644', type: 'blob', sha: datos.sha }, ...paquetes.map((p) => ({ path: p.n + '.pack', mode: '100644', type: 'blob', sha: p.sha }))];
       const t = await pide('POST', R() + '/git/trees', { tree: arbol }), c = await pide('POST', R() + '/git/commits', { message: 'relicario', tree: t.sha, parents: [] });
       if (!(await pide('PATCH', R() + '/git/refs/heads/juegos', { sha: c.sha, force: true }, { vale: [404, 422] }))) await pide('POST', R() + '/git/refs', { ref: 'refs/heads/juegos', sha: c.sha });
-      N.retos = { rama: c.sha, at: ind.at, entero, datos, paquetes: paquetes.slice() }; guarda();
+      N.retos = { rama: c.sha, at: ind.at, f: FORMA_RETOS, entero, datos, paquetes: paquetes.slice() }; guarda();
     };
     subida = total ? { hechas: 0, total, retos: true } : null;
     while (faltan.length) {

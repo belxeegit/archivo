@@ -1,5 +1,56 @@
 # Novedades de relicario
 
+## 5.7.0
+
+- **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta
+  solo la nitidez mientras hay movimiento.
+- **Tu setup** se dibuja con menos trabajo: las luces que no llegan a una superficie ya no se calculan, lo tapado no se pinta y, mientras mueves cosas, las sombras
+  se reparten entre varios fotogramas. Detrás del cuarto ya no se sigue dibujando el fondo del menú.
+- **Menos tirón al entrar en Tu setup y al meter un juego en la consola**: el primer dibujo se prepara antes de enseñarlo. En la Vitrina, igual al cambiar de objeto.
+- **Menús y fichas**: el fondo desenfocado se hace una sola vez, en lugar de en cada fotograma.
+- Al salir de la estantería o de Tu setup, `registro.txt` apunta a cuántos fotogramas ha ido y con qué tarjeta gráfica.
+
+## 5.6.0
+
+- **La ventana de «Tu setup», alineada con lo que se ve fuera.** La calle giraba con la cámara y no cuadraba con el marco. Ahora las fachadas van paralelas a la
+  pared, con la misma perspectiva que la ventana, y el horizonte se queda a la altura de los ojos. Tampoco salen ya estiradas las fotos por abajo.
+- **Cinco vistas para elegir:** Ámsterdam, el mar, Venecia, rascacielos y nieve, cada una de día, de tarde, de noche y con lluvia. Se cambian en Decorar →
+  «Cuarto y luz» → Vista, o eligiendo la ventana y pulsando Select (0 en el teclado).
+- Solo se carga la foto que toca, en vez de las cuatro a la vez.
+
+## 5.5.0
+
+- **Consolas nuevas en 3D:** la PlayStation, la Nintendo DS Lite y la Game Boy Advance, que ahora es una **Game Boy Advance SP**.
+  La tapa de la PlayStation se abre y el disco entra; la SP y la DS Lite se abren solas después de meter el cartucho, y el juego sale en su pantalla.
+- **La Super Nintendo ya no se ve translúcida**, ni en tu setup, ni al meter el juego, ni en la tienda de los 90.
+
+## 5.4.0
+
+- **Mi álbum se filtra por rareza.** Encima de las cartas hay un botón por rareza, de bronce a rubí, más las animadas, con cuántas tienes y cuántas hay en ese
+  apartado. Con el mando, LT y RT pasan de una a otra; con el ratón, un clic. Si cambias de apartado, el filtro se mantiene.
+- «0 legendarias» y «0 raras» ya no salen: eran de las cartas antiguas de juegos.
+- **Cámara libre al admirar un objeto de la Vitrina.** El stick izquierdo mueve la cámara, el derecho gira (ahora también hasta verlo desde arriba) y LT y RT
+  acercan hasta 12 veces, más o menos rápido según lo que aprietes. X lo vuelve a centrar.
+- Con el ratón, arrastrar gira, el botón derecho mueve y la rueda acerca hacia lo que señalas.
+- Si has movido la cámara para mirar algo, el objeto deja de girar solo. Para cambiar de objeto al admirar, la cruceta o LB y RB.
+
+## 5.3.5
+
+- **Primero la portada y luego solo el vídeo.** Antes el vídeo del juego salía medio transparente encima de la portada y se veían las dos cosas mezcladas. Ahora
+  la portada está de fondo mientras carga y, cuando el vídeo empieza, se queda él solo, con la misma luz de siempre. En la lista de juegos, en la ficha y en Música.
+- Al cambiar de juego, el vídeo se funde con la portada del siguiente, sin que asome la del anterior.
+
+## 5.3.4
+
+- **«Tus juegos» se reparte en Discos, Cartuchos y Todos,** en vez de PlayStation, Nintendo y Cartuchos. Las tarjetas de DS, 3DS y Switch van con los cartuchos.
+  Dentro de cada apartado siguen ordenados por consola, y LB y RB saltan de una a otra. La estantería de «Tu setup» tiene los mismos.
+
+## 5.3.3
+
+- **«Adivina la carátula» ya no repite forma.** Con la mezcla, borrosa, pixelada y aumentada salían al azar y podía tocar la misma muchos días. Ahora en el
+  reto salen las tres cada tres días, nunca la misma dos días seguidos, y en las partidas libres siempre cambia respecto a la anterior.
+- Arreglado: si alguna vez pusiste una forma fija en Ajustes, los retos ya preparados podían seguir saliendo con ella aunque volvieras a la mezcla.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista
@@ -924,6 +975,7 @@ abren. Lo grande que ha llegado por el camino:
 - **Premio:** si llegas a 10 seguidas, un sobre de cartas (uno al día).
 - Las ventas y los años salen de las listas de juegos más vendidos de cada consola de Wikipedia. Solo aparecen los
   juegos que tienen carátula en tu archivo.
+
 ## 2.18.0
 
 - **Bingo**, nuevo en **Descubrir**. Un cartón de 3 × 3: cada fila es una consola y cada columna una categoría
@@ -1006,6 +1058,7 @@ abren. Lo grande que ha llegado por el camino:
   - **Skins**: dentro de la carpeta de cada personaje, por ejemplo `avatares\Quirrel - Hollow Knight\3-oro\azul.png`.
     Al abrir la carpeta de un personaje desde la app, las cinco carpetas se crean solas.
   - Lo que dejes suelto sigue con la rareza de siempre. Moverlos no te quita ni te duplica nada de lo que ya tienes.
+
 ## 2.15.10
 
 - **Importar solo lo nuevo de Skraper.** En Ajustes → Biblioteca hay una opción nueva, «Importar solo lo nuevo de
@@ -1423,6 +1476,7 @@ donde quedarse un rato. Lo grande que ha llegado por el camino:
   junto a su imagen en `Relicario-datos/usuario/avatares/` con el mismo nombre: `Zote - Hollow Knight.txt` o `link.txt`.
   Si el personaje tiene carpeta, vale un `frase.txt` dentro. Se usa la primera línea, y la tuya manda sobre la de la app.
   Un avatar sin frase sale igual que antes, sin nada.
+
 ## 1.15.0
 
 - **Cartuchos modelados en 3D:** en «Ver en 3D» de la ficha, el cartucho ya no es un bloque plano con la foto encima:
@@ -1996,4 +2050,3 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 - **Ruleta**: un juego al azar. Arriba eliges consola, década, género o «Solo de Japón». X vuelve a girar; Y abre la ficha.
 - **Galería de manuales**: todos los manuales que tengas de una consola, para hojearlos seguidos. LB RB: otro manual;
   LT RT: pasar página; A: ampliar.
-
