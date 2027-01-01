@@ -10,6 +10,16 @@
 - **Menús y fichas**: el fondo desenfocado se hace una sola vez, en lugar de en cada fotograma.
 - Al salir de la estantería o de Tu setup, `registro.txt` apunta a cuántos fotogramas ha ido y con qué tarjeta gráfica.
 
+## 5.4.0
+
+- **Mi álbum se filtra por rareza.** Encima de las cartas hay un botón por rareza, de bronce a rubí, más las animadas, con cuántas tienes y cuántas hay en ese
+  apartado. Con el mando, LT y RT pasan de una a otra; con el ratón, un clic. Si cambias de apartado, el filtro se mantiene.
+- «0 legendarias» y «0 raras» ya no salen: eran de las cartas antiguas de juegos.
+- **Cámara libre al admirar un objeto de la Vitrina.** El stick izquierdo mueve la cámara, el derecho gira (ahora también hasta verlo desde arriba) y LT y RT
+  acercan hasta 12 veces, más o menos rápido según lo que aprietes. X lo vuelve a centrar.
+- Con el ratón, arrastrar gira, el botón derecho mueve y la rueda acerca hacia lo que señalas.
+- Si has movido la cámara para mirar algo, el objeto deja de girar solo. Para cambiar de objeto al admirar, la cruceta o LB y RB.
+
 ## 5.3.5
 
 - **Primero la portada y luego solo el vídeo.** Antes el vídeo del juego salía medio transparente encima de la portada y se veían las dos cosas mezcladas. Ahora

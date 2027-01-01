@@ -376,7 +376,7 @@
   // Modo admirar: fuera textos y miniaturas, y el objeto en el centro, a toda pantalla.
   let admira = false, admK = 0, quieto = 0;
   function ponAdmira(si) {
-    if (admira === si) return; admira = si; quieto = 0; view.tZoom = 1; view.tPitch = 0;
+    if (admira === si) return; admira = si; quieto = 0; centra(); view.tPitch = 0;
     document.documentElement.classList.toggle('vt-admira', si); document.documentElement.classList.remove('vt-quieto'); B.play(si ? 'accept' : 'back'); B.hints();
   }
 
@@ -403,7 +403,23 @@
     tabs.classList.toggle('vt-tabs-mas', tabs.scrollLeft > 0); tabs.classList.toggle('vt-tabs-fin', tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 1);
   }
   let el = null, idx = 0, cur = null, loadTok = 0, raf = 0, tono = '';
-  const view = { yaw: -0.6, pitch: 0, zoom: 1, tYaw: -0.6, tPitch: 0, tZoom: 1, lastInput: 0 };
+  const view = { yaw: -0.6, pitch: 0, zoom: 1, tYaw: -0.6, tPitch: 0, tZoom: 1, lastInput: 0, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, sube: 0, alto: 2, girada: false };
+  // Cámara libre del modo admirar: además de girar, se mueve a los lados, arriba y abajo, llega a verlo desde encima y acerca
+  // mucho más. view.x/y/z es cuánto se ha apartado del centro el punto al que mira, medido en el propio objeto: así, al girar,
+  // lo que tenías en el centro sigue en el centro. Fuera del modo admirar todo va como siempre.
+  const CERCA = 12, lim = (v, a, b) => Math.max(a, Math.min(b, v));
+  const centra = () => { view.girada = false; view.tZoom = 1; view.tx = view.ty = view.tz = 0; };
+  const movida = () => admira && (view.girada || Math.abs(view.tZoom - 1) > 0.02 || Math.hypot(view.tx, view.ty, view.tz) > 0.01);
+  const fino = () => (admira ? 1 / Math.max(1, Math.sqrt(view.zoom)) : 1); // de cerca, al admirar, gira más despacio
+  function gira(dx, dy) { view.girada = admira; view.tYaw += dx; view.tPitch = lim(view.tPitch + dy, admira ? -0.35 : -0.5, admira ? 1.45 : 0.7); view.lastInput = performance.now(); }
+  function acerca(k) { view.tZoom = lim(view.tZoom * k, 0.6, admira ? CERCA : 2.6); view.lastInput = performance.now(); }
+  // dx, dy: cuánto se mueve la mirada, en altos de pantalla (a la derecha y hacia arriba).
+  function mueve(dx, dy) {
+    if (!cur) return; const a = dx * view.alto, b = dy * view.alto, wz = -Math.sin(view.sube) * b, c = Math.cos(view.yaw), s = Math.sin(view.yaw);
+    view.tx += c * a - s * wz; view.tz += s * a + c * wz; view.ty += Math.cos(view.sube) * b;
+    const r = Math.hypot(view.tx, view.tz), R = cur.ancho * 0.55; if (r > R) { view.tx *= R / r; view.tz *= R / r; }
+    view.ty = lim(view.ty, -cur.height * 0.47, cur.height * 0.6); view.lastInput = performance.now();
+  }
   function paintVitrina(host) {
     el = host; el.classList.add('vt-screen');
     if (!models.length) {
@@ -502,22 +518,30 @@
     // Si el modelo trae animación (un personaje que respira, una llama…), se reproduce la primera.
     if (md.clips.length && !reduce()) { v.mixer = new v.THREE.AnimationMixer(md.root); v.mixer.clipAction(md.clips[0]).play(); }
     sombraDe(v, f.group);
-    view.tYaw = view.yaw = f.yaw; view.tPitch = view.pitch = 0; view.tZoom = view.zoom = 1;
+    view.tYaw = view.yaw = f.yaw; view.tPitch = view.pitch = 0; centra(); view.zoom = 1; view.x = view.y = view.z = 0;
     Object.assign(entrada, { apaga: false, on: viva, t: 0, foco: viva ? 0 : 1, filo: viva ? 0 : 1 });
     if (!thumbOf(m)) makeThumb(m);
   }
-  // Ratón: arrastrar gira, la rueda acerca.
+  // Ratón: arrastrar gira y la rueda acerca. En el modo admirar, el botón derecho (o el central) mueve y la rueda va hacia donde apuntas.
   function wirePointer(cv) {
     if (cv.dataset.wired) return; cv.dataset.wired = '1';
     let drag = null;
-    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, mueve: admira && e.button > 0 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', (e) => {
       if (!drag) return;
-      view.tYaw += (e.clientX - drag.x) * 0.008; view.tPitch = Math.max(-0.5, Math.min(0.7, view.tPitch + (e.clientY - drag.y) * 0.005));
-      drag = { x: e.clientX, y: e.clientY }; view.lastInput = performance.now();
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, f = fino();
+      if (drag.mueve) mueve(-dx / cv.clientHeight, dy / cv.clientHeight); else gira(dx * 0.008 * f, dy * 0.005 * f);
+      drag.x = e.clientX; drag.y = e.clientY;
     });
-    cv.addEventListener('pointerup', () => { drag = null; });
-    cv.addEventListener('wheel', (e) => { view.tZoom = Math.max(0.6, Math.min(2.6, view.tZoom * (e.deltaY < 0 ? 1.1 : 0.9))); view.lastInput = performance.now(); e.preventDefault(); }, { passive: false });
+    for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { drag = null; });
+    cv.addEventListener('contextmenu', (e) => { if (admira) e.preventDefault(); });
+    cv.addEventListener('wheel', (e) => {
+      const antes = view.tZoom, k = e.deltaY < 0 ? 1.1 : 0.9; acerca(admira && k > 1 ? 1.18 : admira ? 0.85 : k); e.preventDefault();
+      if (!admira || view.tZoom <= antes) return;
+      const b = cv.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - 0.5, y = (e.clientY - b.top) / b.height - 0.5;
+      if (!apunta(x * 2, -y * 2)) return; // señalando al vacío, se acerca al centro: así no se pierde el objeto de vista
+      const f = (1 - antes / view.tZoom) * (view.zoom / antes); mueve((x * b.width / b.height) * f, -y * f);
+    }, { passive: false });
   }
   function startLoop() { if (!raf) raf = requestAnimationFrame(loop); }
   function loop(t) {
@@ -530,14 +554,18 @@
     const dt = Math.min(0.05, v.clock.getDelta());
     // Stick derecho: girar (izquierda/derecha) e inclinar (arriba/abajo).
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
-    if (Math.abs(st.x) + Math.abs(st.y) > 0.05) { view.tYaw += st.x * dt * 2.6; view.tPitch = Math.max(-0.5, Math.min(0.7, view.tPitch + st.y * dt * 1.6)); view.lastInput = t; }
-    if (zoomHeld) { view.tZoom = Math.max(0.6, Math.min(2.6, view.tZoom * (1 + zoomHeld * dt * 1.4))); view.lastInput = t; }
-    // Si no lo tocas en 3 s, gira despacito solo.
-    if (opt().spin !== false && !reduce() && t - view.lastInput > 3000) view.tYaw += dt * 0.35;
+    if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.6 * fino(), st.y * dt * 1.6 * fino());
+    // En el modo admirar, el stick izquierdo mueve y LT/RT responden según lo que aprietas.
+    const izq = admira ? palanca() : null, z = (admira && window.RelicarioLibre && RelicarioLibre.pide().z) || zoomHeld;
+    if (izq && (izq.x || izq.y)) mueve(izq.x * dt * 0.7, -izq.y * dt * 0.7);
+    if (z) acerca(Math.exp(z * dt * 1.4));
+    // Si no lo tocas en 3 s, gira despacito solo (si has movido la cámara para mirar algo, se queda quieto).
+    if (opt().spin !== false && !reduce() && !movida() && t - view.lastInput > 3000) view.tYaw += dt * 0.35;
     // Al acercar mucho el modelo, la descripción se aparta para no quedar encima de él.
     el.classList.toggle('vt-cerca', view.tZoom > 1.12);
     const k = reduce() ? 1 : 1 - Math.pow(0.001, dt);
     view.yaw += (view.tYaw - view.yaw) * k; view.pitch += (view.tPitch - view.pitch) * k; view.zoom += (view.tZoom - view.zoom) * k;
+    for (const e of ['x', 'y', 'z']) view[e] += (view['t' + e] - view[e]) * k;
     const extra = pasoEntrada(dt);
     if (cur) {
       cur.group.rotation.y = view.yaw + extra;
@@ -548,10 +576,18 @@
     // En el modo admirar pasa al centro y se acerca hasta llenar la pantalla.
     admK = reduce() ? +admira : admK + (+admira - admK) * (1 - Math.pow(0.004, dt)); if (Math.abs(admira - admK) < 0.0005) admK = +admira;
     const H = cur ? cur.height : 2, A = cur ? cur.ancho : 2, mez = (a, b) => a + (b - a) * admK, asp = w && h ? w / h : 16 / 9;
-    const dist = mez(6.4, Math.max(H, A / Math.min(1.5, asp * 0.85)) / 0.43 + A * 0.25) / view.zoom, lookY = mez(Math.min(1.25, 0.2 + H * 0.4), H * 0.47);
-    v.cam.aspect = asp;
-    v.cam.position.set(0, lookY + 0.3 + Math.sin(view.pitch) * dist, Math.cos(view.pitch) * dist);
-    v.cam.lookAt(0, lookY, 0);
+    const base = mez(6.4, Math.max(H, A / Math.min(1.5, asp * 0.85)) / 0.43 + A * 0.25), lookY = mez(Math.min(1.25, 0.2 + H * 0.4), H * 0.47) + view.y;
+    // Se acerca de verdad hasta la esfera que envuelve el objeto, para no meterse dentro; desde ahí amplía con el objetivo, como un teleobjetivo.
+    const cy = Math.cos(view.yaw + extra), sy = Math.sin(view.yaw + extra), mx = cy * view.x + sy * view.z, mz = cy * view.z - sy * view.x;
+    const alza = view.pitch + admK * 0.3 / base, R = Math.hypot(A, H) / 2 + 0.1, my = lookY - H / 2, td = my * Math.sin(alza) + mz * Math.cos(alza);
+    const tope = -td + Math.sqrt(Math.max(0, td * td - mx * mx - my * my - mz * mz + R * R)), dist = mez(base / view.zoom, Math.max(base / view.zoom, Math.min(tope, base)));
+    // Nunca por debajo de la peana: si no, taparía el objeto.
+    const sube = mez(view.pitch, Math.max(alza, Math.asin(lim((0.06 - lookY) / dist, -1, 1))));
+    v.cam.aspect = asp; v.cam.zoom = Math.max(1, mez(1, view.zoom * dist / base));
+    v.cam.position.set(mx, lookY + 0.3 * (1 - admK) + Math.sin(sube) * dist, mz + Math.cos(sube) * dist);
+    v.cam.lookAt(mx, lookY, mz);
+    view.sube = sube; view.alto = (2 * Math.tan(Math.PI * 16 / 180) * dist) / v.cam.zoom;
+    if (admira && view.tPitch < view.pitch && sube > alza) view.tPitch = Math.max(view.tPitch, sube - 0.3 / base); // al llegar al suelo, el stick no sigue acumulando
     if (w && h) v.cam.setViewOffset(w, h, -w * 0.155 * (1 - admK), h * mez(0.12, 0.01), w, h); else v.cam.clearViewOffset();
     // Las ayudas de abajo se van solas a los 3 s; vuelven al pulsar un botón.
     if (admira) { quieto += dt; document.documentElement.classList.toggle('vt-quieto', quieto > 3); }
@@ -561,6 +597,10 @@
     v.renderer.render(v.scene, v.cam); fin();
     raf = requestAnimationFrame(loop);
   }
+  function apunta(x, y) { // ¿hay objeto debajo del ratón?
+    if (!cur || !V) return false; const T = V.THREE, r = new T.Raycaster(); r.setFromCamera(new T.Vector2(x, y), V.cam); return r.intersectObject(cur.group, true).length > 0;
+  }
+  const palanca = () => (window.Input && Input.leftStick ? Input.leftStick() : { x: 0, y: 0 });
   let zoomHeld = 0, zoomTimer = 0;
   function zoomPulse(d) { zoomHeld = d; clearTimeout(zoomTimer); zoomTimer = setTimeout(() => { zoomHeld = 0; }, 180); }
 
@@ -578,17 +618,19 @@
     },
     get crumb() { return ['Mi colección', 'Vitrina']; },
     hints: () => (!models.length ? [['A', 'Abrir carpeta'], ['B', 'Volver']]
-      : admira ? [['◀ ▶', 'Modelo'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['B', 'Salir']]
+      : admira ? [['◀ ▶', 'Modelo'], ['L', 'Mover'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['X', 'Centrar'], ['B', 'Salir']]
       : [['▲', 'Admirar'], ['▼', 'Ver todos'], ['◀ ▶', 'Modelo'], ...(grupos.length > 1 ? [['LB RB', 'Saga']] : []), ...(innerWidth < 1200 ? [] : [['R', 'Girar']]), ['LT RT', 'Zoom'], ...(owned(models[idx]) && gameOf(models[idx] || {}) ? [['A', 'Ficha']] : []), ...(innerWidth < 1200 ? [] : [['X', 'Carpeta']]), ['B', 'Volver']]), // en ventanas estrechas no caben todas
     onAction: (a) => {
       if (!models.length) return false;
+      // En el modo admirar, el stick izquierdo mueve la cámara: que no cambie de modelo ni salga (eso lo hace la cruceta).
+      if (admira && ['left', 'right', 'up', 'down'].includes(a)) { const s = palanca(); if (s.x || s.y) { quieto = 0; return true; } }
       if ((a === 'prev' || a === 'next') && !admira) { const k = (gi + (a === 'next' ? 1 : -1) + grupos.length) % grupos.length; if (grupos.length > 1) { select(primero(k)); B.play('move'); } return true; }
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { select(idx + (a === 'right' || a === 'next' ? 1 : -1)); B.play('move'); return true; }
       quieto = 0;
       if (a === 'up' || (admira && (a === 'down' || a === 'back' || a === 'accept'))) { ponAdmira(a === 'up'); return true; }
       if (a === 'down') { if (models.length > 1) { B.play('accept'); B.openScreen('vitrina-todo'); } return true; }
       if (admira && (a === 'menu' || a === 'profile')) { ponAdmira(false); return false; }
-      if (admira && a === 'mark') return true;
+      if (admira && a === 'mark') { centra(); view.tPitch = 0; view.lastInput = performance.now(); B.play('move'); return true; }
       if (a === 'pagePrev' || a === 'pageNext') { zoomPulse(a === 'pageNext' ? 1 : -1); return true; }
       if (a === 'accept' && !owned(models[idx])) { B.toast('Aún no lo tienes: te puede tocar en un sobre'); return true; }
       if (a === 'accept') { const g = gameOf(models[idx]); if (g) { B.play('accept'); B.openGame(g); } else B.toast('Este modelo no está relacionado con ningún juego del archivo. Llámalo «Nombre - Juego»'); return true; }
