@@ -1,7 +1,9 @@
 # Novedades de relicario
 
-## 5.14.1
+## 5.15.0
 
+- **Avatares de sobre, con más chicha en Logros**: cada uno enseña su rareza (marco de color y estrellas), la carátula de su juego y sus skins en miniatura, con las que te faltan en silueta. Con X se abre la ficha del juego.
+  En los que aún no tienes solo se ven la rareza y la saga.
 - **Doce avatares de sobre que no tenían frase ya la tienen**: Aurelia, Huesitos, Tetra, Kaepora Gaebora, Luis Escamas, Gallica, Shawn Frost, Aphrodite, Cubone, Meowth, Entei y Giratina.
 - **Vitrina**: el eón final de Braska (Final Fantasy X) ya lleva su descripción.
 
