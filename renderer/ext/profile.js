@@ -612,53 +612,58 @@
     // 2.5: tus últimos logros de RetroAchievements (si tienes la cuenta puesta) van delante de los de relicario.
     const raChips = window.RelicarioRA ? window.RelicarioRA.chipsHtml(recent.length ? 2 : 4) : '';
     const stat = (label, v) => `<div class="pf-stat"><b>${v}</b><span>${label}</span></div>`;
-    el.innerHTML = `<div class="pf" style="--pf-c:${av ? av.color : 'var(--bs-color-accent)'}">
-      <aside class="pf-card">
-        ${avatarHtml(prof.avatar, 'pf-avatar-xl')}
-        <h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1>
-        <div class="pf-sub">${av ? `${esc(av.name)}${av.from ? ' · ' + esc(av.from) : ''}` : 'Sin avatar todavía'}</div>
-        ${av ? fraseHtml(av.id, 'pf-frase') : ''}
-        ${persona ? `<div class="pf-persona">${esc(persona)}</div>` : ''}
-        <div class="pf-actions">
-          <button type="button" class="btn" data-nav data-act="name">✎ Cambiar nombre</button>
-          <button type="button" class="btn" data-nav data-act="avatars">Logros y avatares</button>
-          <button type="button" class="btn" data-nav data-act="timeline">Tu vida jugona</button>
-          <button type="button" class="btn" data-nav data-act="card">Tarjeta para compartir</button>
+    const det = Object.values(D.data.games).filter((e) => e.verified).length;
+    // 5.9.0 (Juanjo): tu personaje en grande a la derecha; a la izquierda, tus cifras, tus favoritos y tus cartas en abanico.
+    const ra = window.RelicarioRA ? window.RelicarioRA.statHtml() : '';
+    el.innerHTML = `<div class="yo-bg pf-bg"></div><div class="pf" style="--pf-c:${av ? av.color : 'var(--bs-color-accent)'}">
+      <header class="pf-head">
+        <div class="pf-id"><h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1><button type="button" class="btn" data-nav data-act="edit">Editar perfil</button></div>
+        <div class="pf-sub">${av ? `${esc(av.name)}${av.from ? ' · ' + esc(av.from) : ''}` : 'Sin avatar todavía'}${persona ? ` · ${esc(persona)}` : ''}${av ? fraseHtml(av.id, 'pf-frase') : ''}</div>
+        <div class="pf-stats">
+          ${stat('jugados', t.n.played)}${stat('terminados', t.n.finished)}${stat(`en ${new Date().getFullYear()}`, t.n.year)}${stat('consolas', t.n.consoles)}
+          ${stat('logros', unlocked.length)}${stat('nota media', t.avg ? t.avg.toLocaleString('es', { maximumFractionDigits: 1 }) + ' ★' : '—')}${t.n.comments ? stat('comentarios', t.n.comments) : ''}${det ? stat('detectados', det) : ''}
         </div>
+      </header>
+      <section class="pf-main">
+        <h2 class="pf-h">Mis favoritos</h2>
+        ${shelf.length ? `<div class="pf-shelf">${shelf.map((x) => `<button type="button" class="pf-cover" data-nav data-juego="${esc(x.id)}" title="${esc(x.title)}">${x.cover ? `<img src="${esc(x.cover)}" alt="${esc(x.title)}">` : `<span>${esc(x.title)}</span>`}</button>`).join('')}</div>`
+          : '<p class="empty">Aquí saldrán tus juegos favoritos y los de mejor nota. Márcalos en la pestaña Diario de cada ficha.</p>'}
+        ${window.RelicarioSobres && RelicarioSobres.expoHtml ? RelicarioSobres.expoHtml() : ''}
+        <h2 class="pf-h">Últimos logros</h2>
+        ${raChips || recent.length ? `<div class="pf-recent" data-nav data-act="avatars">${raChips}${recent.slice(0, raChips ? 2 : 4).map((a) => `<div class="pf-chip">${avatarHtml(a.avatar.id, 'pf-avatar-sm')}<span><b>${esc(a.title)}</b>${esc(a.avatar.name)}</span></div>`).join('')}</div>`
+          : '<p class="empty">Marca tu primer juego como jugado (X en la fila de juegos) y desbloquearás tu primer avatar.</p>'}
+        ${ra}
+      </section>
+      <div class="pf-edit nav-trap" ${editando ? '' : 'hidden'}><div class="pf-edit-in">
+        <h2>Editar perfil</h2>
+        <button type="button" class="btn" data-nav data-act="name">Cambiar nombre</button>
+        <button type="button" class="btn" data-nav data-act="avatars">Cambiar avatar</button>
         <!-- 2.15.3 (Juanjo): si la consola tiene logo, solo el logo (el nombre se cortaba) -->
         <div class="pf-console diary-row" data-nav data-act="console">
           <span class="diary-label">Consola favorita</span>
           <span class="diary-value"><b class="diary-arrow">‹</b><span class="diary-v${pc && pc.logo ? ' pf-logo-only' : ''}"${pc ? ` title="${esc(pc.name)}"` : ''}>${pc ? (pc.logo ? `<img class="pf-console-logo" src="${esc(pc.logo)}" alt="${esc(pc.name)}">` : `${esc(pc.name)}${!prof.console ? ' <small>(auto)</small>' : ''}`) : '—'}</span><b class="diary-arrow">›</b></span>
         </div>
-      </aside>
-      <section class="pf-main">
-        <div class="pf-stats">
-          ${stat('Jugados', t.n.played)}${stat('Terminados', t.n.finished)}${stat(`En ${new Date().getFullYear()}`, t.n.year)}
-          ${stat('Consolas', t.n.consoles)}${stat('Comentarios', t.n.comments)}${stat('Nota media', t.avg ? t.avg.toLocaleString('es', { maximumFractionDigits: 1 }) + ' ★' : '—')}
-          ${stat('Detectados ⚡', Object.values(D.data.games).filter((e) => e.verified).length)}
-          ${stat('Logros', `${unlocked.length}<small>/${ACHIEVEMENTS.length}</small>`)}
-          ${window.RelicarioRA ? window.RelicarioRA.statHtml() : ''}
-        </div>
-        ${window.RelicarioSobres && RelicarioSobres.expoHtml ? RelicarioSobres.expoHtml() : ''}
-        <h2 class="pf-h">Vitrina</h2>
-        ${shelf.length ? `<div class="pf-shelf">${shelf.map((x, i) => `
-          <figure style="--i:${i}"><div class="pf-cover">${D.coverInner(x)}</div>
-            <figcaption><b>${esc(x.title)}</b>${x.e.rating ? D.stars(x.e.rating) : ''}${x.e.favorite ? ' <span class="wr-heart">♥</span>' : ''}</figcaption></figure>`).join('')}</div>`
-          : '<p class="empty">Aquí saldrán tus juegos favoritos y los de mejor nota. Márcalos en la pestaña Diario de cada ficha.</p>'}
-        <h2 class="pf-h">Últimos logros</h2>
-        ${raChips || recent.length ? `<div class="pf-recent">${raChips}${recent.slice(0, raChips ? 2 : 4).map((a) => `<div class="pf-chip">${avatarHtml(a.avatar.id, 'pf-avatar-sm')}<span><b>${esc(a.title)}</b>${esc(a.avatar.name)}</span></div>`).join('')}</div>`
-          : '<p class="empty">Marca tu primer juego como jugado (X en la fila de juegos) y desbloquearás tu primer avatar.</p>'}
-      </section>
+      </div></div>
     </div>`;
+    if (window.RelicarioYo) window.RelicarioYo.pinta(el.querySelector('.pf-bg'));
+    el.querySelector('[data-act="edit"]').onclick = () => editar(el, true);
+    el.querySelector('.pf-edit').onclick = (ev) => { if (ev.target.classList.contains('pf-edit')) editar(el, false); };
     el.querySelector('[data-act="name"]').onclick = () => D.editText({
       kicker: 'Tu nombre', title: 'Mi perfil', initial: prof.name, max: 24,
       onSave: (txt) => { prof.name = txt; saveProf(); setTimeout(() => B.refresh(), 0); },
     });
-    el.querySelector('[data-act="avatars"]').onclick = () => B.openScreen('logros');
+    el.querySelectorAll('[data-act="avatars"]').forEach((b) => { b.onclick = () => { editando = false; B.openScreen('logros'); }; });
     el.querySelector('[data-act="console"]').onclick = () => changeConsole(1);
-    el.querySelector('[data-act="timeline"]').onclick = () => B.openScreen('linea');
-    el.querySelector('[data-act="card"]').onclick = () => B.openScreen('tarjeta');
+    el.querySelectorAll('[data-juego]').forEach((b) => { b.onclick = () => { const g = (B.library.games || []).find((x) => x.id === b.dataset.juego); if (g) B.openGame(g); else D.toast('Este juego no está en la biblioteca'); }; });
     if (window.RelicarioSobres && RelicarioSobres.expoBind) RelicarioSobres.expoBind(el); // 2.14.0: expositor de cartas
+  }
+  let editando = false;
+  function editar(el, si) {
+    editando = si;
+    const c = el.querySelector('.pf-edit'); if (!c) return;
+    c.hidden = !si;
+    if (window.Theme) Theme.play(si ? 'accept' : 'back');
+    B.focus(el.querySelector(si ? '[data-act="name"]' : '[data-act="edit"]')); B.hints();
   }
   function changeConsole(d) {
     const opts = ['', ...(B.library.platforms || []).map((p) => p.id)];
@@ -671,14 +676,16 @@
   }
   B.registerScreen('perfil', {
     render: (el) => { el.classList.add('pf-screen'); renderProfile(el); },
+    onShow: (el) => { editando = false; const c = el.querySelector('.pf-edit'); if (c) c.hidden = true; },
     onAction(action) {
       const f = B.focused;
+      if (action === 'back' && editando) { editar(document.querySelector('.screen.active'), false); return true; }
       if (f && f.dataset.act === 'console' && (action === 'left' || action === 'right')) { changeConsole(action === 'left' ? -1 : 1); return true; }
       return false;
     },
     get hints() {
       const f = B.focused;
-      return f && f.dataset.act === 'console' ? [['◀ ▶', 'Cambiar'], ['B', 'Volver']] : f && f.dataset.act === 'expo' ? [['A', 'Elegir mis cartas'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']];
+      return f && f.dataset.act === 'console' ? [['◀ ▶', 'Cambiar'], ['B', 'Volver']] : f && f.dataset.act === 'expo' ? [['A', 'Elegir mis cartas'], ['B', 'Volver']] : f && f.dataset.juego ? [['A', 'Ver ficha'], ['B', 'Volver']] : f && f.classList.contains('pf-recent') ? [['A', 'Ver mis logros'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']];
     },
     crumb: ['Mi perfil'],
   });
@@ -698,47 +705,135 @@
     return `<span class="ach-tiers">${TIER_NAMES.map((n, i) => `<i class="t${i} ${i <= k ? 'on' : ''}" title="${n}: ${goals[i]}">${TIER_ICONS[i]}</i>`).join('')}
       ${next ? `<span class="ach-bar ach-bar-next"><i style="width:${Math.min(100, (raw / next) * 100)}%"></i></span><span class="ach-n">${raw} / ${next} para ${TIER_NAMES[k + 1].toLowerCase()}</span>` : '<span class="ach-n">¡Nivel máximo!</span>'}</span>`;
   }
+  // ---------- 5.9.0: la pared de Logros, con tres apartados (LB RB): relicario, RetroAchievements y Steam ----------
+  let fuente = 'relicario', pared = 0; // pared: turno de lo que se está cargando
+  const cara = (id) => { const i = imgOf(id), av = avatarById(id); return i ? `<img src="${esc(i)}" alt="" loading="lazy">` : `<span class="ach-ini">${esc(initials(av ? av.name : id))}</span>`; };
+  const nf = (n) => Number(n || 0).toLocaleString('es', { useGrouping: 'always' });
+  const steamJuegos = () => (B.library.games || []).filter((g) => g.steam && g.steam.minutes > 0).sort((a, b) => (b.steam.last || 0) - (a.steam.last || 0) || b.steam.minutes - a.steam.minutes);
+  const fuentes = () => [['relicario', 'relicario'], ...(window.RelicarioRA && window.RelicarioRA.lista ? [['ra', 'RetroAchievements']] : []), ...(api.steamJuego && steamJuegos().length ? [['steam', 'Steam']] : [])];
+  function marcoLogros(resumen, pared, aviso = '') {
+    const fs = fuentes();
+    return `<div class="ach"><header class="ach-head"><h1>Logros y avatares</h1><span class="ach-sum">${resumen}</span></header>
+      ${fs.length > 1 ? `<nav class="ach-fs"><kbd>LB</kbd>${fs.map(([id, n]) => `<button type="button" data-fuente="${id}" class="${id === fuente ? 'on' : ''}">${n}</button>`).join('')}<kbd>RB</kbd></nav>` : ''}
+      <div class="ach-body"><div class="ach-grid">${pared || `<p class="empty">${aviso}</p>`}</div><aside class="ach-panel"></aside></div></div>`;
+  }
+  function panelLogro(el, html, color) {
+    const p = el.querySelector('.ach-panel'); if (!p) return;
+    p.innerHTML = `<div class="ach-p-in">${html}</div>`;
+    el.style.setProperty('--ach-c', color || '#39415a');
+  }
+  const cableaFuentes = (el) => el.querySelectorAll('[data-fuente]').forEach((b) => { b.onclick = () => ponFuente(el, b.dataset.fuente); });
+  function ponFuente(el, id) {
+    fuente = id; if (window.Theme) Theme.play('move');
+    renderAchievements(el); el.scrollTop = 0;
+    B.focus(el.querySelector('.ach-item') || el.querySelector('[data-nav]')); B.hints();
+  }
+  const fechaCorta = (d) => (isNaN(d) ? '' : d.toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }));
+  let deFuera = []; // lo que hay en la pared de RetroAchievements o de Steam
+  const ORDEN_MAX = 600; // en la pared, los últimos 600
+  function pintaFuera(el, resumen, aviso, conserva) {
+    const f0 = B.focused, act = conserva && f0 && f0.dataset && f0.previousElementSibling ? f0.dataset.k : ''; // si aún estás en el primero, sigues en el primero
+    el.innerHTML = marcoLogros(deFuera.length > ORDEN_MAX ? `${resumen} · aquí, los últimos ${ORDEN_MAX}` : resumen, deFuera.slice(0, ORDEN_MAX).map((a) => `<button type="button" class="ach-item ok ach-fuera" data-nav data-k="${esc(a.k)}" title="${esc(a.title)}"><img src="${esc(a.badge)}" alt="" loading="lazy"></button>`).join(''), aviso);
+    cableaFuentes(el);
+    const ver = (n) => {
+      const a = deFuera.find((x) => x.k === n.dataset.k); if (!a) return;
+      panelLogro(el, `<img class="ach-insignia" src="${esc(a.badge)}" alt=""><h2>${esc(a.title)}</h2><p class="ach-who">${esc(a.game)}</p><p class="ach-ref">${esc(a.donde)}</p><p class="ach-desc">${esc(a.desc)}</p><p class="ach-when">${esc(a.pie)}</p>`, '#39415a');
+    };
+    el.querySelectorAll('.ach-item').forEach((n) => { n.addEventListener('bs-focus', () => ver(n)); n.onclick = () => { const a = deFuera.find((x) => x.k === n.dataset.k), g = a && a.ficha(); if (g) B.openGame(g); else D.toast('Este juego no está en la biblioteca'); }; });
+    const n = (act && el.querySelector(`.ach-item[data-k="${CSS.escape(act)}"]`)) || el.querySelector('.ach-item');
+    if (n) { ver(n); if (B.screen === 'logros') B.focus(n); }
+    if (B.screen === 'logros') B.hints();
+  }
+  const sigue = (el, mio, f) => mio === pared && fuente === f && el.isConnected && el.querySelector('.ach');
+  async function paredRA(el) {
+    const mio = ++pared, RA = window.RelicarioRA; deFuera = [];
+    pintaFuera(el, '', 'Preguntando a RetroAchievements…');
+    const d = await RA.ganados();
+    if (!sigue(el, mio, 'ra')) return;
+    if (!d || d.error) { pintaFuera(el, '', `No se pudo hablar con RetroAchievements${d && d.error ? `: ${esc(d.error)}` : ''}.`); return; }
+    deFuera = d.achs.map((a) => ({ k: 'r' + a.id, title: a.title, game: a.game, donde: a.console, desc: a.desc, badge: a.badge, ficha: () => RA.ficha(a.gameId),
+      pie: [`${a.pts} ${a.pts === 1 ? 'punto' : 'puntos'}${a.hard ? ' · hardcore' : ''}`, a.date ? fechaCorta(new Date(a.date.replace(' ', 'T') + 'Z')) : ''].filter(Boolean).join(' · ') }));
+    const p = RA.perfil || {};
+    pintaFuera(el, [`${nf(d.achs.length)} ganados`, p.points ? `${nf(p.points)} puntos` : '', p.mastered ? `${nf(p.mastered)} ${p.mastered === 1 ? 'juego dominado' : 'juegos dominados'}` : '', p.rank ? `puesto ${nf(p.rank)}` : '', d.aviso ? 'sin conexión: es lo último que se supo' : ''].filter(Boolean).join(' · '),
+      'Aún no has ganado ninguno. Se ganan jugando con tu sesión iniciada en el emulador.', true);
+  }
+  // Steam solo cuenta los logros juego a juego: se pregunta de cuatro en cuatro y la pared se va llenando. Se guarda para la próxima vez.
+  async function paredSteam(el) {
+    const mio = ++pared, js = steamJuegos(), cola = js.slice(), got = []; let n = 0, priv = 0, fallos = 0, total = 0, ult = 0;
+    const t0 = performance.now(); deFuera = [];
+    const pinta = (fin) => {
+      deFuera = got.slice().sort((a, b) => b.f - a.f);
+      const queda = n > 7 ? Math.ceil(((performance.now() - t0) / n) * (js.length - n) / 1000) : 0;
+      const tr = `mirando tus juegos, ${Math.floor((n / js.length) * 100)} %${queda > 4 ? `, quedan unos ${queda > 90 ? Math.round(queda / 60) + ' min' : queda + ' s'}` : ''}`;
+      pintaFuera(el, `${nf(got.length)} de ${nf(total)} en ${nf(n)} ${n === 1 ? 'juego' : 'juegos'}${fin ? (fallos ? ` · ${fallos} sin respuesta` : '') : ' · ' + tr}`,
+        !fin ? 'Preguntando a Steam…' : priv ? 'Steam no deja ver cuáles tienes. En tu perfil de Steam → Editar perfil → Privacidad, pon «Detalles del juego» en Público.'
+          : fallos === js.length ? 'No se pudieron ver los logros de Steam. Revisa tu clave en Ajustes → Cuentas.' : 'Aún no has ganado ninguno.', true);
+    };
+    pinta(false);
+    await Promise.all([0, 1, 2, 3].map(async () => {
+      while (cola.length && sigue(el, mio, 'steam')) {
+        const g = cola.shift(), d = await api.steamJuego('logros-pared', g.steam.appid, g.steam.last || 1).catch((e) => ({ error: e.message }));
+        n++;
+        if (!d || d.error) fallos++;
+        else if (d.privado) priv++;
+        else { total += d.total || 0; for (const a of d.achs || []) if (a.si) got.push({ k: `s${g.steam.appid}-${a.id}`, f: a.fecha || 0, title: a.title, game: g.title, donde: 'Steam', desc: a.desc || '', badge: a.icon, ficha: () => g,
+          pie: [a.pct ? `lo tiene el ${a.pct.toLocaleString('es', { maximumFractionDigits: 1 })} % de los jugadores` : '', a.fecha ? fechaCorta(new Date(a.fecha * 1000)) : ''].filter(Boolean).join(' · ') }); }
+        if (sigue(el, mio, 'steam') && B.screen === 'logros' && performance.now() - ult > 1500) { ult = performance.now(); pinta(false); }
+      }
+    }));
+    if (sigue(el, mio, 'steam')) pinta(true);
+  }
   function renderAchievements(el) {
+    if (!fuentes().some(([id]) => id === fuente)) fuente = 'relicario';
+    if (fuente === 'ra') { paredRA(el); return; }
+    if (fuente === 'steam') { paredSteam(el); return; }
+    pared++;
     const t = totals(true);
     const done = ACHIEVEMENTS.filter((a) => prof.unlocked[a.id]).length;
     // Primero los desbloqueados, luego los que tienes más cerca.
     const list = ACHIEVEMENTS.map((a) => ({ a, p: progressOf(a, t), ok: !!prof.unlocked[a.id] }))
       .sort((x, y) => (y.ok - x.ok) || (tierOf(y.a) - tierOf(x.a)) || ((!!x.a.secret) - (!!y.a.secret)) || (y.p / y.a.goal) - (x.p / x.a.goal));
     // 1.9.1: avatares de los sobres. Los tuyos van tras los logros conseguidos; los que faltan, al final.
-    const extras = extraAvatars(), exHtml = (av, i) => {
+    const extras = extraAvatars();
+    const exHtml = (av) => {
+      const own = avUnlocked(av);
+      return `<button type="button" class="ach-item ach-extra ${own ? 'ok' : 'locked'} ${prof.avatar === av.id ? 'current' : ''}" data-nav data-av="${esc(av.id)}" style="--av:${av.color}" title="${own ? esc(av.name) : '???'}">
+          ${own ? cara(av.id) : '<span class="ach-q">?</span>'}</button>`;
+    };
+    const exPanel = (av) => {
       const own = avUnlocked(av), l = skinsOf(av.id), have = l.filter(skinOwned).length;
-      return `<article class="ach-item ach-extra ${own ? 'ok' : 'locked'} ${prof.avatar === av.id ? 'current' : ''}" data-nav data-av="${esc(av.id)}" style="--av:${av.color};--i:${i}">
-          ${own ? avatarHtml(av.id, 'pf-avatar-md') : `<div class="pf-avatar pf-avatar-md locked"><span>?</span><i class="pf-lock">✉</i></div>`}
-          <div class="ach-text">
-            <b class="ach-title">${own ? esc(av.name) : '???'}</b>
-            <span class="ach-ref">Avatar de los sobres${av.from ? ' · ' + esc(av.from) : ''}</span>
-            ${own ? fraseHtml(av.id, 'ach-frase') : ''}
-            <span class="ach-desc">${own ? (l.length > 1 ? '' : 'Ganado en un sobre') : 'Sale en los sobres'}</span>
-            ${own && l.length > 1 ? `<span class="ach-skins">🎨 ${have} / ${l.length} skins</span>` : ''}
-          </div>
-          ${prof.avatar === av.id ? '<span class="ach-badge">En uso</span>' : ''}
-        </article>`;
+      return `${own ? avatarHtml(av.id, 'ach-big') : '<div class="pf-avatar ach-big locked"><span>?</span></div>'}
+        <h2>${own ? esc(av.name) : 'Avatar de los sobres'}</h2>
+        ${own && av.from ? `<p class="ach-ref">${esc(av.from)}</p>` : ''}${own ? fraseHtml(av.id, 'ach-frase') : ''}
+        <p class="ach-desc">${own ? (l.length > 1 ? `${have} de ${l.length} skins` : 'Ganado en un sobre') : 'Ábrelo en un sobre para saber quién es'}</p>
+        ${prof.avatar === av.id ? '<p class="ach-uso">Es tu avatar</p>' : ''}`;
     };
     const okN = list.filter((x) => x.ok).length;
     const exOwn = extras.filter(avUnlocked), exLocked = extras.filter((a) => !avUnlocked(a));
-    el.innerHTML = `<div class="ach">
-      <header class="ach-head"><h1>Logros y avatares</h1><span>${done} de ${ACHIEVEMENTS.length} desbloqueados · ${strictOn() ? 'solo cuentan los juegos detectados ⚡' : 'cuentan los juegos de tu diario'}</span></header>
-      <div class="ach-grid">${list.slice(0, okN).map(achHtml).join('')}${exOwn.map((av, i) => exHtml(av, okN + i)).join('')}${list.slice(okN).map((x, i) => achHtml(x, okN + exOwn.length + i)).join('')}${exLocked.map((av, i) => exHtml(av, list.length + exOwn.length + i)).join('')}</div>
-    </div>`;
-    function achHtml({ a, p, ok }, i) { return `
-        <article class="ach-item ${ok ? 'ok' : 'locked'} ${ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : ''} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color};--i:${i}">
-          ${avatarHtml(a.avatar.id, 'pf-avatar-md', !ok && !avUnlocked(avatarById(a.avatar.id)))}
-          <div class="ach-text">
-            <b class="ach-title">${a.secret && !ok ? 'Logro secreto' : esc(a.title)}</b>
-            <span class="ach-ref">${a.secret && !ok ? '???' : esc(a.ref || '')}</span>
-            <span class="ach-desc">${a.secret && !ok ? 'Sigue jugando…' : esc(a.desc)}</span>
-            ${ok ? `<span class="ach-who">${esc(a.avatar.name)} <small>· ${esc(a.avatar.from)}</small></span>${fraseHtml(a.avatar.id, 'ach-frase')}${skinsBadge(a.avatar.id)}${tierHtml(a, t)}
-                   <span class="ach-when">${esc(whenText(a))}</span>`
-                 : a.secret ? '<span class="ach-n">🔒</span>'
-                 : `<span class="ach-bar"><i style="width:${(p / a.goal) * 100}%"></i></span><span class="ach-n">${p} / ${a.goal}</span>`}
-          </div>
-          ${prof.avatar === a.avatar.id ? '<span class="ach-badge">En uso</span>' : ''}
-        </article>`; }
+    const orden = [...list.slice(0, okN).map((x) => achHtml(x)), ...exOwn.map((av) => exHtml(av)), ...list.slice(okN).map((x) => achHtml(x)), ...exLocked.map((av) => exHtml(av))];
+    el.innerHTML = marcoLogros(`${done} de ${ACHIEVEMENTS.length}${exOwn.length ? ` · ${exOwn.length} ${exOwn.length === 1 ? 'avatar' : 'avatares'} de sobre` : ''}${strictOn() ? ' · solo cuentan los juegos detectados ⚡' : ''}`, orden.join(''));
+    // 5.9.0 (Juanjo): pared de avatares; los datos, solo del que está elegido.
+    const ver = (n) => {
+      const av = n.dataset.av, x = av ? null : list.find((y) => y.a.id === n.dataset.id);
+      panelLogro(el, av ? exPanel(avatarById(av)) : achPanel(x), av ? avatarById(av).color : x.a.avatar.color);
+    };
+    el.querySelectorAll('.ach-item').forEach((n) => n.addEventListener('bs-focus', () => ver(n)));
+    const primero = el.querySelector('.ach-item.current') || el.querySelector('.ach-item');
+    if (primero) ver(primero);
+    function achHtml({ a, ok }) {
+      const t = ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : '', secreto = a.secret && !ok;
+      return `<button type="button" class="ach-item ${ok ? 'ok' : 'locked'} ${t} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color}" title="${secreto ? 'Logro secreto' : esc(a.title)}">
+          ${secreto ? '<span class="ach-q">?</span>' : cara(a.avatar.id)}</button>`;
+    }
+    function achPanel({ a, p, ok }) {
+      if (a.secret && !ok) return '<div class="pf-avatar ach-big locked"><span>?</span></div><h2>Logro secreto</h2><p class="ach-desc">Sigue jugando…</p>';
+      return `<div class="${ok ? '' : 'ach-apagado'}">${avatarHtml(a.avatar.id, 'ach-big')}</div>
+        <h2>${esc(a.title)}</h2><p class="ach-who">${esc(a.avatar.name)}</p><p class="ach-ref">${esc(a.ref || a.avatar.from || '')}</p>
+        ${ok ? fraseHtml(a.avatar.id, 'ach-frase') : ''}<p class="ach-desc">${esc(a.desc)}</p>
+        ${ok ? `${tierHtml(a, t)}${skinsBadge(a.avatar.id)}<p class="ach-when">${esc(whenText(a))}</p>${prof.avatar === a.avatar.id ? '<p class="ach-uso">Es tu avatar</p>' : ''}`
+          : `<span class="ach-bar"><i style="width:${(p / a.goal) * 100}%"></i></span><p class="ach-n">${p} de ${a.goal}</p>`}`;
+    }
+    cableaFuentes(el);
     el.querySelectorAll('.ach-extra').forEach((n) => {
       n.onclick = () => {
         const av = avatarById(n.dataset.av);
@@ -755,10 +850,6 @@
         if (a && prof.unlocked[a.id] && skinsOf(a.avatar.id).length > 1) { skinFor = a.avatar.id; if (window.Theme) Theme.play('accept'); B.openScreen('skins'); return; }
         useAvatar(n.dataset.id);
       };
-      n.addEventListener('bs-focus', () => {
-        const a = ACHIEVEMENTS.find((x) => x.id === n.dataset.id), f = el.querySelector('#ach-file');
-        if (a && f && !(a.secret && !prof.unlocked[a.id])) f.textContent = `${a.avatar.id}.png`;
-      });
     });
   }
   function skinsBadge(id) {
@@ -780,10 +871,18 @@
   }
   B.registerScreen('logros', {
     render: (el) => renderAchievements(el),
+    onAction(a) {
+      if (a !== 'prev' && a !== 'next') return false;
+      const fs = fuentes(), i = fs.findIndex(([id]) => id === fuente);
+      if (fs.length > 1) ponFuente(document.querySelector('.screen.active'), fs[(i + (a === 'next' ? 1 : -1) + fs.length) % fs.length][0]);
+      return true;
+    },
     get hints() {
+      const mas = fuentes().length > 1 ? [['LB RB', 'Apartado']] : [];
+      if (fuente !== 'relicario') return [...mas, ...(B.focused && B.focused.dataset.k ? [['A', 'Ver el juego']] : []), ['B', 'Volver']];
       const f = B.focused, ok = f && f.classList.contains('ok');
       const a = ok && ACHIEVEMENTS.find((x) => x.id === f.dataset.id), id = f && (f.dataset.av || (a && a.avatar.id));
-      return ok ? [['A', id && skinsOf(id).length > 1 ? 'Elegir skin' : 'Usar como avatar'], ['B', 'Volver']] : [['B', 'Volver']];
+      return ok ? [['A', id && skinsOf(id).length > 1 ? 'Elegir skin' : 'Usar como avatar'], ...mas, ['B', 'Volver']] : [...mas, ['B', 'Volver']];
     },
     crumb: ['Mi perfil', 'Logros'],
   });
@@ -845,6 +944,8 @@
     change: () => { localStorage.setItem(STRICT_KEY, strictOn() ? 'no' : 'si'); B.refresh(); },
     accept: () => { localStorage.setItem(STRICT_KEY, strictOn() ? 'no' : 'si'); B.refresh(); },
   });
+  B.registerSetting({ label: 'Logros y avatares', value: () => `${ACHIEVEMENTS.filter((a) => prof.unlocked[a.id]).length} de ${ACHIEVEMENTS.length}`,
+    accept: async () => { await loadImages(); B.openScreen('logros'); } });
   B.registerSetting({ label: 'Mi perfil', value: () => (prof.name || 'Jugador') + (avatarById(prof.avatar) ? ` · ${avatarById(prof.avatar).name}` : ''),
     accept: async () => { await loadImages(); B.openScreen('perfil'); } });
 

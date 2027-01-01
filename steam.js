@@ -195,11 +195,18 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
     if (r.status === 401 || r.status === 403) throw new Error('Steam no acepta la clave de API. Revísala en Ajustes → Cuentas.');
     throw new Error(r.status === 429 ? 'Steam pide esperar un poco. Prueba dentro de unos minutos.' : 'Steam respondió ' + r.status);
   }
-  async function logros(accounts, appid, force) {
+  // jugado (5.9.0, la pared de Logros): última vez que lo abriste, en segundos. Si lo guardado es de después y de esta semana, vale.
+  async function logros(accounts, appid, force, jugado) {
     const key = String(accounts.key || '').trim(), who = String(accounts.who || '').trim();
     if (!key || !who) throw new Error('Pon tu clave y tu perfil de Steam en Ajustes → Cuentas.');
     const quien = key + '|' + who, m = logrosMem.get(appid), f = path.join(dataDir(), 'steam', 'logros', appid + '.json');
     if (!force && m && m.quien === quien && Date.now() - m.at < 5 * 60e3) return m.data;
+    if (jugado) {
+      let hecho = 0;
+      try { hecho = fs.statSync(f).mtimeMs; } catch (e) { /* aún no está */ }
+      const have = hecho > jugado * 1000 && Date.now() - hecho < 7 * 864e5 ? read(f, null) : null;
+      if (have && have.who === who && !have.privado) return have;
+    }
     try {
       const lib = read(libFile(), null);
       const steamid = lib && lib.who === String(accounts.who) && lib.steamid ? lib.steamid : await resolveId(key, who);

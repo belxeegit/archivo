@@ -173,6 +173,33 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     } catch (e) { log('RetroAchievements perfil:', e.message); return have ? { ...have, error: e.message } : { error: e.message }; }
   }
 
+  // 5.9.0: todos los logros que has ganado, para la pared de Logros. Se guardan; después solo se piden los nuevos.
+  // RetroAchievements manda como mucho 500 de una vez: si salen 500, se parte el tiempo en dos y se pide cada mitad.
+  async function rango(f, t) {
+    const r = await call('GetAchievementsEarnedBetween', { u: who().user, f, t });
+    const l = Array.isArray(r) ? r : [];
+    if (l.length < 500 || t - f < 7200) return l;
+    const m = Math.floor((f + t) / 2);
+    return [...await rango(f, m), ...await rango(m + 1, t)];
+  }
+  async function ganados(force) {
+    if (!ready()) return null;
+    const u = who().user, f = path.join(raDir(), 'ganados.json'), leido = read(f, null), have = leido && leido.user === u ? leido : null;
+    if (!force && have && Date.now() - have.at < 30 * 60e3) return have;
+    try {
+      const t = Math.floor(Date.now() / 1000), nuevos = await rango(have ? Math.floor(have.at / 1000) - 86400 : Date.UTC(2012, 0, 1) / 1000, t + 60);
+      const m = new Map(((have && have.achs) || []).map((a) => [a.id, a]));
+      for (const a of nuevos) {
+        const ya = m.get(a.AchievementID), hard = !!+a.HardcoreMode;
+        m.set(a.AchievementID, { id: a.AchievementID, title: a.Title || '', desc: a.Description || '', pts: a.Points || 0, game: a.GameTitle || '', gameId: a.GameID, console: a.ConsoleName || '',
+          badge: img(a.BadgeURL) || `${MEDIA}/Badge/${a.BadgeName}.png`, date: ya && ya.date < a.Date ? ya.date : a.Date || '', hard: hard || !!(ya && ya.hard) });
+      }
+      const out = { user: u, at: t * 1000, achs: [...m.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))) };
+      write(f, out);
+      return out;
+    } catch (e) { log('RetroAchievements ganados:', e.message); return have ? { ...have, aviso: e.message } : { error: e.message }; }
+  }
+
   // ---------- Tus ROMs ----------
   const exists = (p) => { try { return !!p && fs.existsSync(p); } catch (e) { return false; } };
   function romDir(platform) {
@@ -425,7 +452,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return false;
   }
 
-  return { ready, index, game, profile, findRom, owned, maquinas, matchRom, plan, launch, vivo, pid, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
+  return { ready, index, game, profile, ganados, findRom, owned, maquinas, matchRom, plan, launch, vivo, pid, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
     _test: { romHash, titleKeys, norm, scanRoms } };
 }
 

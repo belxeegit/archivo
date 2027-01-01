@@ -31,7 +31,7 @@
     if (!ready) { index = {}; byKey.clear(); return; }
     const plats = (B.library.platforms || []).map((p) => p.id);
     index = (await R('index', plats)) || {};
-    byKey.clear();
+    byKey.clear(); fichas.clear();
     for (const [p, list] of Object.entries(index)) {
       if (!Array.isArray(list)) continue;
       const m = new Map();
@@ -150,7 +150,7 @@
     if (nuevos > 0) B.toast(`🏆 ${nuevos} ${nuevos === 1 ? 'logro nuevo' : 'logros nuevos'} en ${p.g.title} · llevas ${d.got} de ${d.total}`);
     const body = document.querySelector('#tab-body');
     if (B.game === p.g && body && body.dataset.tab === 'logros') wireTab(body, p.g, true);
-    loadProfile(true);
+    loadProfile(true); if (nuevos > 0) R('ganados', true); // 5.9.0: que ya estén en la pared
   });
   let lastPlan = 0;
   async function addPlayButton(g) {
@@ -201,6 +201,7 @@
 
   // ---------- Perfil ----------
   let prof = null;
+  const fichas = new Map(); // id de juego en RA → ficha de relicario
   async function loadProfile(force) {
     if (!ready) { prof = null; return; }
     const p = await R('profile', !!force);
@@ -218,6 +219,22 @@
       return `<div class="pf-stat ra-pf"><img src="${esc(prof.pic)}" alt=""><span class="ra-pf-u"><small>RetroAchievements</small>${esc(prof.user)}</span>
         <span class="ra-pf-n"><b>${nf(prof.points)}</b><span>Puntos</span></span><span class="ra-pf-n"><b>${nf(prof.mastered)}</b><span>Dominados</span></span>
         ${prof.rank ? `<span class="ra-pf-n"><b>#${nf(prof.rank)}</b><span>Ranking</span></span>` : ''}</div>`;
+    },
+    // 5.9.0: la pared de Logros (profile.js)
+    get lista() { return ready; },
+    get perfil() { return prof; },
+    ganados: (force) => R('ganados', !!force),
+    // De un logro ganado, la ficha de su juego en relicario (o null)
+    ficha(gameId) {
+      if (fichas.has(gameId)) return fichas.get(gameId);
+      let g = null;
+      for (const [p, m] of byKey) {
+        if (![...m.values()].some((x) => x.id === gameId)) continue;
+        g = (B.library.games || []).find((y) => y.platform === p && (raOf(y) || {}).id === gameId) || null;
+        if (g) break;
+      }
+      fichas.set(gameId, g);
+      return g;
     },
     recent(n = 3) { return prof && prof.recent ? prof.recent.slice(0, n) : []; },
     chipsHtml(n = 3) {
