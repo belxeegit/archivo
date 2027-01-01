@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.14.1
+
+- **Doce avatares de sobre que no tenían frase ya la tienen**: Aurelia, Huesitos, Tetra, Kaepora Gaebora, Luis Escamas, Gallica, Shawn Frost, Aphrodite, Cubone, Meowth, Entei y Giratina.
+- **Vitrina**: el eón final de Braska (Final Fantasy X) ya lleva su descripción.
+
 ## 5.14.0
 
 - **Meter un juego en la consola ya no da el parón de la primera vez**: todo queda preparado antes de que el juego salga volando. Entrar en Tu setup también va más suelto.

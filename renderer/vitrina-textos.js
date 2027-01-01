@@ -240,6 +240,7 @@ leon s kennedy, leon kennedy, leon@resident|Llega tarde a su primer día de poli
 hunter pistol, pistola cazador@bloodborne|En Yharnam las pistolas hacen poco daño. Lo bueno es disparar justo cuando la bestia ataca: se queda de rodillas, y ahí es tuya.
 rayquaza|Vive en la capa de ozono y casi nunca baja. Cuando Groudon y Kyogre se pelean, es el único capaz de pararlos.
 bomb bug@darksiders|Un bicho que explota. Mejor de lejos, aunque a Furia le viene bien para abrirse paso en más de un puzle.
+braska final aeon|Jecht, el padre de Tidus, que se ofreció como eón para que Braska venciera a Sinh. Lleva diez años atrapado dentro de él, y es su hijo quien tiene que pararlo.
 sora@dream drop|Se examina de maestro de la llave espada junto a Riku. La prueba es dentro de los sueños, y de ahí no siempre se despierta.
 `;
 // Palabras del nombre del archivo que no cambian de qué objeto se trata.
