@@ -65,7 +65,7 @@
   }
 
   // Reproductor: una sola pista a la vez, con volumen y aviso al acabar.
-  let ctx = null, node = null, gain = null, emu = 0, pcm = 0, ended = null, playing = false, vol = 0.5, token = 0;
+  let ctx = null, node = null, gain = null, emu = 0, pcm = 0, ended = null, playing = false, vol = 0.5, token = 0, len = 0;
   const FRAMES = 4096;
   function stop() {
     token++;
@@ -85,7 +85,7 @@
     M._gme_ignore_silence(emu, 0);
     const t = info(emu, sub);
     // Sin duración en el archivo: 2 min 30 s y fundido de 8 s (lo habitual en los reproductores de VGM).
-    const len = t.length > 0 ? t.length : t.loopLength > 0 ? t.introLength + t.loopLength * 2 : 150000;
+    len = t.length > 0 ? t.length : t.loopLength > 0 ? t.introLength + t.loopLength * 2 : 150000;
     if (M._gme_start_track(emu, sub)) { stop(); throw new Error('No se pudo iniciar la pista'); }
     M._gme_set_fade(emu, len);
     if (!pcm) pcm = M._malloc(FRAMES * 2 * 2);
@@ -116,6 +116,9 @@
     multi: (u) => MULTI.test(String(u || '').split('?')[0]),
     tracks, play, stop,
     get playing() { return playing && !!ctx && ctx.state === 'running'; },
+    // 5.18.0: por dónde va y saltar a otra parte (segundos). El fundido se quita para saltar (si no, al pasar por él la pista se da por acabada) y se vuelve a poner.
+    time() { return emu ? { t: M._gme_tell(emu) / 1000, d: (len + 8000) / 1000 } : { t: 0, d: 0 }; },
+    seek(sec) { if (!emu) return; M._gme_set_fade(emu, 0x3fffffff); M._gme_seek(emu, Math.round(Math.max(0, Math.min(len + 7000, sec * 1000)))); M._gme_set_fade(emu, len); },
     get active() { return !!emu; },
     pause() { if (ctx && emu) ctx.suspend(); },
     resume() { if (ctx && emu) return ctx.resume(); return Promise.resolve(); },

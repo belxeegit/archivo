@@ -116,15 +116,31 @@
 .mu-ic.focused { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff); }
 .mu-side { display: flex; justify-content: flex-end; }
 .mu-prog { display: flex; align-items: center; gap: calc(.8 * var(--vw)); width: 100%; max-width: calc(34 * var(--vw)); font-size: calc(.78 * var(--vw)); color: var(--bs-color-text-dim, #aab2c8); }
-.mu-prog i { flex: 1; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, .2); overflow: hidden; }
-.mu-prog em { display: block; height: 100%; width: 0; background: #fff; border-radius: 3px; transition: width .5s linear; }
+/* 5.18.0: barra para ir a cualquier parte. --va = por dónde va (o adónde se apunta); --raton = dónde está el ratón. */
+.mu-bar { --alto: 4px; position: relative; flex: 1; height: calc(1.5 * var(--vw)); margin: calc(-.3 * var(--vw)) 0; cursor: pointer; touch-action: none; border-radius: 6px; }
+.mu-bar::before, .mu-bar em { content: ''; position: absolute; left: 0; top: 50%; height: var(--alto); transform: translateY(-50%); border-radius: 99px; transition: height .15s; }
+.mu-bar::before { right: 0; background: rgba(255, 255, 255, .2); }
+.mu-bar em { width: var(--va, 0%); background: #fff; transition: width .5s linear, height .15s; }
+.mu-bar b { position: absolute; left: var(--va, 0%); top: 50%; width: calc(.95 * var(--vw)); aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+  transform: translate(-50%, -50%) scale(0); transition: left .5s linear, transform .15s; }
+.mu-bar u { position: absolute; left: var(--raton, 0%); bottom: calc(100% + .1 * var(--vw)); transform: translateX(-50%); padding: .15em .55em; border-radius: 6px; background: rgba(0, 0, 0, .85); color: #fff; font-size: 1.1em; font-weight: 700;
+  font-style: normal; text-decoration: none; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 3; }
+.mu-bar:hover, .mu-bar.focused, .coge .mu-bar, .mueve .mu-bar { --alto: 7px; }
+.mu-bar:hover b, .mu-bar.focused b, .coge .mu-bar b, .mueve .mu-bar b { transform: translate(-50%, -50%) scale(1); }
+.mu-bar.focused em { background: var(--bs-color-accent, #7cc4ff); }
+.mu-bar.focused b { width: calc(1.15 * var(--vw)); box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-accent, #7cc4ff), 0 1px 6px rgba(0, 0, 0, .6); }
+.mu-bar:hover u, .mueve .mu-bar u { opacity: 1; }
+.mu-player .mu-bar u { bottom: auto; top: 100%; } /* abajo: encima están los botones */
+.screen .mu-bar.focused { box-shadow: none !important; outline: none !important; } /* el foco se ve en el círculo, no en un recuadro */
+.mueve .mu-bar em { transition: height .15s; } .mueve .mu-bar b { transition: transform .15s; }
+.quieta .mu-bar { cursor: default; } .quieta .mu-bar b, .quieta .mu-bar u { display: none; }
 .mu-prog span { min-width: calc(2.6 * var(--vw)); } .mu-prog .mu-t1 { text-align: right; }
 
 /* Ahora suena */
 .mu-ahora { flex: 1; display: flex; align-items: center; gap: calc(4 * var(--vw)); min-height: 0; }
 .mu-ahora-info { flex: 1; min-width: 0; }
 .mu-prog.big { max-width: none; margin: calc(2 * var(--vw)) 0 calc(1.2 * var(--vw)); font-size: calc(.95 * var(--vw)); }
-.mu-prog.big i { height: 6px; } .mu-prog.big em { background: var(--bs-color-accent, #7cc4ff); }
+.mu-prog.big .mu-bar { --alto: 6px; } .mu-prog.big .mu-bar:hover, .mu-prog.big .mu-bar.focused, .mu-prog.big.mueve .mu-bar { --alto: 10px; } .mu-prog.big em { background: var(--bs-color-accent, #7cc4ff); }
 .mu-btns-row.big { gap: calc(1.8 * var(--vw)); }
 .mu-btns-row.big .mu-ic { font-size: calc(1.7 * var(--vw)); width: calc(3 * var(--vw)); height: calc(3 * var(--vw)); }
 .mu-btns-row.big .mu-ic.play { width: calc(4.4 * var(--vw)); height: calc(4.4 * var(--vw)); font-size: calc(1.5 * var(--vw)); }
