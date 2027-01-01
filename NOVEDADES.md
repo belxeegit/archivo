@@ -2,10 +2,13 @@
 
 ## 5.21.0
 
+- **Un gato dormido para Tu setup**: respira y de vez en cuando acomoda la cabeza. Hay dos, un tricolor hecho un ovillo y un atigrado en su manta de cuadros; cambias de uno a otro con X. Están en «Lámparas y más».
 - **Reloj de pared en Tu setup**: esfera blanca, números gruesos y aro cromado, y marca la hora de verdad. Con el segundero o sin él.
 - **Velas que titilan**: una en vaso de cristal, un velón y un candelero de latón. La llama se mueve como la de una vela de verdad y alumbra un poquito lo que tiene al lado. También se pueden poner apagadas.
 - **Lámpara de lava en rojo**, con la cera subiendo y bajando despacio.
-- Están en la bandeja, en «Lámparas y más». Si no pones ninguna, la luz del cuarto se queda exactamente como estaba.
+- El reloj, las velas y la lámpara están en la bandeja, en «Lámparas y más». Si no pones ninguna, la luz del cuarto se queda exactamente como estaba.
+- **El sofá, en la pared que quieras**: en Tu setup, los muebles que van en el suelo ya pasan al otro lado del cuarto con lo que lleven encima. Elige el mueble y pulsa Select («A la otra pared»), o llévalo con el stick hacia allí y cruza solo.
+  Antes, el hueco de delante de la tele no dejaba pasar los sofás, las butacas ni las estanterías.
 
 ## 5.20.0
 
