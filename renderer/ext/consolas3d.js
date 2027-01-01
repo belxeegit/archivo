@@ -81,10 +81,12 @@
   }
 
   // Pantalla: lleva su propio dibujo (imagen, líneas o puntos, nieve y el encendido). tipo: 'tubo', 'plana' o 'lcd'.
-  function pantalla(pan, tipo, ejes) {
+  // hueco: lo que de verdad se ve si el marco tapa los bordes (izquierda, abajo, derecha, arriba; de 0 a 1). La imagen va solo ahí.
+  function pantalla(pan, tipo, ejes, hueco) {
     // Coordenadas de imagen desde la forma de la propia pantalla (ejes: derecha y arriba, en el mundo del modelo).
     pan.updateWorldMatrix(true, false); const g = pan.geometry = pan.geometry.clone(), p = g.attributes.position, uv = new Float32Array(p.count * 2), v = V3(), [ex, ey] = ejes || [V3(1, 0, 0), tipo === 'lcd' ? inclinada(pan) : V3(0, 1, 0)], bx = new T.Box3(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9; const q = [];
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(pan.matrixWorld); bx.expandByPoint(v); const x = v.dot(ex), y = v.dot(ey); q.push([x, y]); a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
+    if (hueco) { const w = b - a, h = d - c, [x0, y0, x1, y1] = hueco; b = a + w * x1; a += w * x0; d = c + h * y1; c += h * y0; }
     q.forEach(([x, y], i) => { uv[i * 2] = (x - a) / (b - a); uv[i * 2 + 1] = (y - c) / (d - c); }); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     const U = { map: { value: null }, on: { value: 0 }, nieve: { value: 0 }, t: { value: 0 }, asp: { value: (b - a) / (d - c) }, ima: { value: 4 / 3 }, tro: { value: new T.Vector4(0, 0, 1, 1) } };
     pan.castShadow = false; pan.material = new T.ShaderMaterial({ uniforms: U, side: T.DoubleSide, vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
@@ -162,7 +164,9 @@
       for (const i of ids) { const m = pz[i], bx = m && new T.Box3().setFromObject(m); if (!m || !bx.intersectsBox(new T.Box3(V3(...a), V3(...b)))) continue; const k = m.clone(); m.parent.add(k); g.attach(k); recorta(k, g, `!(${dentro(r(a), r(b))})`); [].concat(k.material).forEach((x) => { x.side = T.DoubleSide; }); recorta(m, R, dentro(a, b)); } return g; };
     const delante = (x, y, l) => { const h = new T.Raycaster(V3(x, y, 400), V3(0, 0, -1)).intersectObjects(Object.values(l))[0]; return h ? h.point.z : 90; };
     // Lámina para la pantalla cuando en el modelo solo viene pintada: centro en mm, ancho, alto y cuánto mira hacia arriba (0 = de frente).
-    const lamina = (c, w, h, sube) => { const m = new T.Mesh(new T.PlaneGeometry(w, h)); m.rotation.x = -sube; m.position.set(c.x, c.y + Math.sin(sube) * 0.25, c.z + Math.cos(sube) * 0.25); R.add(m); m.updateMatrixWorld(true); return m; };
+    // Detrás lleva un fondo negro (W × H) que tapa la pantalla blanca pintada; va pegado a ella, así que se mueve con la tapa.
+    const lamina = (c, w, h, sube, W, H) => { const m = new T.Mesh(new T.PlaneGeometry(w, h)); m.rotation.x = -sube; m.position.set(c.x, c.y + Math.sin(sube) * 0.25, c.z + Math.cos(sube) * 0.25); R.add(m);
+      const n = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshStandardMaterial({ color: 0x050506, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); n.position.z = -0.12; m.add(n); m.updateMatrixWorld(true); return m; };
     MECA[n](C, { D, pz, mm, grupo, pon, piloto, R, separa, delante, lamina });
     if (C.saca) { const g = R.children.find((o) => o.isGroup && o !== M); C.sigue = (o, v) => v.set(0, 0, C.saca * o.bandeja); C.pon = (o) => { g.position.z = C.saca * o.bandeja; }; }
     C.pon = C.pon || (() => {});
@@ -237,28 +241,28 @@
       C.asiento = V3(p.x, p.y, p.z - 62); C.entra = V3(0, 0, 150); C.giro = giro(0, Math.PI / 2); C.traga = true; C.alto = 196;
     },
     gb(C, { pz, grupo }) {
-      pz[4].material = C.luz; C.pantallas = [pantalla(pz[14], 'lcd')]; C.asiento = V3(-1, 42.5, -13); C.entra = V3(0, 80, 0); C.giro = giro(0, Math.PI);
+      pz[4].material = C.luz; C.pantallas = [pantalla(pz[14], 'lcd', null, [0.0395, 0.0356, 0.9629, 0.9539])]; C.asiento = V3(-1, 42.5, -13); C.entra = V3(0, 80, 0); C.giro = giro(0, Math.PI);
       C.poseMete = giro(-0.18, Math.PI); C.poseJuega = giro(-0.12, 0); C.radio = 80;
     },
     // Game Boy Advance SP: plegable, con la ranura delante y por debajo.
     gba(C, { pz, mm, grupo, pon, piloto, lamina }) {
       // El brillo del modelo dejaba plateado el marco negro de la pantalla al encenderse: plástico, con poco reflejo.
       const o = pz[0].material, k = new T.MeshPhysicalMaterial({ map: o.map, normalMap: o.normalMap, normalScale: o.normalScale, side: o.side, roughness: 0.42, specularIntensity: 0.3 }); for (const i in pz) pz[i].material = k;
-      const pan = lamina(mm(-0.02, 3.514, -7.544), 63.6, 48.2, 1.2293), eje = grupo(mm(0, 1.66, -3.57), 2); eje.attach(pan); C.pantallas = [pantalla(pan, 'lcd')]; cerca(pan);
+      const pan = lamina(mm(-0.02, 3.514, -7.544), 67, 44.67, 1.2293, 67.4, 49.6), eje = grupo(mm(0, 1.66, -3.57), 2); eje.attach(pan); C.pantallas = [pantalla(pan, 'lcd')]; cerca(pan);
       const l = mm(4.1, 1.15, -2.45); piloto(new T.BoxGeometry(0.8, 1.6, 2.4), l.x, l.y, l.z); const p = mm(0, 0.45, 4.1);
       C.asiento = V3(0, p.y, p.z - 18.5); C.entra = V3(0, 0, 70); C.giro = giro(Math.PI / 2, 0); C.foco = V3(0, 16, -48);
       C.poseMete = giro(-Math.PI / 2 + 0.25, 0); C.poseJuega = giro(0.85, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 2.8; };
     },
     nds(C, { mm, grupo, pon, lamina }) {
-      const a = lamina(mm(0.8, 42.92, -35.19), 61.6, 46.4, 0.6109), b = lamina(mm(0.8, 11.823, 10.74), 62.8, 48.8, Math.PI / 2), eje = grupo(mm(0, 16.57, -19.15), 1, 2), p = mm(0.8, 5.6, -23.1);
-      eje.attach(a); C.pantallas = [pantalla(a, 'lcd'), pantalla(b, 'lcd', [V3(1, 0, 0), V3(0, 0, -1)])]; cerca(a); cerca(b);
+      const a = lamina(mm(0.8, 42.92, -35.19), 61.8, 46.4, 0.6109, 63, 47.4), b = lamina(mm(0.8, 11.823, 10.74), 62.8, 48.8, Math.PI / 2, 64, 50), eje = grupo(mm(0, 16.57, -19.15), 1, 2), p = mm(0.8, 5.6, -23.1);
+      eje.attach(a); C.pantallas = [pantalla(a, 'lcd'), pantalla(b, 'lcd', [V3(1, 0, 0), V3(0, 0, -1)], [0, 0.0304, 1, 1])]; cerca(a); cerca(b);
       pon(caja(35, 4.6, 1, { color: 0x020203, roughness: 1 }, false), 0, p.y, p.z); C.asiento = V3(0, p.y, p.z + 16.5); C.entra = V3(0, 0, -65); C.giro = giro(-Math.PI / 2, 0).multiply(giro(0, Math.PI));
       C.poseMete = giro(0, Math.PI).multiply(giro(Math.PI / 2 - 0.25, 0)); C.poseJuega = giro(0.62, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 2.18 - o.abre * 0.35; };
     },
     '3ds'(C, { pz, mm, grupo, pon }) {
       const cas = new T.MeshStandardMaterial({ color: 0x1d4fa0, metalness: 0.45, roughness: 0.32 }), neg = new T.MeshStandardMaterial({ color: 0x16171b, roughness: 0.42 });
       for (const i in pz) { const c = [0, 1, 3, 4, 5].includes(+i); pz[i].material = c ? cas : neg; if (c) alisa(pz[i]); } pz[15].visible = false; // (el cristal, que tapaba la pantalla)
-      C.pantallas = [pantalla(pz[9], 'lcd'), pantalla(pz[2], 'lcd', [V3(1, 0, 0), V3(0, 0, -1)])]; const eje = grupo(mm(0, 0.005, 0.006), 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18), p = mm(-0.062, -0.013, 0.14);
+      C.pantallas = [pantalla(pz[9], 'lcd', null, [0.013, 0.1003, 0.9876, 0.9936]), pantalla(pz[2], 'lcd', [V3(1, 0, 0), V3(0, 0, -1)])]; const eje = grupo(mm(0, 0.005, 0.006), 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18), p = mm(-0.062, -0.013, 0.14);
       pon(caja(36, 4.8, 1, { color: 0x020203, roughness: 1 }, false), p.x, p.y, p.z); C.asiento = V3(p.x, p.y, p.z - 16.5); C.entra = V3(0, 0, 65); C.giro = giro(Math.PI / 2, 0);
       C.poseMete = giro(-Math.PI / 2 + 0.25, 0); C.poseJuega = giro(0.75, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 2.79; };
     },

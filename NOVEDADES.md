@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.7.1
+
+- **La imagen del juego encaja en la pantalla de las portátiles** (Game Boy, Game Boy Advance SP, DS Lite, 3DS y Switch): la llena de lado a lado, sin franjas
+  negras y sin que el marco tape los bordes.
+- Si de un juego solo tienes la carátula, se ve entera sobre ella misma desenfocada.
+
 ## 5.7.0
 
 - **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta
