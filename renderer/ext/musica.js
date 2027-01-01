@@ -258,10 +258,9 @@
     if (shuffle !== undefined && M.queue().shuffle !== !!shuffle) M.setShuffle(!!shuffle);
   }
   const nowSong = () => { const c = M.current(); return c ? (c.sid && byFile.get(c.sid)) || (c.url && byUrl.get(c.url)) || null : null; };
-  let lastSid = '', lastUrl = '';
+  let lastSid = '', lastVez = 0;
   M.onChange((c) => {
-    const u = c ? c.source + '|' + (c.url || c.title) : '';
-    if (u !== lastUrl) { lastUrl = u; sueltaBarra(); }
+    if (M.vez !== lastVez) { lastVez = M.vez; sueltaBarra(); }
     const s = nowSong();
     if (s && c.playing && s.id !== lastSid) {
       lastSid = s.id;
@@ -493,12 +492,13 @@
   function apunta(t, espera) { // espera = ms sin tocar nada hasta que la canción salta; sin espera, hay que llamar a salta()
     const d = M.time().d; if (!d) return false;
     if (salto) clearTimeout(salto.id);
-    salto = { t: Math.max(0, Math.min(d - 1, t)) };
+    salto = { t: Math.max(0, Math.min(d - 1, t)), vez: M.vez };
     if (espera) salto.id = setTimeout(salta, espera);
     pintaBarras(); return true;
   }
   function salta() {
     if (!salto) return;
+    if (salto.vez !== M.vez) { sueltaBarra(); pintaBarras(); return; } // mientras tanto ha empezado otra canción
     clearTimeout(salto.id); M.seek(salto.t);
     const s = salto; s.id = setTimeout(() => { if (salto === s) { salto = null; pintaBarras(); } }, 250); // sin esto la barra iría «patinando» hasta el sitio
   }
@@ -516,7 +516,7 @@
     const ritmo = Math.max(15, d / 8) * (now - paso.desde > 1500 ? 2 : 1);
     const n = sigue ? ((now - paso.at) / 1000) * ritmo : seg;
     paso = { a, at: now, desde: paso.desde };
-    apunta(de + dir * n, 450);
+    apunta(de + dir * n, sigue ? 200 : 450); // la primera espera más: entre la pulsación y la repetición pasan 380 ms
   }
   function wireBarra(el) {
     const bar = el.querySelector('.mu-bar'); if (!bar) return;

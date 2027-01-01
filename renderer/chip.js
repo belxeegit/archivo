@@ -116,9 +116,9 @@
     multi: (u) => MULTI.test(String(u || '').split('?')[0]),
     tracks, play, stop,
     get playing() { return playing && !!ctx && ctx.state === 'running'; },
-    // 5.18.0: por dónde va y saltar a otra parte (segundos). Al ir hacia atrás la librería vuelve a empezar la pista: hay que repetir el fundido.
+    // 5.18.0: por dónde va y saltar a otra parte (segundos). El fundido se quita para saltar (si no, al pasar por él la pista se da por acabada) y se vuelve a poner.
     time() { return emu ? { t: M._gme_tell(emu) / 1000, d: (len + 8000) / 1000 } : { t: 0, d: 0 }; },
-    seek(sec) { if (!emu) return; M._gme_seek(emu, Math.round(Math.max(0, Math.min(len, sec * 1000)))); M._gme_set_fade(emu, len); },
+    seek(sec) { if (!emu) return; M._gme_set_fade(emu, 0x3fffffff); M._gme_seek(emu, Math.round(Math.max(0, Math.min(len + 7000, sec * 1000)))); M._gme_set_fade(emu, len); },
     get active() { return !!emu; },
     pause() { if (ctx && emu) ctx.suspend(); },
     resume() { if (ctx && emu) return ctx.resume(); return Promise.resolve(); },

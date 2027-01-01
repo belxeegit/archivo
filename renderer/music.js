@@ -8,6 +8,7 @@
   let list = [], order = [], pos = -1, volume = 0.5, shuffle = true, enabled = true;
   let mode = 'bg', ost = [], ostPos = -1, ostGame = null;
   let token = 0, ducked = false;
+  let vez = 0; // 5.18.0: cambia cada vez que una canción empieza (aunque sea la misma): lo que se apuntara antes ya no vale
   // 1.13: silencio (botón de arriba, L3 o S). Sigue sonando por debajo a volumen 0, así al quitarlo vuelve donde iba.
   let muted = false;
   const vol = () => (muted ? 0 : volume);
@@ -47,7 +48,7 @@
   // item: url (texto) o { url, sub } para una pista dentro de un archivo de consola.
   async function playUrl(item) {
     const url = typeof item === 'string' ? item : item.url, sub = (item && item.sub) || 0;
-    const my = ++token;
+    const my = ++token; vez++;
     if (!isPaused()) await fadeTo(0, 350);
     if (my !== token) return;
     const chip = !!(window.Chip && window.Chip.test(url));
@@ -189,7 +190,7 @@
     },
     prev() {
       if (mode !== 'lib') return;
-      if (!chipOn && audio.currentTime > 4) { audio.currentTime = 0; return; }
+      if (!chipOn && audio.currentTime > 4) { audio.currentTime = 0; vez++; return; }
       playLib(libPos - 1);
     },
     // Salta a una canción de la cola (posición dentro de upcoming() + libPos + 1, o índice absoluto con abs).
@@ -214,6 +215,7 @@
       notify(); return libShuffle;
     },
     cycleRepeat() { libRepeat = libRepeat === 'all' ? 'one' : libRepeat === 'one' ? 'off' : 'all'; notify(); return libRepeat; },
+    get vez() { return vez; },
     time() { return chipOn ? window.Chip.time() : { t: audio.currentTime || 0, d: isFinite(audio.duration) ? audio.duration : 0 }; },
     seek(sec) { if (chipOn) window.Chip.seek(sec); else if (isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, sec)); },
   };

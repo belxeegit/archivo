@@ -664,7 +664,7 @@ app.whenReady().then(async () => {
   const deOtroPC = getNube().alAbrir().catch(() => {}); // 2.29.0: lo que hayas hecho en otro PC, antes de abrir la ventana (3 s como mucho)
   // boxshelf://local/<ruta> sirve archivos locales (portadas, música, fuentes del tema).
   const MEDIA = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.wav': 'audio/wav',
-    '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm' };
+    '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.mkv': 'video/x-matroska', '.ogv': 'video/ogg' };
   protocol.handle('boxshelf', async (req) => {
     const u = new URL(req.url);
     const file = decodeURIComponent(u.pathname.replace(/^\//, ''));
