@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 5.4.0
+
+- **La ventana de «Tu setup», alineada con lo que se ve fuera.** La calle giraba con la cámara y no cuadraba con el marco. Ahora las fachadas van paralelas a la
+  pared, con la misma perspectiva que la ventana, y el horizonte se queda a la altura de los ojos. Tampoco salen ya estiradas las fotos por abajo.
+- **Cinco vistas para elegir:** Ámsterdam, el mar, Venecia, rascacielos y nieve, cada una de día, de tarde, de noche y con lluvia. Se cambian en Decorar →
+  «Cuarto y luz» → Vista, o eligiendo la ventana y pulsando Select (0 en el teclado).
+- Solo se carga la foto que toca, en vez de las cuatro a la vez.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista

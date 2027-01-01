@@ -2218,7 +2218,7 @@
         ${lib.platforms.filter((p) => p.photoCredit).map((p) => `<p><b>Foto de ${esc(p.name)}</b>: ${esc(p.photoCredit)}.</p>`).join('')}
         ${(window.RELICARIO_MUSEO_MAS || []).length ? `<p><b>Fotos del Museo</b> (Wikimedia Commons, sin fondo): ${window.RELICARIO_MUSEO_MAS.map((x) => `${esc(x.name)}, de ${esc(x.foto)}`).join('; ')}.</p>` : ''}
         ${window.RelicarioConsolas ? `<p><b>Consolas y tele en 3D</b> (Sketchfab, licencia CC BY 4.0, aligeradas y adaptadas): ${RelicarioConsolas.creditos.map(([n, a]) => `${esc(n)}, de ${esc(a)}`).join('; ')}. La Dreamcast está modelada para relicario. Maderas, suelo, lámparas, plantas, radiocasete, walkman y patito: Poly Haven, CC0. Enlaces a cada modelo en consolas3d/CREDITOS.md.</p>` : ''}
-        <p><b>La calle de la ventana de Tu setup</b>: «Amsterdam Sunset (Timelapse)», de David Shamma (flickr.com/photos/71774264@N00/28664639612), licencia CC BY 2.0 (creativecommons.org/licenses/by/2.0), retocada. El cielo de día, de Poly Haven, CC0.</p>
+        <p><b>Las vistas de la ventana de Tu setup</b>: Ámsterdam, «Amsterdam Sunset (Timelapse)», de David Shamma (flickr.com/photos/71774264@N00/28664639612), licencia CC BY 2.0 (creativecommons.org/licenses/by/2.0), retocada. El mar, Venecia, los rascacielos y la nieve son panoramas de Poly Haven, CC0, retocados; los cielos, también.</p>
         <p><b>Datos y arte de juegos</b>: según las fuentes que use el importador (libretro-thumbnails, ScreenScraper, IGDB, VGMdb…). Cada imagen indica su fuente en la pestaña Arte.</p>
         <p><b>Fuentes</b>: Unbounded, Manrope y Chakra Petch, con licencia SIL Open Font License 1.1.</p>
         <p><b>Manuales en PDF</b>: pdf.js de Mozilla, con licencia Apache 2.0.</p>
