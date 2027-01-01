@@ -178,6 +178,29 @@ html.reduce-motion .ach-item img { transition: none; }
 .ach-panel .ach-skins { margin-top: .7em; }
 .ach-bar { display: block; width: 100%; height: 7px; border-radius: 7px; background: rgba(255, 255, 255, .14); overflow: hidden; margin-top: 1em; }
 .ach-bar i { display: block; height: 100%; background: #fff; border-radius: 7px; }
+/* 5.15.0: avatares de sobre con su rareza, su juego y sus skins */
+.ach-carta { --rz: transparent; position: relative; }
+.ach-carta .ach-big { width: calc(13 * var(--vw)); }
+.ach-carta[class*="ach-rz"] .ach-big { box-shadow: 0 0 0 calc(.28 * var(--vw)) var(--rz), 0 calc(.5 * var(--vw)) calc(2.6 * var(--vw)) color-mix(in srgb, var(--rz) 38%, transparent); }
+.ach-rz1 { --rz: #b8733f; } .ach-rz2 { --rz: #9aa3b2; } .ach-rz3 { --rz: #e3b341; } .ach-rz4 { --rz: #9b5de5; } .ach-rz5 { --rz: #d2414f; } .ach-rz6 { --rz: #8fd3ff; }
+.ach-carta .sb-rz { top: auto; right: auto; left: 50%; bottom: 0; transform: translate(-50%, 50%); }
+.ach-p-in:has(.ach-carta) { padding: calc(.5 * var(--vw)); }
+.ach-juego { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: calc(1.1 * var(--vw)); width: 100%; margin-top: calc(1.1 * var(--vw)); }
+.ach-juego img { flex: none; max-width: calc(8 * var(--vw)); height: calc(7.2 * var(--vw)); object-fit: contain; border-radius: calc(.3 * var(--vw)); box-shadow: 0 calc(.4 * var(--vw)) calc(1.4 * var(--vw)) rgba(0, 0, 0, .5); }
+.ach-juego span { min-width: 0; display: flex; flex-direction: column; gap: .25em; color: rgba(255, 255, 255, .74); }
+.ach-juego b { color: #fff; font-size: calc(1.3 * var(--vw)); line-height: 1.2; }
+.ach-juego i { font-style: normal; }
+.ach-juego:hover b { text-decoration: underline; }
+.ach-fila { display: flex; align-items: center; gap: calc(.55 * var(--vw)); margin-top: calc(1.2 * var(--vw)); }
+.ach-fila span { width: calc(3.5 * var(--vw)); height: calc(3.5 * var(--vw)); border-radius: 22%; overflow: hidden; background: rgba(255, 255, 255, .1); display: grid; place-items: center; font-weight: 700; }
+.ach-fila img { width: 100%; height: 100%; object-fit: cover; }
+.ach-fila .falta img { filter: brightness(0) opacity(.75); }
+.ach-fila .falta { position: relative; background: rgba(255, 255, 255, .3); }
+.ach-fila .falta::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, .8); }
+.ach-panel h2 small { margin-left: .4em; font-family: var(--bs-font-body, inherit); font-size: .55em; font-weight: 600; color: rgba(255, 255, 255, .74); white-space: nowrap; }
+.ach-panel .ach-carta ~ .ach-de { font-size: calc(1.3 * var(--vw)); font-weight: 700; color: #fff; }
+.ach-fila .esta { box-shadow: 0 0 0 2px #fff; }
+.ach-fila b { margin-left: .35em; line-height: 1.25; }
 
 /* ---------- Resumen mensual (en la pantalla de Mi año) ---------- */
 .wr-month { font-size: calc(11 * var(--vw)); }

@@ -37,4 +37,42 @@
     const saga = de.get(n) || de.get(pelado(n)) || '';
     return { saga, juego: saga && norm(saga) === n ? '' : juego };
   };
+  // 5.15.0: la ficha de su juego en el archivo. Los archivos lo llaman corto («Ocarina of Time») y el catálogo, largo
+  // («The Legend of Zelda - Ocarina of Time»): vale el título entero o lo que queda al quitarle la saga de delante.
+  const OTRO = { 'star wars kotor': 'star wars knights of the old republic', 'resident evil 0': 'resident evil zero', 'pokemon mundo misterioso': 'pokemon mystery dungeon explorers of sky', 'another code': 'another code two memories',
+    'the last of us parte ii': 'the last of us part ii', 'batman arkham': 'batman arkham asylum', 'captain toad': 'captain toad treasure tracker', 'crisis core': 'crisis core final fantasy vii', 'zero escape': 'nine hours nine persons nine doors' };
+  // El de siempre de cada saga, para los archivos que solo dicen la saga y de la que no has jugado nada.
+  const EMBLEMA = { 'super mario': 'super mario bros', 'street fighter': 'street fighter ii', 'sonic the hedgehog': 'sonic adventure', 'the king of fighters': 'the king of fighters 2002', uncharted: 'uncharted drake s fortune', 'ace attorney': 'phoenix wright ace attorney',
+    'profesor layton': 'el profesor layton y la caja de pandora', halo: 'halo 3', hitman: 'hitman 2 silent assassin', 'sly cooper': 'sly raccoon', 'jak and daxter': 'jak and daxter the precursor legacy', disgaea: 'disgaea hour of darkness',
+    oddworld: 'oddworld abe s oddysee', 'ni no kuni': 'ni no kuni wrath of the white witch', darkstalkers: 'darkstalkers the night warriors', 'the walking dead': 'the walking dead a telltale games series', 'splinter cell': 'tom clancy s splinter cell',
+    'the elder scrolls': 'the elder scrolls v skyrim', 'dragon age': 'dragon age origins', 'call of duty': 'call of duty 4 modern warfare', 'sakura wars': 'sakura taisen', croc: 'croc legend of the gobbos', 'baldur s gate': 'baldur s gate dark alliance',
+    'serious sam': 'serious sam hd', starcraft: 'starcraft 64', shantae: 'shantae and the pirate s curse', kirby: 'kirby s dream land', pokemon: 'pokemon blue version', portal: 'portal 2', minecraft: 'minecraft playstation 3 edition', 'marvel s spider man': 'spider man' };
+  const MODERNO = new Set(['journey', 'portal', 'five nights at freddy s']); // en NES hay otros con el mismo título
+  const limpio = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/^(.*), (the|a|an)\b/i, '$2 $1')).replace(/\bgta\b/, 'grand theft auto');
+  const ROM = { 2: 'ii', 3: 'iii', 4: 'iv', 5: 'v', 6: 'vi', 7: 'vii', 8: 'viii', 9: 'ix', 10: 'x', 12: 'xii', 13: 'xiii' };
+  let indice = null, deQuien = null;
+  const busca = (games, n) => {
+    if (deQuien !== games) { deQuien = games; indice = new Map(); for (const g of games) { const k = limpio(g.title); (indice.get(k) || indice.set(k, []).get(k)).push(g); } }
+    return indice.get(n) || [];
+  };
+  // vale(g): cuánto interesa cada copia (jugado, nota…). Devuelve { g, suyo }: suyo = es su juego; si no, es otro de su saga que has jugado.
+  window.RelicarioSagas.ficha = (from, games, vale) => {
+    const { saga, juego } = window.RelicarioSagas(from), n = limpio(juego || saga), sg = limpio(saga); if (!n) return null;
+    const mejor = (l) => l.slice().sort((a, b) => vale(b) - vale(a) || (!!b.cover - !!a.cover) || (a.year || 9999) - (b.year || 9999))[0];
+    const rom = n.replace(/ (\d{1,2})$/, (t, x) => (ROM[x] ? ' ' + ROM[x] : t)), nombres = [...new Set([n, OTRO[n], rom].filter(Boolean))];
+    for (const x of nombres) if (x !== 'sonic the hedgehog') for (const k of [x, `the ${x}`, sg && `${sg} ${x}`, sg && `the ${sg} ${x}`]) { const l = k ? busca(games, k).filter((g) => !(g.platform === 'nes' && MODERNO.has(x))) : []; if (l.length) return { g: mejor(l), suyo: true }; }
+    // El título acaba igual («Phoenix Wright - Ace Attorney») si es de la saga, o sigue con un subtítulo («Ghost Trick - Phantom Detective»).
+    busca(games, '');
+    const junta = (ok) => { const l = []; for (const [k, gs] of indice) if (ok(k)) l.push(...gs); return l; };
+    if (juego && n.length > 5) {
+      const l = junta((k) => k.startsWith(n + ' ')).filter((g) => sg || limpio(String(g.title).split(/\s*:\s+|\s+[-–]\s+/)[0]) === n), m = l.length || !sg ? l : junta((k) => k.endsWith(' ' + n) && k.includes(sg));
+      if (m.length) return { g: mejor(m), suyo: true };
+    }
+    // El archivo solo dice la saga: el que has jugado tú y, si no, el de siempre.
+    if (!juego) {
+      const js = junta((k) => k === sg || k.startsWith(sg + ' ') || k.includes(' ' + sg + ' ') || k.endsWith(' ' + sg)).filter((g) => vale(g) > 0), l = js.length ? js : EMBLEMA[sg] ? busca(games, EMBLEMA[sg]) : [];
+      if (l.length) return { g: mejor(l), suyo: false };
+    }
+    return null;
+  };
 })();

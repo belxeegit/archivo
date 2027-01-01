@@ -838,6 +838,16 @@
       ${fs.length > 1 ? `<nav class="ach-fs"><kbd>LB</kbd>${fs.map(([id, n]) => `<button type="button" data-fuente="${id}" class="${id === fuente ? 'on' : ''}">${n}</button>`).join('')}<kbd>RB</kbd></nav>` : ''}
       <div class="ach-body"><div class="ach-grid">${pared || `<p class="empty">${aviso}</p>`}</div><aside class="ach-panel"></aside></div></div>`;
   }
+  // 5.15.0: el juego de un avatar de sobre en el archivo (avatar-sagas.js). Si hay varias copias, la que has jugado.
+  const abreFicha = (id) => { const g = porId().get(id); if (g) B.openGame(g); };
+  let fichasAv = new Map(), fichasAvDe = null; // se vacía al pintar Logros: entre medias puede cambiar el diario
+  const fichaDe = (from) => {
+    const S = window.RelicarioSagas, l = B.library.games || []; if (!S || !S.ficha || !from) return null;
+    if (fichasAvDe !== l) { fichasAvDe = l; fichasAv = new Map(); }
+    const jugado = (x) => x && ['jugado', 'jugando', 'abandonado'].includes(x.status); // como en yo.js
+    if (!fichasAv.has(from)) fichasAv.set(from, S.ficha(from, l, (g) => { const e = D.data.games[g.id]; return jugado(e) || (e && (e.history || []).some(jugado)) ? 1 + (e.rating || 0) : 0; }));
+    return fichasAv.get(from);
+  };
   function panelLogro(el, html, color) {
     const p = el.querySelector('.ach-panel'); if (!p) return;
     p.innerHTML = `<div class="ach-p-in">${html}</div>`;
@@ -922,7 +932,7 @@
     const list = ACHIEVEMENTS.map((a) => ({ a, p: progressOf(a, t), ok: !!prof.unlocked[a.id] }))
       .sort((x, y) => (y.ok - x.ok) || (tierOf(y.a) - tierOf(x.a)) || ((!!x.a.secret) - (!!y.a.secret)) || (y.p / y.a.goal) - (x.p / x.a.goal));
     // 1.9.1: avatares de los sobres. Los tuyos van tras los logros conseguidos; los que faltan, al final.
-    const extras = extraAvatars();
+    const extras = extraAvatars(); fichasAvDe = null;
     const exHtml = (av) => {
       const own = avUnlocked(av);
       return `<button type="button" class="ach-item ach-extra ${own ? 'ok' : 'locked'} ${prof.avatar === av.id ? 'current' : ''}" data-nav data-av="${esc(av.id)}" style="--av:${av.color}" title="${own ? esc(av.name) : '???'}">
@@ -932,15 +942,28 @@
     const sagaHtml = (from, own) => {
       const s = window.RelicarioSagas ? window.RelicarioSagas(from) : { saga: '', juego: from }; if (!s.saga && !s.juego) return '';
       if (!own) return `<p class="ach-pista">Es de <b>${esc(s.saga || s.juego)}</b></p>`;
+      const f = fichaDe(from);
+      if (f) { // 5.15.0: su juego con la carátula; X (o un clic) abre la ficha
+        const g = f.g, p = (B.library.platforms || []).find((x) => x.id === g.platform), t = f.suyo && s.juego ? s.juego : g.title;
+        const sub = f.suyo ? (s.saga && s.saga !== t ? s.saga : '') : `De la saga ${s.saga}`, c = D.coverOf(g.id, null, g);
+        return `<button type="button" class="ach-juego" data-ficha="${esc(g.id)}">${c ? `<img src="${esc(c)}" alt="">` : ''}
+          <span><b>${esc(t)}</b>${sub ? `<i>${esc(sub)}</i>` : ''}<i>${esc([p ? p.name : '', g.year].filter(Boolean).join(' · '))}</i></span></button>`;
+      }
       return `<p class="ach-de">${s.juego ? `<b>${esc(s.juego)}</b>` : ''}${s.saga ? `<span>${esc(s.saga)}</span>` : ''}</p>`;
     };
     const exPanel = (av) => {
-      const own = avUnlocked(av), l = skinsOf(av.id), have = l.filter(skinOwned).length;
-      return `${own ? avatarHtml(av.id, 'ach-big') : '<div class="pf-avatar ach-big locked"><span>?</span></div>'}
-        <h2>${own ? esc(av.name) : '¿Quién será?'}</h2>
+      const own = avUnlocked(av), l = skinsOf(av.id), have = l.filter(skinOwned).length, R = window.RelicarioSobres;
+      const url = imgOf(av.id), esta = (own && l.find((s) => s.url === url)) || l[0], rz = esta && esta.key && R && R.starsOf ? R.starsOf(esta.key) : 0;
+      return `<div class="ach-carta${rz ? ` ach-rz${rz}` : ''}">${own ? avatarHtml(av.id, 'ach-big') : '<div class="pf-avatar ach-big locked"><span>?</span></div>'}${rz ? R.starsHtml(esta.key) : ''}</div>
+        <h2>${own ? esc(av.name) : '¿Quién será?'}${prof.avatar === av.id ? ' <small>Es tu avatar</small>' : ''}</h2>
         ${own ? fraseHtml(av.id, 'ach-frase') : ''}${sagaHtml(av.from, own)}
-        <p class="ach-desc">${own ? (l.length > 1 ? `${have} de ${l.length} skins` : 'Ganado en un sobre') : 'Sale en los sobres'}</p>
-        ${prof.avatar === av.id ? '<p class="ach-uso">Es tu avatar</p>' : ''}`;
+        ${own ? skinsFila(l, have, url) : '<p class="ach-desc">Sale en los sobres</p>'}`;
+    };
+    // 5.15.0: sus skins en miniatura; las que faltan, en silueta. Como mucho una fila: primero las tuyas.
+    const skinsFila = (l, have, url) => {
+      if (l.length < 2) return '';
+      const o = [...l.filter(skinOwned), ...l.filter((s) => !skinOwned(s))], n = o.length > 5 ? 4 : o.length;
+      return `<div class="ach-fila">${o.slice(0, n).map((s) => `<span class="${skinOwned(s) ? '' : 'falta'} ${s.url === url ? 'esta' : ''}"><img src="${esc(s.url)}" alt=""></span>`).join('')}${o.length > n ? `<span class="mas">+${o.length - n}</span>` : ''}<b>${have} de ${l.length} skins</b></div>`;
     };
     const okN = list.filter((x) => x.ok).length;
     const exOwn = extras.filter(avUnlocked), exLocked = extras.filter((a) => !avUnlocked(a));
@@ -950,6 +973,7 @@
     const ver = (n) => {
       const av = n.dataset.av, x = av ? null : list.find((y) => y.a.id === n.dataset.id);
       panelLogro(el, av ? exPanel(avatarById(av)) : achPanel(x), av ? avatarById(av).color : x.a.avatar.color);
+      const j = el.querySelector('.ach-juego'); if (j) { j.onclick = () => abreFicha(j.dataset.ficha); const im = j.querySelector('img'); if (im) im.onerror = () => im.remove(); }
     };
     el.querySelectorAll('.ach-item').forEach((n) => n.addEventListener('bs-focus', () => ver(n)));
     const primero = el.querySelector('.ach-item.current') || el.querySelector('.ach-item');
@@ -1007,6 +1031,7 @@
   B.registerScreen('logros', {
     render: (el) => renderAchievements(el),
     onAction(a) {
+      if (a === 'mark') { const j = document.querySelector('.screen.active .ach-juego'); if (!j || !B.focused || !B.focused.dataset.av) return false; abreFicha(j.dataset.ficha); return true; }
       if (a !== 'prev' && a !== 'next') return false;
       const fs = fuentes(), i = fs.findIndex(([id]) => id === fuente);
       if (fs.length > 1) ponFuente(document.querySelector('.screen.active'), fs[(i + (a === 'next' ? 1 : -1) + fs.length) % fs.length][0]);
@@ -1017,7 +1042,8 @@
       if (fuente !== 'relicario') return [...mas, ...(B.focused && B.focused.dataset.k ? [['A', 'Ver el juego']] : []), ['B', 'Volver']];
       const f = B.focused, ok = f && f.classList.contains('ok');
       const a = ok && ACHIEVEMENTS.find((x) => x.id === f.dataset.id), id = f && (f.dataset.av || (a && a.avatar.id));
-      return ok ? [['A', id && skinsOf(id).length > 1 ? 'Elegir skin' : 'Usar como avatar'], ...mas, ['B', 'Volver']] : [...mas, ['B', 'Volver']];
+      const juego = ok && f.dataset.av && fichaDe((avatarById(f.dataset.av) || {}).from) ? [['X', 'Ver el juego']] : [];
+      return ok ? [['A', id && skinsOf(id).length > 1 ? 'Elegir skin' : 'Usar como avatar'], ...juego, ...mas, ['B', 'Volver']] : [...mas, ['B', 'Volver']];
     },
     crumb: ['Mi perfil', 'Logros'],
   });
