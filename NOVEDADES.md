@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.17.0
+
+- **La ventana de Tu setup cobra vida**: cuatro vistas nuevas que son grabaciones de verdad, vistas desde alto: Basilea con su río, el puerto de Copenhague, una costa con olas y pinos movidos por el viento.
+  Se mueven también de tarde, de noche y lloviendo. Están en la bandeja, en «Cuarto», con las demás vistas.
+- Se pueden dejar quietas en Ajustes → «Vistas en vídeo de la ventana». El vídeo se para solo cuando no se ve.
+
 ## 5.15.0
 
 - **Avatares de sobre, con más chicha en Logros**: cada uno enseña su rareza (marco de color y estrellas), la carátula de su juego y sus skins en miniatura, con las que te faltan en silueta. Con X se abre la ficha del juego.
