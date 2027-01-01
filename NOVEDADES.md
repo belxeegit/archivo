@@ -10,7 +10,7 @@
   - **Portada**: una sola pantalla, con una ilustración de uno de tus favoritos arriba y debajo las opciones del menú, tus favoritos, tus cartas y tus logros. Aquí no se usa el «Fondo del menú Mi perfil».
 - **Los logros salen todos a la vez**, también los de RetroAchievements y Steam, en vez de ir apareciendo de uno en uno.
 - **Transiciones suaves** al entrar y salir de Mi perfil, Logros, la tarjeta, Mi año y Mi historia, como en el resto de menús.
-- **Los avatares de sobre dicen su saga y su juego.** En los que te faltan sale la saga como pista (o el juego, si no es de ninguna).
+- **Los avatares de sobre dicen su juego y su saga**, con su frase más grande bajo el nombre. En los que te faltan sale la saga como pista (o el juego, si no es de ninguna).
 - **Crono ya tiene frase**: «What ARE you two doing?!», de lo poco que dice en Chrono Trigger, en uno de los finales.
 - **Más formas de organizar «Tus juegos»**, para cuando tienes cientos. Además de Discos, Cartuchos y Todos, se pueden repartir por consola, por saga, por género, por época, por estudio,
   según cómo los llevas en tu diario (jugando, pendientes, sin empezar, jugados, abandonados y favoritos) o de la A a la Z.

@@ -611,16 +611,44 @@
     }
     el.prepend(f.n);
   }
-  // Una fila (o varias) de portadas enteras: las que no caben no se enseñan a medias. Salen todas a la vez.
+  // Los favoritos llenan su cuadro: con la forma de cada carátula se prueba cuántas y en qué filas (1 o 2, para que salgan grandes) dejan menos hueco,
+  // siempre por orden y sin recortar ninguna. Van en % del cuadro. Salen todas a la vez.
   let cupo = {};
+  const HUECO = 12; // entre carátulas, a 1280 de ancho
+  function reparte(formas, W, H, g) {
+    let mejor = null;
+    const prueba = (filas, n) => {
+      const hs = filas.map((f) => (W - g * (f.length - 1)) / f.reduce((t, a) => t + a, 0)), total = hs.reduce((t, h) => t + h, 0), sitio = H - g * (filas.length - 1);
+      const s = Math.min(1, sitio / total); if (sitio <= 0 || hs.some((h) => h <= 0)) return;
+      const llena = filas.reduce((t, f, i) => t + hs[i] * s * hs[i] * s * f.reduce((q, a) => q + a, 0), 0) / (W * H);
+      const nota = llena - .12 * (Math.max(...hs) / Math.min(...hs) - 1) + .03 * n;
+      if (!mejor || nota > mejor.nota) mejor = { nota, n, filas, hs: hs.map((h) => h * s) };
+    };
+    const corta = (desde, n, filas) => {
+      if (desde === n) { prueba(filas, n); return; }
+      if (filas.length === 2) return;
+      for (let k = desde + 1; k <= n; k++) corta(k, n, [...filas, formas.slice(desde, k)]);
+    };
+    for (let n = Math.min(3, formas.length); n <= formas.length; n++) corta(0, n, []);
+    return mejor;
+  }
   async function caben(el, llave) {
     const c = el.querySelector('.pf-shelf'); if (!c) return;
-    const tope = setTimeout(() => c.classList.add('lista'), 2000); // si una tarda, las demás no esperan más
-    await Promise.all([...c.querySelectorAll('img')].map((im) => im.decode().catch(() => {})));
-    clearTimeout(tope); if (!c.isConnected || !c.offsetHeight) return;
-    const h = c.getBoundingClientRect().bottom + 2; [...c.children].forEach((n) => { if (n.getBoundingClientRect().bottom > h && n !== B.focused) n.remove(); });
+    const ns = [...c.children];
+    await Promise.race([Promise.all(ns.map((n) => { const im = n.querySelector('img'); return im && im.decode().catch(() => {}); })), new Promise((ok) => setTimeout(ok, 4000))]); // si una tarda, las demás no esperan más
+    if (!c.isConnected || !c.offsetHeight) return;
+    const W = c.clientWidth, H = c.clientHeight, g = HUECO * W / (distri() === 'portada' ? 370 : 405);
+    const formas = ns.map((n) => { const im = n.querySelector('img'); return im && im.naturalWidth ? Math.min(2, Math.max(.5, im.naturalWidth / im.naturalHeight)) : .72; });
+    const r = reparte(formas, W, H, g); if (!r) return;
+    let i = 0, y = (H - r.hs.reduce((t, h) => t + h, 0) - g * (r.filas.length - 1)) / 2;
+    r.filas.forEach((f, q) => {
+      const h = r.hs[q]; let x = (W - f.reduce((t, a) => t + a * h, 0) - g * (f.length - 1)) / 2;
+      for (const a of f) { ns[i++].style.cssText = `left:${x / W * 100}%;top:${y / H * 100}%;width:${a * h / W * 100}%;height:${h / H * 100}%`; x += a * h + g; }
+      y += h + g;
+    });
+    ns.slice(i).forEach((n) => { if (n === B.focused) B.focus(ns[i - 1]); n.remove(); });
     c.classList.add('lista');
-    if (cupo.llave !== llave) cupo = { llave, ids: [...c.children].map((n) => n.dataset.juego) };
+    if (cupo.llave !== llave) cupo = { llave, ids: ns.slice(0, i).map((n) => n.dataset.juego) };
   }
   function renderProfile(el) {
     const t = totals(), u = prof.unlocked || {}, av = avatarById(prof.avatar), pc = favConsole(t), portada = distri() === 'portada';
@@ -628,7 +656,7 @@
     let persona = '';
     try { const W = window.Wrapped, ys = W && W.stats(new Date().getFullYear()); if (ys && ys.list.length) persona = W.persona(ys)[0]; } catch (e) { /* sin datos */ }
     const shelf = t.played.filter((x) => x.e.favorite || x.e.rating)
-      .sort((a, b) => (b.e.favorite - a.e.favorite) || (b.e.rating || 0) - (a.e.rating || 0)).slice(0, portada ? 8 : 6);
+      .sort((a, b) => (b.e.favorite - a.e.favorite) || (b.e.rating || 0) - (a.e.rating || 0)).slice(0, portada ? 8 : 10);
     // Las que cupieron la otra vez: así al volver no cambia el número de botones y la selección cae donde estaba.
     const llave = `${distri()} ${innerWidth}x${innerHeight} ${shelf.map((x) => x.id)}`; if (cupo.llave === llave) shelf.splice(0, 99, ...shelf.filter((x) => cupo.ids.includes(x.id)));
     const stats = [['jugados', t.n.played], ['terminados', t.n.finished], ['consolas', t.n.consoles], ['logros', unlocked.length],
@@ -652,7 +680,7 @@
     el.style.setProperty('--pf-c', av ? av.color : 'var(--bs-color-accent)');
     if (!portada) {
       el.innerHTML = `<div class="pf">
-        <aside class="pf-card" data-entra>${avatarHtml(prof.avatar, 'pf-avatar-xl')}<h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1>
+        <aside class="pf-card" data-entra><div class="pf-cara">${avatarHtml(prof.avatar, 'pf-avatar-xl')}</div><h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1>
           <div class="pf-sub">${quien}${av && av.from ? ' · ' + esc(av.from) : ''}</div>${frase}${persona ? `<div class="pf-persona">${esc(persona)}</div>` : ''}
           <div class="pf-actions">${boton('name', 'Cambiar nombre')}${boton('avatars', 'Cambiar avatar')}${boton('card', 'Tarjeta para compartir')}${consola}</div></aside>
         <section class="pf-main">${cifras}<div class="pf-dos">${favs}${cartas}</div>${ultimos}</section></div>`;
@@ -903,15 +931,15 @@
     // 5.12.0 (Juanjo): su saga. En los que faltan es la única pista: ni el nombre ni el juego.
     const sagaHtml = (from, own) => {
       const s = window.RelicarioSagas ? window.RelicarioSagas(from) : { saga: '', juego: from }; if (!s.saga && !s.juego) return '';
-      const l = (q, v) => (v ? `<p class="ach-saga"><span>${q}</span><b>${esc(v)}</b></p>` : '');
-      return own ? l('Saga', s.saga) + l('Juego', s.juego) : s.saga ? l('Pista · su saga', s.saga) : l('Pista · su juego', s.juego);
+      if (!own) return `<p class="ach-pista">Es de <b>${esc(s.saga || s.juego)}</b></p>`;
+      return `<p class="ach-de">${s.juego ? `<b>${esc(s.juego)}</b>` : ''}${s.saga ? `<span>${esc(s.saga)}</span>` : ''}</p>`;
     };
     const exPanel = (av) => {
       const own = avUnlocked(av), l = skinsOf(av.id), have = l.filter(skinOwned).length;
       return `${own ? avatarHtml(av.id, 'ach-big') : '<div class="pf-avatar ach-big locked"><span>?</span></div>'}
-        <h2>${own ? esc(av.name) : 'Avatar de los sobres'}</h2>
-        ${sagaHtml(av.from, own)}${own ? fraseHtml(av.id, 'ach-frase') : ''}
-        <p class="ach-desc">${own ? (l.length > 1 ? `${have} de ${l.length} skins` : 'Ganado en un sobre') : 'Ábrelo en un sobre para saber quién es'}</p>
+        <h2>${own ? esc(av.name) : '¿Quién será?'}</h2>
+        ${own ? fraseHtml(av.id, 'ach-frase') : ''}${sagaHtml(av.from, own)}
+        <p class="ach-desc">${own ? (l.length > 1 ? `${have} de ${l.length} skins` : 'Ganado en un sobre') : 'Sale en los sobres'}</p>
         ${prof.avatar === av.id ? '<p class="ach-uso">Es tu avatar</p>' : ''}`;
     };
     const okN = list.filter((x) => x.ok).length;
@@ -935,7 +963,7 @@
     function achPanel({ a, p, ok }) {
       if (a.secret && !ok) return '<div class="pf-avatar ach-big locked"><span>?</span></div><h2>Logro secreto</h2><p class="ach-desc">Sigue jugando…</p>';
       return `<div class="${ok ? '' : 'ach-apagado'}">${avatarHtml(a.avatar.id, 'ach-big')}</div>
-        <h2>${esc(a.title)}</h2><p class="ach-who">${esc(a.avatar.name)}</p><p class="ach-ref">${esc(a.ref || a.avatar.from || '')}</p>
+        <h2>${esc(a.title)}</h2><p class="ach-de"><b>${esc(a.avatar.name)}</b>${a.ref || a.avatar.from ? `<span>${esc(a.ref || a.avatar.from)}</span>` : ''}</p>
         ${ok ? fraseHtml(a.avatar.id, 'ach-frase') : ''}<p class="ach-desc">${esc(a.desc)}</p>
         ${ok ? `${tierHtml(a, t)}${skinsBadge(a.avatar.id)}<p class="ach-when">${esc(whenText(a))}</p>${prof.avatar === a.avatar.id ? '<p class="ach-uso">Es tu avatar</p>' : ''}`
           : `<span class="ach-bar"><i style="width:${(p / a.goal) * 100}%"></i></span><p class="ach-n">${p} de ${a.goal}</p>`}`;
