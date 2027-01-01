@@ -840,11 +840,12 @@
   }
   // 5.15.0: el juego de un avatar de sobre en el archivo (avatar-sagas.js). Si hay varias copias, la que has jugado.
   const abreFicha = (id) => { const g = porId().get(id); if (g) B.openGame(g); };
-  let fichasAv = new Map(), fichasAvDe = null, fichasAvN = 0;
+  let fichasAv = new Map(), fichasAvDe = null; // se vacía al pintar Logros: entre medias puede cambiar el diario
   const fichaDe = (from) => {
     const S = window.RelicarioSagas, l = B.library.games || []; if (!S || !S.ficha || !from) return null;
-    const n = Object.keys(D.data.games).length; if (fichasAvDe !== l || fichasAvN !== n) { fichasAvDe = l; fichasAvN = n; fichasAv = new Map(); }
-    if (!fichasAv.has(from)) fichasAv.set(from, S.ficha(from, l, (g) => { const e = D.data.games[g.id]; return e ? 1 + (e.rating || 0) : 0; }));
+    if (fichasAvDe !== l) { fichasAvDe = l; fichasAv = new Map(); }
+    const jugado = (x) => x && ['jugado', 'jugando', 'abandonado'].includes(x.status); // como en yo.js
+    if (!fichasAv.has(from)) fichasAv.set(from, S.ficha(from, l, (g) => { const e = D.data.games[g.id]; return jugado(e) || (e && (e.history || []).some(jugado)) ? 1 + (e.rating || 0) : 0; }));
     return fichasAv.get(from);
   };
   function panelLogro(el, html, color) {
@@ -931,7 +932,7 @@
     const list = ACHIEVEMENTS.map((a) => ({ a, p: progressOf(a, t), ok: !!prof.unlocked[a.id] }))
       .sort((x, y) => (y.ok - x.ok) || (tierOf(y.a) - tierOf(x.a)) || ((!!x.a.secret) - (!!y.a.secret)) || (y.p / y.a.goal) - (x.p / x.a.goal));
     // 1.9.1: avatares de los sobres. Los tuyos van tras los logros conseguidos; los que faltan, al final.
-    const extras = extraAvatars();
+    const extras = extraAvatars(); fichasAvDe = null;
     const exHtml = (av) => {
       const own = avUnlocked(av);
       return `<button type="button" class="ach-item ach-extra ${own ? 'ok' : 'locked'} ${prof.avatar === av.id ? 'current' : ''}" data-nav data-av="${esc(av.id)}" style="--av:${av.color}" title="${own ? esc(av.name) : '???'}">

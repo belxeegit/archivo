@@ -46,7 +46,7 @@
     'profesor layton': 'el profesor layton y la caja de pandora', halo: 'halo 3', hitman: 'hitman 2 silent assassin', 'sly cooper': 'sly raccoon', 'jak and daxter': 'jak and daxter the precursor legacy', disgaea: 'disgaea hour of darkness',
     oddworld: 'oddworld abe s oddysee', 'ni no kuni': 'ni no kuni wrath of the white witch', darkstalkers: 'darkstalkers the night warriors', 'the walking dead': 'the walking dead a telltale games series', 'splinter cell': 'tom clancy s splinter cell',
     'the elder scrolls': 'the elder scrolls v skyrim', 'dragon age': 'dragon age origins', 'call of duty': 'call of duty 4 modern warfare', 'sakura wars': 'sakura taisen', croc: 'croc legend of the gobbos', 'baldur s gate': 'baldur s gate dark alliance',
-    'serious sam': 'serious sam hd', starcraft: 'starcraft 64', shantae: 'shantae and the pirate s curse', kirby: 'kirby s dream land', pokemon: 'pokemon blue version', portal: 'portal 2', 'marvel s spider man': 'spider man' };
+    'serious sam': 'serious sam hd', starcraft: 'starcraft 64', shantae: 'shantae and the pirate s curse', kirby: 'kirby s dream land', pokemon: 'pokemon blue version', portal: 'portal 2', minecraft: 'minecraft playstation 3 edition', 'marvel s spider man': 'spider man' };
   const MODERNO = new Set(['journey', 'portal', 'five nights at freddy s']); // en NES hay otros con el mismo título
   const limpio = (t) => norm(String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/^(.*), (the|a|an)\b/i, '$2 $1')).replace(/\bgta\b/, 'grand theft auto');
   const ROM = { 2: 'ii', 3: 'iii', 4: 'iv', 5: 'v', 6: 'vi', 7: 'vii', 8: 'viii', 9: 'ix', 10: 'x', 12: 'xii', 13: 'xiii' };
