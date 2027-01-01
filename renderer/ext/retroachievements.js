@@ -206,7 +206,7 @@
     if (!ready) { prof = null; return; }
     const p = await R('profile', !!force);
     prof = p && !p.error ? p : prof;
-    if (B.screen === 'perfil') B.refresh();
+    if (window.Profile && Profile.repinta) Profile.repinta();
   }
   window.RelicarioRA = {
     get abierto() { return !!playing || !!(window.RelicarioSteam && window.RelicarioSteam.abierto); }, // 4.18.0: también con uno de Steam
