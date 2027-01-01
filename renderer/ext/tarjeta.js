@@ -40,7 +40,7 @@
     const since = P.startDate(), frase = av && P.frase ? P.frase(av.id) : '';
     const quien = av ? [...new Set([av.name, av.from].filter(Boolean))] : []; // «Profesor Layton · Profesor Layton» no
     const plats = new Map((B.library.platforms || []).map((p) => [p.id, p])), tot = t.plats.reduce((s, [, n]) => s + n, 0), cons = t.plats.slice(0, 6), otras = tot - cons.reduce((s, [, n]) => s + n, 0);
-    const color = (id) => { const c = (plats.get(id) || {}).color || '#8a93a8'; return window.Wrapped && window.Wrapped.legible ? window.Wrapped.legible(c) : c; };
+    const color = (id) => { const c = (plats.get(id) || {}).color || '#8a93a8'; return esc(window.Wrapped && window.Wrapped.legible ? window.Wrapped.legible(c) : c); };
     const reparto = [...cons.map(([id, n]) => [(plats.get(id) || {}).name || (id === 'pc' ? 'PC' : id), n, color(id)]), ...(otras ? [['Otras', otras, '#6c7180']] : [])];
     root.innerHTML = `<div class="tj-wrap"><div class="tj" style="--pf-c:${av ? av.color : 'var(--bs-color-accent, #7cc4ff)'}">
       <div class="tj-glow"></div>

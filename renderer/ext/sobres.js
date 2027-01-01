@@ -1278,6 +1278,7 @@
     // 5.16.0: cartas que te tocaron por primera vez en un periodo («2026-» o «2026-12-»), para Mi año y Mi mes; «mias», las que tienen imagen fija, de más a menos raras.
     nuevasEn: (pre) => { const en = (k) => !k.startsWith('g:') && S.cards[k] && String(S.cards[k].d || '').startsWith(pre);
       return { n: Object.keys(S.cards).filter(en).length, mias: [...arts, ...scenes, ...chars].filter((c) => en(c.key) && !/\.(gif|mp4|webm)$/i.test(c.name)).sort((a, b) => starsOf(b.key) - starsOf(a.key)).map(({ key, title, url }) => ({ key, title, url })) }; },
+    leidas: Promise.all([ready, escenasLeidas]), // 5.16.0: Mi año espera a tus cartas
     has: (k) => !!S.cards[k], // 1.7.1: ¿tienes esta carta? (la Vitrina pregunta por 'v:<modelo>')
     gameOfName: (n) => gameOfName(n), // «Nombre - Juego» → juego del archivo (también para la Vitrina)
   };

@@ -198,7 +198,7 @@
       <div class="wr-center">
         <div class="wr-kicker">Tu ${per} en relicario</div>
         <div class="wr-year ${mes ? 'wr-month' : ''}">${mes ? nombreMes(s.month) : s.year}</div>
-        <p class="wr-sub">${[mes && s.year, pl(n, 'juego', 'juegos'), s.platforms.length && pl(s.platforms.length, 'consola', 'consolas'), s.minutos >= 60 && `${horas(s.minutos)} detectadas`].filter(Boolean).join(' · ')}</p>
+        <p class="wr-sub">${[mes && s.year, pl(n, 'juego', 'juegos'), s.platforms.length && pl(s.platforms.length, 'consola', 'consolas')].filter(Boolean).join(' · ')}</p>
       </div>` });
 
     const dias = s.dias.length;
@@ -260,8 +260,8 @@
     if (s.conHoras.length && s.minutos >= 60) {
       const l = s.conHoras, max = minutosDe(l[0]), h = s.minutos / 60;
       out.push({ id: 'horas', html: marco(
-        `<div class="wr-kicker">Detectado mientras jugabas</div><div class="wr-big wr-big-h"><span data-count="${Math.round(h)}">${nf(Math.round(h))}</span><small>${Math.round(h) === 1 ? 'hora' : 'horas'}</small></div>
-         <p class="wr-sub">${l.length > 1 ? `Todo lo que llevas en los ${nf(l.length)} juegos de este ${per} que se han detectado` : `Todo lo que llevas en ${esc(l[0].title)}`}${h >= 48 ? `. Son ${pl(Math.floor(h / 24), 'día', 'días')}${Math.round(h % 24) ? ` y ${pl(Math.round(h % 24), 'hora', 'horas')}` : ''} sin parar` : ''}.</p>`
+        `<div class="wr-kicker">Horas que llevas en total</div><div class="wr-big wr-big-h"><span data-count="${Math.round(h)}">${nf(Math.round(h))}</span><small>${Math.round(h) === 1 ? 'hora' : 'horas'}</small></div>
+         <p class="wr-sub">${l.length > 1 ? `Detectadas desde siempre en los ${nf(l.length)} juegos de este ${per}` : `Detectadas desde siempre en ${esc(l[0].title)}`}${h >= 48 ? `. Son ${pl(Math.floor(h / 24), 'día', 'días')}${Math.round(h % 24) ? ` y ${pl(Math.round(h % 24), 'hora', 'horas')}` : ''} sin parar` : ''}.</p>`
         + datos([l.length > 1 && [horas(s.minutos / l.length), 'de media por juego'], l.length > 1 && l.filter((x) => minutosDe(x) >= 600).length && [l.filter((x) => minutosDe(x) >= 600).length, 'con más de 10 horas']].filter(Boolean)),
         pa('A lo que más horas le has echado', `<ol class="wr-horas">${l.slice(0, 5).map((x, i) => `<li style="--i:${i};--w:${Math.max(2, (minutosDe(x) / max) * 100)}%">${tapa(x)}<div><b>${esc(x.title)}</b><small>${esc(platNombre(x.platform))}</small><span class="wr-bar"><i></i></span></div><strong>${horas(minutosDe(x))}</strong></li>`).join('')}</ol>`), '') });
     }
@@ -283,7 +283,7 @@
         <div class="wr-mejor-x">${titular(s.top[0] ? `Lo mejor de tu ${per}` : `De tu ${per}`, top.title)}
           <p class="wr-sub wr-estrellas">${top.e.rating ? D.stars(top.e.rating) : ''}${top.e.favorite ? ' <span class="wr-heart">♥ Favorito</span>' : ''}</p>
           <p class="wr-sub">${[platNombre(top.platform), top.year, top.developer].filter(Boolean).map(esc).join(' · ')}</p>
-          <p class="wr-sub">Anotado el ${diaMes(top.first)}${minutosDe(top) ? `, con ${horas(minutosDe(top))} detectadas` : ''}.</p>
+          <p class="wr-sub">Anotado el ${diaMes(top.first)}${minutosDe(top) ? `. Llevas ${horas(minutosDe(top))} en total` : ''}.</p>
           ${c ? `<blockquote class="wr-quote wr-quote-sm">${esc(recorta(c.text, 190))}</blockquote>` : ''}</div>
         ${resto.length || notas ? `<div class="wr-mejor-r">${resto.length ? pa('Y también', `<ol class="wr-resto">${resto.map((x, i) => `<li style="--i:${i}">${tapa(x)}<div><b>${esc(x.title)}</b><span>${x.e.rating ? D.stars(x.e.rating) : ''}${x.e.favorite ? ' <i class="wr-heart">♥</i>' : ''}</span></div></li>`).join('')}</ol>`) : ''}${notas}</div>` : ''}
       </div>` });
@@ -323,7 +323,7 @@
           <header>${avatar}<span><b>${esc((P && P.data.name) || 'Mi ' + per)}</b>${mes ? '' : `<small>${esc(pTitle)}</small>`}</span></header>
           <b class="wr-card-year ${mes ? 'mes' : ''}">${mes ? nombreMes(s.month) : s.year}</b>
           ${datos([[n, n === 1 ? 'juego' : 'juegos'], [s.finished, s.finished === 1 ? 'terminado' : 'terminados'], [s.platforms.length, s.platforms.length === 1 ? 'consola' : 'consolas'],
-            s.minutos >= 60 ? [horas(s.minutos), 'detectadas'] : null, s.logros.length ? [s.logros.length, s.logros.length === 1 ? 'logro' : 'logros'] : null, s.media ? [`${s.media.toLocaleString('es', { maximumFractionDigits: 1 })} ★`, 'nota media'] : null].filter(Boolean))}
+            s.minutos >= 60 ? [horas(s.minutos), 'llevas en ellos'] : null, s.logros.length ? [s.logros.length, s.logros.length === 1 ? 'logro' : 'logros'] : null, s.media ? [`${s.media.toLocaleString('es', { maximumFractionDigits: 1 })} ★`, 'nota media'] : null].filter(Boolean))}
           <dl class="wr-card-f">${[s.platforms[0] && ['Consola', s.platforms[0].name], s.genres[0] && ['Género', s.genres[0][0]], s.sagas[0] && ['Saga', s.sagas[0].name], top && ['Lo mejor', top.title]].filter(Boolean).map(([t, v]) => `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
           ${mes ? '' : `<div class="wr-card-m">${s.months.map((m, i) => `<div style="--h:${max ? (m / max) * 100 : 0}%"><i></i><span>${nombreMes(i)[0]}</span></div>`).join('')}</div>`}
           <footer>relicario<span>${mes ? cuando : ''}</span></footer>
@@ -485,11 +485,28 @@
       D.toast(where ? `Imagen guardada en ${where}` : 'No se ha podido guardar la imagen');
     } catch (e) { D.toast('No se ha podido guardar la imagen'); }
     el.classList.remove('wr-capturing');
-    if (B.screen === 'wrapped' && !list[cur].final) go(cur, true); // sigue pasando
+    if (B.screen === 'wrapped' && list[cur] && !list[cur].final) go(cur, true); // sigue pasando
+  }
+
+  // Recién arrancada la app, los logros y las cartas pueden estar aún leyéndose: se pinta ya y, cuando llegan, se repinta donde estabas.
+  let leido = false;
+  function abre(screenEl) {
+    render(screenEl);
+    if (leido) return;
+    const P = window.Profile, S = window.RelicarioSobres;
+    Promise.all([P && P.listo, S && S.leidas]).catch(() => {}).then(() => {
+      if (leido) return;
+      leido = true;
+      if (B.screen !== 'wrapped' || !list.length || el.classList.contains('wr-capturing')) return;
+      const id = list[cur].id;
+      render(el);
+      const i = list.findIndex((x) => x.id === id);
+      if (i > 0) go(i, true);
+    });
   }
 
   B.registerScreen('wrapped', {
-    render,
+    render: abre,
     onAction(action) {
       if (action === 'right' || action === 'next' || action === 'accept') {
         if (list.length && cur < list.length - 1) { go(cur + 1); if (window.Theme) Theme.play('move'); }

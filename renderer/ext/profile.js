@@ -189,7 +189,10 @@
   const saveProf = () => B.store.set('perfil', prof);
   let images = {}, imageNames = {}, imgStars = {}; // imgStars (2.15.11): rareza elegida con la carpeta 1-bronce … 5-rubi
    // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
-  async function loadImages() {
+  // 5.16.0: de una en una; si dos pantallas la piden a la vez, la lectura vieja no pisa a la nueva.
+  let turno = Promise.resolve();
+  const loadImages = () => (turno = turno.catch(() => {}).then(leeImagenes));
+  async function leeImagenes() {
     // 5.16.0: lo nuevo se junta aparte y se cambia de golpe al final: si se vaciaba al empezar, el circulito de arriba perdía tu avatar al abrir la Tarjeta.
     const nImg = {}, nNom = {}, nEst = {}, nQui = {};
     try {
@@ -1126,7 +1129,7 @@
   });
 
   window.Profile = { freezeAvatars, ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
-    favConsole: () => favConsole(totals()), loadImages, startDate,
+    favConsole: () => favConsole(totals()), loadImages, startDate, listo: loaded, // listo (5.16.0): logros e imágenes ya leídos
     // 1.9.0: skins para los sobres (sobres.js)
     portada: () => distri() === 'portada', pantalla, repinta, skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
     // 1.16.0: frase del avatar (sobres.js la enseña al ganarlo)
