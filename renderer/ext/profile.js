@@ -598,85 +598,141 @@
     const id = prof.console || (t.plats[0] && t.plats[0][0]);
     return plats.find((p) => p.id === id) || null;
   }
+  // 5.12.0 (Juanjo): dos distribuciones, en Ajustes → Pantalla y tema → «Distribución de Mi perfil» (config.ui.perfil):
+  //  · tarjeta (de serie): la de antes de la 5.9.0, con todo a la vista: tu tarjeta a un lado y tus cifras, favoritos, cartas y logros al otro.
+  //  · portada: una sola pantalla con una ilustración de un favorito arriba, tu avatar encima y debajo las opciones y lo tuyo. Sustituye al menú.
+  const distri = () => (((B.config && B.config.ui) || {}).perfil === 'portada' ? 'portada' : 'tarjeta');
+  const fondos = new Map(); // el fondo de cada distribución no se rehace al repintar, para que no parpadee
+  function conFondo(el, d) {
+    const hoy = new Date().toDateString(), k = d + (el.dataset.screen || ''); let f = fondos.get(k);
+    if (!f || f.hoy !== hoy || f.av !== prof.avatar) {
+      const n = document.createElement('div'); n.className = `yo-bg pf-bg pf-bg-${d}`; f = { n, hoy, av: prof.avatar }; fondos.set(k, f);
+      if (window.RelicarioYo) window.RelicarioYo.pinta(n, d === 'portada');
+    }
+    el.prepend(f.n);
+  }
+  // Una fila (o varias) de portadas enteras: las que no caben no se enseñan a medias. Salen todas a la vez.
+  let cupo = {};
+  async function caben(el, llave) {
+    const c = el.querySelector('.pf-shelf'); if (!c) return;
+    const tope = setTimeout(() => c.classList.add('lista'), 2000); // si una tarda, las demás no esperan más
+    await Promise.all([...c.querySelectorAll('img')].map((im) => im.decode().catch(() => {})));
+    clearTimeout(tope); if (!c.isConnected || !c.offsetHeight) return;
+    const h = c.getBoundingClientRect().bottom + 2; [...c.children].forEach((n) => { if (n.getBoundingClientRect().bottom > h && n !== B.focused) n.remove(); });
+    c.classList.add('lista');
+    if (cupo.llave !== llave) cupo = { llave, ids: [...c.children].map((n) => n.dataset.juego) };
+  }
   function renderProfile(el) {
-    const t = totals();
-    const unlocked = ACHIEVEMENTS.filter((a) => prof.unlocked[a.id]);
-    const pc = favConsole(t);
-    const av = avatarById(prof.avatar);
+    const t = totals(), u = prof.unlocked || {}, av = avatarById(prof.avatar), pc = favConsole(t), portada = distri() === 'portada';
+    const unlocked = ACHIEVEMENTS.filter((a) => u[a.id]), recent = unlocked.slice().sort((a, b) => String(u[b.id]).localeCompare(u[a.id]));
     let persona = '';
-    try { const W = window.Wrapped, ys = W && W.stats(new Date().getFullYear()); if (ys && ys.list.length) persona = W.persona(ys)[0]; } catch (e) {}
-    // Vitrina: favoritos primero, luego los de mejor nota.
-    const shelf = t.played.filter((x) => x.e.favorite || x.e.rating)
-      .sort((a, b) => (b.e.favorite - a.e.favorite) || (b.e.rating || 0) - (a.e.rating || 0)).slice(0, 6);
-    const recent = unlocked.slice().sort((a, b) => String(prof.unlocked[b.id]).localeCompare(prof.unlocked[a.id])).slice(0, 4);
+    try { const W = window.Wrapped, ys = W && W.stats(new Date().getFullYear()); if (ys && ys.list.length) persona = W.persona(ys)[0]; } catch (e) { /* sin datos */ }
+    const shelf = t.played.filter((x) => (x.e.favorite || x.e.rating) && x.cover)
+      .sort((a, b) => (b.e.favorite - a.e.favorite) || (b.e.rating || 0) - (a.e.rating || 0)).slice(0, portada ? 8 : 6);
+    // Las que cupieron la otra vez: así al volver no cambia el número de botones y la selección cae donde estaba.
+    const llave = `${distri()} ${innerWidth}x${innerHeight} ${shelf.map((x) => x.id)}`; if (cupo.llave === llave) shelf.splice(0, 99, ...shelf.filter((x) => cupo.ids.includes(x.id)));
+    const stats = [['jugados', t.n.played], ['terminados', t.n.finished], ['consolas', t.n.consoles], ['logros', unlocked.length],
+      ['nota media', t.avg ? t.avg.toLocaleString('es', { maximumFractionDigits: 1 }) + ' ★' : '—'], [`en ${new Date().getFullYear()}`, t.n.year]];
+    const cifras = `<div class="pf-stats">${stats.map(([l, v]) => `<div class="pf-stat" data-entra><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+    const favs = `<div class="pf-bl pf-favs" data-entra><h2 class="pf-h">Mis favoritos</h2>
+      ${shelf.length ? `<div class="pf-shelf">${shelf.map((x) => `<button type="button" class="pf-cover" data-nav data-juego="${esc(x.id)}" title="${esc(x.title)}"><img src="${esc(x.cover)}" alt="${esc(x.title)}"></button>`).join('')}</div>`
+        : '<p class="empty">Aquí saldrán tus juegos favoritos y los de mejor nota. Márcalos en la pestaña Diario de cada ficha.</p>'}</div>`;
+    const S = window.RelicarioSobres, cartas = S && S.expoHtml ? '<div class="pf-bl pf-cartas" data-entra data-nav data-act="expo"><h2 class="pf-h">Mis cartas</h2><div class="sb-expo"></div></div>' : '';
     // 2.5: tus últimos logros de RetroAchievements (si tienes la cuenta puesta) van delante de los de relicario.
-    const raChips = window.RelicarioRA ? window.RelicarioRA.chipsHtml(recent.length ? 2 : 4) : '';
-    const stat = (label, v) => `<div class="pf-stat"><b>${v}</b><span>${label}</span></div>`;
-    const det = Object.values(D.data.games).filter((e) => e.verified).length;
-    // 5.9.0 (Juanjo): tu personaje en grande a la derecha; a la izquierda, tus cifras, tus favoritos y tus cartas en abanico.
-    const ra = window.RelicarioRA ? window.RelicarioRA.statHtml() : '';
-    el.innerHTML = `<div class="yo-bg pf-bg"></div><div class="pf" style="--pf-c:${av ? av.color : 'var(--bs-color-accent)'}">
-      <header class="pf-head">
-        <div class="pf-id"><h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1><button type="button" class="btn" data-nav data-act="edit">Editar perfil</button></div>
-        <div class="pf-sub">${av ? `${esc(av.name)}${av.from ? ' · ' + esc(av.from) : ''}` : 'Sin avatar todavía'}${persona ? ` · ${esc(persona)}` : ''}${av ? fraseHtml(av.id, 'pf-frase') : ''}</div>
-        <div class="pf-stats">
-          ${stat('jugados', t.n.played)}${stat('terminados', t.n.finished)}${stat(`en ${new Date().getFullYear()}`, t.n.year)}${stat('consolas', t.n.consoles)}
-          ${stat('logros', unlocked.length)}${stat('nota media', t.avg ? t.avg.toLocaleString('es', { maximumFractionDigits: 1 }) + ' ★' : '—')}${t.n.comments ? stat('comentarios', t.n.comments) : ''}${det ? stat('detectados', det) : ''}
-        </div>
-      </header>
-      <section class="pf-main">
-        <h2 class="pf-h">Mis favoritos</h2>
-        ${shelf.length ? `<div class="pf-shelf">${shelf.map((x) => `<button type="button" class="pf-cover" data-nav data-juego="${esc(x.id)}" title="${esc(x.title)}">${x.cover ? `<img src="${esc(x.cover)}" alt="${esc(x.title)}">` : `<span>${esc(x.title)}</span>`}</button>`).join('')}</div>`
-          : '<p class="empty">Aquí saldrán tus juegos favoritos y los de mejor nota. Márcalos en la pestaña Diario de cada ficha.</p>'}
-        ${window.RelicarioSobres && RelicarioSobres.expoHtml ? RelicarioSobres.expoHtml() : ''}
-        <h2 class="pf-h">Últimos logros</h2>
-        ${raChips || recent.length ? `<div class="pf-recent" data-nav data-act="avatars">${raChips}${recent.slice(0, raChips ? 2 : 4).map((a) => `<div class="pf-chip">${avatarHtml(a.avatar.id, 'pf-avatar-sm')}<span><b>${esc(a.title)}</b>${esc(a.avatar.name)}</span></div>`).join('')}</div>`
-          : '<p class="empty">Marca tu primer juego como jugado (X en la fila de juegos) y desbloquearás tu primer avatar.</p>'}
-        ${ra}
-      </section>
-      <div class="pf-edit nav-trap" ${editando ? '' : 'hidden'}><div class="pf-edit-in">
-        <h2>Editar perfil</h2>
-        <button type="button" class="btn" data-nav data-act="name">Cambiar nombre</button>
-        <button type="button" class="btn" data-nav data-act="avatars">Cambiar avatar</button>
-        <!-- 2.15.3 (Juanjo): si la consola tiene logo, solo el logo (el nombre se cortaba) -->
-        <div class="pf-console diary-row" data-nav data-act="console">
-          <span class="diary-label">Consola favorita</span>
-          <span class="diary-value"><b class="diary-arrow">‹</b><span class="diary-v${pc && pc.logo ? ' pf-logo-only' : ''}"${pc ? ` title="${esc(pc.name)}"` : ''}>${pc ? (pc.logo ? `<img class="pf-console-logo" src="${esc(pc.logo)}" alt="${esc(pc.name)}">` : `${esc(pc.name)}${!prof.console ? ' <small>(auto)</small>' : ''}`) : '—'}</span><b class="diary-arrow">›</b></span>
-        </div>
-      </div></div>
-    </div>`;
-    if (window.RelicarioYo) window.RelicarioYo.pinta(el.querySelector('.pf-bg'));
-    el.querySelector('[data-act="edit"]').onclick = () => editar(el, true);
-    el.querySelector('.pf-edit').onclick = (ev) => { if (ev.target.classList.contains('pf-edit')) editar(el, false); };
-    el.querySelector('[data-act="name"]').onclick = () => D.editText({
+    const RA = window.RelicarioRA, cab = portada ? 2 : 4, ra = RA ? RA.chipsHtml(recent.length ? cab / 2 : cab) : '', nRa = ra ? (ra.match(/ra-chip"/g) || []).length : 0;
+    const rp = RA && RA.perfil, puntos = rp && rp.user && !portada ? `<small>RetroAchievements: ${nf(rp.points)} puntos</small>` : '';
+    const ultimos = `<div class="pf-bl pf-ult" data-entra data-nav data-act="avatars"><h2 class="pf-h">Últimos logros${puntos}</h2>
+      ${ra || recent.length ? `<div class="pf-recent">${ra}${recent.slice(0, cab - nRa).map((a) => `<div class="pf-chip">${avatarHtml(a.avatar.id, 'pf-avatar-sm')}<span><b>${esc(a.title)}</b>${esc(a.avatar.name)}</span></div>`).join('')}</div>`
+        : '<p class="empty">Marca tu primer juego como jugado (X en la fila de juegos) y desbloquearás tu primer avatar.</p>'}</div>`;
+    const quien = av ? esc(av.name) : 'Sin avatar todavía', frase = av ? fraseHtml(av.id, 'pf-frase') : '';
+    const boton = (act, txt) => `<button type="button" class="btn" data-nav data-act="${act}">${txt}</button>`;
+    const consola = `<div class="pf-console diary-row" data-nav data-act="console"><span class="diary-label">Consola favorita</span>
+      <span class="diary-value"><b class="diary-arrow">‹</b><span class="diary-v"${pc ? ` title="${esc(pc.name)}"` : ''}>${pc ? (pc.logo ? `<img class="pf-console-logo" src="${esc(pc.logo)}" alt="${esc(pc.name)}">` : esc(pc.name)) : '—'}</span><b class="diary-arrow">›</b></span></div>`;
+    el.classList.remove('pf-portada', 'pf-tarjeta'); el.classList.add('pf-screen', `pf-${distri()}`);
+    el.style.setProperty('--pf-c', av ? av.color : 'var(--bs-color-accent)');
+    if (!portada) {
+      el.innerHTML = `<div class="pf">
+        <aside class="pf-card" data-entra>${avatarHtml(prof.avatar, 'pf-avatar-xl')}<h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1>
+          <div class="pf-sub">${quien}${av && av.from ? ' · ' + esc(av.from) : ''}</div>${frase}${persona ? `<div class="pf-persona">${esc(persona)}</div>` : ''}
+          <div class="pf-actions">${boton('name', 'Cambiar nombre')}${boton('avatars', 'Cambiar avatar')}${boton('card', 'Tarjeta para compartir')}${consola}</div></aside>
+        <section class="pf-main">${cifras}<div class="pf-dos">${favs}${cartas}</div>${ultimos}</section></div>`;
+    } else {
+      const items = B.yoItems().filter((x) => x.s.label !== 'Mi perfil');
+      el.innerHTML = `<div class="pf">
+        <header class="pf-head" data-entra>${avatarHtml(prof.avatar, 'pf-avatar-xl')}<div class="pf-id"><div><h1 class="pf-name">${esc(prof.name || 'Jugador')}</h1>${boton('edit', 'Editar perfil')}</div>
+          <div class="pf-sub">${quien}${persona ? ` · ${esc(persona)}` : ''}${frase}</div></div>${cifras}</header>
+        <div class="pf-fila" style="--n:${items.length}">${items.map((x, i) => { let v = ''; try { v = x.s.value() || ''; } catch (e) { /* sin dato */ }
+          return `<button type="button" class="pf-pan" data-entra data-nav data-pan="${i}"><span class="pf-ar">${dibujo(x, recent)}</span><span class="pf-tx"><b data-titulo>${esc(x.s.label)}</b><small>${esc(v || x.text)}</small></span></button>`; }).join('')}</div>
+        <div class="pf-tres">${favs}${cartas}${ultimos}</div></div>
+        <div class="pf-edit nav-trap" ${editando ? '' : 'hidden'}><div class="pf-edit-in"><h2>Editar perfil</h2>${boton('name', 'Cambiar nombre')}${boton('avatars', 'Cambiar avatar')}${consola}</div></div>`;
+      el.querySelectorAll('[data-pan]').forEach((b) => { b.onclick = async () => { if (window.Theme) Theme.play('accept'); await items[+b.dataset.pan].s.accept(); }; });
+      conNav(el.querySelector('.pf-edit'), editando);
+      el.querySelector('.pf-edit').onclick = (ev) => { if (ev.target.classList.contains('pf-edit')) editar(el, false); };
+      el.querySelector('[data-act="edit"]').onclick = () => editar(el, true);
+    }
+    conFondo(el, distri()); caben(el, llave);
+    const abre = (act, f) => el.querySelectorAll(`[data-act="${act}"]`).forEach((b) => { b.onclick = f; });
+    abre('name', () => D.editText({
       kicker: 'Tu nombre', title: 'Mi perfil', initial: prof.name, max: 24,
       onSave: (txt) => { prof.name = txt; saveProf(); setTimeout(() => B.refresh(), 0); },
-    });
-    el.querySelectorAll('[data-act="avatars"]').forEach((b) => { b.onclick = () => { editando = false; B.openScreen('logros'); }; });
-    el.querySelector('[data-act="console"]').onclick = () => changeConsole(1);
+    }));
+    abre('avatars', () => { editando = false; B.openScreen('logros'); });
+    abre('card', () => B.openScreen('tarjeta'));
+    abre('console', () => changeConsole(1));
     el.querySelectorAll('[data-juego]').forEach((b) => { b.onclick = () => { const g = (B.library.games || []).find((x) => x.id === b.dataset.juego); if (g) B.openGame(g); else D.toast('Este juego no está en la biblioteca'); }; });
-    if (window.RelicarioSobres && RelicarioSobres.expoBind) RelicarioSobres.expoBind(el); // 2.14.0: expositor de cartas
+    if (S && S.expoBind) { S.expoBind(el); const x = el.querySelector('.sb-expo'); if (x) x.onclick = null; abre('expo', () => B.openScreen('sobres-expo')); } // 2.14.0: expositor de cartas
   }
+  // El dibujo de cada opción de la portada, con lo tuyo; si aún no hay nada, su símbolo.
+  function dibujo(x, recent) {
+    const l = x.s.label, c = window.RelicarioYo ? window.RelicarioYo.cosas(l) : [], im = (s) => `<img src="${esc(s)}" alt="">`, nada = `<i class="pf-sim">${esc(x.icon || '★')}</i>`;
+    if (l === 'Logros y avatares') return recent.length ? `<span class="pf-mur">${recent.slice(0, 8).map((a) => avatarHtml(a.avatar.id)).join('')}</span>` : nada;
+    if (l === 'Tarjeta de jugador') return `<span class="pf-mini">${avatarHtml(prof.avatar)}<i></i><i></i><s></s></span>`;
+    if (l === 'Tu vida jugona') {
+      const n = new Map(); for (const id of Object.keys(D.data.games)) { const g = porId().get(id); if (g) n.set(g.platform, (n.get(g.platform) || 0) + 1); }
+      const ps = [...n].sort((a, b) => b[1] - a[1]).map(([id]) => (B.library.platforms || []).find((p) => p.id === id)).filter((p) => p && (p.photo || p.logo)).slice(0, 2), fotos = ps.every((p) => p.photo);
+      return ps.length ? `<span class="pf-cons${fotos ? '' : ' pf-logos'}">${ps.map((p) => im(fotos ? p.photo : p.logo || p.photo)).join('')}</span>` : nada;
+    }
+    if (!c.length) return nada;
+    return l === 'Mi historia' && c.length > 2 ? `<span class="pf-fan">${c.slice(0, 3).map(im).join('')}</span>` : im(c[0]);
+  }
+  let fichas = null, fichasDe = null;
+  const porId = () => { const g = B.library.games || []; if (fichasDe !== g) { fichasDe = g; fichas = new Map(g.map((x) => [x.id, x])); } return fichas; };
+  const DIST = [['tarjeta', 'Tu tarjeta a un lado'], ['portada', 'Portada']];
+  B.registerSetting({
+    label: 'Distribución de Mi perfil', section: 'pantalla',
+    value: () => DIST.find((q) => q[0] === distri())[1],
+    change: () => { B.config.ui.perfil = distri() === 'portada' ? 'tarjeta' : 'portada'; },
+  });
   let editando = false;
+  const conNav = (c, si) => c.querySelectorAll('[data-act]').forEach((b) => b.toggleAttribute('data-nav', si)); // cerrada, las flechas no entran en ella
   function editar(el, si) {
     editando = si;
     const c = el.querySelector('.pf-edit'); if (!c) return;
-    c.hidden = !si;
+    c.hidden = !si; conNav(c, si);
     if (window.Theme) Theme.play(si ? 'accept' : 'back');
     B.focus(el.querySelector(si ? '[data-act="name"]' : '[data-act="edit"]')); B.hints();
+  }
+  // Repinta Mi perfil donde esté (llegan los logros de fuera, cambia la consola) sin mover la selección ni cerrar la ventana de editar.
+  function repinta() {
+    const scr = document.querySelector('.screen.active.pf-screen'); if (!scr || (B.screen !== 'perfil' && B.screen !== 'yo')) return;
+    const i = [...scr.querySelectorAll('[data-nav]')].indexOf(B.focused), ab = editando;
+    renderProfile(scr); editando = ab;
+    const it = [...scr.querySelectorAll('[data-nav]')]; if (i >= 0 && it.length) B.focus(it[Math.min(i, it.length - 1)]);
   }
   function changeConsole(d) {
     const opts = ['', ...(B.library.platforms || []).map((p) => p.id)];
     prof.console = opts[(opts.indexOf(prof.console || '') + d + opts.length) % opts.length];
     saveProf();
     if (window.Theme) Theme.play('move');
-    B.refresh();
+    repinta();
     const c = document.querySelector('.screen.active [data-act="console"]');
     if (c) B.focus(c);
   }
-  B.registerScreen('perfil', {
-    render: (el) => { el.classList.add('pf-screen'); renderProfile(el); },
-    onShow: (el) => { editando = false; const c = el.querySelector('.pf-edit'); if (c) c.hidden = true; },
+  // Lo que comparten la pantalla «perfil» y, con la portada, la del menú (yo.js).
+  let recien = null; // recién pintada: al enseñarla no hace falta repintarla
+  const pantalla = {
+    render(el) { editando = false; renderProfile(el); recien = el; setTimeout(() => { recien = null; }); },
+    onShow(el) { if (recien === el) { recien = null; const x = el.querySelector('.pf-pan'); if (x) setTimeout(() => B.focus(x), 0); return; } editando = false; renderProfile(el); }, // al volver puede haber cambiado algo
     onAction(action) {
       const f = B.focused;
       if (action === 'back' && editando) { editar(document.querySelector('.screen.active'), false); return true; }
@@ -684,11 +740,11 @@
       return false;
     },
     get hints() {
-      const f = B.focused;
-      return f && f.dataset.act === 'console' ? [['◀ ▶', 'Cambiar'], ['B', 'Volver']] : f && f.dataset.act === 'expo' ? [['A', 'Elegir mis cartas'], ['B', 'Volver']] : f && f.dataset.juego ? [['A', 'Ver ficha'], ['B', 'Volver']] : f && f.classList.contains('pf-recent') ? [['A', 'Ver mis logros'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']];
+      const f = B.focused, d = (f && f.dataset) || {};
+      return [...(d.act === 'console' ? [['◀ ▶', 'Cambiar']] : [['A', d.act === 'expo' ? 'Elegir mis cartas' : d.juego ? 'Ver ficha' : d.act === 'avatars' && f.classList.contains('pf-ult') ? 'Ver mis logros' : d.pan ? 'Abrir' : 'Elegir']]), ['B', 'Volver']];
     },
-    crumb: ['Mi perfil'],
-  });
+  };
+  B.registerScreen('perfil', { render: pantalla.render, onShow: pantalla.onShow, onAction: pantalla.onAction, get hints() { return pantalla.hints; }, crumb: ['Mi perfil'] });
 
   // ---------- Pantalla Logros y avatares ----------
   function whenText(a) {
@@ -1010,7 +1066,7 @@
   window.Profile = { freezeAvatars, ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
     favConsole: () => favConsole(totals()), loadImages, startDate,
     // 1.9.0: skins para los sobres (sobres.js)
-    skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
+    portada: () => distri() === 'portada', pantalla, repinta, skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
     // 1.16.0: frase del avatar (sobres.js la enseña al ganarlo)
     frase: fraseOf,
     // 1.17.1: sonidito del avatar
