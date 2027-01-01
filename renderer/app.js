@@ -128,6 +128,7 @@
       studio: (n) => (api.wikiStudio ? api.wikiStudio(n) : Promise.resolve({ ok: false })),
       photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
     setBackground: (key, src, color) => setBackground(key, src, color), fondoConVideo: (on, ya) => fondoConVideo(on, ya), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
+    yoItems: () => yoItems(), // 5.9.0: lo que sale en el menú «Mi perfil» (ext/yo.js)
     enCalma, // 4.11.1: un hueco libre cuando no se está tocando nada
     preparado, // 4.10.2: listas grandes hechas a ratos, para no parar la pantalla
     norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
@@ -376,8 +377,8 @@
     if (name !== 'museo' && museoBootOn) stopBoot();
     stopVideosOutside(name); // 1.0.2: los vídeos se callan al salir de la ficha o del visor
     // Pantallas sin arte propio (buscar, estudios, ajustes, perfil…): el fondo rota con arte de todo el archivo.
-    if (!['platforms', 'biblioteca', 'games', 'detail', 'viewer', 'timeline', 'linea', 'wrapped'].includes(name)) rotateArt('menu', lib.games, null);
-    else if (name === 'linea' || name === 'wrapped') stopRotation();
+    if (!['platforms', 'biblioteca', 'games', 'detail', 'viewer', 'timeline', 'linea', 'wrapped', 'yo', 'perfil', 'logros'].includes(name)) rotateArt('menu', lib.games, null);
+    else if (['linea', 'wrapped', 'yo', 'perfil', 'logros'].includes(name)) stopRotation(); // 5.9.0: las del perfil traen su propio fondo
     if (ext.screens[name] && ext.screens[name].onShow) { try { ext.screens[name].onShow(el); } catch (e) { console.error(e); } } // 0.25: fondo propio de la pantalla
     if (!isRailScreen(name)) {
       const items = navItems();
@@ -1910,7 +1911,7 @@
     return k > 1 ? `${k} bibliotecas · ${n}` : `${d.split(/[\\/]/).filter(Boolean).slice(-1)[0]} · ${n}`;
   }
   // 0.28: lo del perfil (Mi perfil, Mi año, Mi historia…) ya no está en Ajustes, sino en el circulito de arriba (pantalla «yo»).
-  const PROFILE_ITEMS = [['Mi perfil', '☺', 'Tu nombre, tu avatar y tus logros'], ['Tarjeta de jugador', '▭', 'Tu tarjeta para enseñar'],
+  const PROFILE_ITEMS = [['Mi perfil', '☺', 'Tu nombre, tus favoritos y tus cartas'], ['Logros y avatares', '◆', 'Los de relicario, RetroAchievements y Steam'], ['Tarjeta de jugador', '▭', 'Tu tarjeta para enseñar'],
     ['Mi año en relicario', '★', 'Tu año jugando, resumido'], ['Mi mes', '◔', 'Lo que jugaste este mes'],
     ['Mi historia', '❦', 'Todos los juegos que has jugado'], ['Tu vida jugona', '⟿', 'Tu vida, consola a consola']];
   const isProfileSetting = (s) => PROFILE_ITEMS.some(([l]) => l === s.label);
@@ -3556,21 +3557,7 @@
     if (html && b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   }
   function openYo() { if (!yoItems().length) return; Theme.play('accept'); window.Boxshelf.openScreen('yo'); }
-  function renderYo(el) {
-    const P = window.Profile, d = (P && P.data) || {};
-    const val = (s) => { try { return s.value() || ''; } catch (e) { return ''; } };
-    el.innerHTML = `<div class="yo"><div class="yo-head">${P && P.avatarHtml ? P.avatarHtml(d.avatar, 'yo-av') : ''}
-        <div><div class="hero-kicker">Mi perfil</div><h1 class="hero-title yo-name">${esc(d.name || 'Jugador')}</h1></div></div>
-      <div class="yo-grid">${yoItems().map((x, i) => `<button type="button" class="yo-card" data-nav data-yo="${i}"><span class="yo-icon">${x.icon}</span>
-        <b>${esc(x.s.label)}</b><span class="yo-text">${esc(val(x.s) || x.text)}</span></button>`).join('')}</div></div>`;
-    el.querySelectorAll('[data-yo]').forEach((b) => (b.onclick = async () => { const x = yoItems()[+b.dataset.yo]; if (x) { Theme.play('accept'); await x.s.accept(); } }));
-  }
-  window.Boxshelf.registerScreen('yo', {
-    crumb: ['Mi perfil'],
-    render: (el) => renderYo(el),
-    onShow: (el) => { const f = el.querySelectorAll('[data-yo]'); renderYo(el); if (f.length) setTimeout(() => renderHints(), 0); },
-    hints: [['A', 'Abrir'], ['Select', 'Cerrar'], ['B', 'Volver']],
-  });
+  // 5.9.0: la pantalla «yo» (arte a pantalla completa) está en ext/yo.js.
   { const b = $('#st-avatar'); if (b) b.onclick = () => { if (current() !== 'yo') openYo(); }; }
   setTimeout(paintAvatar, 1500); setTimeout(paintAvatar, 5000);
 

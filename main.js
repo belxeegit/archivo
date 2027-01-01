@@ -918,6 +918,7 @@ ipcMain.handle('steam-juego', async (_e, que, id, force) => {
   const appid = +id;
   if (!Number.isInteger(appid) || appid <= 0) return { error: 'Juego de Steam desconocido' };
   try {
+    if (que === 'logros-pared') { const e = accountsEnv(); return await steam.logros({ key: e.RELICARIO_STEAM_KEY, who: e.RELICARIO_STEAM_ID }, appid, false, +force || 1); } // 5.9.0: aquí «force» es cuándo lo jugaste por última vez
     if (que === 'logros') { const e = accountsEnv(); return await steam.logros({ key: e.RELICARIO_STEAM_KEY, who: e.RELICARIO_STEAM_ID }, appid, !!force); }
     const st = await detector.steamJuego({ dataDir: dataDir() }, appid);
     if (que !== 'abrir' || !st.steam) return st;
@@ -940,6 +941,7 @@ ipcMain.handle('retro', async (_e, method, ...a) => {
       case 'index': return await retro.index(a[0]);
       case 'game': return await retro.game(+a[0], !!a[1]);
       case 'profile': return await retro.profile(!!a[0]);
+      case 'ganados': return await retro.ganados(!!a[0]); // 5.9.0: la pared de Logros
       case 'plan': return retro.plan(retroGame(a[0]));
       case 'launch': {
         if (a[1] !== 'escena') return retro.launch(retroGame(a[0]), ['completa', 'ventana'].includes(a[1]) ? a[1] : '');

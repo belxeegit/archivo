@@ -41,8 +41,7 @@
 .ficha-pestanas .ra-playcap span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Perfil: tarjeta de RetroAchievements ---------- */
-.pf-stat.ra-pf { grid-column: span 4; display: flex; align-items: center; gap: 1.1em;
-  border-color: color-mix(in srgb, var(--bs-color-accent, #f2c53d) 45%, transparent); }
+.pf-stat.ra-pf { flex: none; margin-top: calc(.5 * var(--vw)); display: flex; align-items: center; gap: 1.1em; padding: .8em 1.1em; border-radius: 12px; background: rgba(14, 17, 28, .62); }
 .pf-stat.ra-pf > img { width: 3em; height: 3em; border-radius: 50%; object-fit: cover; border: 2px solid var(--bs-color-accent, #f2c53d); }
 .pf-stat.ra-pf .ra-pf-u { display: grid; gap: .3em; font-size: .95em; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--bs-color-text, #fff); }
 .pf-stat.ra-pf .ra-pf-u small { font-size: .7em; letter-spacing: .2em; text-transform: uppercase; font-weight: 500; color: var(--bs-color-text-dim, #aab); }

@@ -102,13 +102,15 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     const w = who();
     if (!w.user || !w.key) throw new Error('Pon tu usuario y tu clave web de RetroAchievements en Ajustes → Cuentas.');
     const q = new URLSearchParams({ y: w.key, ...params });
-    const r = await net.fetch(`${API}/API_${name}.php?${q}`, { headers: { 'User-Agent': 'Relicario/' + version } });
+    const r = await net.fetch(`${API}/API_${name}.php?${q}`, { headers: { 'User-Agent': 'Relicario/' + version }, signal: AbortSignal.timeout(60e3) })
+      .catch((e) => { throw e && e.name === 'TimeoutError' ? new Error('RetroAchievements no contesta.') : e; });
     if (r.status === 401 || r.status === 403) throw new Error('RetroAchievements no acepta la clave. Revísala en Ajustes → Cuentas.');
     if (r.status === 429) throw new Error('RetroAchievements pide esperar un poco.');
     if (!r.ok) throw new Error('RetroAchievements respondió ' + r.status);
     return r.json();
   }
-  const img = (p) => (!p ? '' : /^https?:/i.test(p) ? p : MEDIA + (p.startsWith('/') ? '' : '/') + p);
+  // Solo imágenes de RetroAchievements: una dirección de otro sitio no se pide.
+  const img = (p) => (!p ? '' : /^(https?:)?\/\//i.test(p) ? (/^https:\/\/([\w-]+\.)*retroachievements\.org\//i.test(p) ? p : '') : MEDIA + (p.startsWith('/') ? '' : '/') + p);
 
   // Lista de juegos con logros de una consola (se guarda 7 días). Lleva las huellas (MD5) para reconocer tu ROM.
   const lists = new Map();
@@ -171,6 +173,41 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
       write(f, out);
       return out;
     } catch (e) { log('RetroAchievements perfil:', e.message); return have ? { ...have, error: e.message } : { error: e.message }; }
+  }
+
+  // 5.9.0: todos los logros que has ganado, para la pared de Logros. Se guardan; después solo se piden los nuevos.
+  // RetroAchievements manda como mucho 500 de una vez: si salen 500, se parte el tiempo en dos y se pide cada mitad.
+  // Va del más antiguo al más nuevo y con un tope de peticiones: «hasta» dice hasta cuándo está completo, y la próxima vez se sigue desde ahí.
+  async function rango(u, desde, t) {
+    const l = [], cola = [[desde, t]];
+    let hasta = desde;
+    for (let n = 0; cola.length && n < 200; n++) {
+      const [a, b] = cola.shift(), r = await call('GetAchievementsEarnedBetween', { u, f: a, t: b });
+      const x = Array.isArray(r) ? r : [];
+      if (x.length >= 500 && b > a) { const m = Math.floor((a + b) / 2); cola.unshift([a, m], [m + 1, b]); continue; }
+      l.push(...x); hasta = b;
+    }
+    return { l, hasta };
+  }
+  // De una en una: dos a la vez escribirían el mismo archivo y la última borraría lo de la otra.
+  let turno = Promise.resolve();
+  const ganados = (force) => (turno = turno.catch(() => 0).then(() => pideGanados(force)));
+  async function pideGanados(force) {
+    if (!ready()) return null;
+    const u = who().user, f = path.join(raDir(), 'ganados.json'), leido = read(f, null), have = leido && leido.user === u ? leido : null;
+    if (!force && have && Date.now() - have.at < 30 * 60e3) return have;
+    try {
+      const t = Math.floor(Date.now() / 1000), { l: nuevos, hasta } = await rango(u, have ? Math.floor(have.at / 1000) - 86400 : Date.UTC(2012, 0, 1) / 1000, t + 60);
+      const m = new Map(((have && have.achs) || []).map((a) => [a.id, a]));
+      for (const a of nuevos) {
+        const ya = m.get(a.AchievementID), hard = !!+a.HardcoreMode;
+        m.set(a.AchievementID, { id: a.AchievementID, title: a.Title || '', desc: a.Description || '', pts: a.Points || 0, game: a.GameTitle || '', gameId: a.GameID, console: a.ConsoleName || '',
+          badge: img(a.BadgeURL) || `${MEDIA}/Badge/${a.BadgeName}.png`, date: ya && ya.date < a.Date ? ya.date : a.Date || '', hard: hard || !!(ya && ya.hard) });
+      }
+      const out = { user: u, at: Math.min(t, hasta) * 1000, achs: [...m.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))) };
+      write(f, out);
+      return out;
+    } catch (e) { log('RetroAchievements ganados:', e.message); return have ? { ...have, aviso: e.message } : { error: e.message }; }
   }
 
   // ---------- Tus ROMs ----------
@@ -425,7 +462,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return false;
   }
 
-  return { ready, index, game, profile, findRom, owned, maquinas, matchRom, plan, launch, vivo, pid, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
+  return { ready, index, game, profile, ganados, findRom, owned, maquinas, matchRom, plan, launch, vivo, pid, cierra, overview, setEmu, pick, rescan: () => romIndex.clear(),
     _test: { romHash, titleKeys, norm, scanRoms } };
 }
 

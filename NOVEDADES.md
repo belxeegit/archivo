@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 5.9.0
+
+- **Menú de Mi perfil nuevo, con arte a pantalla completa.** La ilustración cambia con cada opción y sale de las cartas que ya tienes de tus juegos
+  (cada día, otras); abajo, las portadas o los avatares de esa opción. Si de un juego no tienes cartas, sale su arte o su portada.
+- **Mi perfil**: tu personaje en grande, tus cifras sin cajas, y tus favoritos y tus cartas en abanico a la vista. El nombre, el avatar y la consola
+  favorita se cambian desde «Editar perfil». Debajo siguen tus últimos logros y tu cuenta de RetroAchievements.
+- **Logros y avatares** es ahora una pared: eliges uno y sus datos salen al lado. Los que te faltan se ven apagados (los secretos y los de sobre, sin
+  destripar). También se entra directamente desde el menú.
+- **Tus logros de RetroAchievements y de Steam, todos juntos**, en dos apartados de esa misma pared (LB y RB). Con A vas a la ficha del juego. Cada uno
+  sale si tienes puesta su cuenta. La primera vez, Steam tarda un poco: se ve por qué porcentaje va y lo que queda.
+
 ## 5.8.0
 
 - **Trece vistas para la ventana de Tu setup**, todas con su día, tarde, noche y lluvia. Nuevas: un pueblo junto al mar, Ciudad del Cabo, una cala, un lago, una cascada,
