@@ -1255,6 +1255,7 @@
 
   // 1.7.0: para «Mi colección» (vitrina.js): cifras del álbum y las últimas cartas conseguidas.
   window.RelicarioSobres = {
+    starsOf, starsHtml, // 5.15.0: rareza de un avatar de sobre en su panel de Logros
     movil: { estado: movilEstado, aplicar: movilAplicar }, // 2.27.0 (ext/movil.js)
     // 2.14.0: expositor de Mi perfil (profile.js pone el hueco y llama a expoBind)
     expoHtml: () => '<h2 class="pf-h">Mis cartas</h2><div class="sb-expo" data-nav data-act="expo"></div>',
