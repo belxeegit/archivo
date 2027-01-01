@@ -131,7 +131,9 @@
     const Me = window.RelicarioMeter; if (Me && Me.activo) { Me.corta(); if (el) el.classList.remove('e3-dentro'); } if (ML()) ML().corta();
     for (const c of luz.values()) quita(c); luz.clear(); vivas.clear();
     for (const id of [...full.keys()]) tira(id);
-    for (const j of [...H.cola.values()]) if (!j.fija) H.cola.delete(j.clave); subir.length = 0;
+    // Un lomo que se queda sin hacer se vuelve a pedir en la otra balda. Antes seguía contando como pedido y la caja salía lisa hasta cerrar relicario.
+    for (const j of [...H.cola.values()]) if (!j.fija) { H.cola.delete(j.clave); if (j.tipo === 'lomo') pedidos.delete(j.g.id); } subir.length = 0;
+    for (const [id, l] of lomos) if (!l.tex) lomos.delete(id); // los que fallaron, otra oportunidad
   }
   const quita = (c) => { V.cajas.remove(c.m); if (c.mat) c.mat.dispose(); };
   function tira(id) { const f = full.get(id); if (!f) return; full.delete(id); f.muerta = true; if (f.grp) { V.cajas.remove(f.grp); suelta(f.caja); suelta(f.ab); if (f.sop) suelta(f.sop, true); } if (f.tex) f.tex.forEach((t) => t.dispose()); if (f.caras) f.caras.im.forEach((x) => x.close()); }
