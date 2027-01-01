@@ -221,7 +221,7 @@
         + datos([s.dias[0][1] > 1 && [`${D.parse(s.dias[0][0]).getDate()}`, `tu día más jugón, con ${pl(s.dias[0][1], 'juego', 'juegos')}`], n > 2 && [s.semana[0][1] > 1 && s.semana[0][0], 'el día de la semana que más anotas']].filter(Boolean), 'wr-uno'),
         `<div class="wr-cal" style="--filas:${filas}">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => `<b>${d}</b>`).join('')}${'<i></i>'.repeat(hueco)}${Array.from({ length: total }, (_, k) => {
           const l = mejores(por.get(k + 1) || []);
-          return `<div class="${l.length ? 'con' : ''}" style="--i:${k}"><span>${k + 1}</span>${l.length ? `<div>${l.slice(0, 2).map((x) => tapa(x)).join('')}</div>${l.length > 2 ? `<em>+${l.length - 2}</em>` : ''}` : ''}</div>`;
+          return `<div class="${l.length ? 'con' : ''}" style="--i:${k}"><span>${k + 1}</span>${l.length ? `<div>${tapa(l[0])}</div>${l.length > 1 ? `<em>+${l.length - 1}</em>` : ''}` : ''}</div>`;
         }).join('')}</div>`, '', 'wr-ancho') });
     }
 
