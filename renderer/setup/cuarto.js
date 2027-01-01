@@ -114,7 +114,7 @@ export function cuarto(sc, mundo) {
   };
   for (const n in L) L[n].n = n;
   const HORAS = [[0, 'noche'], [6.3, 'noche'], [8, 'amanece'], [10.5, 'dia'], [16, 'dia'], [18.2, 'tarde'], [20.5, 'noche'], [24, 'noche']];
-  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto', tiempo: 'claro' }, V = { sol: 0, cen: 0, noche: 0, rayo: 0, claridad: 0, cielo: new T.Vector3(0, 1, 0), lluvia: { value: 0 }, claro: new T.Color(0) }; let vent = null; // vent: la ventana puesta: su z, su altura y en qué lado
+  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto', tiempo: 'claro', vista: 'amsterdam' }, V = { sol: 0, cen: 0, noche: 0, rayo: 0, claridad: 0, cielo: new T.Vector3(0, 1, 0), lluvia: { value: 0 }, claro: new T.Color(0) }; let vent = null; // vent: la ventana puesta: su z, su altura y en qué lado
   const CIELO = { amanece: [0, 1, 0], dia: [1, 0, 0], tarde: [0, 1, 0], noche: [0, 0, 1] }, FUERA = { amanece: [5, C3(0xffc7a0), 1050, 5200, C3(0xd9cfd6)], dia: [7.5, C3(0xfff1dc), 1750, 8200, C3(0xdbe8ff)], tarde: [9, C3(0xff9a55), 900, 4600, C3(0xe8c3b4)], noche: [0, C3(0x8fa8ff), 1500, 900, C3(0x8a93c8)] }; // sol, su color, lo alto que está, claridad y su color
   function luz(h) {
     let a = L[est.luz] || L.tarde, b = a, k = 0; if (est.luz === 'hora') { const d = new Date(), x = h ?? d.getHours() + d.getMinutes() / 60; for (let i = 1; i < HORAS.length; i++) if (x <= HORAS[i][0]) { a = L[HORAS[i - 1][1]]; b = L[HORAS[i][1]]; k = (x - HORAS[i - 1][0]) / (HORAS[i][0] - HORAS[i - 1][0]); break; } }
