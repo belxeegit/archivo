@@ -69,7 +69,7 @@
   const ligeros = new WeakSet();
   function aligera(T) {
     const C = T.ShaderChunk; if (ligeros.has(C)) return; ligeros.add(C); let s = C.lights_fragment_begin, n = 0; const fin = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
-    const da = '\n#ifdef USE_CLEARCOAT\nif ( directLight.color != vec3( 0.0 ) ) {\n#else\nif ( directLight.color != vec3( 0.0 ) && dot( geometryNormal, directLight.direction ) > 0.0 ) {\n#endif\n';
+    const da = '\n#ifdef USE_CLEARCOAT\nif ( directLight.color != vec3( 0.0 ) && ( dot( geometryNormal, directLight.direction ) > 0.0 || dot( geometryClearcoatNormal, directLight.direction ) > 0.0 ) ) {\n#else\nif ( directLight.color != vec3( 0.0 ) && dot( geometryNormal, directLight.direction ) > 0.0 ) {\n#endif\n';
     for (const marca of ['getPointLightInfo( pointLight, geometryPosition, directLight );', '#undef SPOT_LIGHT_MAP_INDEX\n', 'getDirectionalLightInfo( directionalLight, directLight );']) { // después de leer el dibujo de la ventana, que necesita a sus vecinos
       const i = s.lastIndexOf(marca), j = i < 0 ? -1 : s.indexOf(fin, i); if (j < 0) continue; const k = i + marca.length; s = s.slice(0, k) + da + s.slice(k, j) + fin + '\n}' + s.slice(j + fin.length); n++;
     }

@@ -575,7 +575,7 @@
       l.style.setProperty('--art-color', color || 'transparent');
       l.classList.toggle('is-color', !image);
       l.dataset.kind = image ? kind || 'art' : 'color';
-      if (F) { if (hecho && hecho.cv.parentNode) F.pon(hecho.cv.parentNode, null); F.pon(l, hecho); }
+      if (F) F.pon(l, hecho);
       l.classList.remove('act'); void l.offsetWidth; l.classList.add('act');
       if (F) F.acaba(l);
       layers[bgK ^ 1].classList.remove('act');
