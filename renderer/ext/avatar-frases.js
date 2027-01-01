@@ -809,6 +809,8 @@ window.RelicarioFrases = {
 // Solo se miran si no hay frase con el nombre exacto. [personaje, juego, clave de arriba], sin tildes ni signos.
 // Vale el personaje solo o con su juego; si el juego es otro, no («Robert - Fire Emblem» se queda sin frase).
 window.RelicarioFrasesNombres = [
+  ['regina', 'dino ?cr[iy]sis', 'Regina - Dino Crysis'],
+  ['(kazuma( kiryu)?|kiryu( kazuma)?)', 'yakuza( .*)?|like a dragon', 'Kazuma Kiryu (Yakuza)'],
   ['franziska( von karma)?', 'ace attorney|phoenix wright|edgeworth', 'Franziska von Karma - Ace Attorney'],
   ['lace', 'hollow ?knight|silksong', 'Lace - Hollow Knight Silksong'],
   ['sherma', 'hollow ?knight|silksong', 'Sherma - Hollow Knight Silksong'],

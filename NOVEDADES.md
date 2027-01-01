@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.17.1
+
+- **Regina y Kazuma Kiryu con el nombre bien puesto**: si les has corregido el nombre a sus imágenes («Regina - Dino Crisis», «Kazuma Kiryu - Yakuza»), siguen siendo los mismos avatares, con su frase, su saga, sus cartas, sus skins y su rareza.
+  Si llevabas uno puesto, lo sigues llevando. Con el nombre de antes también funcionan.
+
 ## 5.15.0
 
 - **Avatares de sobre, con más chicha en Logros**: cada uno enseña su rareza (marco de color y estrellas), la carátula de su juego y sus skins en miniatura, con las que te faltan en silueta. Con X se abre la ficha del juego.

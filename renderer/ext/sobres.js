@@ -90,13 +90,32 @@
     }).catch((e) => console.warn('sobres: no se pudo leer la vitrina', e)) : null,
     window.RelicarioProfundidad ? window.RelicarioProfundidad.lee().catch((e) => console.warn('profundidad: no se pudo leer la carpeta', e)) : null,
     // 1.9.0: skins extra de avatares (clave k:<avatar>/<archivo>)
-    window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => {
+    window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => ready.then(() => l)).then((l) => {
       skins = l || [];
+      pasaRenombrados();
       for (const k of [...forcedStars.keys()]) if (k.startsWith('k:')) forcedStars.delete(k);
       for (const x of skins) if (x.stars >= 1 && x.stars <= 5) forcedStars.set(x.key, x.stars); // 2.15.11: rareza elegida con su carpeta
     }).catch((e) => console.warn('sobres: no se pudieron leer las skins', e)) : null,
   ]);
   const escenasLeidas = loadScenes();
+  // 5.17.1: cartas de un avatar al que le has cambiado el nombre del archivo: pasan al nombre nuevo (también si vuelven de
+  // la nube o del móvil con el de antes). Si están las dos, queda la primera fecha y el número más alto, sin sumar dos veces.
+  function pasaRenombrados() {
+    const R = (window.Profile.renombrados && window.Profile.renombrados()) || {};
+    const nueva = (k) => { const m = /^k:([^/]+)(\/.*)$/.exec(k || ''); return m && R[m[1]] ? `k:${R[m[1]]}${m[2]}` : k; };
+    let cambia = false;
+    for (const k of Object.keys(S.cards)) {
+      const a = nueva(k); if (a === k) continue;
+      const v = S.cards[k], w = S.cards[a];
+      S.cards[a] = w ? { ...v, ...w, n: Math.max(+v.n || 1, +w.n || 1), d: [v.d, w.d].filter(Boolean).sort()[0] } : v;
+      delete S.cards[k]; cambia = true;
+    }
+    if ((S.expo || []).some((k) => nueva(k) !== k)) { S.expo = [...new Set(S.expo.map(nueva))]; cambia = true; }
+    for (const c of (S.today && S.today.cards) || []) if (nueva(c.k) !== c.k) { c.k = nueva(c.k); cambia = true; }
+    if (cambia) save();
+  }
+  // La rareza y el acabado salen del nombre de la carta: los de un avatar renombrado, del de antes, para que no cambien.
+  const nombreFijo = (k) => (k.startsWith('k:') && window.Profile && window.Profile.claveDeAntes && window.Profile.claveDeAntes(k)) || k;
   const listOf = (k) => (String(k).startsWith('n:') ? anims : String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : String(k).startsWith('v:') ? models3d : String(k).startsWith('k:') ? skins : scenes);
   const listByR = (r) => (r === 'gif' ? anims : r === 'per' ? chars : r === 'art' ? arts : r === 'v3d' ? models3d : r === 'skin' ? skins : scenes);
   const thumb3d = (s) => (window.RelicarioVitrina && s ? window.RelicarioVitrina.thumbOfName(s.name) : '');
@@ -251,7 +270,8 @@
     if (k.startsWith('n:')) return 6;
     if (forcedStars.has(k)) return forcedStars.get(k);
     if (starCache.has(k)) return starCache.get(k);
-    let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const t = nombreFijo(k);
+    let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
     let u = (h >>> 0) / 4294967296, st = 1;
     for (let i = 0, acc = 0; i < 5; i++) { acc += STAR_SHARE[i]; if (u < acc) { st = i + 1; break; } st = 5; }
     starCache.set(k, st);
@@ -432,6 +452,7 @@
   const FOILS = { 3: ['oroA', 'oroB', 'oroC'], 4: ['amaA', 'amaB', 'amaC'], 5: ['rubA', 'rubB', 'rubC'] };
   function foilOf(k, st) {
     if (!FOILS[st] || (window.Theme && Theme.json && Theme.json.cardFoils === false)) return '';
+    k = nombreFijo(k);
     let h = 5381; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 33) ^ k.charCodeAt(i)) >>> 0;
     // 2.16.2 (Juanjo): solo 1 de cada 4 cartas raras lleva acabado; las demás, el brillo de siempre.
     const h3 = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
