@@ -10,6 +10,12 @@
 - **Menús y fichas**: el fondo desenfocado se hace una sola vez, en lugar de en cada fotograma.
 - Al salir de la estantería o de Tu setup, `registro.txt` apunta a cuántos fotogramas ha ido y con qué tarjeta gráfica.
 
+## 5.5.0
+
+- **Consolas nuevas en 3D:** la PlayStation, la Nintendo DS Lite y la Game Boy Advance, que ahora es una **Game Boy Advance SP**.
+  La tapa de la PlayStation se abre y el disco entra; la SP y la DS Lite se abren solas después de meter el cartucho, y el juego sale en su pantalla.
+- **La Super Nintendo ya no se ve translúcida**, ni en tu setup, ni al meter el juego, ni en la tienda de los 90.
+
 ## 5.4.0
 
 - **Mi álbum se filtra por rareza.** Encima de las cartas hay un botón por rareza, de bronce a rubí, más las animadas, con cuántas tienes y cuántas hay en ese

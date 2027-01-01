@@ -440,7 +440,7 @@
     // Al elegir, la cámara se echa atrás lo justo para que los botones y la barra de ayudas queden debajo de la pantalla, sin taparla.
     const alto = S.V.r.domElement.clientHeight || 720, el = S.el || 0, pie = Math.min(0.34, 152 / alto) * el, hueco = 1 / (1 - pie - 0.03 * el);
     const tg = Math.tan((26 * Math.PI) / 360); let dz, dir;
-    if (mano) { const n = P.length, larga = C.n === 'gb' ? el : 0; if (larga) cp.lerp(C.R.position, larga); dir = n > 1 ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (n > 1 ? lerp(0.84, 0.9, el) : lerp(0.8, 0.98, larga)) * hueco, (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02 * hueco, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
+    if (mano) { const n = P.length, larga = C.n === 'gb' ? el : 0; if (larga) cp.lerp(C.R.position, larga); dir = C.concha ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (C.concha ? lerp(0.84, 0.9, el) : lerp(0.8, 0.98, larga)) * hueco, (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02 * hueco, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
     B3.copy(cp).addScaledVector(dir, dz); A.lerp(B3, ce); cam.position.copy(A);
     (Y ? B3.copy(PB) : B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0)).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; if (dk) { Y.X.camara(PA, PB, as, S.ox, S.oy); cam.position.lerp(PA, dk); B3.lerp(PB, dk); } const lk = S.lk || 0; if (lk) { cam.position.lerp(L.p, lk); B3.lerp(L.m, lk); } cam.lookAt(B3);
     const vy = 500 * (pie - 0.03 * el) * ce * (1 - dk) * (1 - lk) + (dk ? 1000 * Y.X.sube() * dk : 0); if (pie || vy) cam.setViewOffset(1000 * as, 1000, 0, vy, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cercano(cam, !!Y && dk === 1); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -463,7 +463,7 @@
       M.visible = !(C.disco && ((C.traga && baja >= 1) || (K.cierra && t > K.cierra[1])));
     }
   }
-  const cm = []; function centroMano(C) { const v = cm[0] || (cm[0] = new T.Vector3()), a = new T.Vector3(); v.set(0, 0, 0); for (const p of C.pantallas) { p.pan.geometry.boundingBox || p.pan.geometry.computeBoundingBox(); p.pan.geometry.boundingBox.getCenter(a); v.add(p.pan.localToWorld(a)); } return v.multiplyScalar(1 / C.pantallas.length); }
+  const cm = []; function centroMano(C) { const v = cm[0] || (cm[0] = new T.Vector3()), a = new T.Vector3(); if (C.foco) return C.R.localToWorld(v.copy(C.foco)); v.set(0, 0, 0); for (const p of C.pantallas) { p.pan.geometry.boundingBox || p.pan.geometry.computeBoundingBox(); p.pan.geometry.boundingBox.getCenter(a); v.add(p.pan.localToWorld(a)); } return v.multiplyScalar(1 / C.pantallas.length); }
 
   // ---------- Arranque: tu vídeo, tu sonido, o solo la pantalla de título ----------
   function arranque() {
