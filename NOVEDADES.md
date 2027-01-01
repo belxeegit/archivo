@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.19.0
+
+- **La tele ilumina tu cuarto**: la luz que echa cambia con lo que sale en el vídeo. Si la escena es verde, la pared, el mueble y el suelo de alrededor se tiñen un poco de verde; si es oscura, alumbra menos. Cambia con suavidad, sin parpadeos.
+- Con la tele apagada, el cuarto se ve exactamente igual que antes, de día y de noche.
+- Si la prefieres como antes, con una luz fija, está en Ajustes → Pantalla y tema → «La tele ilumina tu setup».
+
 ## 5.17.1
 
 - **La ventana de Tu setup cobra vida**: cuatro vistas nuevas que son grabaciones de verdad, vistas desde alto: Basilea con su río, el puerto de Copenhague, una costa con olas y pinos movidos por el viento.

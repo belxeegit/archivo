@@ -399,7 +399,7 @@
   // Cada fotograma: la cámara suelta y lo que sale en la tele.
   const NADA = { x: 0, y: 0, gx: 0, gy: 0, z: 0 };
   function cada(dt) {
-    if (!S || !S.C) return; piezas(); const s = S, X = H.setup && H.setup.X, m = s.fase === 'libre' || s.fase === 'estar' || s.fase === 'quieta' || s.fase === 'deco' ? RelicarioLibre.pide() : NADA;
+    if (!S || !S.C) return; H.dt = dt; piezas(); const s = S, X = H.setup && H.setup.X, m = s.fase === 'libre' || s.fase === 'estar' || s.fase === 'quieta' || s.fase === 'deco' ? RelicarioLibre.pide() : NADA;
     if ((s.fase === 'estar' || s.fase === 'quieta') && !s.v && (Math.abs(m.gx) + Math.abs(m.gy) > 0.35)) quedarse(false, RelicarioLibre.teclado ? 'tecla' : '');
     if (s.fase === 'deco' && X) { if (X.modo === 'disco') s.suelta = false; else if (X.modo !== 'mano' && !RelicarioLibre.teclado && Math.abs(m.gx) + Math.abs(m.gy) > 0.2) suelto(); }
     const va = s.fase === 'libre' || (s.fase === 'deco' && s.suelta); s.l0 = quieto() ? +va : lim((s.l0 || 0) + (va ? dt : -dt) / (va ? s.tl : 0.8), 0, 1); s.lk = suave(0, 1, s.l0);
@@ -434,10 +434,15 @@
     if (!fina) fina = RelicarioNitidez.quieta(T, V.r); const e = V.r.domElement, n = RelicarioNitidez.llena(), Y = H.setup, w = Math.floor(e.clientWidth * n), h = Math.floor(e.clientHeight * n);
     // Lo que no para nunca (el disco que gira, la lava, un modelo animado) se dibuja encima de la foto, solo en su trocito. Si ocupa mucho y el equipo va justo, todo como siempre.
     const l = Y.X.vivos(w, h); if (l && tv && teleDe(S.C).U.on.value > 0) { const q = zonaTele(w, h); if (q) l.push(q); } const mucho = V.nitidez < n - 0.01 && l && l.reduce((a, q) => a + q[2] * q[3], 0) > 0.3 * w * h;
-    if (!fina.igual(H.cam, [w, h, S.C.n, teleDe(S.C).id, Y.C4.cambios, Y.X.modo, Y.X.sel ? Y.X.sel.id : '', S.fase === 'libre', tv ? [tv.k, tv.n, ...tv.col.map(Math.round)] : ''].join()) || !l || mucho) { quietos = 0; if (V.hd) { V.hd = false; V.talla(); } return false; }
-    if (Y.X.rehaz) { Y.X.rehaz = false; fina.repite(); } if (++quietos < 16) return false; if (!fina.lista) { V.r.shadowMap.needsUpdate = true; if (!fina.dibuja(H.sc, H.cam, w, h) && !V.hd) return true; } if (!V.hd) { V.hd = true; V.talla(); } fina.pinta();
+    // 5.19.0: con la luz de la tele siguiendo al vídeo se hacen dos fotos, sin ella y con ella en blanco, y en cada fotograma solo se mezclan: el cuarto sigue quieto y nítido.
+    const b = H.brillo, ref = S.C.tipo === 'mano' && b.intensity <= 5000 ? 5000 : 60000, con = H.viva && b.intensity > 0;
+    if (!fina.igual(H.cam, [con ? [ref, ...b.position.toArray().map(Math.round)] : 0, w, h, S.C.n, teleDe(S.C).id, Y.C4.cambios, Y.X.modo, Y.X.sel ? Y.X.sel.id : '', S.fase === 'libre', con ? 1 : tv ? [tv.k, tv.n, ...tv.col.map(Math.round)] : ''].join()) || !l || mucho) { quietos = 0; if (V.hd) { V.hd = false; V.talla(); } return false; }
+    if (Y.X.rehaz) { Y.X.rehaz = false; fina.repite(); } if (++quietos < 16) return false; if (con) { const k = b.intensity / ref; fina.tinte(b.color.r * k, b.color.g * k, b.color.b * k); }
+    if (!fina.lista) { if (con && !V.hd && quietos % 2) return false; /* mientras se hacen, un fotograma sí y otro no: el vídeo no se para */ V.r.shadowMap.needsUpdate = true; if (!fina.dibuja(H.sc, H.cam, w, h, con && foco(ref)) && !V.hd) return true; } if (!V.hd) { V.hd = true; V.talla(); } fina.pinta();
     const r = V.r; r.setScissorTest(l.length > 0); for (const [x, y, a, b] of l) { r.setScissor(x / n, y / n, a / n, b / n); r.clear(); r.render(H.sc, H.cam); } r.setScissorTest(false); motas(r); return true;
   }
+  // Enciende en blanco, o apaga, la luz de la tele mientras dura f.
+  const foco = (ref) => (si, f) => { const b = H.brillo, i = b.intensity, { r, g, b: a } = b.color; b.intensity = si ? ref : 0; b.color.setRGB(1, 1, 1); try { f(); } finally { b.intensity = i; b.color.setRGB(r, g, a); } };
   // Mirar alrededor con el stick derecho o el ratón (no mientras llevas algo).
   function mira2(dt) { const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4), m = H.setup && ST().abierto && H.setup.X.modo !== 'bandeja' ? 0 : 1; S.ox += ((st.x || (S.mx || 0) * m) - S.ox) * kk; S.oy += (-(st.y || (S.my || 0) * m) - S.oy) * kk; }
   // 3.13.0: con un tocadiscos en tu cuarto, lo que suena sigue sonando al entrar a verlo; al meter un juego se calla, como siempre.
@@ -472,6 +477,9 @@
     const tk = tv ? tv.k : 0, az = tk > 0 && !(mano && S.fase === 'quieta'); if (tk > 0 || mano || S.solo) { TV.U.on.value = Math.max(mano ? 0 : enc, tk); TV.U.t.value = reloj; TV.U.nieve.value = TV.plana ? 0 : tk > 0 ? tv.n : 1; if (TV.cristal) TV.cristal.specularIntensity = Math.max(0, 1 - TV.U.on.value * 8); }
     const col = az || (tv && tv.propio && tv.modo === 'propio') ? tv.col : S.col, par = az || quieto() || lisa ? 1 : 0.95 + 0.05 * Math.sin(reloj * 23) * Math.sin(reloj * 7.3); H.brillo.color.setRGB(0.25 + (col[0] / 255) ** 1.5, 0.27 + (col[1] / 255) ** 1.5, 0.34 + (col[2] / 255) ** 1.5);
     const cp = mano ? centroMano(C) : P[0].donde; H.brillo.position.copy(cp); H.brillo.position.z += mano ? 90 : 120; H.brillo.intensity = enc * par * (mano ? 5000 : 60000); if (az) { H.brillo.position.copy(TV.donde); H.brillo.position.z += 120; H.brillo.intensity = Math.max(mano ? 0 : enc, tk) * 60000; }
+    // 5.19.0: la luz sigue a lo que sale en la tele y llega un poco más lejos. Con la tele apagada no hay nada de esto.
+    const viva = H.viva = !!H.setup && RelicarioTele.ilumina() && (az || !mano); H.brillo.distance = viva ? 3200 : 1600; if (H.setup && H.setup.X.luz) H.setup.X.luz.tele = viva ? H.brillo : null;
+    if (viva && H.brillo.intensity > 0) { if (az || (tv && tv.propio && tv.modo === 'propio')) { tv.alumbra(S.V.r, H.dt || 0.016); H.brillo.color.setRGB(...tv.luz); } else H.brillo.color.setRGB(...RelicarioTele.tono(col.map((x) => (x / 255) ** 2.2))); }
     H.lamp.intensity = lerp(8.5, 6, enc); const Y = H.setup, dk = S.dk || 0; if (Y) Y.C4.brillo(lerp(1, 0.72, enc * (1 - dk)));
     // Cámara: el conjunto, un acercamiento a la jugada y dentro de la pantalla.
     const cam = H.cam, as = cam.aspect, lejos = as < 1 ? 0.99 / as : Math.max(1, 1.62 / as), ce = suave(...K.cam, t), jug = ss(K.vuela[0], K.mete[0], t) * (1 - ce), giro = 1 - ce; cam.fov = lerp(24, 26, ss(0, 1, kt));
