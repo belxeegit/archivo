@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.4.0
+
+- **Consolas nuevas en 3D:** la PlayStation, la Nintendo DS Lite y la Game Boy Advance, que ahora es una **Game Boy Advance SP**.
+  La tapa de la PlayStation se abre y el disco entra; la SP y la DS Lite se abren solas después de meter el cartucho, y el juego sale en su pantalla.
+- **La Super Nintendo ya no se ve translúcida**, ni en tu setup, ni al meter el juego, ni en la tienda de los 90.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista

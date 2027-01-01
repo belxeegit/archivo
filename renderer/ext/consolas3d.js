@@ -11,7 +11,7 @@
   const DEF = {
     snes: { esc: 118, c: [0, -0.29, 0], led: 0xff2a1a },
     n64: { esc: 257, c: [0.085, -0.238, -0.47], led: 0xff2a1a },
-    ps1: { esc: 440, c: [0, -0.056, 0.003], led: 0x35ff6a, disco: 1 },
+    ps1: { esc: 0.603, c: [0, 207.8, -8], led: 0x35ff6a, disco: 1 },
     gc: { esc: 2.8, c: [0.24, -10.77, 0.46], led: 0xff8a1a, disco: 1 },
     nes: { esc: 18.77, c: [0.066, 0.011, -0.25], led: 0xff2a1a },
     ps2: { esc: 0.718, c: [-188.2, 182.4, -281.8], gira: [0, Math.PI / 2, 0], led: 0x35ff6a, disco: 1 },
@@ -20,8 +20,8 @@
     ps4: { esc: 6.47, c: [7.36, 0.065, 9.8], led: 0x4f8dff, disco: 1, plana: 1 },
     x360: { esc: 1, c: [-41.4, 154, -129], gira: [0, 0, Math.PI / 2], led: 0x7dff3a, disco: 1, plana: 1 },
     gb: { esc: 1000, c: [0, 0, 0], mano: 1, led: 0xff2a1a },
-    gba: { esc: 10.84, c: [-0.07, 8.24, 6.2], mano: 1, led: 0x57ff4a },
-    nds: { esc: 15.25, c: [0, 0.32, 2.76], mano: 1, led: 0x57ff4a },
+    gba: { esc: 10.16, c: [0, 1.13, 0], mano: 1, led: 0x57ff4a },
+    nds: { esc: 1.19, c: [0.8, 10.5, 7.1], mano: 1, led: 0x57ff4a },
     '3ds': { esc: 561, c: [0, 0, 0.069], mano: 1, led: 0x4f8dff },
     switch: { esc: 58.3, c: [9.615, -0.302, 0.107], gira: [0, 0.166, 0], mano: 1, led: 0x57ff4a },
     dc: { led: 0xff8a1a, disco: 1 },
@@ -109,6 +109,9 @@
     return { U, pan, centro: bx.getCenter(V3()), tam: [b - a, d - c], frente: bx.max.z };
   }
 
+  // La lámina va pegada a la pantalla pintada: que gane siempre ella.
+  const cerca = (pan) => { Object.assign(pan.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); };
+
   // ---------- Dreamcast (a mano) ----------
   function dreamcast() {
     const R = new T.Group(), blanco = { color: 0xd9d8d2, roughness: 0.48 }, gris = { color: 0x9b9c9e, roughness: 0.5 };
@@ -158,7 +161,9 @@
     const separa = (ids, eje, a, b) => { const g = grupo(eje), r = (v) => [v[0] - eje.x, v[1] - eje.y, v[2] - eje.z];
       for (const i of ids) { const m = pz[i], bx = m && new T.Box3().setFromObject(m); if (!m || !bx.intersectsBox(new T.Box3(V3(...a), V3(...b)))) continue; const k = m.clone(); m.parent.add(k); g.attach(k); recorta(k, g, `!(${dentro(r(a), r(b))})`); [].concat(k.material).forEach((x) => { x.side = T.DoubleSide; }); recorta(m, R, dentro(a, b)); } return g; };
     const delante = (x, y, l) => { const h = new T.Raycaster(V3(x, y, 400), V3(0, 0, -1)).intersectObjects(Object.values(l))[0]; return h ? h.point.z : 90; };
-    MECA[n](C, { D, pz, mm, grupo, pon, piloto, R, separa, delante });
+    // Lámina para la pantalla cuando en el modelo solo viene pintada: centro en mm, ancho, alto y cuánto mira hacia arriba (0 = de frente).
+    const lamina = (c, w, h, sube) => { const m = new T.Mesh(new T.PlaneGeometry(w, h)); m.rotation.x = -sube; m.position.set(c.x, c.y + Math.sin(sube) * 0.25, c.z + Math.cos(sube) * 0.25); R.add(m); m.updateMatrixWorld(true); return m; };
+    MECA[n](C, { D, pz, mm, grupo, pon, piloto, R, separa, delante, lamina });
     if (C.saca) { const g = R.children.find((o) => o.isGroup && o !== M); C.sigue = (o, v) => v.set(0, 0, C.saca * o.bandeja); C.pon = (o) => { g.position.z = C.saca * o.bandeja; }; }
     C.pon = C.pon || (() => {});
     C.cero = () => C.pon(nada); C.cero(); return C;
@@ -180,11 +185,13 @@
       C.pon = (o) => { inte.position.z = -o.on * 7; };
     },
     ps1(C, { pz, mm, grupo, pon, piloto, R }) {
-      const tapa = grupo(mm(0, 0.05, -0.184), 0), bot = grupo(V3(0, 0, 0), 1), y = 47, r = 66;
-      [3, 4, 5, 6, 7, 8].forEach((i) => pz[i] && recorta(pz[i], R, redondo(0, 0, r, 22))); pon(hueco(r, 13, 0x55575c), 0, y, 0);
-      const l = mm(-0.222, 0.0705, 0.095); piloto(new T.CylinderGeometry(1.5, 1.5, 0.8, 24), l.x, l.y, l.z);
+      const tapa = grupo(mm(0, 284, -147), 9), bot = grupo(V3(0, 0, 0), 7), abre = grupo(V3(0, 0, 0), 6), y = 47, r = 66;
+      recorta(pz[4], R, redondo(0, 0, r, 22)); pon(hueco(r, 13, 0x55575c), 0, y, 0); pz[5].material = C.luz;
+      // Forro de la tapa por dentro (el modelo solo trae la cara de fuera), con el anillo que sujeta el disco.
+      const gris = { color: 0x8b8a84, roughness: 0.6 }, fy = mm(0, 279.5, 0).y, forro = malla(new T.CircleGeometry(80, 96), { ...gris, side: T.DoubleSide }, false); forro.rotation.x = Math.PI / 2; pon(forro, 0, fy, 0);
+      const aro = malla(new T.CylinderGeometry(15, 15, 1.6, 64), { color: 0x3a3b40, roughness: 0.5 }, false); pon(aro, 0, fy - 0.6, 0); tapa.attach(forro); tapa.attach(aro);
       C.asiento = V3(0, y - 4.6, 0); C.entra.y = 120; C.alto = y; C.tapa = true;
-      C.pon = (o) => { tapa.rotation.x = -o.tapa * 1.12; bot.position.y = -o.pulsa * 2.5 - o.on * 1.2; };
+      C.pon = (o) => { tapa.rotation.x = -o.tapa * 1.12; abre.position.y = -o.pulsa * 2.5; bot.position.y = -o.on * 1.2; };
     },
     gc(C, { pz, mm, grupo, pon, R }) {
       const ind = new T.Color(0x3a3470); for (const i in pz) { const k = pz[i].material; if (k.color && !k.map && k.color.b > k.color.g * 2.5) { k.color.copy(ind); k.roughness = 0.42; k.metalness = 0.05; } else if (k.color && k.color.r > 0.7 && k.color.b > 0.7) { k.color.set(0xb9bac0); k.roughness = 0.4; } }
@@ -233,15 +240,20 @@
       pz[4].material = C.luz; C.pantallas = [pantalla(pz[14], 'lcd')]; C.asiento = V3(-1, 42.5, -13); C.entra = V3(0, 80, 0); C.giro = giro(0, Math.PI);
       C.poseMete = giro(-0.18, Math.PI); C.poseJuega = giro(-0.12, 0); C.radio = 80;
     },
-    gba(C, { pz, pon, piloto }) {
-      C.pantallas = [pantalla(pz[4], 'lcd')]; if (pz[9]) pz[9].visible = false;
-      pon(caja(60, 1.2, 8, { color: 0x05050a, roughness: 0.9 }, false), 0, 47.6, -1.4); piloto(new T.CylinderGeometry(1.1, 1.1, 0.6, 20), 54, 25.5, 6.6).rotation.x = Math.PI / 2;
-      C.asiento = V3(0, 34, -1.4); C.entra = V3(0, 60, 0); C.giro = giro(0, Math.PI); C.poseMete = giro(0.55, 0.12); C.poseJuega = giro(-0.12, 0); C.radio = 80;
+    // Game Boy Advance SP: plegable, con la ranura delante y por debajo.
+    gba(C, { pz, mm, grupo, pon, piloto, lamina }) {
+      // El brillo del modelo dejaba plateado el marco negro de la pantalla al encenderse: plástico, con poco reflejo.
+      const o = pz[0].material, k = new T.MeshPhysicalMaterial({ map: o.map, normalMap: o.normalMap, normalScale: o.normalScale, side: o.side, roughness: 0.42, specularIntensity: 0.3 }); for (const i in pz) pz[i].material = k;
+      const pan = lamina(mm(-0.02, 3.514, -7.544), 63.6, 48.2, 1.2293), eje = grupo(mm(0, 1.66, -3.57), 2); eje.attach(pan); C.pantallas = [pantalla(pan, 'lcd')]; cerca(pan);
+      const l = mm(4.1, 1.15, -2.45); piloto(new T.BoxGeometry(0.8, 1.6, 2.4), l.x, l.y, l.z); const p = mm(0, 0.45, 4.1);
+      C.asiento = V3(0, p.y, p.z - 18.5); C.entra = V3(0, 0, 70); C.giro = giro(Math.PI / 2, 0); C.foco = V3(0, 16, -48);
+      C.poseMete = giro(-Math.PI / 2 + 0.25, 0); C.poseJuega = giro(0.85, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 2.8; };
     },
-    nds(C, { pz, mm, grupo, pon }) {
-      C.pantallas = [pantalla(pz[0], 'lcd'), pantalla(pz[3], 'lcd', [V3(1, 0, 0), V3(0, 0, -1)])]; const eje = grupo(mm(0, 0.68, 0.7), 0, 1, 2), p = mm(0, 0.05, 0.34);
-      pon(caja(35, 4.6, 1, { color: 0x020203, roughness: 1 }, false), 22, p.y, p.z); C.asiento = V3(22, p.y, p.z + 16.5); C.entra = V3(0, 0, -65); C.giro = giro(-Math.PI / 2, 0).multiply(giro(0, Math.PI));
-      C.poseMete = giro(0, Math.PI).multiply(giro(Math.PI / 2 - 0.25, 0)); C.poseJuega = giro(0.62, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 1.85 - o.abre * 0.35; };
+    nds(C, { mm, grupo, pon, lamina }) {
+      const a = lamina(mm(0.8, 42.92, -35.19), 61.6, 46.4, 0.6109), b = lamina(mm(0.8, 11.823, 10.74), 62.8, 48.8, Math.PI / 2), eje = grupo(mm(0, 16.57, -19.15), 1, 2), p = mm(0.8, 5.6, -23.1);
+      eje.attach(a); C.pantallas = [pantalla(a, 'lcd'), pantalla(b, 'lcd', [V3(1, 0, 0), V3(0, 0, -1)])]; cerca(a); cerca(b);
+      pon(caja(35, 4.6, 1, { color: 0x020203, roughness: 1 }, false), 0, p.y, p.z); C.asiento = V3(0, p.y, p.z + 16.5); C.entra = V3(0, 0, -65); C.giro = giro(-Math.PI / 2, 0).multiply(giro(0, Math.PI));
+      C.poseMete = giro(0, Math.PI).multiply(giro(Math.PI / 2 - 0.25, 0)); C.poseJuega = giro(0.62, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 2.18 - o.abre * 0.35; };
     },
     '3ds'(C, { pz, mm, grupo, pon }) {
       const cas = new T.MeshStandardMaterial({ color: 0x1d4fa0, metalness: 0.45, roughness: 0.32 }), neg = new T.MeshStandardMaterial({ color: 0x16171b, roughness: 0.42 });
@@ -264,6 +276,6 @@
     const eje = malla(new T.CylinderGeometry(6.8, 7.4, 3, 40), o); eje.position.y = 1.5; G.add(eje); return G;
   }
   // [modelo, autor]: salen en Ajustes → Créditos; los enlaces están en consolas3d/CREDITOS.md.
-  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'ecjhr0awipso'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'kristenlee'], ['PlayStation 3', 'SAN71AG0_LC'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'nigelkarp'], ['Game Boy Advance', 'rafaelfrsy'], ['Game Boy', 'lokeig'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
+  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'Smoggybeard'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'kristenlee'], ['PlayStation 3', 'SAN71AG0_LC'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'Cianon'], ['Game Boy Advance SP', 'synthetic worlds'], ['Game Boy', 'lokeig'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
   window.RelicarioConsolas = { creditos, hay: (p) => !!DEF[p === 'gbc' ? 'gb' : p === 'n3ds' ? '3ds' : p], esMano: (p) => !!(DEF[p] && DEF[p].mano), usa(THREE) { T = THREE; }, carga, pantalla };
 })();
