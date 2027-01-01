@@ -128,7 +128,7 @@
   // Portátiles: si la imagen no es una captura con la forma de su pantalla (una carátula, por ejemplo), se ve entera sobre ella misma
   // desenfocada, sin franjas negras. En las de dos pantallas, la de abajo se queda con el desenfoque.
   function encaja(C, tx) {
-    const P = C.pantallas; if (!P) return tx; const a = P[0].U.asp.value, dos = P.length === 2, r = tx.ima / (dos ? a / 2 : a); if (tx.cap && r > 0.9 && r < 1.13) return tx;
+    const P = C.pantallas; if (!P) return tx; const a = P[0].U.asp.value, dos = P.length === 2, r = tx.ima / (dos ? a / 2 : a); if (tx.cap && ((r > 0.9 && r < 1.13) || (C.n === 'nds' && tx.ima > 2.4))) return tx;
     const im = tx.t.image, W = 960, H = Math.round(W / a), cv = document.createElement('canvas'); cv.width = W; cv.height = dos ? H * 2 : H; const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
     const pinta = (y, k, filtro) => { const w = im.width * k, h = im.height * k; x.save(); x.beginPath(); x.rect(0, y, W, H); x.clip(); x.filter = filtro; x.drawImage(im, (W - w) / 2, y + (H - h) / 2, w, h); x.restore(); };
     const llena = Math.max(W / im.width, H / im.height) * 1.12, cabe = Math.min(W / im.width, H / im.height); pinta(0, llena, 'blur(22px) brightness(.55)'); pinta(0, cabe, 'none'); if (dos) pinta(H, llena, 'blur(22px) brightness(.7)');
