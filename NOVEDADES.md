@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.4.0
+## 5.5.0
 
 - **La ventana de «Tu setup», alineada con lo que se ve fuera.** La calle giraba con la cámara y no cuadraba con el marco. Ahora las fachadas van paralelas a la
   pared, con la misma perspectiva que la ventana, y el horizonte se queda a la altura de los ojos. Tampoco salen ya estiradas las fotos por abajo.
