@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.4.0
+## 5.5.0
 
 - **Consolas nuevas en 3D:** la PlayStation, la Nintendo DS Lite y la Game Boy Advance, que ahora es una **Game Boy Advance SP**.
   La tapa de la PlayStation se abre y el disco entra; la SP y la DS Lite se abren solas después de meter el cartucho, y el juego sale en su pantalla.
