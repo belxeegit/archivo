@@ -5,6 +5,7 @@
 - **El Museo, sin esperas**: la foto de cada consola y las carátulas de sus juegos clave se preparan antes de que llegues. Salen ya pintadas y todas a la vez, también si pasas rápido con LB y RB.
   La primera vez, si alguna carátula aún se tiene que bajar, las demás no la esperan.
 - **Consolas en 3D en el Museo**: con «Ver en 3D» (arriba desde las carátulas) giras, acercas y miras por todos lados las 16 consolas que ya están modeladas.
+- **El Museo estrena aspecto**: la consola en el centro, con su nombre en gigante detrás, las cifras a la derecha y todos sus juegos clave abajo. En Ajustes → Pantalla y tema → «Museo» eliges entre ese, «A lo ancho» y «El de antes».
 - **Arreglado**: el borde de la carátula elegida salía cortado por arriba en «Juegos clave».
 
 ## 5.18.0

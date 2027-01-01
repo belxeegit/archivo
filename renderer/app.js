@@ -3448,21 +3448,37 @@
     }
     if (!fila) return;
     const B = [...fila.querySelectorAll('[data-c]')].map((b) => [b, museoCara(m, b.dataset.c)]);
+    // Cuánto suman de ancho respecto a su alto: con eso la fila entera cabe siempre (las cajas apaisadas de N64, más bajas).
+    const mide = () => fila.style.setProperty('--suma', [...fila.children].reduce((n, b) => { const im = b.querySelector('img'); return n + (im ? im.naturalWidth / im.naturalHeight : 0.7); }, 0).toFixed(3));
     const pon = ([b, c]) => { if (c.el) { b.classList.remove('espera'); b.replaceChildren(c.el); } };
-    if (B.every(([, c]) => c.hecha)) { B.forEach(pon); return; }
+    if (B.every(([, c]) => c.hecha)) { B.forEach(pon); mide(); return; }
     // Salen todas juntas; si alguna tarda (se está bajando), las demás no la esperan y ella queda con su título.
     fila.classList.add('esperando');
     Promise.race([Promise.all(B.map(([, c]) => c.espera)), new Promise((ok) => setTimeout(ok, 1200))]).then(() => {
       if (!sigue()) return;
       fila.classList.remove('esperando');
-      B.forEach((x) => { pon(x); if (!x[1].el) x[1].espera.then(() => { if (sigue()) pon(x); }); });
+      B.forEach((x) => { pon(x); if (!x[1].el) x[1].espera.then(() => { if (sigue()) { pon(x); mide(); } }); });
+      mide();
     });
   }
+  // Cómo se ve (Ajustes → Pantalla y tema → «Museo»; config.ui.museo): Juanjo eligió tener los tres, con «Consola en el centro» de serie.
+  const MUSEO_ASPECTOS = [['centro', 'Consola en el centro'], ['ancho', 'A lo ancho'], ['clasico', 'El de antes']];
+  function museoAspecto() { const v = config.ui && config.ui.museo; return MUSEO_ASPECTOS.some(([id]) => id === v) ? v : 'centro'; }
+  window.Boxshelf.registerSetting({
+    label: 'Museo', section: 'pantalla',
+    value: () => MUSEO_ASPECTOS.find(([id]) => id === museoAspecto())[1],
+    change: (d) => {
+      const i = MUSEO_ASPECTOS.findIndex(([id]) => id === museoAspecto()), N = MUSEO_ASPECTOS.length;
+      config.ui = config.ui || {}; config.ui.museo = MUSEO_ASPECTOS[(i + d + N) % N][0];
+    },
+  });
   function renderMuseo(el) {
     const L = museoL(), p = L[museoI] || L[0]; if (!p) return;
     const m = p.extra ? p : MUSEO[p.id] || {}, n = gamesOf(p.id).length, keys = p.extra ? [] : keyGamesOf(p);
     const facts = p.extra ? p.facts : [...(m.facts || []), [n.toLocaleString('es'), 'en tu archivo']];
-    el.innerHTML = `<div class="museo" style="--platform-color:${esc(p.color || '#333')}">
+    const asp = museoAspecto();
+    el.innerHTML = `<div class="museo mus-${asp}" style="--platform-color:${esc(p.color || '#333')};--letras:${String(p.name).length}">
+      ${asp === 'centro' ? `<div class="museo-fondo" aria-hidden="true">${esc(p.name)}</div>` : ''}
       <div class="museo-photo"></div>
       ${window.Visor3D && Visor3D.hayConsola(p) ? '<button type="button" class="museo-chip museo-3d" data-nav>Ver en 3D</button>' : ''}
       <div class="museo-info">
@@ -3472,6 +3488,7 @@
         <div class="museo-facts">${facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
         ${(m.models || []).length ? `<div class="museo-h">Modelos</div><div class="museo-chips">${m.models.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div>` : ''}
       </div>
+      ${asp === 'ancho' && (m.models || []).length ? `<div class="museo-modelos">${m.models.map(esc).join(' · ')}</div>` : ''}
       ${keys.length ? `<div class="museo-keys"><div class="museo-h">Juegos clave</div><div class="museo-keyrow">${keys.map((g) => `<button type="button" class="museo-key${g.cover ? ' espera' : ''}" data-nav data-g="${esc(g.id)}"${g.cover ? ` data-c="${esc(miniSrc(g.cover))}"` : ''} title="${esc(g.title)}"><span>${esc(g.title)}</span></button>`).join('')}</div></div>` : ''}
       ${p.extra ? `<div class="museo-keys museo-keys-txt" data-nav><div class="museo-h">Juegos clave</div><div class="museo-chips">${p.keyGames.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div></div>` : ''}
       <div class="museo-pos">${museoI + 1} / ${L.length}</div></div>`;

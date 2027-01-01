@@ -1005,7 +1005,7 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .museo-photo::before { content: ''; position: absolute; inset: -10% -20%; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--platform-color) 55%, transparent), transparent 65%); opacity: .7; }
 .museo-img { position: relative; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3vh 3vh rgba(0, 0, 0, .7)); }
 /* 5.20.0: «Ver en 3D», en la esquina de la foto (solo las consolas que tienen modelo) */
-.museo-3d { position: absolute; right: 0; top: 62%; transform: translateY(-100%); cursor: pointer; z-index: 1; }
+.museo-3d { position: absolute; right: 0; top: 62%; transform: translateY(-45%); cursor: pointer; z-index: 1; }
 /* 5.20.0: la foto entra ya pintada, y las carátulas a la vez */
 .museo-img.entra { animation: museoEntra .26s ease-out both; }
 @keyframes museoEntra { from { opacity: 0; transform: translateX(calc(1.2 * var(--vw))); } }
@@ -1036,6 +1036,40 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 /* 3.6.1: en una ventana baja, todo un poco más pequeño para que quepan los modelos y la foto no pise los juegos clave. */
 @media (max-height: 660px) { .museo { font-size: .8em; } .museo-photo { height: 50%; } .museo-text { line-height: 1.45; margin-bottom: 1.1em; } .museo-facts { margin-bottom: 1.2em; } }
 .museo-pos { position: absolute; right: 0; top: -1vh; opacity: .5; font-size: .85em; letter-spacing: .1em; }
+/* 5.20.0: dos aspectos más (Ajustes → Museo). En los dos, la consola se apoya en su sombra, las cifras van sin cajitas
+   y los juegos clave caben enteros de lado a lado. */
+.museo:is(.mus-centro, .mus-ancho) { --hueco: calc(1.15 * var(--vw)); }
+.museo:is(.mus-centro, .mus-ancho) .museo-photo::after { content: ''; position: absolute; left: 6%; right: 6%; bottom: -7%; height: 16%; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .62), transparent 68%); }
+.museo:is(.mus-centro, .mus-ancho) .museo-img { z-index: 1; filter: none; }
+.museo:is(.mus-centro, .mus-ancho) .museo-facts > div { background: none; border: 0; padding: 0; }
+.museo:is(.mus-centro, .mus-ancho) .museo-facts b { font-size: calc(2.1 * var(--vw)); }
+.museo:is(.mus-centro, .mus-ancho) :is(.museo-info > .museo-h, .museo-info > .museo-chips) { display: none; }
+.museo:is(.mus-centro, .mus-ancho) .museo-keys { left: 0; right: 0; }
+.museo:is(.mus-centro, .mus-ancho) .museo-keyrow { --alto: min(18vh, calc((100 * var(--vw) - 2 * var(--pad) - 8 * var(--hueco)) / var(--suma, 5.6))); gap: var(--hueco); overflow: visible; -webkit-mask-image: none; }
+.museo:is(.mus-centro, .mus-ancho) .museo-key { height: var(--alto); }
+.museo:is(.mus-centro, .mus-ancho) .museo-key span { width: calc(.7 * var(--alto)); }
+/* Consola en el centro */
+.mus-centro .museo-fondo { position: absolute; left: -6%; right: -6%; top: -3%; text-align: center; white-space: nowrap; font-family: var(--bs-font-title, inherit); font-weight: 800; line-height: .9;
+  font-size: min(25 * var(--vw), calc(120 * var(--vw) / var(--letras))); color: #fff; opacity: .1; pointer-events: none; }
+.mus-centro .museo-photo { left: 25%; right: 22%; top: 2%; width: auto; height: 66%; }
+.mus-centro .museo-photo::before { inset: -30% -60%; opacity: 1; }
+.mus-centro .museo-info { position: static; width: 24%; padding-top: 0; }
+.mus-centro .museo-info > :not(.museo-facts) { position: relative; z-index: 2; }
+.screen .mus-centro .museo-title { font-size: calc(2.8 * var(--vw)); line-height: 1.02; margin: .15em 0 .6em; }
+.mus-centro .museo-text { font-size: .86em; line-height: 1.55; margin: 0; }
+.mus-centro .museo-facts { position: absolute; z-index: 2; right: 0; top: 11%; width: 18%; display: flex; flex-direction: column; gap: 3.2vh; margin: 0; text-align: right; }
+.mus-centro .museo-3d { top: 66%; z-index: 2; }
+.mus-centro .museo-keys > .museo-h { display: none; }
+.mus-centro .museo-keys-txt > .museo-h { display: block; text-align: center; }
+.mus-centro :is(.museo-keyrow, .museo-keys-txt .museo-chips) { justify-content: center; }
+/* A lo ancho */
+.mus-ancho .museo-info { width: 43%; }
+.mus-ancho .museo-facts { display: flex; gap: calc(2.6 * var(--vw)); margin: 0; }
+.mus-ancho .museo-photo { top: -3%; right: 10%; width: 46%; } /* a la derecha quedan el número y «Ver en 3D» */
+.mus-ancho .museo-photo::before { inset: -25%; opacity: .9; }
+.mus-ancho .museo-modelos { position: absolute; right: 10%; top: 61.5%; width: 46%; text-align: center; font-size: .82em; opacity: .7; }
+.mus-ancho .museo-3d { top: 5%; transform: none; }
+.mus-ancho .museo-keys .museo-h { margin-bottom: .6em; }
 
 /* Ruleta */
 .roul { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; min-height: 0; }
