@@ -1,6 +1,6 @@
 // relicario 3.5.0 (3.6.0: jugar desde la caja abierta) — Tu estantería en 3D: tus juegos de lomo en una balda. El elegido sale, gira y enseña la portada; con A
 // se abre y sale su cartucho o su disco. Son las mismas cajas y cartuchos de «Ver en 3D» (visor3d.js, cartuchos3d.js).
-// Se abre desde «Tus juegos» (baldas Discos, Cartuchos y Todos) y desde «Mis estanterías» → «Ver en 3D» (una balda por estantería).
+// Se abre desde «Tus juegos» (baldas Discos, Cartuchos y Todos, o como las organices con Y) y desde «Mis estanterías» → «Ver en 3D» (una balda por estantería).
 //
 // Para que vaya fluida con miles de juegos:
 //  · Las imágenes se leen, se recortan y se encogen en dos hilos aparte (Worker); la ventana solo las recibe hechas.
@@ -335,6 +335,7 @@
   function loop(t) {
     raf = 0; if (B.screen !== SCR || !V || !el || !el.isConnected || !sel()) { tapa(false); cuenta(); return; } // fuera de la estantería no se dibuja nada
     raf = requestAnimationFrame(loop);
+    if (E.org && E.org.abierto && listo) { reloj = 0; return; } // 5.13.0: con el panel de organizar delante, la balda no se dibuja
     const ms = t - (reloj || t), dt = Math.min(0.05, ms / 1000); reloj = t; mira(ms);
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.8, st.y * dt * 1.8);
@@ -375,21 +376,21 @@
   }
   function ponBalda(k) {
     const n = E.baldas.length; if (!n) return; k = (k + n) % n; if (V) vacia(); E.k = k; const b = bal(); mide(b);
-    const j = b.games.findIndex((g) => g.id === E.donde.get(b.id)); E.i = Math.max(0, j); E.salta = true; elige(E.i, true); pintaBaldas();
+    const j = b.games.findIndex((g) => g.id === E.donde.get(b.id)); if (E.org) E.ultima = b.id; E.i = Math.max(0, j); E.salta = true; elige(E.i, true); pintaBaldas();
   }
   const letra = (g) => { const c = B.norm(titleOf(g)).replace(/^[^a-z0-9]+/, '').charAt(0); return /[a-z]/.test(c) ? c : '#'; };
   function saltaLetra(d) {
-    const G = bal().games, cur = letra(G[E.i]); let i = E.i;
+    const G = bal().games, cur = letra(G[E.i]); let i = E.i; if (bal().porAno) { if (elige(i + d * 10)) B.play('move'); return; } // 5.13.0: van por año, no por letra
     if (d > 0) { while (i < G.length && letra(G[i]) === cur) i++; if (i >= G.length) return; }
     else { if (i > 0 && letra(G[i - 1]) === cur) { while (i > 0 && letra(G[i - 1]) === cur) i--; } else { if (!i) return; i--; const p = letra(G[i]); while (i > 0 && letra(G[i - 1]) === p) i--; } }
     if (elige(i)) B.play('move');
   }
   // LB/RB: a la consola de al lado; al acabarse la balda, a la siguiente.
   function saltaConsola(d) {
-    const b = bal(), G = b.games, p = (i) => G[i] && G[i].platform; if (!b.porConsola) return E.baldas.length > 1 && ponBalda(E.k + d);
+    const b = bal(), G = b.games, p = (i) => G[i] && b.salto.de(G[i]); if (!b.salto) return E.baldas.length > 1 && ponBalda(E.k + d);
     let i = E.i; if (d > 0) { while (i < G.length && p(i) === p(E.i)) i++; } else { while (i >= 0 && p(i) === p(E.i)) i--; const q = p(i); while (i > 0 && p(i - 1) === q) i--; }
     if (i >= 0 && i < G.length) return elige(i);
-    if (E.baldas.length < 2) return; E.k = (E.k + d + E.baldas.length) % E.baldas.length; const N = bal(); let j = 0; if (d < 0) { j = N.games.length - 1; while (j > 0 && N.games[j - 1].platform === N.games[j].platform) j--; }
+    if (E.baldas.length < 2) return; E.k = (E.k + d + E.baldas.length) % E.baldas.length; const N = bal(); let j = 0; if (d < 0) { j = N.games.length - 1; const de = (N.salto || b.salto).de; while (j > 0 && de(N.games[j - 1]) === de(N.games[j])) j--; }
     E.donde.set(N.id, N.games[j].id); ponBalda(E.k);
   }
   // 3.6.0: con la caja abierta, si tienes el juego: «Jugar» (tu emulador, directo) o «Meter en la consola» (meter-consola.js).
@@ -490,10 +491,10 @@
     onShow: () => { if (viejas.size && V && sel()) { E.tO = 0; if (renueva()) elige(E.i, true); } fondo(); arranca(); requestAnimationFrame(pintaBaldas); },
     get crumb() { return E.miga; },
     // Pocos botones, para que quepan en una línea también con el acabado de siempre.
-    hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints() : E.carga ? [['B', 'Volver']] : leyendo() ? ML().hints()
+    hints: () => (window.RelicarioMeter && RelicarioMeter.activo ? RelicarioMeter.hints() : E.carga ? [['B', 'Volver']] : leyendo() ? ML().hints() : E.org && E.org.abierto ? E.org.pistas()
       : E.tO && sel() && elegibles(sel()) ? [['◀ ▶', 'Juego'], ...(opciones(sel()).length > 1 ? [['▲ ▼', 'Elegir']] : []), ['A', opciones(sel()).find(([id]) => id === modo(sel()))[1]], ['X', 'Ficha'], ...(puedeDeco() ? [['Y', enCuarto() ? 'Volver al setup' : 'Decorar el setup']] : []), ['B', 'Cerrar la caja']]
       : E.tO ? [['◀ ▶', 'Juego'], ['R', 'Girar'], ['A', 'Ver ficha'], ['B', 'Cerrar la caja']]
-      : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().porConsola ? [['LB RB', 'Consola']] : []), ['LT RT', 'Letra'], ['A', 'Abrir'], ['X', 'Ficha'], ['B', enCuarto() ? 'Volver al setup' : 'Volver']]),
+      : [['◀ ▶', 'Juego'], ...(E.baldas.length > 1 ? [['▲ ▼', 'Balda']] : []), ...(bal() && bal().salto ? [['LB RB', bal().salto.label]] : []), ...(bal() && bal().porAno ? (bal().games.length > 10 ? [['LT RT', 'Saltar 10']] : []) : [['LT RT', 'Letra']]), ['A', 'Abrir'], ['X', 'Ficha'], ...(E.org ? [['Y', 'Organizar']] : []), ['B', enCuarto() ? 'Volver al setup' : 'Volver']]),
     onAction(a) {
       if (!sel()) return false;
       if (window.RelicarioMeter && RelicarioMeter.activo) return RelicarioMeter.accion(a);
@@ -509,15 +510,18 @@
       if (a === 'mark') { B.play('accept'); B.openGame(sel()); return true; }
       if (enCuarto() && ((a === 'back' && !E.tO) || (a === 'music' && E.tO))) { RelicarioMeter.vuelve(V, sel(), alCuarto); return true; }
       if (a === 'music' && E.tO && puedeDeco()) { E.tY = E.tP = 0; B.play('accept'); RelicarioMeter.decora(V, sel(), alCuarto).then((ok) => { if (!ok) B.toast('No se pudo preparar el setup'); }); return true; }
+      if (a === 'music' && !E.tO && E.org) { B.play('accept'); E.org.abre(el, bal().id, (l, id) => { pon(l); E.k = Math.max(0, E.baldas.findIndex((b) => b.id === id)); ponBalda(E.k); }); return true; }
       if (a === 'back' && E.tO) { E.tO = 0; botones(); B.play('back'); B.hints(); return true; }
       return false;
     },
   });
-  // baldas: [{ id, name, games, porConsola }] (porConsola: los juegos van seguidos por consola y LB/RB salta de una a otra); o: { miga, balda (id), lista (si no hay 3D) }
+  // baldas: [{ id, name, games, salto, porAno }] (salto: { label, de(g) }, tramos seguidos por los que salta LB/RB; porAno: LT/RT salta de diez en diez);
+  // o: { miga, balda (id), lista (si no hay 3D), organiza (panel de Y, tusjuegos.js) }
+  const pon = (baldas) => { E.baldas = baldas.filter((b) => b.games && b.games.length).map((b) => ({ id: b.id, name: b.name, games: b.games, porAno: b.porAno, salto: b.salto && new Set(b.games.map(b.salto.de)).size > 1 ? b.salto : null })); };
   window.RelicarioEstanteria = {
     open(baldas, o = {}) {
-      if (V) vacia(); if (window.RelicarioMeter) RelicarioMeter.deja(); E.baldas = baldas.filter((b) => b.games && b.games.length).map((b) => ({ id: b.id, name: b.name, games: b.games, porConsola: b.porConsola && new Set(b.games.map((g) => g.platform)).size > 1 })); if (!E.baldas.length) return false;
-      E.miga = o.miga || ['Tus juegos']; E.lista = o.lista || null; const k = E.baldas.findIndex((b) => b.id === (o.balda || E.ultima)); E.k = Math.max(0, k); E.i = Math.max(0, bal().games.findIndex((g) => g.id === E.donde.get(bal().id))); E.tO = 0;
+      if (V) vacia(); if (window.RelicarioMeter) RelicarioMeter.deja(); pon(baldas); E.org = o.organiza || null; if (!E.baldas.length) return false;
+      E.miga = o.miga || ['Tus juegos']; E.lista = o.lista || null; const k = E.baldas.findIndex((b) => b.id === (o.balda || (E.org && E.ultima))); E.k = Math.max(0, k); E.i = Math.max(0, bal().games.findIndex((g) => g.id === E.donde.get(bal().id))); E.tO = 0;
       E.tus = !!o.tusJuegos; E.cuarto = !!o.cuarto; E.carga = false; // cuarto: se entra a «Tu setup», y la estantería se trae desde ahí
       if (B.screen === SCR && el && V && !E.cuarto) ponBalda(E.k); else B.openScreen(SCR);
       return true;

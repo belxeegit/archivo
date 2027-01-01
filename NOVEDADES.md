@@ -1,7 +1,10 @@
 # Novedades de relicario
 
-## 5.12.0
+## 5.14.0
 
+- **Meter un juego en la consola ya no da el parón de la primera vez**: todo queda preparado antes de que el juego salga volando. Entrar en Tu setup también va más suelto.
+- **Tu setup**: las consolas de la bandeja salen con su modelo de ahora (DS Lite, Game Boy Advance SP, PlayStation, New 3DS…), el polvo es mucho más fino y solo se ve donde da la luz, las sombras del sol ya no
+  tienen grano y desaparece el triángulo de luz que salía en un rincón.
 - **Mi perfil, con dos distribuciones a elegir** en Ajustes → Pantalla y tema → «Distribución de Mi perfil»:
   - **Tu tarjeta a un lado** (de serie): vuelve la de siempre, mejor acabada. Tu avatar, tu nombre y los botones a la izquierda; tus cifras, favoritos, cartas y últimos logros, todo a la vista, a la derecha.
   - **Portada**: una sola pantalla, con una ilustración de uno de tus favoritos arriba y debajo las opciones del menú, tus favoritos, tus cartas y tus logros. Aquí no se usa el «Fondo del menú Mi perfil».
@@ -9,6 +12,12 @@
 - **Transiciones suaves** al entrar y salir de Mi perfil, Logros, la tarjeta, Mi año y Mi historia, como en el resto de menús.
 - **Los avatares de sobre dicen su saga y su juego.** En los que te faltan sale la saga como pista (o el juego, si no es de ninguna).
 - **Crono ya tiene frase**: «What ARE you two doing?!», de lo poco que dice en Chrono Trigger, en uno de los finales.
+- **Más formas de organizar «Tus juegos»**, para cuando tienes cientos. Además de Discos, Cartuchos y Todos, se pueden repartir por consola, por saga, por género, por época, por estudio,
+  según cómo los llevas en tu diario (jugando, pendientes, sin empezar, jugados, abandonados y favoritos) o de la A a la Z.
+- **Y abre «Organizar»**: eliges cómo se reparten, ves los grupos con sus portadas y cuántos juegos tiene cada uno, y con A vas directo al que quieras. Se recuerda, y también se cambia
+  en Ajustes → Pantalla y tema → «Organizar Tus juegos». Funciona en la estantería 3D, en la lista y en la estantería de Tu setup.
+- En sagas, estudios y épocas los juegos van por año de salida. Ahí, LT y RT saltan de diez en diez.
+- En «Tus juegos», «Otra canción» pasa a R3 (pulsar el stick derecho), porque Y es ahora «Organizar».
 
 ## 5.11.0
 

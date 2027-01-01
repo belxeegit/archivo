@@ -68,7 +68,7 @@
     const de = new Map((B.library.platforms || []).map((p) => [p.id, { id: 'su-' + p.id, name: p.name, games: [] }])), abc = new Intl.Collator('es', { sensitivity: 'base' });
     for (const g of B.library.games) if (conConsola(g) && de.has(g.platform)) de.get(g.platform).games.push(g); const l = [...de.values()].filter((b) => b.games.length); for (const b of l) b.games.sort((p, q) => abc.compare(String(p.title), String(q.title))); return l;
   }
-  async function entra() { const t = J(); if (t && !t.games.length) await t.load(true); if (!E3().open(t && t.games.length ? t.baldas() : archivo(), { miga: ['Tu setup'], cuarto: true })) B.toast('Descarga antes el catálogo de alguna consola'); }
+  async function entra() { const t = J(); if (t && !t.games.length) await t.load(true); if (!E3().open(t && t.games.length ? t.baldas() : archivo(), { miga: ['Tu setup'], cuarto: true, organiza: t && t.games.length ? t.organiza : null })) B.toast('Descarga antes el catálogo de alguna consola'); }
   B.registerExplore({ id: 'setup', icon: '▣', name: 'Tu setup', color: '#4a3a2c', open: entra, hide: () => ui().setup === false || !E3() || !(window.RelicarioMeter && RelicarioMeter.puedeDecorar()) || !B.library.games.some(conConsola),
     meta: () => 'Juega, pon música y decóralo', text: () => 'Tu rincón: mete tus juegos en la consola, pon un disco en el tocadiscos y decóralo a tu gusto.',
     art: () => `<div class="su-panel" style="background-image:url('${localStorage.getItem(FOTO) || 'setup/arte/ej-2.webp'}')"></div>` });
