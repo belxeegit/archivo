@@ -233,7 +233,7 @@
         g = (B.library.games || []).find((y) => y.platform === p && (raOf(y) || {}).id === gameId) || null;
         if (g) break;
       }
-      fichas.set(gameId, g);
+      if (g) fichas.set(gameId, g); // si no está, puede llegar luego a la biblioteca
       return g;
     },
     recent(n = 3) { return prof && prof.recent ? prof.recent.slice(0, n) : []; },

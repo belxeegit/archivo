@@ -25,7 +25,8 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
   const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { return d; } };
 
   async function getJSON(url) {
-    const r = await net.fetch(url, { headers: { 'User-Agent': 'Relicario/' + version } });
+    const r = await net.fetch(url, { headers: { 'User-Agent': 'Relicario/' + version }, signal: AbortSignal.timeout(60e3) })
+      .catch((e) => { throw e && e.name === 'TimeoutError' ? new Error('Steam no contesta.') : e; });
     if (r.status === 401 || r.status === 403) throw new Error('Steam no acepta la clave de API. Revísala en Ajustes → Cuentas.');
     if (r.status === 429) throw new Error('Steam pide esperar un poco. Prueba dentro de unos minutos.');
     if (!r.ok) throw new Error('Steam respondió ' + r.status);
@@ -186,7 +187,7 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
   // guarda en steam/logros/<juego>.json para cuando no hay conexión.
   const logrosMem = new Map();
   async function mios(key, steamid, appid) {
-    const r = await net.fetch(`${API}/ISteamUserStats/GetPlayerAchievements/v1/?key=${encodeURIComponent(key)}&steamid=${steamid}&appid=${appid}`, { headers: { 'User-Agent': 'Relicario/' + version } });
+    const r = await net.fetch(`${API}/ISteamUserStats/GetPlayerAchievements/v1/?key=${encodeURIComponent(key)}&steamid=${steamid}&appid=${appid}`, { headers: { 'User-Agent': 'Relicario/' + version }, signal: AbortSignal.timeout(60e3) });
     let ps = null;
     try { ps = (await r.json()).playerstats; } catch (e) { /* Steam contesta con una página si la clave no vale */ }
     if (ps && ps.success && ps.achievements) return new Map(ps.achievements.filter((a) => a.achieved).map((a) => [String(a.apiname).toLowerCase(), a.unlocktime || 0]));
@@ -195,16 +196,17 @@ function createSteam({ net, dataDir, log = () => {}, version = '' }) {
     if (r.status === 401 || r.status === 403) throw new Error('Steam no acepta la clave de API. Revísala en Ajustes → Cuentas.');
     throw new Error(r.status === 429 ? 'Steam pide esperar un poco. Prueba dentro de unos minutos.' : 'Steam respondió ' + r.status);
   }
-  // jugado (5.9.0, la pared de Logros): última vez que lo abriste, en segundos. Si lo guardado es de después y de esta semana, vale.
+  // jugado (5.9.0, la pared de Logros): última vez que lo abriste, en segundos. Si lo guardado es de después, vale una semana;
+  // media hora si es un juego de estas dos semanas, porque «jugado» es de la última sincronización y puedes haber seguido jugando.
   async function logros(accounts, appid, force, jugado) {
     const key = String(accounts.key || '').trim(), who = String(accounts.who || '').trim();
     if (!key || !who) throw new Error('Pon tu clave y tu perfil de Steam en Ajustes → Cuentas.');
     const quien = key + '|' + who, m = logrosMem.get(appid), f = path.join(dataDir(), 'steam', 'logros', appid + '.json');
-    if (!force && m && m.quien === quien && Date.now() - m.at < 5 * 60e3) return m.data;
+    if (!force && m && m.quien === quien && Date.now() - m.at < 5 * 60e3 && m.at > (jugado || 0) * 1000) return m.data;
     if (jugado) {
-      let hecho = 0;
+      let hecho = 0; const vale = Date.now() - jugado * 1000 < 14 * 864e5 ? 30 * 60e3 : 7 * 864e5;
       try { hecho = fs.statSync(f).mtimeMs; } catch (e) { /* aún no está */ }
-      const have = hecho > jugado * 1000 && Date.now() - hecho < 7 * 864e5 ? read(f, null) : null;
+      const have = hecho > jugado * 1000 && Date.now() - hecho < vale ? read(f, null) : null;
       if (have && have.who === who && !have.privado) return have;
     }
     try {
