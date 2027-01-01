@@ -152,20 +152,28 @@
     for (const t of l) { r.initTexture(t); subidas.add(t); await new Promise((ok) => setTimeout(ok, 8)); }
   }
   // 5.7.0: un primer dibujo que no se ve, con la consola puesta, para que no dé el tirón a la vista.
-  function caldea(V, C) { const v = C.R.visible; C.R.visible = true; if (H.setup) H.setup.C4.sucio(); try { RelicarioNitidez.calienta(T, V.r, H.sc, H.cam); } catch (e) { console.warn('caldea', e); } C.R.visible = v; }
+  function caldea(V, C) {
+    const t = teleDe(C), l = [C.R, H.cables, ...todas().map((q) => q.R)].map((o) => [o, o.visible]); C.R.visible = true; for (const q of todas()) q.R.visible = q === t; H.cables.visible = t === H.tubo && C.tipo !== 'mano' && !C.plana; // 5.11.1: con su tele, que también estrena cosas
+    if (H.setup) H.setup.C4.sucio(); try { RelicarioNitidez.calienta(T, V.r, H.sc, H.cam); } catch (e) { console.warn('caldea', e); } for (const [o, v] of l) o.visible = v;
+  }
+  // 5.11.1: y lo mismo con el juego a la luz del cuarto, que es lo primero que se ve volar.
+  async function caldeaJuego(V, f) {
+    if (!f || !f.grp || !f.ab || f.caldeado === f.ab) return; const luces2 = H.setup; f.caldeado = f.ab; if (V.r.compileAsync) await V.r.compileAsync(f.grp, H.cam, H.sc).catch(() => null); if (!f.grp.parent || (S && S.fase !== 'espera')) { f.caldeado = null; return; }
+    const g = f.grp, pa = g.parent, l = [g, f.ab, f.caja, H.mundo].filter(Boolean).map((o) => [o, o.visible]); H.sc.add(g); g.visible = f.ab.visible = true; H.mundo.visible = false; try { RelicarioNitidez.calienta(T, V.r, H.sc, H.cam); } catch (e) { console.warn('caldea', e); } pa.add(g); for (const [o, v] of l) o.visible = v; if (luces2 !== H.setup) f.caldeado = null;
+  }
   // 3.8.0: tu setup (setup.js) en lugar del rincón de siempre. Si algo falla, el de siempre.
   const ST = () => window.RelicarioSetup, puedeDecorar = () => !!(ST() && activa() && window.RelicarioConsolas);
   async function cuarto(V, C, si, tope) { // tope: lo que se espera a tu setup antes de entrar con el rincón de siempre
-    const s = ST(); if (!s) return; H.C = C; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, H.elegida || porConsola(C)); H.cam.far = si ? 24000 : 6000;
+    const s = ST(); if (!s) return; H.C = C; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, H.elegida || porConsola(C)); if (si && H.setup) H.setup.X.calma = () => !!S && !/^(va|vuelve|espera|fin)$/.test(S.fase); // 5.11.1: mientras el juego vuela, la luz no se recalcula H.cam.far = si ? 24000 : 6000;
   }
-  function prepara(V, g) {
+  function prepara(V, g, f) { // f: su caja en la estantería, si ya está abierta
     if (!puede(g)) return Promise.resolve(null); if (prep && prep.id === g.id) return prep.p;
     if (prep) prep.p.then((x) => { if (x && (!S || S.tx !== x.tx)) x.tx.t.dispose(); });
     const id = g.id, p = (async () => {
       await habitacion(V); const [C, tx0, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]), tx = encaja(C, tx0); await cuarto(V, C, !!ST() && ST().activo(), 8000);
       // Todo compilado y en la gráfica antes de empezar, para que la animación no dé ni un tirón.
       if (V.r.compileAsync) await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null);
-      V.r.compile(H.velo, H.vc); V.r.initTexture(tx.t); await sube(V.r); if (!S || S.fase === 'espera') caldea(V, C); return { C, tx, medios };
+      V.r.compile(H.velo, H.vc); V.r.initTexture(tx.t); await sube(V.r); if (!S || S.fase === 'espera') caldea(V, C); await caldeaJuego(V, f); if (H.setup) H.setup.X.luz.adelanta(() => !S && !!H.setup); return { C, tx, medios };
     })().catch((e) => { console.error('Meter en la consola:', e); if (prep && prep.id === id) prep = null; return null; });
     prep = { id, p }; return p;
   }
@@ -180,7 +188,7 @@
   }
   async function entra(V, f, g, rom, alSalir) { // rom: tienes el juego, así que al final se abre tu emulador
     if (S) return true; const espera = { V, f, g, fase: 'espera' }; S = espera; prepara2(espera, 'Preparando la consola…');
-    const [x] = await Promise.all([prepara(V, g), f.grp && V.r.compileAsync ? habitacion(V).then(() => V.r.compileAsync(f.grp, H.cam, H.sc)).catch(() => null) : null]);
+    const x = await prepara(V, g, f); if (x && S === espera) await caldeaJuego(V, f).catch(() => null);
     if (S !== espera) return true; if (!x) { S = null; return false; }
     const { C, tx, medios } = x; if (ST() && !!H.setup !== ST().activo()) await cuarto(V, C, ST().activo(), 1500); if (S !== espera) return true; // por si has cambiado el ajuste con la caja abierta
     if (D) D.n = C.n; S = { V, f, g, rom, C, tx, medios, alSalir, t: -ANTES, v: 1, fase: 'va', cuarto: false, sin: 0, col: tx.col, ini: 0, ox: 0, oy: 0 };
@@ -211,7 +219,7 @@
   // La foto del cuarto, con la cámara como esté.
   function fotografia(r) {
     const L = lamina(), v = r.getDrawingBufferSize(new T.Vector2()); if (L.rt.width !== v.x || L.rt.height !== v.y) L.rt.setSize(v.x, v.y); L.u.as.value = v.x / v.y;
-    r.setRenderTarget(L.rt); r.setClearColor(0x050608, 1); r.clear(); r.shadowMap.needsUpdate = true; r.render(H.sc, H.cam); r.setRenderTarget(null); D.viejo = false; D.w = v.x; D.h = v.y;
+    RelicarioNitidez.crudo(T, r, L.rt, () => { r.setClearColor(0x050608, 1); r.clear(); r.shadowMap.needsUpdate = true; r.render(H.sc, H.cam); }); D.viejo = false; D.w = v.x; D.h = v.y;
   }
   function pintaFoto(r, k, op) { const L = lamina(); L.u.k.value = k; L.u.op.value = op; r.render(L.sc, H.vc); }
   // Con el cuarto entero a la vista, el plano cercano se aleja: si no, la carátula y su caja (a décimas de mm) se mezclan de lejos.

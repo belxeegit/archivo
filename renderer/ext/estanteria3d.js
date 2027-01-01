@@ -438,7 +438,7 @@
   function pulsaA() {
     const g = sel(), f = g && full.get(g.id); if (!g) return;
     if (E.tO) return juega();
-    if (f && f.grp) { E.tO = 1; E.pref = B.config.ui.jugarModo; E.tY = E.tP = 0; clearTimeout(abT); abre(f); if (ML()) { ML().mirar(); alaVista(f); } B.play('accept'); botones(); B.hints(); if (modo(g) === 'consola') setTimeout(() => { if (sel() === g && E.tO) RelicarioMeter.prepara(V, g); }, 700); return; }
+    if (f && f.grp) { E.tO = 1; E.pref = B.config.ui.jugarModo; E.tY = E.tP = 0; clearTimeout(abT); abre(f); if (ML()) { ML().mirar(); alaVista(f); } B.play('accept'); botones(); B.hints(); if (modo(g) === 'consola') setTimeout(() => { if (sel() === g && E.tO) RelicarioMeter.prepara(V, g, f); }, 700); return; }
     if (!f || !f.falla) E.quiere = g.id; // aún se está preparando: se abre sola en cuanto esté
   }
 
@@ -501,7 +501,7 @@
       if (leyendo()) return ML().accion(a);
       const d = { left: -1, right: 1 }[a], v = { up: -1, down: 1 }[a];
       if (d) { if (elige(E.i + d)) B.play('move'); return true; }
-      if (v && E.tO && elegibles(sel())) { const l = opciones(sel()).map(([id]) => id), m = l[lim(l.indexOf(modo(sel())) + v, 0, l.length - 1)]; if (m !== modo(sel())) { ponModo(m); B.play('move'); } if (m === 'consola') RelicarioMeter.prepara(V, sel()); return true; }
+      if (v && E.tO && elegibles(sel())) { const l = opciones(sel()).map(([id]) => id), m = l[lim(l.indexOf(modo(sel())) + v, 0, l.length - 1)]; if (m !== modo(sel())) { ponModo(m); B.play('move'); } if (m === 'consola') RelicarioMeter.prepara(V, sel(), full.get(sel().id)); return true; }
       if (v) { if (E.baldas.length > 1) { ponBalda(E.k + v); B.play('move'); } return true; }
       if (a === 'prev' || a === 'next') { saltaConsola(a === 'next' ? 1 : -1); B.play('move'); return true; }
       if (a === 'pagePrev' || a === 'pageNext') { saltaLetra(a === 'pageNext' ? 1 : -1); return true; }

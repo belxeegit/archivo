@@ -74,6 +74,15 @@
       const i = s.lastIndexOf(marca), j = i < 0 ? -1 : s.indexOf(fin, i); if (j < 0) continue; const k = i + marca.length; s = s.slice(0, k) + da + s.slice(k, j) + fin + '\n}' + s.slice(j + fin.length); n++;
     }
     if (n === 3) C.lights_fragment_begin = s; else console.warn('nitidez: otra versión de three, se queda como viene');
+    // 5.11.1: con la exposición por debajo de cero (ver crudo), el color sale tal cual, sin pasar a la pantalla.
+    C.tonemapping_fragment = C.tonemapping_fragment.replace('gl_FragColor.rgb = toneMapping', 'if ( toneMappingExposure >= 0. ) gl_FragColor.rgb = toneMapping');
+    C.colorspace_fragment = '\n#if defined( TONE_MAPPING ) || defined( CRUDO )\nif ( toneMappingExposure >= 0. )\n#endif\n' + C.colorspace_fragment;
+    C.colorspace_pars_fragment = '\n#if defined( CRUDO ) && ! defined( TONE_MAPPING )\nuniform float toneMappingExposure;\n#endif\n' + C.colorspace_pars_fragment;
+  }
+  // 5.11.1: dibujar en una textura con los colores de verdad (más claros que el blanco), sin que three vuelva a preparar todos los materiales
+  // para ella: eso eran varios segundos parado la primera vez. Los de toneMapped: false necesitan además defines: { CRUDO: '' }.
+  function crudo(T, r, rt, f) {
+    if (rt && !rt.isXRRenderTarget) { rt.isXRRenderTarget = true; rt.texture.colorSpace = T.SRGBColorSpace; } const e = r.toneMappingExposure; r.toneMappingExposure = -1; r.setRenderTarget(rt); try { f(); } finally { r.toneMappingExposure = e; r.setRenderTarget(null); }
   }
   const deCerca = (r) => r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
 
@@ -85,10 +94,10 @@
   // Un dibujo diminuto con todo dentro, sombras incluidas. La gráfica deja cosas a medio preparar hasta que se usan, y ese tirón caía al entrar en el cuarto.
   let taza = null;
   function calienta(T, r, sc, cam) {
-    if (!taza) { taza = new T.WebGLRenderTarget(32, 18, { generateMipmaps: false }); taza.texture.colorSpace = T.SRGBColorSpace; taza.texture.internalFormat = 'RGBA8'; taza.isXRRenderTarget = true; } // isXRRenderTarget: con los mismos materiales que en la pantalla (ver quieta)
+    if (!taza) { taza = new T.WebGLRenderTarget(32, 18, { generateMipmaps: false, samples: r.getContext().getContextAttributes().antialias ? 4 : 0 }); /* como la pantalla: hay gráficas que preparan cada material otra vez si cambia */ taza.texture.colorSpace = T.SRGBColorSpace; taza.texture.internalFormat = 'RGBA8'; taza.isXRRenderTarget = true; } // isXRRenderTarget: con los mismos materiales que en la pantalla (ver quieta)
     const l = []; sc.traverse((o) => { if (o.frustumCulled) { l.push(o); o.frustumCulled = false; } }); const x = r.autoClear;
     try { r.autoClear = true; r.shadowMap.needsUpdate = true; r.setRenderTarget(taza); r.render(sc, cam); } finally { r.setRenderTarget(null); r.autoClear = x; for (const o of l) o.frustumCulled = true; }
   }
 
-  window.RelicarioNitidez = { calienta, llena, medidor, quieta, aligera, deCerca, mide };
+  window.RelicarioNitidez = { calienta, crudo, llena, medidor, quieta, aligera, deCerca, mide };
 })();

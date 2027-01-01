@@ -418,7 +418,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     maq.k = quieto() ? +!!maq.si : lim(maq.k + (maq.si ? dt : -dt) / 0.9, 0, 1); maq.j = quieto() ? +!!maq.juega : lim(maq.j + (maq.juega ? dt : -dt) / 0.8, 0, 1); cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     const ve = cosas.find((c) => c.def.lado && c.M && c.M.llueve) || null; if (ve && !ve.M.brisa) ve.M.brisa = () => ui2().setupBrisa !== false; // 5.11.0: lluvia que se oye, si llueve y hay ventana
     llueve(ve && C4.R.parent.visible && ve.M.llueve() && ui2().sounds !== false && ui2().setupLluvia !== false ? X.volumen() * (X.calla ?? 1) : 0);
-    motas.paso(dt, ui2().setupPolvo !== false && !quieto()); aparta2(); C4.turno(); if (luz.paso(dt)) X.rehaz = true;
+    motas.paso(dt, ui2().setupPolvo !== false && !quieto()); aparta2(); C4.turno(); if (luz.paso(dt, !X.calma || X.calma())) X.rehaz = true;
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };
   X.entra = (vacio, sinBandeja) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; if (!sinBandeja) va('bandeja'); };

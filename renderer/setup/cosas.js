@@ -3,7 +3,7 @@
 // si va en la pared). «tira» suelta lo que solo usa ella; «anima» es su animación, si el modelo trae.
 import * as T from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
-import { tabla } from './cuarto.js';
+import { tabla, crudo } from './cuarto.js';
 import { tocadiscos, COLORES } from './tocadiscos.js';
 import { vitrina, VITRINAS } from './vitrina.js';
 import { ikea } from './ikea.js';
@@ -97,12 +97,12 @@ class Quebrada extends T.Curve { // recta a recta, con las esquinas dobladas com
   getPoint(t, o) { return this.c.getPoint(t, o); }
 }
 function neon(cual, v) {
-  const G = new T.Group(), col = new T.Color(NEO[v || 0]), claro = col.clone().lerp(new T.Color(0xffffff), 0.62), Z = 24, tubo = new T.MeshBasicMaterial({ color: claro.multiplyScalar(1.5), toneMapped: false }), funda = new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), pata = std({ color: 0x1a1b1e, roughness: 0.5 }), caja = new T.Box3();
+  const G = new T.Group(), col = new T.Color(NEO[v || 0]), claro = col.clone().lerp(new T.Color(0xffffff), 0.62), Z = 24, tubo = crudo({ color: claro.multiplyScalar(1.5), toneMapped: false }), funda = crudo({ color: col, transparent: true, opacity: 0.55, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), pata = std({ color: 0x1a1b1e, roughness: 0.5 }), caja = new T.Box3();
   const c = document.createElement('canvas'), K = 0.8, M = 150, tr = TRAZOS[cual].map((p) => (typeof p === 'string' ? (([, x, y, r]) => Array.from({ length: 25 }, (_, i) => [+x + r * Math.cos(i / 24 * 6.2832), +y + r * Math.sin(i / 24 * 6.2832)]).map((q, i, l) => (i === 24 ? l[0] : q)))(p.split(':')) : p)), xs = tr.flat().map((q) => q[0]), ys = tr.flat().map((q) => q[1]), W = Math.max(...xs) * 2 + 20, H = Math.max(...ys) * 2 + 20;
   for (const p of tr) { const cu = new Quebrada(p, 14), n = Math.max(24, Math.round(cu.getLength() / 2.5)); for (const [r, m] of [[3.6, tubo], [6.4, funda]]) { const o = new T.Mesh(new T.TubeGeometry(cu, n, r, 12, cu.cer), m); o.position.z = Z; if (r > 5) o.renderOrder = 4; G.add(o); if (!cu.cer && r < 5) for (const q of [p[0], p[p.length - 1]]) { const e = new T.Mesh(new T.SphereGeometry(r, 12, 8), m); e.position.set(q[0], q[1], Z); G.add(e); } } for (const t of p.length > 6 ? [0.12, 0.62] : [0.5]) { const q = cu.getPointAt(t); G.add(pon(new T.CylinderGeometry(2.2, 2.2, Z, 10).rotateX(Math.PI / 2), pata, q.x, q.y, Z / 2)); } }
   // El resplandor: el mismo dibujo, muy desenfocado, sobre la pared.
   c.width = Math.round((W + 2 * M) * K); c.height = Math.round((H + 2 * M) * K); const x = c.getContext('2d'); x.scale(K, -K); x.translate(W / 2 + M, -H / 2 - M); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#fff'; for (const [b, w, a] of [[46, 34, 0.75], [14, 12, 0.6]]) { x.filter = `blur(${b * K}px)`; x.lineWidth = w; x.globalAlpha = a; for (const p of tr) { x.beginPath(); p.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q))); x.stroke(); } }
-  const t = new T.CanvasTexture(c), mr = new T.MeshBasicMaterial({ color: col, map: t, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), re = new T.Mesh(new T.PlaneGeometry(W + 2 * M, H + 2 * M), mr); re.position.z = 2.5; re.renderOrder = 2; G.add(re);
+  const t = new T.CanvasTexture(c), mr = crudo({ color: col, map: t, transparent: true, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false }), re = new T.Mesh(new T.PlaneGeometry(W + 2 * M, H + 2 * M), mr); re.position.z = 2.5; re.renderOrder = 2; G.add(re);
   return { o: G, w: W, h: H, d: Z + 6, luz: { p: [0, 0, 150], col: NEO[v || 0], f: 130000 }, tira: () => { t.dispose(); mr.dispose(); tubo.dispose(); funda.dispose(); pata.dispose(); G.traverse((o) => o.geometry && o.geometry.dispose()); } };
 }
 // Lámparas: la bombilla está en su malla o, si no la hay, en el centro de la cabeza (lo más alto del modelo).
