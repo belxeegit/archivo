@@ -45,21 +45,17 @@ body.touch .screen { padding-bottom: 80px; }
   .screen[data-screen="platforms"], .screen[data-screen="games"] { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important; }
   .tabs { flex-wrap: wrap; overflow: visible; }
   .diary { grid-template-columns: 1fr; gap: 1.2em; }
-  /* Mi año en vertical: los tamaños del resumen se agrandan para leerse en el móvil */
-  .wr-slide { padding: 18vw 6vw 26vw; }
-  .wr-progress { top: calc(64px + env(safe-area-inset-top, 0px)); }
-  .wr-kicker { font-size: 3vw; }
-  .wr-year { font-size: 23vw; }
-  .wr-big { font-size: 26vw; }
-  .wr-title { font-size: 7vw; }
-  .wr-xl { font-size: 11vw; }
-  .wr-sub, .wr-help { font-size: 4vw; max-width: 88vw; }
-  .wr-pills { gap: 2vw; } .wr-pills span { font-size: 3.6vw; padding: 1.6vw 3vw; }
-  .wr-split { grid-template-columns: 1fr; gap: 6vw; max-width: 92vw; }
-  .wr-center { max-width: 92vw; }
-  .wr-bars { gap: 2.4vw; } .wr-bars li { grid-template-columns: 26vw 1fr 8vw; gap: 2.4vw; font-size: 3.6vw; }
-  .wr-bar { height: 4.4vw; }
-  .wr-mosaic { gap: 3vw; grid-template-columns: repeat(4, 1fr); }
+  /* Mi año, Mi mes y la Tarjeta en vertical (5.16.0): todo más grande, en una columna y con scroll */
+  .screen.wrapped, .screen[data-screen="tarjeta"] { --vw: 2.3vw; }
+  .wr-slide { padding: 20vw 5vw 30vw; } .wr-slide.active { overflow-y: auto; }
+  .wr-progress { top: calc(64px + env(safe-area-inset-top, 0px)); left: 5vw; right: 5vw; }
+  .wr-center, .wr-sub { max-width: 90vw; } .wr-mosaic { grid-template-columns: repeat(4, 1fr); } .wr-year { font-size: 23vw; } .wr-month { font-size: 13vw; }
+  .wr-marco, .wr-perfil, .wr-card { height: auto; display: flex; flex-direction: column; align-items: stretch; }
+  .wr-pares .wr-der, .wr-logros, .wr-porque { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
+  .wr-ancho .wr-der { height: auto; display: block; } .wr-muro { height: 90vw; } .wr-dec { grid-auto-flow: row; } .wr-dec .wr-muro { height: 40vw; } .wr-cal { height: 90vw; }
+  .wr-mejor-t { height: 70vw; } .wr-perfil .wr-av { align-self: center; }
+  .screen[data-screen="tarjeta"] { overflow-y: auto; padding: 22vw 4vw 32vw; } .tj, .tj-main { display: flex; flex-direction: column; } .tj-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tj-favs { grid-template: repeat(2, 42vw) / repeat(3, minmax(0, 1fr)); } .tj-ley { flex-wrap: wrap; } .tj-cartas { height: 50vw; }
   .track { grid-template-columns: 2em minmax(0, 1fr); row-gap: 0; }
   .track-extra { grid-column: 2; }
 }
@@ -130,29 +126,6 @@ body.touch #toast { top: calc(68px + env(safe-area-inset-top, 0px)); max-width: 
 @media (max-width: 760px), (orientation: portrait) {
   body.touch #hints { flex-wrap: wrap; row-gap: 6px; overflow-x: visible; justify-content: center; }
   body.touch .screen { padding-bottom: 120px; }
-  .wr-timeline { width: 84vw; height: 12vw; margin-top: 5vw; }
-  .wr-axis, .wr-dot { top: 3vw; }
-  .wr-dot { width: 3.2vw; height: 3.2vw; margin: -1.6vw; }
-  .wr-tick { top: 6vw; font-size: 2.8vw; }
-  .wr-extremes { flex-direction: column; gap: 4vw; margin-top: 4vw; }
-  .wr-extremes > div { gap: 3vw; }
-  .wr-extremes span { font-size: 3.4vw; } .wr-extremes b { font-size: 4vw; }
-  .wr-cover { width: 26vw; border-radius: 2vw; } .wr-cover span { font-size: 3vw; }
-  .wr-cover.wr-sm { width: 13vw; border-radius: 1.2vw; }
-  .wr-months { grid-template-columns: repeat(12, 5.4vw); gap: 1.6vw; height: 46vw; margin-top: 6vw; }
-  .wr-months div { font-size: 2.8vw; gap: 1.4vw; } .wr-months i { border-radius: 1.4vw 1.4vw .4vw .4vw; }
-  .wr-podium { gap: 3vw; margin-top: 5vw; flex-wrap: wrap; justify-content: center; } .wr-podium figure:nth-child(n+4) { display: none; }
-  .wr-podium figure { width: 25vw; gap: 2vw; }
-  .wr-podium figure.first, .wr-podium figure.first .wr-cover { width: 32vw; }
-  .wr-podium figure .wr-cover { width: 25vw; }
-  .wr-podium figcaption { font-size: 3vw; gap: 1vw; } .wr-podium .diary-stars { font-size: 3.2vw; }
-  .wr-quote { font-size: 6.4vw; max-width: 88vw; }
-  .wr-card { height: auto; width: 84vw; aspect-ratio: auto; margin-top: 0; border-radius: 4vw; padding: 5vw; gap: 4vw; }
-  .wr-card-year { font-size: 8vw; }
-  .wr-card-covers { gap: 2vw; grid-template-columns: repeat(3, minmax(0, 1fr)); } .wr-card-covers > :nth-child(n+7) { display: none; } .wr-card-covers .wr-cover { width: 100%; border-radius: 1.6vw; }
-  .wr-card-stats { gap: 2.4vw 4vw; } .wr-card-stats dt { font-size: 2.4vw; } .wr-card-stats dd { font-size: 3.8vw; margin-top: .4vw; }
-  .wr-card footer { font-size: 3.8vw; padding-top: 3vw; }
-  .wr-card header .wr-kicker { font-size: 2.6vw; }
 }
 body.touch #diary-toast { top: calc(68px + env(safe-area-inset-top, 0px)); max-width: 90vw; text-align: center; white-space: normal; width: max-content; line-height: 1.3; border-radius: 22px; }
 
@@ -165,8 +138,6 @@ body.touch #diary-toast { top: calc(68px + env(safe-area-inset-top, 0px)); max-w
   .pf-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pf-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; }
   .ach-grid { grid-template-columns: 1fr; overflow: visible; flex: none; }
-  .wr-month-best { grid-template-columns: 1fr; justify-items: center; text-align: center; }
-  .wr-month-best .wr-sub .diary-stars { font-size: 4.4vw; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .screen[data-screen="perfil"], .screen[data-screen="logros"] { overflow-y: auto; }
@@ -174,7 +145,6 @@ body.touch #diary-toast { top: calc(68px + env(safe-area-inset-top, 0px)); max-w
   .pf-main, .ach-grid { overflow: visible; flex: none; }
 }
 @media (max-width: 760px), (orientation: portrait) {
-  .wr-monthly .wr-year { font-size: 11vw; }
 }
 @media (max-width: 760px), (orientation: portrait) {
   .pf-avatar-md { width: 52px; font-size: 15px; }
