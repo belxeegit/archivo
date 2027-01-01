@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.8.0
+
+- **Trece vistas para la ventana de Tu setup**, todas con su día, tarde, noche y lluvia. Nuevas: un pueblo junto al mar, Ciudad del Cabo, una cala, un lago, una cascada,
+  un bosque, un parque en otoño y un jardín chino. Ámsterdam, la nieve y la ciudad (ahora Hamburgo) se cambian por otras más bonitas.
+- **Mirando la ventana desde arriba**, lo de fuera ya no se estira ni se queda en una mancha: se ve lo que hay abajo de verdad.
+- **El cuarto ya no se corta**: fuera la cuña negra del rincón al alejarse, y el suelo y las paredes llegan hasta donde alcanza la vista.
+
 ## 5.7.0
 
 - **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta
