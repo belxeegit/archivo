@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 5.11.0
+
+- **Tu setup, con luz más real**: sombras suaves en los rincones y debajo de las cosas, el color que unas echan en otras y reflejos de tu propio cuarto. Se calcula una vez, al terminar de colocar, y se queda fijo.
+- **Más sitio**: ahora también se decoran las dos paredes de los lados. Decorando, Select mira a la izquierda, a la derecha o de frente; en «Moverme», LB y RB. Los muebles se pueden girar, con lo que tengan encima.
+- **Muebles nuevos como los de IKEA**: tres sofás pequeños, dos butacas, puf de punto, escritorio con cajonera, taburete, alfombra redonda y lámpara de pie de papel, en varios colores.
+- **Se siente más vivo**: las cortinas se mecen de vez en cuando, hay motas de polvo donde entra el sol, la lluvia se oye en el cristal y, al entrar, en la tele sale lo último que jugaste.
+- Todo se puede quitar en Ajustes → Pantalla y tema: «Luz suave», «Cortinas», «Polvo en el aire» y «Lluvia» de tu setup, y «Tu último juego, al entrar en tu setup».
+
 ## 5.10.0
 
 - **Elige el fondo del menú de Mi perfil**, en Ajustes → Pantalla y tema → «Fondo del menú Mi perfil»:

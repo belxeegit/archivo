@@ -30,7 +30,7 @@ body[data-screen="estanteria3d"] .bg-layer:not(.is-color) { filter: blur(calc(1.
 .e3-dentro .e3-acc { pointer-events: none; }
 /* 3.6.1: dentro del cuarto, sin la barra de arriba y con un poco de sombra abajo, para que las ayudas se lean sobre la tele. */
 body:has(.screen.active.e3-dentro) #topbar { opacity: 0; pointer-events: none; }
-.e3-screen::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 170px; background: linear-gradient(transparent, rgba(5, 6, 8, .82) 75%); opacity: 0; transition: opacity .4s; pointer-events: none; }
+.e3-screen::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 150px; background: linear-gradient(transparent, rgba(5, 6, 8, .34) 45%, rgba(5, 6, 8, .62)); opacity: 0; transition: opacity .4s; pointer-events: none; }
 .e3-dentro::after { opacity: 1; }
 /* 3.7.0: jugando en la propia consola, nada encima; al empezar se dice cómo salir. */
 .e3-emu button[hidden] { display: none; }
@@ -53,4 +53,5 @@ body:has(.screen.active.e3-solo) #hints { opacity: 0; }
 .e3-tele { position: absolute; left: var(--pad); top: calc(2.4 * var(--vw)); z-index: 3; max-width: 60%; color: rgba(255, 255, 255, .75); text-shadow: 0 1px 10px rgba(0, 0, 0, .8); opacity: 0; transition: opacity .5s; pointer-events: none; }
 .e3-tele b { display: block; font-size: 1.2em; color: #fff; }
 .e3-tele.on { opacity: 1; }
+.e3-tele span { display: block; font-size: .85em; opacity: .85; }
 .reduce-motion .e3-tele, .reduce-motion #hints { transition: none; }

@@ -11,7 +11,7 @@ export const ACABADO = COLORES.map((c) => c[0]);
 const giradas = new Map(); export const aLoLargo = (n, t) => { if (!t || n !== 'roble') return t; if (!giradas.has(t)) { const c = t.clone(); c.rotation = Math.PI / 2; c.needsUpdate = true; giradas.set(t, c); } return giradas.get(t); };
 
 // Un mueble: el grupo, su madera (k: más oscura, para las traseras) y una forma corta de poner tablas. Las fotos de la madera son las del cuarto y no se sueltan.
-function taller(v) {
+export function taller(v) {
   const G = new T.Group(), mats = [], mat = (m) => { mats.push(m); return m; }, [, n, col] = COLORES[v] || COLORES[0], M = MADERAS[n];
   const madera = (k = 1) => { const m = mat(std({ map: aLoLargo(n, M.m[0]), roughnessMap: aLoLargo(n, M.m[1]), normalMap: M.nor ? M.m[2] : null, color: col, roughness: M.rug })); m.normalScale.setScalar(M.nor); m.color.multiplyScalar(k); return m; }, lisa = madera();
   const pon = (w, h, d, x, y, z, m = lisa, b = 1.2) => { const o = tabla(w, h, d, m, b); o.position.set(x, y, z); G.add(o); return o; };
