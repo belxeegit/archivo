@@ -22,12 +22,12 @@
   function tono(c, sale = [0, 0, 0]) { const m = Math.max(1e-4, (c[0] + c[1] + c[2]) / 3), f = 1.5 * Math.sqrt(m); for (let i = 0; i < 3; i++) sale[i] = BASE[i] + lim((1 + (c[i] / m - 1) * 1.5) * f, 0, 1.6); return sale; }
   // El color medio de la imagen, sin parar nada: lo saca la gráfica en un solo punto y llega unos milisegundos después.
   function ojo(T) {
-    const rt = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), cam = new T.Camera(), sc = new T.Scene(), b = new Uint8Array(4);
+    const rt = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), cam = new T.Camera(), sc = new T.Scene();
     const m = new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: null } }, vertexShader: 'void main() { gl_Position = vec4( position.xy, 0., 1. ); }', fragmentShader: 'uniform sampler2D t; void main() { vec3 s = vec3( 0. ); for ( int i = 0; i < 64; i ++ ) s += pow( texture2D( t, ( vec2( i % 8, i / 8 ) + .5 ) / 8. ).rgb, vec3( 2.2 ) ); gl_FragColor = vec4( sqrt( s / 64. ), 1. ); }' });
-    const q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); let pide = 0, n = 0, fallos = 0;
+    const q = new T.Mesh(new T.PlaneGeometry(2, 2), m); q.frustumCulled = false; sc.add(q); let pide = 0, n = 0, espera = false, fallos = 0;
     return { get roto() { return fallos > 3; }, mira(r, tx, llega) { // como mucho 11 veces por segundo y nunca dos a la vez
-      const t = performance.now(); if (fallos > 3 || t - pide < (n ? 3000 : 90)) return; pide = t; const mio = (n = (n % 1e6) + 1);
-      try { m.uniforms.t.value = tx; r.setRenderTarget(rt); r.render(sc, cam); r.setRenderTarget(null); const sale = r.readRenderTargetPixelsAsync(rt, 0, 0, 1, 1, b), gl = r.getContext(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); /* three lo deja puesto mientras espera, y con él cualquier otra lectura falla */ sale.then(() => { if (mio !== n) return; n = fallos = 0; llega([0, 1, 2].map((i) => (b[i] / 255) ** 2)); }).catch(() => { if (mio === n) n = 0; fallos++; }); } catch (e) { r.setRenderTarget(null); n = 0; fallos++; }
+      const t = performance.now(); if (t - pide < (fallos > 3 ? 10000 : espera ? 3000 : 90)) return; pide = t; espera = true; const mio = ++n, b = new Uint8Array(4), mal = (e) => { if (mio !== n) return; espera = false; if (++fallos === 4) console.warn('Luz de la tele: no se puede leer el color, se queda fija y se prueba cada 10 s:', e); };
+      try { m.uniforms.t.value = tx; r.setRenderTarget(rt); r.render(sc, cam); r.setRenderTarget(null); const sale = r.readRenderTargetPixelsAsync(rt, 0, 0, 1, 1, b), gl = r.getContext(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); /* three lo deja puesto mientras espera, y con él cualquier otra lectura falla */ sale.then(() => { if (mio !== n) return; espera = false; fallos = 0; llega([0, 1, 2].map((i) => (b[i] / 255) ** 2)); }).catch(mal); } catch (e) { r.setRenderTarget(null); mal(e); }
     } };
   }
 
