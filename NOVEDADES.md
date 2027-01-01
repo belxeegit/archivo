@@ -7,6 +7,25 @@
 - **Lámpara de lava en rojo**, con la cera subiendo y bajando despacio.
 - Están en la bandeja, en «Lámparas y más». Si no pones ninguna, la luz del cuarto se queda exactamente como estaba.
 
+## 5.20.0
+
+- **El Museo, sin esperas**: la foto de cada consola y las carátulas de sus juegos clave se preparan antes de que llegues. Salen ya pintadas y todas a la vez, también si pasas rápido con LB y RB.
+  La primera vez, si alguna carátula aún se tiene que bajar, las demás no la esperan.
+- **Consolas en 3D en el Museo**: con «Ver en 3D» (arriba desde las carátulas) giras, acercas y miras por todos lados las 16 consolas que ya están modeladas.
+- **El Museo estrena aspecto**: la consola en el centro, con su nombre en gigante detrás, las cifras a la derecha y todos sus juegos clave abajo. En Ajustes → Pantalla y tema → «Museo» eliges entre ese, «A lo ancho» y «El de antes».
+- **Salta a la parte de la canción que quieras**: en Música, la barra de abajo y la de «Ahora suena» ya se pueden mover.
+  Con el mando, LT y RT van 10 segundos atrás o adelante desde cualquier sitio de Música; y si bajas hasta la barra, con ◀ ▶ la mueves a tu aire (si mantienes, corre más).
+  Con el ratón, pulsa o arrastra: antes de soltar ves a qué minuto vas.
+- **Tu setup tiene techo**: cinco con vigas de madera y uno liso, en la bandeja, en «Cuarto y luz». De serie, las vigas rústicas.
+- **En Tu setup se oye lo de fuera**: olas, el puerto, pájaros, el viento en los pinos, el agua del canal o la ciudad, según la vista que tengas en la ventana. De noche cambia: grillos en el campo y la ciudad a lo lejos.
+  Son grabaciones de verdad y van muy bajitas; bajan aún más si suena tu música o la tele. Se gradúa o se quita en Ajustes → «Lo que se oye por la ventana».
+- **La lluvia del setup suena mucho más floja**, de fondo.
+- **La luz de la tele en Tu setup**: si quieres, puede cambiar con lo que sale en el vídeo y teñir un poco la pared, el mueble y el suelo. Viene apagado: el cuarto conserva la luz de siempre. Se activa en Ajustes → Pantalla y tema → «La tele ilumina tu setup».
+- **Más juegos de Neo Geo con su nombre en la recreativa**: Street Hoop y más de 90 (Top Hunter, World Heroes, Sengoku, Twinkle Star Sprites…) ya no salen con el nombre corto del archivo, y te avisa si les falta `neogeo.zip`.
+- **Arreglado**: las paredes de Tu setup tenían manchas de color por arriba.
+- **Arreglado**: el borde de la carátula elegida salía cortado por arriba en «Juegos clave».
+- **Arreglado**: volver o avanzar dentro de una canción o de un vídeo guardado en tu PC podía mandarte al principio.
+
 ## 5.17.1
 
 - **La ventana de Tu setup cobra vida**: cuatro vistas nuevas que son grabaciones de verdad, vistas desde alto: Basilea con su río, el puerto de Copenhague, una costa con olas y pinos movidos por el viento.
