@@ -6,10 +6,10 @@ const suave = (x) => x * x * (3 - 2 * x), lim = (x) => Math.max(0, Math.min(1, x
 // Respirar dormido: entra el aire, sale algo más despacio y hay un descanso. f de 0 a 1.
 export const aire = (f) => (f < 0.38 ? suave(f / 0.38) : f < 0.86 ? 1 - suave((f - 0.38) / 0.48) : 0);
 export function gato(escena, quieto) {
-  const G = new T.Group(), U = { value: new T.Vector2() }, src = escena.getObjectByProperty('isMesh', true), m = new T.MeshStandardMaterial({ map: src.material.map, roughness: 0.92, envMapIntensity: 0.8, transparent: true }); // «transparente» solo para pintarse después de la sombra de contacto del sofá, que si no le pasa por encima
+  const G = new T.Group(), U = { value: new T.Vector2() }, S = { value: new T.Vector2(-6, 30) }, src = escena.getObjectByProperty('isMesh', true), m = new T.MeshStandardMaterial({ map: src.material.map, roughness: 0.92, envMapIntensity: 0.8, transparent: true }); // «transparente» solo para pintarse después de la sombra de contacto del sofá, que si no le pasa por encima
   m.map.anisotropy = 8;
   m.onBeforeCompile = (s) => {
-    s.uniforms.uVida = U; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlto;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(0.38, 1., smoothstep(-6., 30., vAlto)); // lo que toca el sofá, en sombra');
+    s.uniforms.uVida = U; s.uniforms.uSuelo = S; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAlto; uniform vec2 uSuelo;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(0.38, 1., smoothstep(uSuelo.x, uSuelo.y, vAlto)); // lo que toca el sofá, en sombra');
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 _vida; uniform vec2 uVida; varying float vAlto;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAlto = position.y;
@@ -22,5 +22,5 @@ export function gato(escena, quieto) {
     if (quieto()) { V.set(0, 0); return; } t += dt; V.x = aire((t / 3.1) % 1) * (0.9 + 0.1 * Math.sin(t * 0.37));
     if ((falta -= dt) < 0) { c = 0; falta = 20 + Math.random() * 40; } c += dt; V.y = c < 6 ? suave(lim(c / 1.4)) * (1 - suave(lim((c - 3.6) / 2.4))) : 0;
   };
-  return { o: G, w: 378, h: 180, d: 308, anima, prueba: { V, gesto: (a) => { falta = a; } }, tira: () => m.dispose() };
+  return { o: G, w: 378, h: 180, d: 308, anima, prueba: { V, S, o, gesto: (a) => { falta = a; } }, tira: () => m.dispose() };
 }
