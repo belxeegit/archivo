@@ -7,7 +7,9 @@ import { usa as usaDiscos, panel } from './tocadiscos.js';
 import { TELES } from './teles.js';
 import { VISTAS } from './ventana.js';
 import { luzSuave } from './luz.js';
+import { TECHOS } from './techo.js';
 import { llueve } from './lluvia.js';
+import { afuera, NIVEL } from './afuera.js';
 import { polvo } from './polvo.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
@@ -287,7 +289,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
 
   // ---------- Bandeja ----------
   const cat = () => CATS[X.cat][0], hoja = $('fila'), EJ = ejemplos();
-  const CUARTO = [...LUCES.map(([k, t, c]) => ({ g: 'Luz', q: 'luz', k, t, c })), ...TIEMPOS.map(([k, t, c]) => ({ g: 'Por la ventana', q: 'tiempo', k, t, c })), ...VISTAS.map(([k, t, c]) => ({ g: 'Vista', q: 'vista', k, t, c })), ...TIRAS.map(([k, t, c]) => ({ g: 'Tira de detrás de la tele', q: 'tira', k, t, c })), ...PAREDES.map(([k, t, c]) => ({ g: 'Color de la pared', q: 'pared', k, t, c })), ...ACABADOS.map(([k, t, c]) => ({ g: 'Pared', q: 'acabado', k, t, c })), ...Object.entries(MADERAS).map(([k, m]) => ({ g: 'Mueble', q: 'mueble', k, t: m.t, c: m.c })), ...SUELOS.map(([k, t, c]) => ({ g: 'Suelo', q: 'suelo', k, t, c })), ...ALFOMBRAS.map(([k, t, c]) => ({ g: 'Alfombra', q: 'alfombra', k, t, c }))];
+  const CUARTO = [...LUCES.map(([k, t, c]) => ({ g: 'Luz', q: 'luz', k, t, c })), ...TIEMPOS.map(([k, t, c]) => ({ g: 'Por la ventana', q: 'tiempo', k, t, c })), ...VISTAS.map(([k, t, c]) => ({ g: 'Vista', q: 'vista', k, t, c })), ...TIRAS.map(([k, t, c]) => ({ g: 'Tira de detrás de la tele', q: 'tira', k, t, c })), ...PAREDES.map(([k, t, c]) => ({ g: 'Color de la pared', q: 'pared', k, t, c })), ...ACABADOS.map(([k, t, c]) => ({ g: 'Pared', q: 'acabado', k, t, c })), ...TECHOS.map(([k, t, c]) => ({ g: 'Techo', q: 'techo', k, t, c })), ...Object.entries(MADERAS).map(([k, m]) => ({ g: 'Mueble', q: 'mueble', k, t: m.t, c: m.c })), ...SUELOS.map(([k, t, c]) => ({ g: 'Suelo', q: 'suelo', k, t, c })), ...ALFOMBRAS.map(([k, t, c]) => ({ g: 'Alfombra', q: 'alfombra', k, t, c }))];
   const TEL = TELES.map((t) => ({ cat: 'teles', q: 'tele', k: t.k, t: t.t, s: t.s, img: t.img, a: t.a })), lista = () => (cat() === 'cuarto' ? CUARTO : cat() === 'teles' ? TEL : cat() === 'ejemplos' ? EJ : LISTA[cat()]);
   const HUECA = { juegos: 'Aquí salen los juegos que tienes en «Tus juegos»', posters: 'Aquí salen tus cartas de Arte, Escenas y Personajes: consíguelas en los sobres', cartas: 'Aquí salen tus cartas: consíguelas en los sobres', figuras: 'Aquí salen los modelos de tu Vitrina que ya has desbloqueado' };
   const dir = new URL('./arte/', import.meta.url).href, [atlas, REC] = await Promise.all([new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = dir + 'cosas.webp'; }), fetch(dir + 'cosas.json').then((x) => x.json()).catch(() => ({}))]);
@@ -355,7 +357,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   const rotulo = () => { const c = X.sel, t = c && X.modo !== 'bandeja' && X.modo !== 'ver' && X.modo !== 'disco' ? c.def.t + (c.def.va ? ` · ${c.def.va[c.v]}` : '') + talla(c) : '', e = $('rotulo'); if (e.textContent !== t) e.textContent = t; };
 
   // ---------- Cámara ----------
-  const K = { x: CX + 10, y: 205, z: -100, g: 0, d: 2650, sy: 0, sx: 0 }, W = { ...K };
+  const K = { x: CX + 10, y: 205, z: -100, g: 0, d: 2650, sy: 0, sx: 0, u: 0 }, W = { ...K };
   const GIRO = 24 * GR, AIRE = 70, SUBE = 60; const QUIETA = { x: CX + 10, y: 270, z: -100, g: 0, d: 3050 }; // el setup entero
   // Con algo de pie a los lados, lo justo más lejos para que se vea entero.
   function encuadra() { const v = cosas.find((c) => c.def.lado && c.M), E = encuadra2(); return v ? deLado(E, v) : E; }
@@ -372,10 +374,10 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     const x = (Math.min(...q.map((e) => e[0])) + Math.max(...q.map((e) => e[0]))) / 2; let d = Math.max(3400, ...q.map(([a, z]) => Math.abs(a - x) / as + z + 90)), y, p; // y de alto: atrás hasta que quepan los pies y lo de arriba
     for (;;) { p = Math.atan(265 / (d + 40)); y = Math.max(250, arr - 265 - (d - 35) * Math.tan(13 * GR - p)); if (d > 5200 || y + 265 - (d - 60) * Math.tan(13 * GR + p) < SUELO - 70) break; d += 40; } Object.assign(QUIETA, { x, y, d }); return QUIETA;
   }
-  X.camara = (p, m, as, ox, oy, entera) => { const w = entera ? QUIETA : W, f = as < 1.5 ? Math.min(2.1, 1.5 / as) : 1; const D = w.d * f + 40; p.set(w.x + Math.sin(w.g) * D - 50 + ox * 190, w.y + 265 + oy * 110, w.z + Math.cos(w.g) * D); m.set(w.x, w.y, w.z); deCerca(p, m, as); };
+  X.camara = (p, m, as, ox, oy, entera) => { const w = entera ? QUIETA : W, f = as < 1.5 ? Math.min(2.1, 1.5 / as) : 1; const D = w.d * f + 40; p.set(w.x + Math.sin(w.g) * D - 50 + ox * 190, w.y + 265 + oy * 110, w.z + Math.cos(w.g) * D); m.set(w.x, w.y, w.z); if (w.u > 0.001) { p.y = lerp(p.y, -60, w.u); m.y = lerp(m.y, 1330, w.u); } deCerca(p, m, as); };
   // De frente a una de las paredes de los lados, desde dentro del cuarto.
   const LADOS = { x: 0, y: 250, z: 740, g: 0, d: 3960 }, aLado = (l) => Object.assign(LADOS, { x: ladoX(l), g: -l * C90 });
-  function mide() { const m = X.modo, c = X.sel; if (c && c.M && (m === 'escena' || m === 'mano')) { const z = zona(c, X.lado); if (z !== X.lado) { X.lado = z; B.hints(); } } if (X.lado && m !== 'ver' && m !== 'disco') { const E = aLado(X.lado), f = c && c.M && m !== 'bandeja' && !raton && !toque && X.disp !== 'raton', q = f && meta(c); Object.assign(K, E, { z: f ? lerp(E.z, q.z, 0.55) : E.z, y: f ? lerp(E.y, q.y + (c.def.pared ? 0 : c.M.h * c.e / 2), 0.45) : E.y, d: f ? 3250 : E.d, sy: m === 'bandeja' ? 0.115 : 0.05 }); return; }
+  function mide() { const m = X.modo, c = X.sel, tq = m === 'bandeja' && cat() === 'cuarto' && lista()[X.i.cuarto]; K.u = +!!(tq && tq.q === 'techo'); /* eligiendo techo, se mira hacia arriba */ if (c && c.M && (m === 'escena' || m === 'mano')) { const z = zona(c, X.lado); if (z !== X.lado) { X.lado = z; B.hints(); } } if (X.lado && m !== 'ver' && m !== 'disco') { const E = aLado(X.lado), f = c && c.M && m !== 'bandeja' && !raton && !toque && X.disp !== 'raton', q = f && meta(c); Object.assign(K, E, { z: f ? lerp(E.z, q.z, 0.55) : E.z, y: f ? lerp(E.y, q.y + (c.def.pared ? 0 : c.M.h * c.e / 2), 0.45) : E.y, d: f ? 3250 : E.d, sy: m === 'bandeja' ? 0.115 : 0.05 }); return; }
     const E = encuadra(), dentro = c && /^v/.test(c.s) ? 0.8 : 0.5; K.x = E.x; K.y = E.y; K.z = E.z; K.g = E.g; K.d = m === 'bandeja' ? E.d * 3600 / 3050 : E.d; K.sy = m === 'bandeja' ? 0.115 : m === 'ver' || m === 'disco' ? 0 : 0.05; { if (c && c.M && !c.def.suelo && !c.def.lado && !(E.g && Math.abs(meta(c).x) > 1800) && !(c.def.suelo) && m !== 'bandeja' && !raton && !toque && X.disp !== 'raton') { const q = meta(c); K.x = lerp(CX, q.x, dentro); K.y = lerp(235, q.y + 60, dentro); K.d = 2250; K.z = -100; K.g = 0; } } }
   X.sube = () => W.sy;
   // Mirando de frente a una pared, lo que hay en la de enfrente queda detrás de la cámara o encima de ella: no se dibuja.
@@ -417,7 +419,10 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     for (const c of cosas) { if (!c.g) continue; if (c.M.anima) c.M.anima(dt); const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
     maq.k = quieto() ? +!!maq.si : lim(maq.k + (maq.si ? dt : -dt) / 0.9, 0, 1); maq.j = quieto() ? +!!maq.juega : lim(maq.j + (maq.juega ? dt : -dt) / 0.8, 0, 1); cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     const ve = cosas.find((c) => c.def.lado && c.M && c.M.llueve) || null; if (ve && !ve.M.brisa) { ve.M.brisa = () => ui2().setupBrisa !== false; ve.M.mueve = () => ui2().setupVista !== false; } // 5.11.0: lluvia que se oye, si llueve y hay ventana
-    llueve(ve && C4.R.parent.visible && ve.M.llueve() && ui2().sounds !== false && ui2().setupLluvia !== false ? X.volumen() * (X.calla ?? 1) : 0);
+    { // 5.18.0: lo de fuera, bajito, y más bajito aún si suena tu música o la tele; los pájaros y la gente, casi nada cuando llueve
+      const c = window.Music && Music.current(), ll = !!ve && ve.M.llueve(), v = ve && C4.R.parent.visible && ui2().sounds !== false ? X.volumen() * (X.calla ?? 1) * (c && c.playing && !Music.muted ? 0.65 : 1) : 0;
+      llueve(ll && ui2().setupLluvia !== false ? v * 0.16 : 0); afuera(C4.est.vista, C4.V.cielo.z > 0.5, ui2().setupFuera === 'no' ? 0 : v * (NIVEL[ui2().setupFuera] || NIVEL.bajo) * (ll ? 0.3 : 1));
+    }
     motas.paso(dt, ui2().setupPolvo !== false && !quieto()); aparta2(); C4.turno(); if (luz.paso(dt, !X.calma || X.calma())) X.rehaz = true;
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };

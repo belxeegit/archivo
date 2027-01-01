@@ -1,5 +1,6 @@
 // relicario 3.8.0 — El cuarto del setup: mueble con huecos, pared, suelo y la luz (día, tarde, noche o la hora que sea). Medidas en mm.
 import * as T from '../vendor/three/three.module.min.js';
+import { techo } from './techo.js';
 export const CX = 90, MX = [-960, 1140], ZF = 268, ZT = -590, HU = [-34, -312]; // mueble de lado a lado, canto de delante, pared, techo y suelo de los huecos
 export const LADO = 2180, CERCA = LADO; // del centro a las paredes de los lados (5.11.0: las dos igual, que ahora también se decoran)
 export const ladoX = (s) => CX + s * CERCA;
@@ -32,7 +33,7 @@ const DIBUJO = {
   damero(x, N) { for (let i = 0; i < 4; i++) { const a = i % 2, b = i >> 1, c = (a + b) % 2; x.fillStyle = c ? '#1a1a1c' : '#d9d4c8'; x.fillRect(a * N / 2, b * N / 2, N / 2, N / 2); for (let k = 0; k < 900; k++) { x.fillStyle = c ? 'rgba(255,255,255,.025)' : 'rgba(90,70,40,.035)'; x.fillRect(a * N / 2 + Math.random() * N / 2, b * N / 2 + Math.random() * N / 2, 3 + Math.random() * 26, 1.5); } } x.fillStyle = '#6b675f'; for (const p of [0, 0.5, 1]) { x.fillRect(p * N - 1.5, 0, 3, N); x.fillRect(0, p * N - 1.5, N, 3); } },
 };
 const hechas = {}; // cada textura se lee una vez, al elegirla
-function textura(n, col, dib) { return hechas[n] || (hechas[n] = dib ? (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; DIBUJO[n](c.getContext('2d'), 1024); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.colorSpace = T.SRGBColorSpace; return t; })() : tex(n, col, 1)); }
+export function textura(n, col, dib) { return hechas[n] || (hechas[n] = dib ? (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; DIBUJO[n](c.getContext('2d'), 1024); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; t.colorSpace = T.SRGBColorSpace; return t; })() : tex(n, col, 1)); }
 export const TIEMPOS = [['claro', 'Despejado', '#9cc4ea'], ['lluvia', 'Lluvia', '#6d7a86']]; // lo que se ve por la ventana
 export const LUCES = [['hora', 'La de ahora', '#fff'], ['dia', 'Día', '#dfeaff'], ['tarde', 'Tarde', '#ffa35c'], ['noche', 'Noche', '#23315c']];
 
@@ -94,6 +95,8 @@ export function cuarto(sc, mundo) {
   const s1 = sombra(an, 760, 6); s1.position.set(CX, SUELO + 1, -110); R.add(s1); for (let i = 0; i < 2; i++) { const s = s1.clone(); R.add(s); }
   const s2 = new T.Mesh(new T.PlaneGeometry(1, 1), matSombra); s2.scale.set(an * 1.45, 560, 1); s2.position.set(CX, -190, ZT + 1.5); R.add(s2); // el mueble contra la pared
 
+  const te = techo(R, pn); // 5.18.0
+
   // Alfombra, delante del mueble
   const ma = new T.MeshStandardMaterial({ roughness: 1, normalScale: new T.Vector2(0.9, 0.9) }), mb = new T.MeshStandardMaterial({ roughness: 1 }), alf = new T.Group(); alf.visible = false; R.add(alf);
   { const w = 2300, d = 1500, r = 30, s = new T.Shape(), a = w / 2, b = d / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5);
@@ -119,7 +122,7 @@ export function cuarto(sc, mundo) {
   };
   for (const n in L) L[n].n = n;
   const HORAS = [[0, 'noche'], [6.3, 'noche'], [8, 'amanece'], [10.5, 'dia'], [16, 'dia'], [18.2, 'tarde'], [20.5, 'noche'], [24, 'noche']];
-  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto', tiempo: 'claro', vista: 'amsterdam' }, V = { horno: false, suave: 0, k: 1, sol: 0, cen: 0, frio: 0, noche: 0, rayo: 0, claridad: 0, cielo: new T.Vector3(0, 1, 0), lluvia: { value: 0 }, claro: new T.Color(0) }; let vent = null; // vent: la ventana puesta: su z, su altura y en qué lado
+  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', techo: 'rustico', tele: 'auto', tiempo: 'claro', vista: 'amsterdam' }, V = { horno: false, suave: 0, k: 1, sol: 0, cen: 0, frio: 0, noche: 0, rayo: 0, claridad: 0, cielo: new T.Vector3(0, 1, 0), lluvia: { value: 0 }, claro: new T.Color(0) }; let vent = null; // vent: la ventana puesta: su z, su altura y en qué lado
   const CIELO = { amanece: [0, 1, 0], dia: [1, 0, 0], tarde: [0, 1, 0], noche: [0, 0, 1] }, FUERA = { amanece: [5, C3(0xffc7a0), 1050, 5200, C3(0xd9cfd6)], dia: [7.5, C3(0xfff1dc), 1750, 8200, C3(0xdbe8ff)], tarde: [9, C3(0xff9a55), 900, 4600, C3(0xe8c3b4)], noche: [0, C3(0x8fa8ff), 1500, 900, C3(0x8a93c8)] }; // sol, su color, lo alto que está, claridad y su color
   function luz(h) {
     let a = L[est.luz] || L.tarde, b = a, k = 0; if (est.luz === 'hora') { const d = new Date(), x = h ?? d.getHours() + d.getMinutes() / 60; for (let i = 1; i < HORAS.length; i++) if (x <= HORAS[i][0]) { a = L[HORAS[i - 1][1]]; b = L[HORAS[i][1]]; k = (x - HORAS[i - 1][0]) / (HORAS[i][0] - HORAS[i - 1][0]); break; } }
@@ -131,7 +134,7 @@ export function cuarto(sc, mundo) {
   const faltan = new Set(), dan = () => [[sol, V.sol], [cenital, V.cen], [rayo, V.rayo && rayo.visible]].filter((q) => q[1]).map((q) => q[0]); // las luces encendidas que hacen sombra
   const SUAVE = [[1.1, 0.72, 0.6, 1, 1], [1, 0.86, 0.5, 2.5, 0.8]]; // sin ventana y con ella: sol, relleno de arriba, frío, claridad y el que vuelve a la pared de la ventana
   const api = {
-    R, est, SUAVE, horno: [frio, claro, rebote], V, sol, rayo, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro, rebote],
+    R, est, SUAVE, techo: te, horno: [frio, claro, rebote], V, sol, rayo, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro, rebote],
     lados: [CX - LADO, CX + LADO], mueble: MU, piezas: { pared: pared.material, suelo: su, alf, ma }, get hueco() { const h = hueco.value; return h.y > h.x ? { z0: h.x, z1: h.y, y0: h.z, y1: h.w, s: vent[2] } : null; }, // lo que mira luz.js
     // La ventana: su z, su altura, en qué lado (-1 o 1) y lo que mide el hueco. Su pared se acerca para que se vea; sin ventana, vuelve a su sitio.
     ventana(z, y, s, m) {
@@ -150,7 +153,7 @@ export function cuarto(sc, mundo) {
       const mp = pared.material, q = (l, k) => (l.find((p) => p[0] === k) || l[0]), ac = q(ACABADOS, est.acabado)[3], sl = q(SUELOS, est.suelo)[3], al = q(ALFOMBRAS, est.alfombra)[3], antes = esperas.length;
       if (ac) { viste(mp, ac, AN, 4200); mp.normalScale.setScalar(ac.fn || 0); } else { mp.map = null; mp.normalMap = pn; mp.normalScale.setScalar(0.45); mp.roughness = 0.93; mp.needsUpdate = true; }
       if (sl) { viste(su, sl, AN, 4200); su.color.set(0xffffff); } else { su.map = sd; su.normalMap = null; su.roughnessMap = sr; su.roughness = 0.85; su.color.set(0x9b8674); su.needsUpdate = true; }
-      alf.visible = !!al; if (al) { viste(ma, al, 1, 1); mb.color.set(al.borde); } if (esperas.length > antes) Promise.all(esperas.slice(antes)).then(() => api.sucio()); // al llegar las fotos, se repite
+      te.pon(est.techo); alf.visible = !!al; if (al) { viste(ma, al, 1, 1); mb.color.set(al.borde); } if (esperas.length > antes) Promise.all(esperas.slice(antes)).then(() => api.sucio()); // al llegar las fotos, se repite
       if (ac && !ac.tinta) mp.color.set(0xffffff); else mp.color.set((PAREDES.find((p) => p[0] === est.pared) || PAREDES[0])[2]); const t = TIRAS.find((x) => x[0] === est.tira); for (const l of tira) { l.intensity = t && t[2] ? 230000 : 0; if (t && t[2]) l.color.set(t[2]); } luz();
     }, luz,
   };
