@@ -19,11 +19,11 @@ onmessage = ({ data: q }) => {
     occ[j] = 1; if (nu[j] < 60000) { ar[j] += cols[k] / 255; ag[j] += cols[k + 1] / 255; ab[j] += cols[k + 2] / 255; nu[j]++; }
   }
   // La luz que le da a cada cubito ocupado, con su sombra. De ahí sale la que rebota.
-  const lr = new Float32Array(T), lg = new Float32Array(T), lb = new Float32Array(T);
+  const lr = new Float32Array(T), lg = new Float32Array(T), lb = new Float32Array(T), ld = new Float32Array(T * 3); // ld: de dónde le viene; una balda con sol encima no alumbra por debajo
   for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) {
     const i = de(x, y, z); if (!occ[i]) continue; if (occ[i] === 2) { // de las paredes, solo la cara que da al cuarto
       if (!((x + 1 < X && occ[i + 1] !== 2) || (x && occ[i - 1] !== 2) || (y + 1 < Y && occ[i + X] !== 2) || (z + 1 < Z && occ[i + XY] !== 2))) continue; }
-    const k = 1 / nu[i], px = org[0] + (x + 0.5) * U, py = org[1] + (y + 0.5) * U, pz = org[2] + (z + 0.5) * U; let er = amb[0], eg = amb[1], eb = amb[2];
+    const k = 1 / nu[i], px = org[0] + (x + 0.5) * U, py = org[1] + (y + 0.5) * U, pz = org[2] + (z + 0.5) * U; let er = amb[0], eg = amb[1], eb = amb[2], ew = (er + eg + eb) / 3, ex = 0, ey = 0, ez = 0;
     for (const l of luces) { if (l.horno && !l.area) continue;
       let dx, dy, dz, d = 1e5, f = 1; if (l.dir) { [dx, dy, dz] = l.dir; } else { dx = l.p[0] - px; dy = l.p[1] - py; dz = l.p[2] - pz; d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d; }
       if (l.cono) { const c = -(dx * l.eje[0] + dy * l.eje[1] + dz * l.eje[2]); if (c < l.cono) continue; }
@@ -34,9 +34,9 @@ onmessage = ({ data: q }) => {
         let a = x + 0.5 + dx * 1.8, b = y + 0.5 + dy * 1.8, c = z + 0.5 + dz * 1.8, t = 1.8, tope = Math.min(130, d / U - 3), da = false;
         for (; t < tope; t++) { a += dx; b += dy; c += dz; if (a < 0 || b < 0 || c < 0 || a >= X || b >= Y || c >= Z) break; if (occ[de(a | 0, b | 0, c | 0)] === 1) { da = true; break; } } if (da) continue;
       }
-      er += l.c[0] * l.f * f; eg += l.c[1] * l.f * f; eb += l.c[2] * l.f * f;
+      er += l.c[0] * l.f * f; eg += l.c[1] * l.f * f; eb += l.c[2] * l.f * f; { const w = (l.c[0] + l.c[1] + l.c[2]) / 3 * l.f * f; ew += w; ex += w * dx; ey += w * dy; ez += w * dz; }
     }
-    lr[i] = ar[i] * k * er; lg[i] = ag[i] * k * eg; lb[i] = ab[i] * k * eb;
+    lr[i] = ar[i] * k * er; lg[i] = ag[i] * k * eg; lb[i] = ab[i] * k * eb; if (occ[i] === 1 && ew > 0) { ld[i * 3] = ex / ew; ld[i * 3 + 1] = ey / ew; ld[i * 3 + 2] = ez / ew; }
   }
   // Qué cubitos hacen falta: los libres a dos pasos de algo, y uno de cada cuatro en el aire.
   const a0 = new Float32Array(T).fill(-1), v = new Float32Array(T * 3), g = new Float32Array(T * 3), gd = new Float32Array(T * 3);
@@ -46,11 +46,11 @@ onmessage = ({ data: q }) => {
   function mira(x, y, z) {
     const i = de(x, y, z); let s0 = 0, sx = 0, sy = 0, sz = 0, r = 0, gg = 0, b = 0, wx = 0, wy = 0, wz = 0, w0 = 0;
     for (const [dx, dy, dz] of DIRS) {
-      let a = x + 0.5, c = y + 0.5, e = z + 0.5, t = 0, vis = 1; for (const p of P) { a += dx * p; c += dy * p; e += dz * p; t += p; if (a < 0 || c < 0 || e < 0 || a >= X || c >= Y || e >= Z) break; const j = de(a | 0, c | 0, e | 0); if (occ[j]) { vis = t >= AL ? 1 : t / AL; const R = lr[j], G2 = lg[j], B = lb[j], w = (R + G2 + B) / 3; r += R * GI; gg += G2 * GI; b += B * GI; w0 += w * GI; wx += w * GI * dx; wy += w * GI * dy; wz += w * GI * dz; break; } }
+      let a = x + 0.5, c = y + 0.5, e = z + 0.5, t = 0, vis = 1; for (const p of P) { a += dx * p; c += dy * p; e += dz * p; t += p; if (a < 0 || c < 0 || e < 0 || a >= X || c >= Y || e >= Z) break; const j = de(a | 0, c | 0, e | 0); if (occ[j]) { vis = t >= AL ? 1 : t / AL; const cara = Math.max(0, Math.min(1.5, 1 - 1.5 * (dx * ld[j * 3] + dy * ld[j * 3 + 1] + dz * ld[j * 3 + 2]))), R = lr[j] * cara, G2 = lg[j] * cara, B = lb[j] * cara, w = (R + G2 + B) / 3; r += R * GI; gg += G2 * GI; b += B * GI; w0 += w * GI; wx += w * GI * dx; wy += w * GI * dy; wz += w * GI * dz; break; } }
       s0 += vis; sx += vis * dx; sy += vis * dy; sz += vis * dz;
     }
     for (const l of hornos) for (const u of l.area || [null]) { // lo que entra por la ventana y el relleno: directo, con su sombra blanda
-      let dx, dy, dz, d = 1e5, f = l.f / FUE; if (u) { const px = org[0] + (x + 0.5) * U, py = org[1] + (y + 0.5) * U, pz = org[2] + (z + 0.5) * U; dx = u[0] - px; dy = u[1] - py; dz = u[2] - pz; d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d; f *= Math.pow(Math.max(d, 300), -1.2) * Math.sqrt(Math.abs(dx)) / l.area.length; } else [dx, dy, dz] = l.dir;
+      let dx, dy, dz, d = 1e5, f = l.f / FUE; if (u) { const px = org[0] + (x + 0.5) * U, py = org[1] + (y + 0.5) * U, pz = org[2] + (z + 0.5) * U; dx = u[0] - px; dy = u[1] - py; dz = u[2] - pz; d = Math.hypot(dx, dy, dz) || 1; dx /= d; dy /= d; dz /= d; f *= Math.pow(Math.max(d, 300), -1.2) * Math.sqrt(Math.abs(dx)) * Math.min(1, Math.abs(u[0] - px) / 260) / l.area.length; } else [dx, dy, dz] = l.dir;
       let a = x + 0.5 + dx * 1.2, c = y + 0.5 + dy * 1.2, e = z + 0.5 + dz * 1.2, da = false; const tope = Math.min(110, d / U - 2), p = 1.3; for (let t = 1.2; t < tope; t += p) { if (a < 0 || c < 0 || e < 0 || a >= X || c >= Y || e >= Z) break; if (occ[de(a | 0, c | 0, e | 0)] === 1) { da = true; break; } a += dx * p; c += dy * p; e += dz * p; }
       if (da) continue; f *= N; const R = l.c[0] * f, G2 = l.c[1] * f, B = l.c[2] * f, w = (R + G2 + B) / 3; r += R; gg += G2; b += B; w0 += w; wx += w * dx; wy += w * dy; wz += w * dz;
     }

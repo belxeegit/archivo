@@ -15,7 +15,7 @@ function vuelta(f) {
   }
   return b;
 }
-const late = () => { if (performance.now() - pulso > 700 || document.hidden) meta = 0; gan.gain.setTargetAtTime(meta, ac.currentTime, meta > puesto ? 0.9 : 0.35); puesto = meta; if (!meta && performance.now() - pulso > 4000) { clearInterval(reloj); reloj = 0; src.stop(); src = null; ac.suspend(); } };
+const late = () => { if (meta && ac.state === 'suspended') ac.resume().catch(() => {}); if (performance.now() - pulso > 700 || document.hidden) meta = 0; gan.gain.setTargetAtTime(meta, ac.currentTime, meta > puesto ? 0.9 : 0.35); puesto = meta; if (!meta && performance.now() - pulso > 4000) { clearInterval(reloj); reloj = 0; src.stop(); src = null; ac.suspend(); } };
 // Cada fotograma con el cuarto a la vista: a qué volumen (0, callada).
 export function llueve(v) {
   if (!v && !src) return; pulso = v || puesto ? performance.now() : pulso; meta = v;

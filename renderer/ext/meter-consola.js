@@ -416,9 +416,10 @@
     if (k < 0.45) { estanteria(dt, reloj); r.setClearColor(0x000000, 0); r.clear(); r.shadowMap.needsUpdate = true; r.render(V.sc, V.cam); H.vm.opacity = ss(0, 0.4, k); r.render(H.velo, H.vc); return true; }
     if (H.cam.aspect !== V.cam.aspect) H.cam.aspect = V.cam.aspect; pose(0, reloj); r.setClearColor(0x050608, 1); if (parado() && enHD(V)) return true;
     if (S.album && S.album.length && H.setup) album(r);
-    r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); if (S.foto) { S.foto = false; retrato(r); if (H.setup) S.album = preparaAlbum(); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
+    r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); motas(r); if (S.foto) { S.foto = false; retrato(r); if (H.setup) S.album = preparaAlbum(); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
   }
   // 3.16.2: con el cuarto quieto se dibuja una vez en alta definición y se deja puesto; en cuanto se mueve algo, a dibujarlo como siempre.
+  const motas = (r) => { if (H.setup && !S.juego && !S.foto) H.setup.X.motas.pinta(r, H.cam); }; // 5.11.0: el polvo, siempre encima
   let fina = null, quietos = 0; const parado = () => !!(S && !S.v && !S.foto && H.setup && (S.fase === 'libre' ? S.solo || S.lk === 1 : S.solo && (S.fase === 'estar' || S.fase === 'deco')));
   function enHD(V) {
     if (!fina) fina = RelicarioNitidez.quieta(T, V.r); const e = V.r.domElement, n = RelicarioNitidez.llena(), Y = H.setup, w = Math.floor(e.clientWidth * n), h = Math.floor(e.clientHeight * n);
@@ -426,7 +427,7 @@
     const l = Y.X.vivos(w, h); if (l && tv && teleDe(S.C).U.on.value > 0) { const q = zonaTele(w, h); if (q) l.push(q); } const mucho = V.nitidez < n - 0.01 && l && l.reduce((a, q) => a + q[2] * q[3], 0) > 0.3 * w * h;
     if (!fina.igual(H.cam, [w, h, S.C.n, teleDe(S.C).id, Y.C4.cambios, Y.X.modo, Y.X.sel ? Y.X.sel.id : '', S.fase === 'libre', tv ? [tv.k, tv.n, ...tv.col.map(Math.round)] : ''].join()) || !l || mucho) { quietos = 0; if (V.hd) { V.hd = false; V.talla(); } return false; }
     if (Y.X.rehaz) { Y.X.rehaz = false; fina.repite(); } if (++quietos < 16) return false; if (!fina.lista) { V.r.shadowMap.needsUpdate = true; if (!fina.dibuja(H.sc, H.cam, w, h) && !V.hd) return true; } if (!V.hd) { V.hd = true; V.talla(); } fina.pinta();
-    const r = V.r; r.setScissorTest(l.length > 0); for (const [x, y, a, b] of l) { r.setScissor(x / n, y / n, a / n, b / n); r.clear(); r.render(H.sc, H.cam); } r.setScissorTest(false); return true;
+    const r = V.r; r.setScissorTest(l.length > 0); for (const [x, y, a, b] of l) { r.setScissor(x / n, y / n, a / n, b / n); r.clear(); r.render(H.sc, H.cam); } r.setScissorTest(false); motas(r); return true;
   }
   // Mirar alrededor con el stick derecho o el ratón (no mientras llevas algo).
   function mira2(dt) { const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4), m = H.setup && ST().abierto && H.setup.X.modo !== 'bandeja' ? 0 : 1; S.ox += ((st.x || (S.mx || 0) * m) - S.ox) * kk; S.oy += (-(st.y || (S.my || 0) * m) - S.oy) * kk; }

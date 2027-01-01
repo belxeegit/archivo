@@ -127,9 +127,9 @@ export function cuarto(sc, mundo) {
     V.noche = 1 - Math.min(1, Math.max(0, V.cen - 0.5) / 0.5); api.brillo(1); api.sucio();
   }
   const faltan = new Set(), dan = () => [[sol, V.sol], [cenital, V.cen], [rayo, V.rayo && rayo.visible]].filter((q) => q[1]).map((q) => q[0]); // las luces encendidas que hacen sombra
-  const SUAVE = [[1.1, 0.72, 0.6, 1, 1], [1.3, 0.86, 0.5, 2.5, 0.8]]; // sin ventana y con ella: sol, relleno de arriba, frío, claridad y el que vuelve a la pared de la ventana
+  const SUAVE = [[1.1, 0.72, 0.6, 1, 1], [1, 0.86, 0.5, 2.5, 0.8]]; // sin ventana y con ella: sol, relleno de arriba, frío, claridad y el que vuelve a la pared de la ventana
   const api = {
-    R, est, SUAVE, horno: [frio, claro, rebote], V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro, rebote],
+    R, est, SUAVE, horno: [frio, claro, rebote], V, sol, rayo, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro, rebote],
     lados: [CX - LADO, CX + LADO], mueble: MU, piezas: { pared: pared.material, suelo: su, alf, ma }, get hueco() { const h = hueco.value; return h.y > h.x ? { z0: h.x, z1: h.y, y0: h.z, y1: h.w, s: vent[2] } : null; }, // lo que mira luz.js
     // La ventana: su z, su altura, en qué lado (-1 o 1) y lo que mide el hueco. Su pared se acerca para que se vea; sin ventana, vuelve a su sitio.
     ventana(z, y, s, m) {

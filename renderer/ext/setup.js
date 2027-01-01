@@ -60,7 +60,7 @@
   B.on('caja', (g) => { if (Y) Y.X.cambia(g); }); // 3.12.1: cambió su portada o llegó su lomo
   B.registerSetting({ label: 'Tu setup', section: 'pantalla', value: () => (ui().setup === false ? 'No' : hay() ? 'Sí' : 'Sin decorar'), change: () => { B.config.ui.setup = ui().setup === false; } });
   // 5.11.0
-  for (const [k, label, si] of [['setupLuz', 'Luz suave de tu setup', 'Sombras y reflejos'], ['setupBrisa', 'Cortinas de tu setup', 'Se mueven un poco'], ['setupLluvia', 'Lluvia de tu setup', 'Se oye en el cristal']]) B.registerSetting({ label, section: 'pantalla', value: () => (ui()[k] === false ? { setupLuz: 'Como antes', setupBrisa: 'Quietas', setupLluvia: 'Sin sonido' }[k] : si), change: () => { B.config.ui[k] = ui()[k] === false; } });
+  for (const [k, label, si] of [['setupLuz', 'Luz suave de tu setup', 'Sombras y reflejos'], ['setupBrisa', 'Cortinas de tu setup', 'Se mueven un poco'], ['setupPolvo', 'Polvo en el aire de tu setup', 'Motas a la luz'], ['setupLluvia', 'Lluvia de tu setup', 'Se oye en el cristal']]) B.registerSetting({ label, section: 'pantalla', value: () => (ui()[k] === false ? { setupLuz: 'Como antes', setupBrisa: 'Quietas', setupPolvo: 'Sin motas', setupLluvia: 'Sin sonido' }[k] : si), change: () => { B.config.ui[k] = ui()[k] === false; } });
   // ---------- 3.16.0: entrada directa ----------
   // La tarjeta de Descubrir lleva a tu cuarto: ahí se juega, se pone música y se decora. La estantería es la de «Tus juegos»; si aún no tienes ROMs, la del archivo.
   const conConsola = (g) => !!(window.RelicarioConsolas && RelicarioConsolas.hay(g.platform)), E3 = () => window.RelicarioEstanteria, J = () => window.RelicarioTusJuegos;

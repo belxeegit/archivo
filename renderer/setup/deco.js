@@ -8,6 +8,7 @@ import { TELES } from './teles.js';
 import { VISTAS } from './ventana.js';
 import { luzSuave } from './luz.js';
 import { llueve } from './lluvia.js';
+import { polvo } from './polvo.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
 // host: la pantalla de la estantería, donde va la bandeja; mundo: el grupo del cuarto; cam: su cámara; guarda(datos): a la configuración.
@@ -87,6 +88,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   const G = new T.Group(); mundo.add(G); const somTele = sombra(1, 1), ponSombra = () => { const q = sombra(bt.max.x - bt.min.x - 60, bt.max.z - bt.min.z - 60); somTele.scale.copy(q.scale); q.geometry.dispose(); somTele.position.set(CX, 0.8, (bt.min.z + bt.max.z) / 2); }; ponSombra(); mundo.add(somTele);
   const luces = Array.from({ length: 5 }, () => { const l = new T.PointLight(0xffffff, 0, 1300, 1.75); l.visible = false; sc.add(l); return l; }); X.grupos = [G, somTele]; X.luces = luces;
   const luz = (X.luz = luzSuave({ r, sc, mundo, C4, X })); luz.viste(C4.R); const ui2 = () => (B.config && B.config.ui) || {}; luz.quiere = () => ui2().setupLuz !== false; // 5.11.0
+  const motas = polvo({ C4, X }); X.motas = motas; // polvo en el aire, que también se quita en Ajustes
   // Una textura por vez a la gráfica, para que poner algo no dé un tirón.
   async function sube(o) { const l = new Set(); o.traverse((q) => { if (q.isMesh) for (const m of [].concat(q.material)) for (const k in m) if (m[k] && m[k].isTexture && m[k].image) l.add(m[k]); }); for (const t of l) { r.initTexture(t); await new Promise((ok) => setTimeout(ok, 6)); } }
   const tira = (M) => { if (M && M.tira) M.tira(); };
@@ -416,7 +418,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     maq.k = quieto() ? +!!maq.si : lim(maq.k + (maq.si ? dt : -dt) / 0.9, 0, 1); maq.j = quieto() ? +!!maq.juega : lim(maq.j + (maq.juega ? dt : -dt) / 0.8, 0, 1); cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     const ve = cosas.find((c) => c.def.lado && c.M && c.M.llueve) || null; if (ve && !ve.M.brisa) ve.M.brisa = () => ui2().setupBrisa !== false; // 5.11.0: lluvia que se oye, si llueve y hay ventana
     llueve(ve && C4.R.parent.visible && ve.M.llueve() && ui2().sounds !== false && ui2().setupLluvia !== false ? X.volumen() * (X.calla ?? 1) : 0);
-    aparta2(); C4.turno(); if (luz.paso(dt)) X.rehaz = true;
+    motas.paso(dt, ui2().setupPolvo !== false && !quieto()); aparta2(); C4.turno(); if (luz.paso(dt)) X.rehaz = true;
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };
   X.entra = (vacio, sinBandeja) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; if (!sinBandeja) va('bandeja'); };
