@@ -13,7 +13,7 @@ export function luzSuave({ r, sc, mundo, C4, X }) {
   const CAB = `
 #ifdef USE_ENVMAP
 uniform highp sampler3D lzV; uniform sampler2D lzE; uniform vec3 lzO, lzD, lzA, lzB, lzC; uniform float lzT, lzK, lzM, lzR; uniform vec3 lzF, lzQ; vec4 lzS; vec3 lzP, lzN;
-vec4 lzLee( vec3 u, float piso ) { float h = ${(0.5 / DIM[2]).toFixed(6)}; return texture( lzV, vec3( u.xy, ( clamp( u.z, h, 1. - h ) + piso ) / 3. ) ); }
+vec4 lzLee( vec3 u, float piso ) { float h = ${(0.5 / DIM[2]).toFixed(6)}; return textureLod( lzV, vec3( u.xy, ( clamp( u.z, h, 1. - h ) + piso ) / 3. ), 0. ); }
 float lzHueco( vec3 d ) { return mix( 1., clamp( lzS.a + 2. * dot( lzS.xyz, d ), 0., 1. ), lzK ); }
 vec3 lzRefleja( vec3 v, vec3 n, float ru ) {
   vec3 q = normalize( mix( reflect( - v, n ), n, ru * ru ) ); q = inverseTransformDirection( q, viewMatrix );
@@ -22,25 +22,27 @@ vec3 lzRefleja( vec3 v, vec3 n, float ru ) {
 }
 #endif
 `;
-  // El sol, como el de verdad: la sombra sale nítida pegada a lo que la hace y se va difuminando con la distancia. Seis lecturas donde todo es sol o todo es sombra, y diez más solo en el borde.
+  // El sol, como el de verdad: la sombra sale nítida pegada a lo que la hace y se va difuminando con la distancia. Ocho lecturas donde todo es sol o todo es sombra, y de 8 a 16 más, según lo difuminado, solo en el borde (5.11.1: eran menos y se veía grano).
   // d: del mapa a milímetros. El rayo (radio 3) entra por la ventana; el otro sol (radio 4), sin ella.
   const SOL = `
 #ifdef USE_ENVMAP
 #if NUM_SPOT_LIGHT_SHADOWS > 0
 float lzSol( sampler2D m, float q, vec4 c, float cae ) {
   c.xyz /= c.w; if ( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
-  if ( cae <= 0. ) return 0.; float a = q > 3.5 ? 800. : 500., b = q > 3.5 ? 6500. : 7000., ab = a * b, ba = b - a, z = ab / ( b - c.z * ba ), k = 1. / ( ( q > 3.5 ? .8932 : .7528 ) * z ), g = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ), s = 0., n = 0., t = min( 4., sqrt( 1. - min( 1., cae * cae ) ) / max( .05, cae ) );
+  if ( cae <= 0. ) return 0.; float a = q > 3.5 ? 800. : 500., b = q > 3.5 ? 6500. : 9500., ab = a * b, ba = b - a, z = ab / ( b - c.z * ba ), k = 1. / ( ( q > 3.5 ? .8932 : .7528 ) * z ), g = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ), s = 0., n = 0., t = min( 4., sqrt( 1. - min( 1., cae * cae ) ) / max( .05, cae ) );
   vec2 h = vec2( cos( g ), sin( g ) ); const mat2 giro = mat2( -.73737, .67549, -.67549, -.73737 ); z -= 4.;
-  for ( int i = 0; i < 6; i ++ ) { float r = 30.6 * sqrt( float( i ) + .3 ), d = ab / ( b - unpackRGBAToDepth( texture2D( m, c.xy + r * k * h ) ) * ba ); if ( d < z - r * t ) { s += d; n ++; } h = giro * h; }
-  if ( n > 5.5 ) return 0.; if ( n < .5 ) return step( z, ab / ( b - unpackRGBAToDepth( texture2D( m, c.xy ) ) * ba ) ); // casi todo acaba aquí: a pleno sol o a la sombra
-  float w = clamp( ( z - s / n ) * .03, 3., 75. ), l = 0., u = w / 3.1623;
-  for ( int i = 0; i < 10; i ++ ) { float r = u * sqrt( float( i ) + .5 ); l += step( z - r * t, ab / ( b - unpackRGBAToDepth( texture2D( m, c.xy + r * k * h ) ) * ba ) ); h = giro * h; }
-  return l * .1;
+  const mat2 quinto = mat2( .30902, .95106, -.95106, .30902 );
+  // Dónde tapa: el centro, dos a los lados y cinco en el borde de lo más difuminado que puede salir. Casi todo acaba aquí: a pleno sol o a la sombra.
+  for ( int i = 0; i < 8; i ++ ) { float r = i == 0 ? 0. : i < 3 ? 34. : 74., d = ab / ( b - unpackRGBAToDepth( textureLod( m, c.xy + r * k * h, 0. ) ) * ba ); if ( d < z - r * t ) { s += d; n ++; } h = i == 1 ? - h : quinto * h; }
+  if ( n > 7.5 ) return 0.; if ( n < .5 ) return 1.;
+  float w = clamp( ( z - s / n ) * .03, 3., 75. ), l = 0.; int nn = w < 30. ? 8 : 16; float u = w / sqrt( float( nn ) ); // textureLod y no texture2D: así Windows se salta de verdad lo que no toca
+  for ( int i = 0; i < nn; i ++ ) { float r = u * sqrt( float( i ) + .5 ); l += step( z - r * t, ab / ( b - unpackRGBAToDepth( textureLod( m, c.xy + r * k * h, 0. ) ) * ba ) ); h = giro * h; }
+  return l / float( nn );
 }
 #endif
 #endif
 `;
-  const puestos = new WeakSet();
+  const tapado = (k) => ` directLight.color *= mix( 1., clamp( lzS.a + 2. * dot( lzW, directLight.direction ), 0., 1. ), ${k} * lzK );`, puestos = new WeakSet();
   function viste(raiz) {
     raiz.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) {
       if (!m || !m.isMeshStandardMaterial || puestos.has(m)) continue; puestos.add(m); const antes = m.onBeforeCompile, clave = m.customProgramCacheKey.call(m);
@@ -49,12 +51,15 @@ float lzSol( sampler2D m, float q, vec4 c, float cae ) {
         // Las luces sin sombra propia (lámparas, relleno) ya no atraviesan los muebles.
         const luces = C.lights_fragment_begin.replace('IncidentLight directLight;', `lzP = cameraPosition + ( vec4( geometryPosition, 0. ) * viewMatrix ).xyz; lzN = inverseTransformDirection( geometryNormal, viewMatrix );
 if ( lzK > 0. ) { vec3 u = ( lzP + lzN * 52. - lzO ) / lzD; lzS = lzLee( u, 0. ); lzS = mix( vec4( 0., 0., 0., 1. ), vec4( lzS.xyz - .5, lzS.a ), lzM ); } else lzS = vec4( 0., 0., 0., 1. );
+vec3 lzW = ( viewMatrix * vec4( lzS.xyz, 0. ) ).xyz;
 IncidentLight directLight;`)
           // Lo que no llega aquí (una lámpara lejos o apagada, el sol por detrás) no se calcula: sale lo mismo y cuesta bastante menos.
           .replaceAll('RE_Direct( directLight,', 'if ( directLight.color.r + directLight.color.g + directLight.color.b > 1e-5 ) RE_Direct( directLight,').replace(/\( directLight\.visible && receiveShadow \) \? (getShadow\(.*\)) : 1\.0;/g, '( directLight.visible && receiveShadow ) ? ( dot( geometryNormal, directLight.direction ) > 0. ? $1 : 0. ) : 1.0;')
-          .replace('getPointLightInfo( pointLight, geometryPosition, directLight );', 'getPointLightInfo( pointLight, geometryPosition, directLight );\n directLight.color *= mix( 1., lzHueco( inverseTransformDirection( directLight.direction, viewMatrix ) ), .8 );')
-          .replace('getDirectionalLightInfo( directionalLight, directLight );', 'getDirectionalLightInfo( directionalLight, directLight );\n directLight.color *= mix( 1., lzHueco( inverseTransformDirection( directLight.direction, viewMatrix ) ), .6 );')
-          .replace('#undef SPOT_LIGHT_MAP_INDEX\n', '#undef SPOT_LIGHT_MAP_INDEX\n directLight.color *= mix( 1., lzHueco( inverseTransformDirection( directLight.direction, viewMatrix ) ), .7 );\n')
+          // 5.11.1: una lámpara apagada o que no llega hasta aquí se salta entera, y lo tapado se mira sin salir de la cámara (lzW). La imagen es la misma y cuesta entre un 7 y un 13 % menos.
+          .replace('PointLight pointLight;', 'PointLight pointLight; vec3 lzJ;').replace('getPointLightInfo( pointLight, geometryPosition, directLight );', `lzJ = pointLight.position - geometryPosition; if ( pointLight.color.r + pointLight.color.g + pointLight.color.b > 0. && ( pointLight.distance <= 0. || dot( lzJ, lzJ ) < pointLight.distance * pointLight.distance ) ) {
+ getPointLightInfo( pointLight, geometryPosition, directLight );\n${tapado('.8')}`).replace('#pragma unroll_loop_end', '}\n#pragma unroll_loop_end') // la llave cierra el «if» dentro de su vuelta
+          .replace('getDirectionalLightInfo( directionalLight, directLight );', `getDirectionalLightInfo( directionalLight, directLight );${tapado('.6')}`)
+          .replace('#undef SPOT_LIGHT_MAP_INDEX\n', `#undef SPOT_LIGHT_MAP_INDEX\n if ( directLight.visible ) {${tapado('.7')} }\n`)
           .replace(/getShadow\( (spotShadowMap\[ i \]), .*?(vSpotLightCoord\[ i \]) \)/, '( lzK > 0. ? lzSol( $1, spotLightShadow.shadowRadius, $2, dot( geometryNormal, directLight.direction ) ) : $& )');
         const mapas = C.lights_fragment_maps.replace('iblIrradiance += getIBLIrradiance( geometryNormal );', `if ( lzK > 0. ) { iblIrradiance += lzF * ( 1. + .35 * lzN.y ) * lzHueco( lzN ); vec3 u = ( lzP + lzN * 52. - lzO ) / lzD, c = lzLee( u, 1. ).rgb, d = lzLee( u, 2. ).rgb * 2. - 1.; iblIrradiance += mix( lzQ, lzT * c * c * max( 0., 1. + 2. * dot( d, lzN ) ), lzM ); } else iblIrradiance += getIBLIrradiance( geometryNormal );`)
           .replace('radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', 'if ( lzR > 0. ) radiance += lzR * lzRefleja( geometryViewDir, geometryNormal, material.roughness ); else radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );\n\tradiance *= mix( 1., lzHueco( lzN ), .7 );');
@@ -70,7 +75,7 @@ IncidentLight directLight;`)
   const mini = document.createElement('canvas'); mini.width = mini.height = 1; const mx = mini.getContext('2d', { willReadFrequently: true }), medias = new WeakMap(), lin = (v) => Math.pow(v / 255, 2.2);
   function media(t) { if (!t || !t.image) return [1, 1, 1]; let c = medias.get(t.image); if (!c) { c = [0.5, 0.5, 0.5]; try { mx.clearRect(0, 0, 1, 1); mx.drawImage(t.image, 0, 0, 1, 1); const d = mx.getImageData(0, 0, 1, 1).data; c = [lin(d[0]), lin(d[1]), lin(d[2])]; } catch (e) { /* sin color */ } medias.set(t.image, c); } return c; }
   const color = (m) => { const a = media(m.map), k = 1 - 0.6 * (m.metalness || 0); return [m.color.r * a[0] * k, m.color.g * a[1] * k, m.color.b * a[2] * k]; };
-  const nubes = new WeakMap(), A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.Vector3(), M = new T.Matrix4(), cede = () => new Promise((ok) => setTimeout(ok, 0)); let ini = 0;
+  const nubes = new WeakMap(), A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.Vector3(), M = new T.Matrix4(), cede = async () => { do await new Promise((ok) => setTimeout(ok, api.quieta ? 60 : 0)); while (api.quieta); }; let ini = 0; // api.quieta: hay una animación en marcha y el cálculo espera
   async function nube(raiz) {
     let n = nubes.get(raiz); if (n) return n; const p = [], c = [], tonos = [], vistos = new Set(); raiz.updateWorldMatrix(true, true); const inv = new T.Matrix4().copy(raiz.matrixWorld).invert(), esc = raiz.getWorldScale(new T.Vector3()).x || 1, paso = 26 / esc; const l = [];
     raiz.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && o.geometry && o.geometry.attributes.position && o.castShadow) l.push(o); });
@@ -121,18 +126,20 @@ IncidentLight directLight;`)
     }
     const P = C4.piezas, q = color(P.pared), e = 0.25 * (C4.V.cen + sc.environmentIntensity * 2 + C4.V.claridad / 9000); tapa.userData.m.color.setRGB(q[0] * e + 0.01, q[1] * e + 0.01, q[2] * e + 0.01); tapa.userData.luz.color.copy(C4.cenital.color).multiplyScalar(0.25 + 7 * sc.environmentIntensity);
     const ocultas = []; if (api.oculta) for (const o of api.oculta()) if (o.visible) { o.visible = false; ocultas.push(o); } tapa.visible = true; const x = r.autoClear, l = api.cam.children[cara], rk = U.lzR.value, mas = X.cosas.map((c) => c.M && c.M.fuerte && c.M.fuerte(1.9));
-    try { U.lzR.value = 0; r.autoClear = true; r.shadowMap.needsUpdate = true; l.updateMatrixWorld(true); r.setRenderTarget(plano); r.render(sc, l); r.setRenderTarget(cubo, cara); r.render(limpia, l); } finally { r.setRenderTarget(null); r.autoClear = x; tapa.visible = false; U.lzR.value = rk; for (const o of ocultas) o.visible = true; for (const f of mas) if (f) f(); }
+    try { U.lzR.value = 0; r.autoClear = true; r.shadowMap.needsUpdate = true; l.updateMatrixWorld(true); RelicarioNitidez.crudo(T, r, plano, () => r.render(sc, l)); r.setRenderTarget(cubo, cara); r.render(limpia, l); } finally { r.setRenderTarget(null); r.autoClear = x; tapa.visible = false; U.lzR.value = rk; for (const o of ocultas) o.visible = true; for (const f of mas) if (f) f(); }
     if (++cara < 6) return; cara = -1; const v = meta; meta = pmrem.fromCubemap(cubo.texture, v || undefined); U.lzE.value = meta.texture; U.lzA.value.set(C4.lados[0], SUELO, ZT + 200); U.lzB.value.set(C4.lados[1], TECHO, FRENTE); U.lzC.value.copy(centro); if (!sube) { sube = 1e-3; U.lzR.value = 1e-3; }
   }
   // Encendida, las luces de relleno van dentro del cálculo y dejan de costar en cada punto. Apagada en Ajustes, todo como antes de la 5.11.0.
   let dentro = false, si = null; const modo = () => { const v = api.quiere ? !!api.quiere() : true; if (v === si) return false; si = v; C4.V.horno = v; C4.V.suave = +v; U.lzK.value = +(v && dentro); U.lzR.value = v && dentro ? sube : 0; C4.luz(); return true; }; modo(); const llano = () => { const s = sc.environmentIntensity * 3.6 + 0.38, o = [0, 0, 0], V = C4.V, w = C4.hueco; for (const [l, f] of C4.fuerzas(1)) { const k = l === C4.horno[1] ? (w ? f / 9000 * 0.5 : 0) : C4.horno.includes(l) && (w || l === C4.horno[0]) ? f * 0.3 : 0; o[0] += l.color.r * k; o[1] += l.color.g * k; o[2] += l.color.b * k; } U.lzF.value.setScalar(s); U.lzQ.value.fromArray(o); return V; };
   // Cada fotograma con el cuarto a la vista. Devuelve true si la luz ha cambiado y hay que repetir la foto fina.
-  api.paso = (dt) => {
-    if (modo()) return true; if (!si) return false; if (dentro) llano();
+  api.paso = (dt, calma = true) => {
+    api.quieta = !calma; if (modo()) return true; if (!si) return false; if (dentro) llano(); if (!calma) return false;
     if (!tercia && cara < 0 && (espera += dt) > 0.25) { espera = 0; const s = firma(); if (s !== sello && X.cosas.every((c) => c.M || c.mal || c.fuera)) calcula(s); } // espera: no mirarlo en cada fotograma
     if (cara >= 0) { caras(); return cara < 0; }
     if (sube > 0 && sube < 1) { sube = Math.min(1, sube + dt / 0.7); U.lzM.value = U.lzR.value = sube; return true; } return false;
   };
+  // Lo mismo, pero antes de enseñar el cuarto: así, al entrar, la luz ya está. sigue(): si aún se puede.
+  api.adelanta = async (sigue) => { const t = performance.now(); modo(); while (si && !api.lista && performance.now() - t < 20000 && sigue()) { api.paso(0.3); if (sube > 0) sube = 1; await new Promise((ok) => setTimeout(ok, 40)); } if (sube >= 1) U.lzM.value = U.lzR.value = 1; if (!dentro) U.lzR.value = 0; };
   api.fuera = () => { dentro = false; U.lzK.value = U.lzR.value = 0; }; api.dentro = () => { dentro = true; modo(); llano(); U.lzK.value = +si; U.lzR.value = si ? sube : 0; };
   return Object.defineProperties(Object.assign(api, { viste, U, firma }), { lista: { get: () => sube >= 1 && !tercia && cara < 0 }, sello: { get: () => sello } });
 }

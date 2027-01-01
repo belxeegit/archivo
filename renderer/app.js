@@ -121,7 +121,7 @@
     get config() { try { return config; } catch (e) { return {}; } }, // 1.3: config, para la pantalla Música
     // 1.0.3: para Creadores, Árbol de la saga y Curiosidades (renderer/ext/).
     sagas: () => sagas(), sagaOf: (g) => sagas().ofGame.get(g) || null,
-    openCollection: (col) => openCollection(col),
+    openCollection: (col, replace) => openCollection(col, replace), // replace (5.13.0): en lugar de la lista que hay, sin sumar otra a «Volver»
     studios: () => entityList('company'), studioOf: (name) => entByName.get(entKey(name)) || null, openEntity: (e) => openEntity(e),
     wiki: { game: (g) => (api.wikiGame ? api.wikiGame({ title: g.title, year: g.year, platform: g.platform, developer: g.developer, publisher: g.publisher }) : Promise.resolve({ ok: false })),
       person: (q) => (api.wikiPerson ? api.wikiPerson(q) : Promise.resolve({ ok: false })),
@@ -789,7 +789,8 @@
       },
       onAccept: (i) => (i >= PL.length ? XS[i - PL.length].open() : (platformIntro(PL[i]), openPlatform(PL[i].id))),
     });
-    railP.set(sel);
+    const antes = focused; railP.set(sel);
+    if (current() && current() !== 'platforms' && antes && antes.isConnected) { focused = antes; antes.classList.add('focused'); } // 5.12.0: rehacer la fila desde otra pantalla no le quita la selección
     pintaMosaico();
   }
 
@@ -2007,7 +2008,7 @@
   function renderHints() {
     let h = {
       platforms: [['A', 'Entrar'], ...(window.Relic && window.Relic.enabled() ? [['▲', 'Relic']] : []), ...menuHints(), ...(railP && railPlats()[railP.sel] && (railPlats()[railP.sel].trailers || []).length ? [['X', 'Ver anuncio']] : []), ['Start', 'Ajustes'], ['Select', 'Mi perfil'], ['Y', 'Otra canción']],
-      games: [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', currentPlatform.siblingsLabel || 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
+      games: currentPlatform && currentPlatform.ayudas ? currentPlatform.ayudas() : [['A', 'Ver ficha'], ['B', 'Volver'], ...(currentPlatform && currentPlatform.siblings ? [['LB RB', currentPlatform.siblingsLabel || 'Año']] : currentPlatform && currentPlatform.games ? [] : [['LB RB', 'Consola']]), ['LT RT', 'Letra'], ...(ext.events.action ? [['X', 'Jugado']] : []), ['Y', 'Otra canción']],
       detail: (game && game.versions.length > 1 ? [['LT RT', 'Versión']] : []).concat(tab === 'manual' && game && (game.manualPages.length || game.manualUrl) ? [['LB RB', 'Pestaña'], ['▲ ▼', 'Página'], ['A', 'Ampliar'], ['B', 'Volver']]
         : tab === 'musica' ? [['LB RB', 'Pestaña'], ['A', 'Escuchar'], ['Y', 'Siguiente pista'], ['B', 'Volver']]
         : extTabHints() || [['LB RB', 'Pestaña'], ['A', 'Elegir'], ['B', 'Volver']]),

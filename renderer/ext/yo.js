@@ -210,12 +210,15 @@
     const a = await plan.get(label).arte;
     if (puesta === label && el.isConnected) pon(el.querySelector('.yo-bg'), a);
   }
+  // 5.12.0: con la distribución «Portada», el menú y Mi perfil son una sola pantalla (profile.js).
+  const enPortada = () => !!(window.Profile && Profile.portada && Profile.portada());
   function render(el) {
-    el.classList.add('yo-screen');
+    if (enPortada()) { el.classList.remove('yo-screen'); Profile.pantalla.render(el); return; }
+    el.classList.remove('pf-screen', 'pf-portada', 'pf-tarjeta'); el.classList.add('yo-screen');
     plan = prepara(); puesta = '';
     const val = (s) => { try { return s.value() || ''; } catch (e) { return ''; } };
     const items = B.yoItems();
-    el.innerHTML = `<div class="yo-bg"></div><div class="yo-l">${items.map((x, i) => `<button type="button" class="yo-o" data-nav data-yo="${i}"><b>${esc(x.s.label)}</b><small>${esc(val(x.s) || x.text)}</small></button>`).join('')}</div><div class="yo-t"></div>`;
+    el.innerHTML = `<div class="yo-bg"></div><div class="yo-l">${items.map((x, i) => `<button type="button" class="yo-o" data-entra data-nav data-yo="${i}"><b data-titulo>${esc(x.s.label)}</b><small>${esc(val(x.s) || x.text)}</small></button>`).join('')}</div><div class="yo-t"></div>`;
     el.querySelectorAll('[data-yo]').forEach((b) => {
       const x = items[+b.dataset.yo];
       b.addEventListener('bs-focus', () => elige(el, x.s.label));
@@ -234,14 +237,23 @@
     crumb: ['Mi perfil'],
     render,
     // Al volver de una de sus pantallas puede haber cambiado algo (nombre, avatar, diario).
-    onShow: (el) => { if (!el.querySelector('.yo-o')) return; const i = B.focused && B.focused.dataset ? B.focused.dataset.yo : ''; render(el); const b = el.querySelector(`[data-yo="${i || 0}"]`); if (b) setTimeout(() => B.focus(el.querySelector('.yo-o.focused') || b), 0); },
-    hints: [['A', 'Abrir'], ['Select', 'Cerrar'], ['B', 'Volver']],
+    onAction: (a) => enPortada() && Profile.pantalla.onAction(a),
+    onShow: (el) => { if (enPortada()) { Profile.pantalla.onShow(el); return; } if (!el.querySelector('.yo-o')) { if (el.classList.contains('pf-screen')) render(el); return; } const i = B.focused && B.focused.dataset ? B.focused.dataset.yo : ''; render(el); const b = el.querySelector(`[data-yo="${i || 0}"]`); if (b) setTimeout(() => B.focus(el.querySelector('.yo-o.focused') || b), 0); },
+    get hints() { return enPortada() ? Profile.pantalla.hints : [['A', 'Abrir'], ['Select', 'Cerrar'], ['B', 'Volver']]; },
   });
   window.RelicarioYo = {
-    async pinta(bg) {
+    // Las portadas de lo tuyo en una opción del menú, la suya primero.
+    cosas(label) {
+      const js = jugados(), q = B.yoItems().find((x) => x.s.label === label); let v = ''; try { v = (q && q.s.value()) || ''; } catch (e) { /* sin dato */ }
+      const l = deOpcion(label, v, js), t = loTuyo(label, v, l, js);
+      return [...new Set([t && t.x, ...(label === 'Mi historia' ? nota(js) : l)].filter((x) => x && x.cover).map((x) => x.cover))];
+    },
+    // portada: una apaisada de tus favoritos, para la franja de arriba.
+    async pinta(bg, portada) {
       const S = window.RelicarioSobres;
       if (S && S.ready) await S.ready().catch(() => {});
-      const a = await arteDe(nota(jugados()), new Set(), personaje()).catch(() => null);
+      const js = nota(jugados()), fav = js.filter((x) => x.e.favorite);
+      const a = (portada && await ilustraDe(gira(fav.length ? fav : js.slice(0, 8), dia()), new Set()).catch(() => null)) || await arteDe(js, new Set(), personaje()).catch(() => null);
       if (a) pon(bg, a);
     },
   };

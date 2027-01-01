@@ -302,7 +302,7 @@ window.RelicarioFrases = {
   "Bahamut - Final Fantasy": "Megaflare.",
   "Cid - Final Fantasy": "Siempre hay un Cid. Y casi siempre tiene un barco volador.",
   // RPG japoneses
-  "Crono - Chrono Trigger": "…",
+  "Crono - Chrono Trigger": "What ARE you two doing?!",
   "Lucca - Chrono Trigger": "¡La ciencia lo puede todo!",
   "Marle - Chrono Trigger": "Me llamo Marle. ¿Damos una vuelta por la feria?",
   "Magus - Chrono Trigger": "Lavos will rise…",

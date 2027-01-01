@@ -50,7 +50,9 @@ function vetas(g, vert) {
 // Sombra suave de contacto, para que nada parezca flotar.
 const cvb = document.createElement('canvas'); cvb.width = cvb.height = 128; { const x = cvb.getContext('2d'); x.filter = 'blur(13px)'; x.fillRect(30, 30, 68, 68); }
 const tb = new T.CanvasTexture(cvb);
-export const matSombra = new T.MeshBasicMaterial({ map: tb, transparent: true, depthWrite: false, opacity: 0.62, color: 0, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+// Un material que no pasa por el tono de la pantalla y que aun así sale bien en RelicarioNitidez.crudo().
+export const crudo = (q) => Object.assign(new T.MeshBasicMaterial(q), { defines: { CRUDO: '' } });
+export const matSombra = crudo({ map: tb, transparent: true, depthWrite: false, opacity: 0.62, color: 0, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 export function sombra(w, d, k = 1) { const m = new T.Mesh(new T.PlaneGeometry(1, 1), matSombra); m.rotation.x = -Math.PI / 2; m.scale.set((w + 34 * k) * 1.55, (d + 34 * k) * 1.55, 1); m.renderOrder = 1; return m; }
 
 // Lo que deja pasar la ventana: hojas y persiana, un poco desenfocado.
@@ -107,7 +109,7 @@ export function cuarto(sc, mundo) {
   const frio = new T.DirectionalLight(0xa9bcff, 0.5); frio.position.set(700, 180, 1500);
   const C3 = (h) => new T.Color(h), tira = [-1, 1].map((s) => { const l = new T.PointLight(0xffffff, 0, 1500, 1.7); l.position.set(CX + s * 170, 330, ZT + 75); sc.add(l); return l; });
   // La que entra por la ventana de la pared: el sol, con sombras, y la claridad del cielo.
-  const rayo = new T.SpotLight(0xffffff, 0, 0, 0.36, 0.3, 0), claro = new T.SpotLight(0xffffff, 0, 0, 1.3, 1, 1.2), rebote = new T.DirectionalLight(0xffffff, 0); /* rebote: la luz del cuarto que vuelve a la pared de la ventana */ rayo.castShadow = true; rayo.shadow.mapSize.set(2048, 2048); rayo.shadow.camera.near = 500; rayo.shadow.camera.far = 7000; rayo.shadow.bias = -0.0005; rayo.shadow.normalBias = 1.2; rayo.shadow.radius = 3; rayo.shadow.autoUpdate = false; rayo.visible = claro.visible = rebote.visible = false; sc.add(rayo, rayo.target, claro, claro.target, rebote, rebote.target);
+  const rayo = new T.SpotLight(0xffffff, 0, 0, 0.36, 0.3, 0), claro = new T.SpotLight(0xffffff, 0, 0, 1.3, 1, 1.2), rebote = new T.DirectionalLight(0xffffff, 0); /* rebote: la luz del cuarto que vuelve a la pared de la ventana */ rayo.castShadow = true; rayo.shadow.mapSize.set(2048, 2048); rayo.shadow.camera.near = 500; rayo.shadow.camera.far = 9500 /* 5.11.1: hasta el rincón más lejano; con menos, ahí salía un triángulo de sol sin sombra */; rayo.shadow.bias = -0.0005; rayo.shadow.normalBias = 1.2; rayo.shadow.radius = 3; rayo.shadow.autoUpdate = false; rayo.visible = claro.visible = rebote.visible = false; sc.add(rayo, rayo.target, claro, claro.target, rebote, rebote.target);
   sc.add(sol, sol.target, cenital, cenital.target, frio);
   const L = {
     amanece: { sol: 7, cs: C3(0xffc9a0), pos: [-2700, 900, 1500], cen: 0.7, cc: C3(0xd8dcff), fr: 0.4, amb: 0.2, g: 'tarde' },

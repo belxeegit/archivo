@@ -2,6 +2,7 @@
 // 4.16.0: con «arte» lleva las imágenes que ponga cada uno en Relicario-datos/recreativas/: lateral (o izquierdo y derecho), marquesina, panel y pantalla.
 // Medidas en mm, base en y = 0 y el frente hacia +z.
 import * as T from '../vendor/three/three.module.min.js';
+import { crudo } from './cuarto.js';
 const std = (o) => new T.MeshStandardMaterial(o), PI = Math.PI;
 // Perfil visto de lado: puntos [z, y, radio].
 function silueta(P) { const s = new T.Shape(), n = P.length, V = P.map((p) => new T.Vector2(p[0], p[1])); P.forEach((p, i) => { const a = V[(i + n - 1) % n], b = V[(i + 1) % n], c = V[i], r = p[2] || 0, da = a.clone().sub(c), db = b.clone().sub(c), k = Math.min(r, da.length() * 0.48, db.length() * 0.48), u = c.clone().add(da.setLength(k)), v = c.clone().add(db.setLength(k)); if (i) s.lineTo(u.x, u.y); else s.moveTo(u.x, u.y); if (k) s.quadraticCurveTo(c.x, c.y, v.x, v.y); }); s.closePath(); return s; }
@@ -36,7 +37,7 @@ export async function recreativa(arte = {}) {
   // 4.17.0: jugando, la imagen del emulador va sobre el cristal, entera y sin deformar. Sin nada, vuelve la pantalla de siempre.
   const imagen = (t, a) => {
     if (!t) { if (puesta) { vidrio.remove(puesta); puesta.material.dispose(); puesta = null; } return; }
-    if (!puesta) { puesta = new T.Mesh(vidrio.geometry, new T.MeshBasicMaterial({ toneMapped: false })); puesta.position.z = 1; vidrio.add(puesta); }
+    if (!puesta) { puesta = new T.Mesh(vidrio.geometry, crudo({ toneMapped: false })); puesta.position.z = 1; vidrio.add(puesta); }
     const p = 300 / 233, q = a / p; puesta.scale.set(Math.min(1, q), Math.min(1, 1 / q), 1); puesta.material.map = t; puesta.material.needsUpdate = true;
   };
   return { o: G, w: W, h: H, d: F, imagen, centro: vidrio.position.toArray(), tira: () => { G.traverse((o) => o.geometry && o.geometry.dispose()); imagen(null); for (const q of basura) q.dispose(); for (const k in tx) if (tx[k]) tx[k].dispose(); } };
