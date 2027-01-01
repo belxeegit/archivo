@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.7.1
+
+- **Frases para tus avatares nuevos:** Franziska von Karma, Lace, Sherma, Mae, Neku, Sackboy, Robert (Dispatch), Teddie, Steiner, Drippy y el vendedor de máscaras.
+  La de Robert es nueva y otras siete cambian a citas de su juego.
+- La frase de estos once sale aunque la imagen se llame un poco distinto: «Lace.png», «Lace de Hollow Knight.png» o «Lace - Silksong.png».
+
 ## 5.7.0
 
 - **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta

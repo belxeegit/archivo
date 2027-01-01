@@ -333,6 +333,17 @@
     // Primero el id y «Personaje - Juego» exactos; el nombre solo, al final (hay nombres repetidos, como Clive o Axel).
     const raw = av.extra ? ((skinDirs[av.id] && skinDirs[av.id].dir) || imageNames[av.id] || '') : (ALIAS[av.id] || ''); // 2.3.0: el de sobre que era
     for (const k of [av.id, raw, av.name + (av.from ? ' - ' + av.from : ''), av.name]) { const f = k && frIdx.get(normFr(k)); if (f) return f; }
+    const key = claveParecida(raw || av.name); // 5.7.1
+    return (key && frIdx.get(normFr(key))) || '';
+  }
+  // 5.7.1: la imagen se llama un poco distinto («Lace de Hollow Knight»): personaje al principio o al final y, si queda algo más, su juego.
+  function claveParecida(raw) {
+    const t = normFr(raw).replace(/[^a-z0-9]+/g, ' ').trim();
+    for (const [quien, juego, key] of window.RelicarioFrasesNombres || []) {
+      const m = new RegExp(`^${quien}(?= |$)|(?<= )${quien}$`).exec(t); if (!m) continue;
+      const resto = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).trim();
+      if (!resto || /^\d+$/.test(resto) || new RegExp(`(^| )(${juego})( |$)`).test(resto)) return key;
+    }
     return '';
   }
   const fraseHtml = (id, cls) => { const f = fraseOf(id); return f ? `<q class="av-frase ${cls || ''}">${esc(f)}</q>` : ''; };
