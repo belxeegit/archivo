@@ -790,7 +790,7 @@
       onAccept: (i) => (i >= PL.length ? XS[i - PL.length].open() : (platformIntro(PL[i]), openPlatform(PL[i].id))),
     });
     const antes = focused; railP.set(sel);
-    if (current() && current() !== 'platforms' && antes && antes.isConnected) focused = antes; // 5.12.0: rehacer la fila desde otra pantalla no le quita la selección
+    if (current() && current() !== 'platforms' && antes && antes.isConnected) { focused = antes; antes.classList.add('focused'); } // 5.12.0: rehacer la fila desde otra pantalla no le quita la selección
     pintaMosaico();
   }
 

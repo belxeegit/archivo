@@ -627,7 +627,7 @@
     const unlocked = ACHIEVEMENTS.filter((a) => u[a.id]), recent = unlocked.slice().sort((a, b) => String(u[b.id]).localeCompare(u[a.id]));
     let persona = '';
     try { const W = window.Wrapped, ys = W && W.stats(new Date().getFullYear()); if (ys && ys.list.length) persona = W.persona(ys)[0]; } catch (e) { /* sin datos */ }
-    const shelf = t.played.filter((x) => (x.e.favorite || x.e.rating) && x.cover)
+    const shelf = t.played.filter((x) => x.e.favorite || x.e.rating)
       .sort((a, b) => (b.e.favorite - a.e.favorite) || (b.e.rating || 0) - (a.e.rating || 0)).slice(0, portada ? 8 : 6);
     // Las que cupieron la otra vez: así al volver no cambia el número de botones y la selección cae donde estaba.
     const llave = `${distri()} ${innerWidth}x${innerHeight} ${shelf.map((x) => x.id)}`; if (cupo.llave === llave) shelf.splice(0, 99, ...shelf.filter((x) => cupo.ids.includes(x.id)));
@@ -635,7 +635,7 @@
       ['nota media', t.avg ? t.avg.toLocaleString('es', { maximumFractionDigits: 1 }) + ' ★' : '—'], [`en ${new Date().getFullYear()}`, t.n.year]];
     const cifras = `<div class="pf-stats">${stats.map(([l, v]) => `<div class="pf-stat" data-entra><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
     const favs = `<div class="pf-bl pf-favs" data-entra><h2 class="pf-h">Mis favoritos</h2>
-      ${shelf.length ? `<div class="pf-shelf">${shelf.map((x) => `<button type="button" class="pf-cover" data-nav data-juego="${esc(x.id)}" title="${esc(x.title)}"><img src="${esc(x.cover)}" alt="${esc(x.title)}"></button>`).join('')}</div>`
+      ${shelf.length ? `<div class="pf-shelf">${shelf.map((x) => `<button type="button" class="pf-cover" data-nav data-juego="${esc(x.id)}" title="${esc(x.title)}">${x.cover ? `<img src="${esc(x.cover)}" alt="${esc(x.title)}">` : `<span class="pf-sincar">${esc(x.title)}</span>`}</button>`).join('')}</div>`
         : '<p class="empty">Aquí saldrán tus juegos favoritos y los de mejor nota. Márcalos en la pestaña Diario de cada ficha.</p>'}</div>`;
     const S = window.RelicarioSobres, cartas = S && S.expoHtml ? '<div class="pf-bl pf-cartas" data-entra data-nav data-act="expo"><h2 class="pf-h">Mis cartas</h2><div class="sb-expo"></div></div>' : '';
     // 2.5: tus últimos logros de RetroAchievements (si tienes la cuenta puesta) van delante de los de relicario.
@@ -794,7 +794,7 @@
     grid.classList.add('ach-espera');
     const pon = async (im) => {
       im.src = im.dataset.cara || im.dataset.placa;
-      await im.decode().then(() => { if (im.dataset.placa) puestas.set(im.dataset.placa, im); }, () => {}); im.classList.add('lista');
+      await im.decode().then(() => true, () => navigator.onLine).then((si) => { if (si && im.dataset.placa) puestas.set(im.dataset.placa, im); }); im.classList.add('lista'); // la que falla tampoco se vuelve a pedir, salvo que fuera por no haber internet
     };
     const vistas = Promise.all(ims.slice(0, VISTA).map(pon));
     vistas.then(async () => { for (let i = VISTA; i < ims.length && grid.isConnected; i += 16) await Promise.all(ims.slice(i, i + 16).map(pon)); }); // las de más abajo, a tandas
