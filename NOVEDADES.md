@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.3.4
+
+- **Primero la portada y luego solo el vídeo.** Antes el vídeo del juego salía medio transparente encima de la portada y se veían las dos cosas mezcladas. Ahora
+  la portada está de fondo mientras carga y, cuando el vídeo empieza, se queda él solo, con la misma luz de siempre. En la lista de juegos, en la ficha y en Música.
+- Al cambiar de juego, el vídeo se funde con la portada del siguiente, sin que asome la del anterior.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista

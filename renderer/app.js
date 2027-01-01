@@ -127,7 +127,7 @@
       person: (q) => (api.wikiPerson ? api.wikiPerson(q) : Promise.resolve({ ok: false })),
       studio: (n) => (api.wikiStudio ? api.wikiStudio(n) : Promise.resolve({ ok: false })),
       photo: (q, f, n) => (api.wikiPhoto ? api.wikiPhoto(q, f, n) : Promise.resolve({ ok: false })) },
-    setBackground: (key, src, color) => setBackground(key, src, color), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
+    setBackground: (key, src, color) => setBackground(key, src, color), fondoConVideo: (on, ya) => fondoConVideo(on, ya), backdropOf: (g) => backdropOf(g), logoOf: (g) => logoOf(g),
     enCalma, // 4.11.1: un hueco libre cuando no se está tocando nada
     preparado, // 4.10.2: listas grandes hechas a ratos, para no parar la pantalla
     norm: (t) => norm(t), play: (n) => Theme.play(n), openExternal: (u) => api.openExternal && api.openExternal(u),
@@ -496,10 +496,27 @@
     return { src: g.cover, kind: 'cover' };
   }
   const isLocalVideo = (u) => u && !/youtu\.?be/.test(u);
-  function stopBgTrailer() {
+  // 5.3.4: primero la portada y, en cuanto el vídeo se mueve, solo el vídeo (#bg.con-video esconde las capas de arte).
+  // Al quitarlo, el vídeo aguanta hasta que el fondo siguiente está puesto: así no asoma la portada del juego de antes.
+  let tapT = 0;
+  function fondoConVideo(on, ya) {
+    clearTimeout(tapT); tapT = 0;
+    if (!on && !ya) { tapT = setTimeout(() => fondoConVideo(false, true), 900); return; } // por si no llega otro fondo
+    $('#bg').classList.toggle('con-video', on);
+    document.querySelectorAll('#bg .bg-video.out').forEach((v) => {
+      if (v.dataset.fin) return;
+      v.dataset.fin = '1'; v.classList.remove('act');
+      setTimeout(() => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }, 1250);
+    });
+  }
+  const fondoPuesto = () => { if (tapT) fondoConVideo(false, true); };
+  function stopBgTrailer(ya) {
     clearTimeout(trailerTimer); trailerTimer = null; trailerGid = null;
     const v = $('#bg .bg-video:not(.out)');
-    if (v) { v.classList.remove('act'); v.classList.add('out'); setTimeout(() => v.remove(), 800); }
+    if (!v) return;
+    v.classList.add('out');
+    if (v.classList.contains('act')) fondoConVideo(false, ya === true);
+    else v.remove();
   }
   // Tras unos segundos con un juego seleccionado, su tráiler (sin sonido) aparece de fondo.
   function scheduleBgTrailer(g) {
@@ -514,7 +531,8 @@
       Object.assign(v, { src: g.video, muted: true, loop: true, autoplay: true, playsInline: true });
       v.className = 'bg-video';
       v.dataset.gid = g.id;
-      v.addEventListener('playing', () => v.classList.add('act'), { once: true });
+      v.addEventListener('playing', () => { if (!v.classList.contains('out')) { v.classList.add('act'); fondoConVideo(true); } }, { once: true });
+      v.addEventListener('error', () => { if (!v.classList.contains('out')) stopBgTrailer(true); }); // vídeo roto: vuelve la portada
       $('#bg').appendChild(v);
     }, +(bgj.trailerDelay ?? 2500));
   }
@@ -558,7 +576,7 @@
     if (!fromRotation) stopRotation();
     clearTimeout(bgTimer);
     bgTimer = setTimeout(async () => {
-      if (key === bgKey) return;
+      if (key === bgKey) { fondoPuesto(); return; }
       bgKey = key;
       // Espera a que la imagen esté lista antes de fundirla (sin parpadeos ni capas a medio pintar).
       if (image && kind !== 'video') {
@@ -575,6 +593,7 @@
       l.dataset.kind = image ? kind || 'art' : 'color';
       l.classList.remove('act'); void l.offsetWidth; l.classList.add('act');
       layers[bgK ^ 1].classList.remove('act');
+      fondoPuesto();
     }, 90);
   }
 
@@ -1343,7 +1362,7 @@
 
   function setTab(id, instant) {
     stopTrailer();
-    if (id === 'trailer') stopBgTrailer();
+    if (id === 'trailer') stopBgTrailer(true);
     else if (game && current() === 'detail') ensureBgTrailer(game);
     tab = id;
     $('#tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === id));
@@ -1514,14 +1533,14 @@
     if (id === 'trailer') {
       const v = body.querySelector('video');
       if (v) {
-        v.onplay = () => { stopBgTrailer(); Music.duck(true); Ambient.duck(true); };
+        v.onplay = () => { stopBgTrailer(true); Music.duck(true); Ambient.duck(true); };
         v.onpause = v.onended = () => { Music.duck(false); Ambient.duck(false); };
         v.onclick = (e) => { e.preventDefault(); v.paused ? v.play() : v.pause(); };
         wireTrailerSeek(body.querySelector('.trailer-seek'), v);
       }
       body.querySelectorAll('.trailer-btn').forEach((b) => (b.onclick = async () => {
         const t = game.trailers[+b.dataset.i];
-        Music.duck(true); Ambient.duck(true); stopBgTrailer();
+        Music.duck(true); Ambient.duck(true); stopBgTrailer(true);
         await api.openTrailer(t.url);
         Music.duck(false); Ambient.duck(false);
       }));
