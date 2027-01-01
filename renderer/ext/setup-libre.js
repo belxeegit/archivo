@@ -12,7 +12,7 @@
     const rumbo = (o, yaw, pit) => o.set(Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
     // Lo primero que hay en esa dirección: una de las cajas que envuelven las cosas, la pared o el suelo.
     function toca(o, d) {
-      let t = d.z < -0.01 ? (L.pared - o.z) / d.z : 6000; if (d.y < -0.01) t = Math.min(t, (L.suelo - o.y) / d.y); if (L.lados && Math.abs(d.x) > 0.01) t = Math.min(t, (L.lados[d.x > 0 ? 1 : 0] - o.x) / d.x);
+      let t = d.z < -0.01 ? (L.pared - o.z) / d.z : 6000; if (d.y < -0.01) t = Math.min(t, (L.suelo - o.y) / d.y); if (L.techo && d.y > 0.01) t = Math.min(t, (L.techo - o.y) / d.y); if (L.lados && Math.abs(d.x) > 0.01) t = Math.min(t, (L.lados[d.x > 0 ? 1 : 0] - o.x) / d.x);
       for (const c of L.cajas) {
         let a = 0, b = t; for (const k of ['x', 'y', 'z']) { const e = d[k]; if (Math.abs(e) < 1e-6) { if (o[k] < c[k][0] || o[k] > c[k][1]) { b = -1; break; } continue; } let s = (c[k][0] - o[k]) / e, u = (c[k][1] - o[k]) / e; if (s > u) [s, u] = [u, s]; a = Math.max(a, s); b = Math.min(b, u); } if (b >= a && a > 0) t = a;
       }
