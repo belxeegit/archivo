@@ -10,6 +10,12 @@
 - **Menús y fichas**: el fondo desenfocado se hace una sola vez, en lugar de en cada fotograma.
 - Al salir de la estantería o de Tu setup, `registro.txt` apunta a cuántos fotogramas ha ido y con qué tarjeta gráfica.
 
+## 5.3.3
+
+- **«Adivina la carátula» ya no repite forma.** Con la mezcla, borrosa, pixelada y aumentada salían al azar y podía tocar la misma muchos días. Ahora en el
+  reto salen las tres cada tres días, nunca la misma dos días seguidos, y en las partidas libres siempre cambia respecto a la anterior.
+- Arreglado: si alguna vez pusiste una forma fija en Ajustes, los retos ya preparados podían seguir saliendo con ella aunque volvieras a la mezcla.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista
@@ -934,6 +940,7 @@ abren. Lo grande que ha llegado por el camino:
 - **Premio:** si llegas a 10 seguidas, un sobre de cartas (uno al día).
 - Las ventas y los años salen de las listas de juegos más vendidos de cada consola de Wikipedia. Solo aparecen los
   juegos que tienen carátula en tu archivo.
+
 ## 2.18.0
 
 - **Bingo**, nuevo en **Descubrir**. Un cartón de 3 × 3: cada fila es una consola y cada columna una categoría
@@ -1016,6 +1023,7 @@ abren. Lo grande que ha llegado por el camino:
   - **Skins**: dentro de la carpeta de cada personaje, por ejemplo `avatares\Quirrel - Hollow Knight\3-oro\azul.png`.
     Al abrir la carpeta de un personaje desde la app, las cinco carpetas se crean solas.
   - Lo que dejes suelto sigue con la rareza de siempre. Moverlos no te quita ni te duplica nada de lo que ya tienes.
+
 ## 2.15.10
 
 - **Importar solo lo nuevo de Skraper.** En Ajustes → Biblioteca hay una opción nueva, «Importar solo lo nuevo de
@@ -1433,6 +1441,7 @@ donde quedarse un rato. Lo grande que ha llegado por el camino:
   junto a su imagen en `Relicario-datos/usuario/avatares/` con el mismo nombre: `Zote - Hollow Knight.txt` o `link.txt`.
   Si el personaje tiene carpeta, vale un `frase.txt` dentro. Se usa la primera línea, y la tuya manda sobre la de la app.
   Un avatar sin frase sale igual que antes, sin nada.
+
 ## 1.15.0
 
 - **Cartuchos modelados en 3D:** en «Ver en 3D» de la ficha, el cartucho ya no es un bloque plano con la foto encima:
@@ -2006,4 +2015,3 @@ En el menú principal, junto a Buscar, Estudios, Sagas…, hay cuatro tarjetas n
 - **Ruleta**: un juego al azar. Arriba eliges consola, década, género o «Solo de Japón». X vuelve a girar; Y abre la ficha.
 - **Galería de manuales**: todos los manuales que tengas de una consola, para hojearlos seguidos. LB RB: otro manual;
   LT RT: pasar página; A: ampliar.
-
