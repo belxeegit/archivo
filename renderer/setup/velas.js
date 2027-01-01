@@ -13,7 +13,7 @@ void main() { u = uv; float e = length( modelMatrix[1].xyz ); vec3 c = ( modelMa
   vec4 v = viewMatrix * vec4( c + ( d * x + up * y ) * e, 1. ); gl_Position = projectionMatrix * v; if ( acerca > 0. ) { vec4 q = projectionMatrix * vec4( v.xy, min( v.z + acerca * e, -60. ), 1. ); gl_Position.z = q.z / q.w * gl_Position.w; } }`;
 
 export function velas({ clon, apoya, std, pon }) {
-  let foto = null; const llama = () => { if (!foto) { foto = new T.TextureLoader().load(new URL('./arte/llama.webp', import.meta.url).href); foto.colorSpace = T.SRGBColorSpace; } return foto; };
+  let foto = null; const llama = () => { if (!foto) { foto = new T.TextureLoader().load(new URL('./arte/llama.webp', import.meta.url).href, undefined, undefined, () => { foto = null; }); foto.colorSpace = T.SRGBColorSpace; } return foto; };
   // q: la vela ya a su tamaño; p: la punta de la mecha; alto: lo que mide la llama; cera: el nombre de su material, que se enciende por dentro.
   function enciende(q, p, alto, cera, C4, ce = 0.6) {
     const U = { t: { value: llama() }, mov: { value: new T.Vector3(1, 0, 1) }, tam: { value: new T.Vector2(alto * 0.387, alto) }, acerca: { value: 0 }, noche: { value: 1 } }, UH = { ...U, tam: { value: new T.Vector2(R * 2, R * 2) }, mov: { value: new T.Vector3(1, 0, 1) }, acerca: { value: 90 } }, UF = { f: { value: new T.Vector3() }, fu: { value: 1 } };
