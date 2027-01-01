@@ -12,6 +12,12 @@
 - **En la ficha ya no se nota el corte entre lo borroso y el vídeo.** Detrás de la carátula va ahora el propio vídeo desenfocado, que se aclara poco a poco hacia la
   derecha, así que comparten colores y movimiento. Mientras el vídeo carga, o si el juego no tiene, sigue la portada desenfocada de siempre.
 
+## 5.7.2
+
+- **Frases para tus avatares nuevos:** Franziska von Karma, Lace, Sherma, Mae, Neku, Sackboy, Robert (Dispatch), Teddie, Steiner, Drippy y el vendedor de máscaras.
+  La de Robert es nueva y otras siete cambian a citas de su juego.
+- La frase de estos once sale aunque la imagen se llame un poco distinto: «Lace.png», «Lace de Hollow Knight.png» o «Lace - Silksong.png».
+
 ## 5.7.0
 
 - **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta
