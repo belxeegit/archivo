@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.7.5
+
+- **Arreglado: en la estantería 3D salían cajas grises, sin lomo.** Pasaba al cambiar deprisa de apartado (Discos, Cartuchos, Todos): los lomos que aún
+  no estaban hechos se quedaban a medias y no volvían a pedirse hasta cerrar relicario.
+
 ## 5.7.0
 
 - **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta
