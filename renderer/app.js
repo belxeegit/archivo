@@ -3381,17 +3381,17 @@
   // 3.6.0: detrás de las de tu archivo, las consolas que solo están en el Museo (museo-mas.js).
   const MUSEO_MAS = (window.RELICARIO_MUSEO_MAS || []).map((x) => ({ ...x, extra: true, photo: `museo/${x.id}.webp` }));
   const museoL = () => { const hay = new Set(lib.platforms.map((p) => p.id)); return [...lib.platforms, ...MUSEO_MAS.filter((x) => !hay.has(x.id))]; };
-  const museoClave = new Map(); // los juegos clave de cada consola ya buscados: recorrer miles de títulos en cada paso se notaba
+  const museoClave = new Map(); // los candidatos de cada juego clave, ya buscados: recorrer miles de títulos en cada paso se notaba
   function keyGamesOf(p) {
-    const gs = gamesOf(p.id), out = [], ya = museoClave.get(p.id);
-    if (ya && ya.gs === gs && ya.n === gs.length) return ya.out;
-    for (const t of (MUSEO[p.id] || {}).keyGames || []) {
-      const q = normT(t);
-      const cands = gs.filter((g) => normT(g.title).startsWith(q));
-      const g = cands.find((x) => x.cover) || cands[0];
-      if (g && !out.includes(g)) out.push(g);
+    const gs = gamesOf(p.id), out = [];
+    let ya = museoClave.get(p.id);
+    if (!ya || ya.gs !== gs || ya.n !== gs.length) {
+      const T = gs.map((g) => [normT(g.title), g]);
+      ya = { gs, n: gs.length, cands: ((MUSEO[p.id] || {}).keyGames || []).map((t) => { const q = normT(t); return T.filter(([x]) => x.startsWith(q)).map(([, g]) => g); }) };
+      museoClave.set(p.id, ya);
     }
-    museoClave.set(p.id, { gs, n: gs.length, out });
+    // La carátula se mira cada vez: puede haber llegado o cambiado desde la última.
+    for (const cands of ya.cands) { const g = cands.find((x) => x.cover) || cands[0]; if (g && !out.includes(g)) out.push(g); }
     return out;
   }
   // 5.20.0: la foto y las carátulas se preparan antes de que llegues (la consola en la que estás, luego las de al lado y
@@ -3435,7 +3435,7 @@
     } finally { museoPrep = false; }
   }
   function museoPon(el, p) {
-    const m = museoDe(p), sitio = el.querySelector('.museo-photo'), fila = el.querySelector('.museo-keyrow'), sigue = () => sitio.isConnected;
+    const m = museoDe(p), sitio = el.querySelector('.museo-photo'), fila = el.querySelector('.museo-keyrow'), sigue = () => sitio.isConnected, vale = () => sigue() && m.src === (p.photo || ''); // vale: no ha llegado otra foto mientras
     const foto = (im, entra) => { im.className = 'museo-img' + (entra ? ' entra' : ''); sitio.replaceChildren(im); };
     const logo = () => { if (p.logo) sitio.innerHTML = `<img class="museo-logo-big" src="${esc(p.logo)}" alt="">`; };
     if (m.el) foto(m.el, true);
@@ -3443,8 +3443,8 @@
     else {
       // Aún no está: si ya hay una más pequeña de la Biblioteca, sale esa mientras, del mismo tamaño en pantalla.
       let puesta = false;
-      if (!p.extra && photoClean.has('720|' + p.photo)) fotoMini(p.photo).then(imagenLista).then((im) => { if (sigue() && !m.el) { puesta = true; foto(im, true); } }).catch(() => {});
-      m.foto.then((im) => { if (!sigue()) return; if (im) foto(im, !puesta); else if (!puesta) logo(); });
+      if (!p.extra && photoClean.has('720|' + p.photo)) fotoMini(p.photo).then(imagenLista).then((im) => { if (vale() && !m.el) { puesta = true; foto(im, true); } }).catch(() => {});
+      m.foto.then((im) => { if (!vale()) return; if (im) foto(im, !puesta); else if (!puesta) logo(); });
     }
     if (!fila) return;
     const B = [...fila.querySelectorAll('[data-c]')].map((b) => [b, museoCara(m, b.dataset.c)]);
