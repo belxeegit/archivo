@@ -8,6 +8,7 @@ import { TELES } from './teles.js';
 import { VISTAS } from './ventana.js';
 import { luzSuave } from './luz.js';
 import { llueve } from './lluvia.js';
+import { afuera, NIVEL } from './afuera.js';
 import { polvo } from './polvo.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
@@ -417,7 +418,10 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     for (const c of cosas) { if (!c.g) continue; if (c.M.anima) c.M.anima(dt); const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
     maq.k = quieto() ? +!!maq.si : lim(maq.k + (maq.si ? dt : -dt) / 0.9, 0, 1); maq.j = quieto() ? +!!maq.juega : lim(maq.j + (maq.juega ? dt : -dt) / 0.8, 0, 1); cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     const ve = cosas.find((c) => c.def.lado && c.M && c.M.llueve) || null; if (ve && !ve.M.brisa) { ve.M.brisa = () => ui2().setupBrisa !== false; ve.M.mueve = () => ui2().setupVista !== false; } // 5.11.0: lluvia que se oye, si llueve y hay ventana
-    llueve(ve && C4.R.parent.visible && ve.M.llueve() && ui2().sounds !== false && ui2().setupLluvia !== false ? X.volumen() * (X.calla ?? 1) : 0);
+    { // 5.18.0: lo de fuera, bajito, y más bajito aún si suena tu música o la tele; los pájaros y la gente, casi nada cuando llueve
+      const c = window.Music && Music.current(), ll = !!ve && ve.M.llueve(), v = ve && C4.R.parent.visible && ui2().sounds !== false ? X.volumen() * (X.calla ?? 1) * (c && c.playing && !Music.muted ? 0.65 : 1) : 0;
+      llueve(ll && ui2().setupLluvia !== false ? v * 0.16 : 0); afuera(C4.est.vista, C4.V.cielo.z > 0.5, ui2().setupFuera === 'no' ? 0 : v * (NIVEL[ui2().setupFuera] || NIVEL.bajo) * (ll ? 0.3 : 1));
+    }
     motas.paso(dt, ui2().setupPolvo !== false && !quieto()); aparta2(); C4.turno(); if (luz.paso(dt, !X.calma || X.calma())) X.rehaz = true;
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };
