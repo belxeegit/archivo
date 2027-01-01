@@ -63,7 +63,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   function despejado(c, s, x, y) {
     if (c.def.plano) return true; const l = cerca3 || bultos3(c), a = vol(c, s, x, y), m = !!c.M.estantes, v = m || !!s.v || !!s.muro || !!c.def.zona; for (const [o, b] of l) if (!(o.def.lado && o === s.v) && (v || o.M.estantes || o.def.zona || muro(o.s) || /^v/.test(o.s)) && !(s.v === o || s.id === 'b' + o.id) && chocan(a, b)) return false;
     if (m && c.def.pared && !s.muro && chocan(a, [bt.min.x, bt.max.x, bt.min.y, bt.max.y, bt.min.z, bt.max.z])) return false; // la tele, que las grandes suben hasta la pared
-    if (!m || (c.def.pared && (s.muro || 0) !== muro(c.s))) return true; const dx = s.muro ? 0 : x - c.x, dy = c.def.pared ? y - c.y : 0, dz = s.muro ? x - c.x : c.def.pared ? 0 : y - c.z; return !hijos(c).some((h) => { if (!h.M) return false; const q = vol(h, sup(h.s)); q[0] += dx; q[1] += dx; q[2] += dy; q[3] += dy; q[4] += dz; q[5] += dz; return l.some(([, b]) => chocan(q, b)); });
+    if (!m || (c.def.pared && (s.muro || 0) !== muro(c.s))) return true; const dx = s.muro ? 0 : x - c.x, dy = c.def.pared ? y - c.y : 0, dz = s.muro ? x - c.x : c.def.pared ? 0 : y - c.z; return !hijos(c).some((h) => { if (!h.M) return false; const q = vol(h, sup(h.s)), t = c.era3 && gira2(h.x - c.era3[0], h.z - c.era3[2], recto(c.r) - c.era3[3]), mx = t ? x + t[0] - h.x : dx, mz = t ? y + t[1] - h.z : dz; /* era3: cruzando el cuarto también se da la vuelta */ q[0] += mx; q[1] += mx; q[2] += dy; q[3] += dy; q[4] += mz; q[5] += mz; return l.some(([, b]) => chocan(q, b)); });
   }
   // La ventana va en una pared de los lados, donde no hay nada más: x es su sitio a lo largo de esa pared y z, el lado (-1 izquierda, 1 derecha).
   const largo = (c, x) => lim(x, ZT + c.M.hueco[0] + 355, 1460 - c.M.hueco[0]);
@@ -154,7 +154,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
   // Un mueble de pie, con lo que lleve encima, al otro lado del cuarto, como en un espejo: lo que estaba contra una pared queda contra la otra. Hace falta porque por el medio, delante de la tele, lo alto no pasa.
   const cruzable = (c) => !!(c && c.M && c.def.suelo && !c.def.plano);
   function otroLado(c) {
-    const l = c.x < CX ? 1 : -1, r0 = c.r, a = foto2(), junto = Math.abs(ladoX(-l) - c.x) - caja(c, 0, 0)[1] < 180; c.r = -r0; let h = junto ? alMuro(c, l, c.z) : null; if (!h) { h = hueco(c, FS, 2 * CX - c.x, c.z); if (h && (h[0] - CX) * l < 500) h = alMuro(c, l, c.z); } c.r = r0;
+    const l = c.x < CX ? 1 : -1, r0 = c.r, a = foto2(), junto = Math.abs(ladoX(-l) - c.x) - caja(c, 0, 0)[1] < 180; c.era3 = base(c); c.r = -r0; let h = junto ? alMuro(c, l, c.z) : null; if (!h) { h = hueco(c, FS, 2 * CX - c.x, c.z); if (h && (h[0] - CX) * l < 500) h = alMuro(c, l, c.z); } c.r = r0; c.era3 = null;
     if (!h) { avisa('Al otro lado no cabe: aparta o quita algo'); return false; } conHijos(c, () => { c.r = -r0; [c.x, c.z] = h; }); sitio(c, 1); for (const o of hijos(c)) sitio(o, 1);
     if (X.modo === 'escena') { apunta(a); guarda(); } else { mano.x = c.x; mano.y = c.z; } alumbra(); suena('paso'); B.hints(); return true;
   }
