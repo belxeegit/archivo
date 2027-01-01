@@ -1,5 +1,11 @@
 # Novedades de relicario
 
+## 5.3.3
+
+- **«Adivina la carátula» ya no repite forma.** Con la mezcla, borrosa, pixelada y aumentada salían al azar y podía tocar la misma muchos días. Ahora en el
+  reto salen las tres cada tres días, nunca la misma dos días seguidos, y en las partidas libres siempre cambia respecto a la anterior.
+- Arreglado: si alguna vez pusiste una forma fija en Ajustes, los retos ya preparados podían seguir saliendo con ella aunque volvieras a la mezcla.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista

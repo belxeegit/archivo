@@ -121,7 +121,25 @@
     for (const p of src) { x -= p.w; if (x <= 0) return p.g; }
     return src.length ? src[src.length - 1].g : null;
   }
-  const chooseMode = (r) => { const m = modePref(); return MODES[m] ? m : MODE_IDS[Math.floor(r() * 3)]; };
+  // 5.3.3 (Juanjo: «¿puede ser que salga siempre el mismo?»): con la mezcla, nunca la misma forma dos veces seguidas.
+  // El reto: cada tres días salen las tres, en un orden que depende solo de la fecha (igual en el PC y en el móvil).
+  function modeOfDay(d) {
+    const m = modePref(); if (MODES[m]) return m;
+    const n = dayNum(d) - 1; let prev = '', ord = [];
+    for (let b = 0; b <= Math.floor(n / 3); b++) {
+      const r = rng('relicario-quiz-forma-' + b), left = MODE_IDS.slice(); ord = [];
+      while (left.length) ord.push(left.splice(Math.floor(r() * left.length), 1)[0]);
+      if (ord[0] === prev) ord.push(ord.shift());
+      prev = ord[2];
+    }
+    return ord[n % 3];
+  }
+  // Las partidas libres: distinta de la que se acaba de jugar.
+  function modeOfFree(r) {
+    const m = modePref(); if (MODES[m]) return m;
+    const last = G ? G.mode : Q.daily && Q.daily.mode, ids = MODE_IDS.filter((x) => x !== last);
+    return ids[Math.floor(r() * ids.length)];
+  }
 
   // ---------- Partida ----------
   // G: la partida en pantalla. daily: true para el reto del día.
@@ -133,7 +151,7 @@
       const c = (Q.cal || {})[today], prev = c && enCal(c); // 3.1.0: si está en el calendario que tiene el móvil, ese
       const g = prev || pick(r, new Set((Q.seen || []).slice(-120)));
       if (!g) return null;
-      Q.daily = { date: today, id: g.id, mode: prev && !MODES[modePref()] ? c.m : chooseMode(r), guesses: [], done: false, won: false };
+      Q.daily = { date: today, id: g.id, mode: modeOfDay(today), guesses: [], done: false, won: false };
       Q.seen = [...(Q.seen || []), key(g.title)].slice(-200);
       save();
     }
@@ -143,7 +161,7 @@
     const r = rng(Date.now() + ':' + Math.random());
     const avoid = new Set([...(Q.seen || []).slice(-40), ...(Q.daily ? [key((byId(Q.daily.id) || {}).title || '')] : [])]);
     const g = pick(r, avoid);
-    return g ? { daily: false, g, mode: chooseMode(r), guesses: [], done: false, won: false } : null;
+    return g ? { daily: false, g, mode: modeOfFree(r), guesses: [], done: false, won: false } : null;
   }
   const stage = () => Math.min(TRIES - 1, G.guesses.length);
   const isRight = (t) => !!t && t.games.some((x) => x === G.g) || (t && key(t.title) === key(G.g.title));
@@ -404,8 +422,10 @@
     for (let i = 0; i < dias; i++) {
       const d = mas(hoy, i); if (cal[d]) continue;
       const r = rng('relicario-quiz-' + d), g = pick(r, new Set(usados.slice(-Math.min(365, Math.floor(pool.length / 2)))));
-      usados.push(key(g.title)); cal[d] = { id: g.id, k: key(g.title), p: g.platform, m: chooseMode(r) };
+      usados.push(key(g.title)); cal[d] = { id: g.id, k: key(g.title), p: g.platform, m: modeOfDay(d) };
     }
+    // La forma no se queda fijada con el calendario: si estaba en «Siempre pixelada» al hacerlo, el año entero salía así.
+    for (const d of Object.keys(cal)) cal[d].m = Q.daily && Q.daily.date === d ? Q.daily.mode : modeOfDay(d);
     Q.cal = cal; save(); return cal;
   }
   window.RelicarioQuiz = {
