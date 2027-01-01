@@ -4,7 +4,7 @@
 
 - **En Tu setup se oye lo de fuera**: olas, el puerto, pájaros, el viento en los pinos, el agua del canal o la ciudad, según la vista que tengas en la ventana. De noche cambia: grillos en el campo y la ciudad a lo lejos.
   Son grabaciones de verdad y van muy bajitas; bajan aún más si suena tu música o la tele. Se gradúa o se quita en Ajustes → «Lo que se oye por la ventana».
-- **La lluvia del setup suena bastante más floja**.
+- **La lluvia del setup suena mucho más floja**, de fondo.
 
 ## 5.17.1
 

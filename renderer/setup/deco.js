@@ -420,7 +420,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     const ve = cosas.find((c) => c.def.lado && c.M && c.M.llueve) || null; if (ve && !ve.M.brisa) { ve.M.brisa = () => ui2().setupBrisa !== false; ve.M.mueve = () => ui2().setupVista !== false; } // 5.11.0: lluvia que se oye, si llueve y hay ventana
     { // 5.18.0: lo de fuera, bajito, y más bajito aún si suena tu música o la tele; los pájaros y la gente, casi nada cuando llueve
       const c = window.Music && Music.current(), ll = !!ve && ve.M.llueve(), v = ve && C4.R.parent.visible && ui2().sounds !== false ? X.volumen() * (X.calla ?? 1) * (c && c.playing && !Music.muted ? 0.65 : 1) : 0;
-      llueve(ll && ui2().setupLluvia !== false ? v * 0.4 : 0); afuera(C4.est.vista, C4.V.cielo.z > 0.5, ui2().setupFuera === 'no' ? 0 : v * (NIVEL[ui2().setupFuera] || NIVEL.bajo) * (ll ? 0.3 : 1));
+      llueve(ll && ui2().setupLluvia !== false ? v * 0.16 : 0); afuera(C4.est.vista, C4.V.cielo.z > 0.5, ui2().setupFuera === 'no' ? 0 : v * (NIVEL[ui2().setupFuera] || NIVEL.bajo) * (ll ? 0.3 : 1));
     }
     motas.paso(dt, ui2().setupPolvo !== false && !quieto()); aparta2(); C4.turno(); if (luz.paso(dt, !X.calma || X.calma())) X.rehaz = true;
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
