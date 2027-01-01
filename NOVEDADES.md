@@ -6,28 +6,16 @@
   un bosque, un parque en otoño y un jardín chino. Ámsterdam, la nieve y la ciudad (ahora Hamburgo) se cambian por otras más bonitas.
 - **Mirando la ventana desde arriba**, lo de fuera ya no se estira ni se queda en una mancha: se ve lo que hay abajo de verdad.
 - **El cuarto ya no se corta**: fuera la cuña negra del rincón al alejarse, y el suelo y las paredes llegan hasta donde alcanza la vista.
-
-## 5.7.1
-
 - **En la ficha ya no se nota el corte entre lo borroso y el vídeo.** Detrás de la carátula va ahora el propio vídeo desenfocado, que se aclara poco a poco hacia la
   derecha, así que comparten colores y movimiento. Mientras el vídeo carga, o si el juego no tiene, sigue la portada desenfocada de siempre.
-
-## 5.7.2
-
 - **Frases para tus avatares nuevos:** Franziska von Karma, Lace, Sherma, Mae, Neku, Sackboy, Robert (Dispatch), Teddie, Steiner, Drippy y el vendedor de máscaras.
   La de Robert es nueva y otras siete cambian a citas de su juego.
 - La frase de estos once sale aunque la imagen se llame un poco distinto: «Lace.png», «Lace de Hollow Knight.png» o «Lace - Silksong.png».
-
-## 5.7.3
-
 - **La imagen del juego encaja en la pantalla de las portátiles** (Game Boy, Game Boy Advance SP, DS Lite, 3DS y Switch): la llena de lado a lado, sin franjas
   negras y sin que el marco tape los bordes.
 - Si de un juego solo tienes la carátula, se ve entera sobre ella misma desenfocada.
 - **Nintendo 3DS con sus materiales de verdad**: negra, con los botones de colores y las curvas limpias, en vez de la azul.
 - La DS y la 3DS ya no traen un cartucho puesto antes de meter el tuyo.
-
-## 5.7.5
-
 - **Arreglado: en la estantería 3D salían cajas grises, sin lomo.** Pasaba al cambiar deprisa de apartado (Discos, Cartuchos, Todos): los lomos que aún
   no estaban hechos se quedaban a medias y no volvían a pedirse hasta cerrar relicario.
 
