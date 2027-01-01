@@ -402,14 +402,15 @@
     tabs.classList.toggle('vt-tabs-mas', tabs.scrollLeft > 0); tabs.classList.toggle('vt-tabs-fin', tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 1);
   }
   let el = null, idx = 0, cur = null, loadTok = 0, raf = 0, tono = '';
-  const view = { yaw: -0.6, pitch: 0, zoom: 1, tYaw: -0.6, tPitch: 0, tZoom: 1, lastInput: 0, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, sube: 0, alto: 2 };
+  const view = { yaw: -0.6, pitch: 0, zoom: 1, tYaw: -0.6, tPitch: 0, tZoom: 1, lastInput: 0, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, sube: 0, alto: 2, girada: false };
   // Cámara libre del modo admirar: además de girar, se mueve a los lados, arriba y abajo, llega a verlo desde encima y acerca
   // mucho más. view.x/y/z es cuánto se ha apartado del centro el punto al que mira, medido en el propio objeto: así, al girar,
   // lo que tenías en el centro sigue en el centro. Fuera del modo admirar todo va como siempre.
   const CERCA = 12, lim = (v, a, b) => Math.max(a, Math.min(b, v));
-  const centra = () => { view.tZoom = 1; view.tx = view.ty = view.tz = 0; };
-  const movida = () => admira && (Math.abs(view.tZoom - 1) > 0.02 || Math.hypot(view.tx, view.ty, view.tz) > 0.01);
-  function gira(dx, dy) { view.tYaw += dx; view.tPitch = lim(view.tPitch + dy, admira ? -0.35 : -0.5, admira ? 1.45 : 0.7); view.lastInput = performance.now(); }
+  const centra = () => { view.girada = false; view.tZoom = 1; view.tx = view.ty = view.tz = 0; };
+  const movida = () => admira && (view.girada || Math.abs(view.tZoom - 1) > 0.02 || Math.hypot(view.tx, view.ty, view.tz) > 0.01);
+  const fino = () => (admira ? 1 / Math.max(1, Math.sqrt(view.zoom)) : 1); // de cerca, al admirar, gira más despacio
+  function gira(dx, dy) { view.girada = admira; view.tYaw += dx; view.tPitch = lim(view.tPitch + dy, admira ? -0.35 : -0.5, admira ? 1.45 : 0.7); view.lastInput = performance.now(); }
   function acerca(k) { view.tZoom = lim(view.tZoom * k, 0.6, admira ? CERCA : 2.6); view.lastInput = performance.now(); }
   // dx, dy: cuánto se mueve la mirada, en altos de pantalla (a la derecha y hacia arriba).
   function mueve(dx, dy) {
@@ -523,8 +524,8 @@
     cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, mueve: admira && e.button > 0 }; cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', (e) => {
       if (!drag) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, fino = 1 / Math.max(1, Math.sqrt(view.zoom)); // de cerca, gira más despacio
-      if (drag.mueve) mueve(-dx / cv.clientHeight, dy / cv.clientHeight); else gira(dx * 0.008 * fino, dy * 0.005 * fino);
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, f = fino();
+      if (drag.mueve) mueve(-dx / cv.clientHeight, dy / cv.clientHeight); else gira(dx * 0.008 * f, dy * 0.005 * f);
       drag.x = e.clientX; drag.y = e.clientY;
     });
     for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { drag = null; });
@@ -546,8 +547,7 @@
     const dt = Math.min(0.05, v.clock.getDelta());
     // Stick derecho: girar (izquierda/derecha) e inclinar (arriba/abajo).
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
-    const fino = 1 / Math.max(1, Math.sqrt(view.zoom));
-    if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.6 * fino, st.y * dt * 1.6 * fino);
+    if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.6 * fino(), st.y * dt * 1.6 * fino());
     // En el modo admirar, el stick izquierdo mueve y LT/RT responden según lo que aprietas.
     const izq = admira ? palanca() : null, z = (admira && window.RelicarioLibre && RelicarioLibre.pide().z) || zoomHeld;
     if (izq && (izq.x || izq.y)) mueve(izq.x * dt * 0.7, -izq.y * dt * 0.7);

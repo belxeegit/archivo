@@ -907,12 +907,12 @@
   // Cuántas cartas hay de cada rareza en el apartado elegido: [0, { have, tot }, …]. Las antiguas de juegos y los objetos míticos no llevan estrellas.
   function rarezas() {
     const n = Array.from({ length: 7 }, () => ({ have: 0, tot: 0 })), TIPOS = ['gif', 'esc', 'per', 'art', 'skin', 'v3d'];
-    for (const r of albumFilter === 'all' ? TIPOS : TIPOS.filter((x) => x === albumFilter)) for (const s of listByR(r)) { const c = n[starsOf(s.key)], mia = !!S.cards[s.key]; c.have += +mia; if (mia || missOn()) c.tot++; }
+    for (const r of albumFilter === 'all' ? TIPOS : TIPOS.filter((x) => x === albumFilter)) for (const s of listByR(r)) { const c = n[starsOf(s.key)], mia = !!S.cards[s.key]; c.have += +mia; c.tot++; }
     return n;
   }
   function rzHtml(n, rz) {
     if (n.filter((c) => c.tot).length < 2) return ''; // con una sola rareza no hay nada que elegir
-    const b = (st, dentro, c, nombre) => `<button type="button" class="sb-rzf${st ? ' sb-rzf' + st : ''}${st === rz ? ' on' : ''}" data-nav data-rz="${st}" title="${nombre}" aria-pressed="${st === rz}">${dentro}${c ? `<small>${c.have.toLocaleString('es')}${missOn() ? ` / ${c.tot.toLocaleString('es')}` : ''}</small>` : ''}</button>`;
+    const b = (st, dentro, c, nombre) => `<button type="button" class="sb-rzf${st ? ' sb-rzf' + st : ''}${st === rz ? ' on' : ''}" data-nav data-rz="${st}" title="${nombre}" aria-pressed="${st === rz}">${dentro}${c ? `<small>${c.have.toLocaleString('es')} / ${c.tot.toLocaleString('es')}</small>` : ''}</button>`;
     return `<div class="sb-rzfs">${b(0, '<span>Todas</span>', null, 'Todas las rarezas')}${[1, 2, 3, 4, 5, 6].filter((st) => n[st].tot).map((st) => b(st, `<i>${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</i>`, n[st], st === 6 ? 'Animada' : STAR_NAME[st])).join('')}</div>`;
   }
   function filters() {
@@ -972,7 +972,7 @@
     // 1.14.1: los apartados de la izquierda también se eligen con clic (con mando, LB/RB)
     el.querySelectorAll('.sb-filter[data-f]').forEach((b) => { b.onclick = () => { if (b.dataset.f === albumFilter) return; albumFilter = b.dataset.f; B.play('move'); paintAlbum(el); }; });
     el.querySelectorAll('.sb-rzf').forEach((b) => { b.onclick = () => ponRareza(+b.dataset.rz === rz ? 0 : +b.dataset.rz, true); });
-    setTimeout(() => { B.focus((foco && el.querySelector('.sb-rzf.on')) || el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')); B.hints(); }); // 2.16.2: con la carta ya enfocada (X «Ver en 3D»)
+    setTimeout(() => { if (B.screen !== 'sobres-album' || !el.isConnected) return; B.focus((foco && el.querySelector('.sb-rzf.on')) || el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')); B.hints(); }); // 2.16.2: con la carta ya enfocada (X «Ver en 3D»)
   }
   function ponRareza(st, foco) { albumRz = st; B.play('move'); paintAlbum(albumEl, foco); B.hints(); }
   // LT/RT: la rareza anterior o la siguiente de las que hay en el apartado. LB/RB sigue cambiando de apartado.
