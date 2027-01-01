@@ -100,9 +100,11 @@
   const escenasLeidas = loadScenes();
   // 5.17.1: cartas de un avatar al que le has cambiado el nombre del archivo: pasan al nombre nuevo (también si vuelven de
   // la nube o del móvil con el de antes). Si están las dos, queda la primera fecha y el número más alto, sin sumar dos veces.
+  function nueva(k) {
+    const R = (window.Profile && window.Profile.renombrados && window.Profile.renombrados()) || {}, m = /^k:([^/]+)(\/.*)$/.exec(k || '');
+    return m && R[m[1]] ? `k:${R[m[1]]}${m[2]}` : k;
+  }
   function pasaRenombrados() {
-    const R = (window.Profile.renombrados && window.Profile.renombrados()) || {};
-    const nueva = (k) => { const m = /^k:([^/]+)(\/.*)$/.exec(k || ''); return m && R[m[1]] ? `k:${R[m[1]]}${m[2]}` : k; };
     let cambia = false;
     for (const k of Object.keys(S.cards)) {
       const a = nueva(k); if (a === k) continue;
@@ -1217,14 +1219,14 @@
     S.streak = n;
     S.packs = (S.packs || 0) + 1;
     let nuevas = 0;
-    for (const k of (ev.cards || []).filter(claveMovil).slice(0, 8)) {
+    for (const k of (ev.cards || []).filter(claveMovil).slice(0, 8).map(nueva)) { // nueva (5.17.1): el móvil puede tener aún el nombre de antes
       const had = S.cards[k]; if (!had) nuevas++;
       S.cards[k] = { n: (had ? had.n : 0) + 1, d: had && had.d < dia ? had.d : dia };
     }
     return nuevas;
   }
   async function movilAplicar(hechos) {
-    await ready;
+    await ready; await escenasLeidas;
     if (!readOk) throw new Error('No se pudieron leer tus sobres');
     const vistos = new Set((S.movil && S.movil.ids) || []), ids = [];
     let sobres = 0, nuevas = 0, retos = 0;

@@ -257,16 +257,24 @@
 
   // 5.17.1 (Juanjo): avatares de sobre a los que les has corregido el nombre del archivo. Si ya no está el de antes y sí
   // uno con el personaje y el juego bien escritos, es el mismo: conserva cartas, rareza, skin elegida y avatar puesto.
-  const RENOMBRES = [['regina - dino crysis', /\bregina\b/, /\bdino ?crisis\b/], ['kazuma kiryu (yakuza)', /\bkazuma\b/, /\byakuza\b/]];
+  const RENOMBRES = [['regina - dino crysis', 'regina - dino crisis', /\bregina\b/, /\bdino ?crisis\b/], ['kazuma kiryu (yakuza)', 'kazuma kiryu - yakuza', /\bkazuma\b/, /\byakuza\b/]];
   let renombrados = {}; // nombre de antes -> el de ahora
   function buscaRenombrados() {
     renombrados = {};
     const hay = [...new Set([...Object.keys(images), ...Object.keys(skinDirs)])];
-    for (const [antes, quien, juego] of RENOMBRES) {
-      if (hay.includes(antes)) continue;
-      const k = hay.find((x) => { const t = normFr(x).replace(/[^a-z0-9]+/g, ' '); return quien.test(t) && juego.test(t); });
-      if (k) renombrados[antes] = k;
+    for (const [antes, bien, quien, juego] of RENOMBRES) {
+      const son = hay.filter((x) => { const t = normFr(x).replace(/[^a-z0-9]+/g, ' '); return x !== antes && quien.test(t) && juego.test(t); });
+      const k = son.includes(bien) ? bien : son.length === 1 ? son[0] : ''; // con varios parecidos, no se adivina
+      if (!k) continue;
+      if ((images[antes] && images[k]) || (skinDirs[antes] && skinDirs[k])) continue; // están los dos: son dos avatares
+      renombrados[antes] = k;
+      // Si solo cambiaste el nombre de la imagen o el de la carpeta de sus skins, lo que falta está con el de antes.
+      for (const m of [images, imageNames, imgStars, skinDirs, sounds]) { if (m[antes] === undefined) continue; if (m[k] === undefined) m[k] = m[antes]; delete m[antes]; }
     }
+    perfilRenombrado();
+  }
+  function perfilRenombrado() {
+    for (const [antes, id] of Object.entries(renombrados)) { if (prof.avatar === antes) prof.avatar = id; if (prof.skins && prof.skins[antes] !== undefined && prof.skins[id] === undefined) prof.skins[id] = prof.skins[antes]; }
   }
   const nombreDeAntes = (id) => Object.keys(renombrados).find((a) => renombrados[a] === id) || '';
 
@@ -1135,7 +1143,7 @@
     if (!prof.avatar) { const u = ACHIEVEMENTS.find((a) => prof.unlocked[a.id]); if (u) prof.avatar = u.avatar.id; } // 2.3.0
     for (const [id, alias] of Object.entries(ALIAS)) { if (prof.avatar === alias) prof.avatar = id; if (prof.skins[alias] !== undefined && prof.skins[id] === undefined) prof.skins[id] = prof.skins[alias]; }
     for (const old of Object.keys(RETIRED)) delete prof.skins[old];
-    for (const [antes, id] of Object.entries(renombrados)) { if (prof.avatar === antes) prof.avatar = id; if (prof.skins[antes] !== undefined && prof.skins[id] === undefined) prof.skins[id] = prof.skins[antes]; } // 5.17.1
+    perfilRenombrado(); // 5.17.1
     checkAchievements(true);
     D.onChange(() => checkAchievements(false));
   });
