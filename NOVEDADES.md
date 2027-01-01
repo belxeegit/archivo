@@ -7,6 +7,11 @@
 - **Mirando la ventana desde arriba**, lo de fuera ya no se estira ni se queda en una mancha: se ve lo que hay abajo de verdad.
 - **El cuarto ya no se corta**: fuera la cuña negra del rincón al alejarse, y el suelo y las paredes llegan hasta donde alcanza la vista.
 
+## 5.7.1
+
+- **En la ficha ya no se nota el corte entre lo borroso y el vídeo.** Detrás de la carátula va ahora el propio vídeo desenfocado, que se aclara poco a poco hacia la
+  derecha, así que comparten colores y movimiento. Mientras el vídeo carga, o si el juego no tiene, sigue la portada desenfocada de siempre.
+
 ## 5.7.0
 
 - **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta

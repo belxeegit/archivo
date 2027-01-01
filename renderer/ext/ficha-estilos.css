@@ -133,6 +133,10 @@ html.ficha-cine body.fe-sharp[data-screen="detail"] .bg-video { filter: none !im
 .ficha-pestanas .fe-art { grid-area: 1 / 1; align-self: stretch; position: relative; margin: calc(-1 * var(--fe-pt, calc(9 * var(--vw)))) 0 calc(-1 * var(--fe-pb, calc(5 * var(--vw)))) calc(-1 * var(--fe-pl, calc(6 * var(--vw)))); overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
 .ficha-pestanas .fe-art-fill { position: absolute; inset: calc(-4 * var(--vw)); background-size: cover; background-position: center; filter: blur(calc(2.4 * var(--vw))) brightness(.45) saturate(1.2); }
+/* 5.7.1: con el vídeo de fondo, lo borroso de la izquierda es el propio vídeo (.bg-video-suave), no la portada */
+.ficha-pestanas .fe-art-fill { transition: opacity 1.2s ease; }
+.ficha-pestanas body.fondo-video .fe-art-fill { opacity: 0; }
+.ficha-pestanas body.bg-game-art[data-screen="detail"] .bg-video-suave.act { opacity: 1; }
 .ficha-pestanas .fe-art-big { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; padding: calc(6 * var(--vw)) calc(2.5 * var(--vw)) calc(8 * var(--vw)) calc(var(--fe-pl, calc(6 * var(--vw))) * .8); cursor: zoom-in;
   filter: drop-shadow(0 calc(1.5 * var(--vw)) calc(2.5 * var(--vw)) rgba(0, 0, 0, .6)); opacity: 0; transition: opacity .45s ease; }
 .ficha-pestanas .fe-art-big.ld { opacity: 1; }
