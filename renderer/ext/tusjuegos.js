@@ -97,17 +97,18 @@
   const guarda = (id) => { B.config.ui.tusJuegosOrden = id; if (api.saveConfig) api.saveConfig(B.config); };
 
   // Todas juntas y una por grupo; LB/RB pasa de una a otra. Con «Discos y cartuchos», la lista va por consola, como siempre.
-  function collections() {
-    const modo = orden() === 'soporte' ? 'consola' : orden(), label = modo === 'consola' ? 'Consola' : 'Grupo';
+  // «soporte»: se ha elegido Discos o Cartuchos en el panel, y entonces sí se pasa de uno a otro.
+  function collections(soporte) {
+    const modo = orden() === 'soporte' && !soporte ? 'consola' : orden(), label = modo === 'consola' ? 'Consola' : 'Grupo';
     const sib = [{ id: 'tus-juegos', name: 'Tus juegos', kicker: 'Tus juegos', games: mine, siblingsLabel: label },
-      ...(modo === 'todos' ? [] : baldas(modo)).map((b) => ({ id: 'tus-juegos-' + b.id, balda: b.id, name: b.name, kicker: 'Tus juegos', color: modo === 'consola' ? platOf(b.games[0].platform).color : undefined, siblingsLabel: label,
+      ...(modo === 'todos' ? [] : baldas(modo).filter((b) => b.id !== 'tj-Todos')).map((b) => ({ id: 'tus-juegos-' + b.id, balda: b.id, name: b.name, kicker: 'Tus juegos', color: modo === 'consola' ? platOf(b.games[0].platform).color : undefined, siblingsLabel: label,
         games: [...b.games].sort((p, q) => abc.compare(String(p.title), String(q.title))) }))]; // por título, que aquí LT/RT va por letra
     if (sib.length > 2) sib.forEach((c) => { c.siblings = sib; });
     // Arriba: «relicario › Tus juegos (› consola)» si la tarjeta va con las consolas; si no, desde Mi colección.
     const head = () => (mode() === 'coleccion' ? ['Mi colección', 'Tus juegos'] : ['relicario', 'Tus juegos']);
     sib.forEach((c, i) => {
       c.crumb = () => (i ? [...head(), c.name] : head());
-      c.ayudas = () => (panel ? pistas() : [['A', 'Ver ficha'], ['B', 'Volver'], ...(c.siblings ? [['LB RB', label]] : []), ['LT RT', 'Letra'], ['X', 'Jugado'], ['Y', 'Organizar']]);
+      c.ayudas = () => (panel ? pistas() : [['A', 'Ver ficha'], ['B', 'Volver'], ...(c.siblings ? [['LB RB', label]] : []), ['LT RT', 'Letra'], ['X', 'Jugado'], ['Y', 'Organizar'], ['R3', 'Otra canción']]);
     });
     return sib;
   }
@@ -126,9 +127,12 @@
     panel = { host, el, elige, balda, m: Math.max(0, ORDEN.findIndex(([id]) => id === orden())), g: 0, dentro: false, de: new Map() };
     el.onclick = (e) => { const a = e.target.closest('[data-m]'), b = e.target.closest('[data-g]'); if (b) { panel.g = +b.dataset.g; confirma(true); } else if (a) { panel.dentro = false; panel.m = ORDEN.findIndex(([id]) => id === a.dataset.m); B.play('move'); pintaGrupos(); B.hints(); } };
     host.appendChild(el); host.classList.add('tj-org'); pintaGrupos(); B.hints();
-    // Lo que hay en cada una se cuenta después de pintar: la de sagas mira el archivo entero la primera vez.
-    const p = panel; let i = 0; const cuenta = () => {
-      if (panel !== p || i >= ORDEN.length) return; const [id, , cosa] = ORDEN[i], l = deModo(i++), s = el.querySelector(`[data-m="${id}"] small`);
+    cuentaModos();
+  }
+  // Lo que hay en cada una se cuenta después de pintar: la de sagas mira el archivo entero la primera vez.
+  function cuentaModos() {
+    const p = panel, { el, de } = p; let i = 0; const cuenta = () => {
+      if (panel !== p || p.de !== de || i >= ORDEN.length) return; const [id, , cosa] = ORDEN[i], l = deModo(i++), s = el.querySelector(`[data-m="${id}"] small`);
       const reales = ['saga', 'genero', 'epoca', 'estudio'].includes(id) ? l.filter((b) => !/-$/.test(b.id)).length : l.length;
       s.textContent = id === 'todos' ? plural(mine.length, 'juego', 'juegos') : id === 'soporte' || id === 'diario' ? l.map((b) => b.name).slice(0, 3).join(', ') : `${nf(reales)} ${reales === 1 ? cosa.replace(/s$/, '') : cosa}`;
       setTimeout(cuenta, 0);
@@ -152,7 +156,7 @@
   function confirma(grupo) {
     const id = ORDEN[panel.m][0], l = deModo(panel.m), b = grupo ? l[panel.g] : l.find((x) => x.id === panel.balda) || l[0], { elige } = panel;
     if (id !== orden()) guarda(id);
-    B.play('accept'); cierraPanel(); elige(l, b.id); B.hints();
+    B.play('accept'); cierraPanel(); elige(l, b.id, grupo); B.hints();
   }
   function accionPanel(a) {
     const n = deModo(panel.m).length, cols = Math.max(1, getComputedStyle(panel.el.querySelector('.tj-der')).gridTemplateColumns.split(' ').length);
@@ -168,11 +172,11 @@
       if (g < 0 || g >= n) return; if (g !== panel.g || !panel.dentro) B.play('move'); panel.g = g; marcaFoco();
     }
   }
-  const PROPIAS = new Set(['menu', 'profile', 'musicHold', 'song', 'mute']); // estas siguen haciendo lo suyo
+  const PROPIAS = new Set(['menu', 'profile', 'musicHold']); // llevan a otra pantalla (R3 y L3 no llegan aquí: app.js las atiende antes y el panel sigue abierto)
   B.on('action', (a, scr) => {
     if (panel && !panel.el.isConnected) panel = null;
     if (panel) { if (PROPIAS.has(a)) { cierraPanel(); return false; } accionPanel(a); return true; }
-    if (scr === 'games' && a === 'music' && inMine()) { abrePanel(document.querySelector('.screen.active'), B.platform.balda, (l, id) => { const cs = collections(); B.openCollection(cs.find((c) => c.balda === id) || cs[0], true); }); return true; }
+    if (scr === 'games' && a === 'music' && inMine()) { abrePanel(document.querySelector('.screen.active'), B.platform.balda, (l, id, grupo) => { const cs = collections(grupo), ve = grupo ? id : B.platform.balda; B.openCollection(cs.find((c) => ve && c.balda === ve) || cs[0], true); }); return true; }
     return false;
   });
   B.on('screen-change', cierraPanel);
@@ -189,11 +193,16 @@
   function muestra(otraVez) {
     const E3 = window.RelicarioEstanteria;
     if (otraVez && !mine.length) return;
+    const org = panel; // «Organizar» abierto mientras cambian tus ROMs: refrescar repinta la pantalla y se lo lleva, así que se vuelve a poner con los grupos de ahora
     try { B.refresh(); } catch (e) { /* nada */ }
     if (!mine.length) { B.toast(hasDir ? 'Ningún juego del archivo casa con tus ROMs todavía' : 'Elige la carpeta de tus ROMs'); return B.openScreen('jugar'); }
     const cs = collections(), lista = () => B.openCollection(cs[0]);
     // 3.5.0: de serie, en la estantería 3D, con una balda por apartado; con Y se cambia cómo se reparten (Ajustes → «Tus juegos se ven en»).
-    if (en3d()) return E3.open(baldas(), { miga: cs[0].crumb(), lista, tusJuegos: true, organiza });
+    if (en3d()) {
+      const ok = E3.open(baldas(), { miga: cs[0].crumb(), lista, tusJuegos: true, organiza });
+      if (org && org === panel) { org.de = new Map(); org.host.appendChild(org.el); org.host.classList.add('tj-org'); pintaGrupos(); cuentaModos(); B.hints(); }
+      return ok;
+    }
     lista();
   }
   const meta = () => {
