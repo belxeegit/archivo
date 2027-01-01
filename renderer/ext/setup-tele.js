@@ -2,11 +2,11 @@
 //  · Salen los vídeos que ya tienes bajados (los de Skraper o ScreenScraper). Sin ninguno, la tele se queda como siempre.
 //  · Con música puesta, la tele va muda; si le das voz tú, la música se para mientras tanto.
 //  · Ajustes → Pantalla y tema → «Vídeos en la tele» y «Sonido de la tele». Dentro del cuarto, X y Y.
-//  · 5.19.0: la luz que echa en el cuarto sigue a lo que sale en cada momento. En Ajustes, «La tele ilumina tu setup».
+//  · 5.19.0: la luz que echa en el cuarto puede seguir a lo que sale en cada momento. Apagado de serie (Juanjo prefiere la de siempre); en Ajustes, «La tele ilumina tu setup».
 (() => {
   const B = window.Boxshelf, api = window.boxshelf; if (!B) return;
   const ui = () => (B.config && B.config.ui) || {}, guarda = () => { if (api && api.saveConfig) api.saveConfig(B.config); }, lim = (v, a, b) => Math.max(a, Math.min(b, v));
-  const activa = () => ui().teleVideos !== false, ilumina = () => ui().teleLuz !== false, vale = (g) => !!(g && g.video && !/youtu\.?be/.test(g.video)), GRIS = [84, 100, 140], TOPE = 90, FALLOS = 8;
+  const activa = () => ui().teleVideos !== false, ilumina = () => ui().teleLuz === true, vale = (g) => !!(g && g.video && !/youtu\.?be/.test(g.video)), GRIS = [84, 100, 140], TOPE = 90, FALLOS = 8;
 
   // Lo último que jugaste, según tu diario y lo que detecta relicario en Steam y los emuladores.
   const JUGADO = new Set(['jugado', 'jugando', 'abandonado']);
@@ -98,6 +98,6 @@
   B.registerSetting({ label: 'Vídeos en la tele de tu setup', section: 'pantalla', value: () => (activa() ? 'Sí' : 'No'), change: () => { B.config.ui.teleVideos = !activa(); } });
   B.registerSetting({ label: 'Tu último juego, al entrar en tu setup', section: 'pantalla', value: () => (ui().teleUltimo === false ? 'No' : 'En la tele'), change: () => { B.config.ui.teleUltimo = ui().teleUltimo === false; } });
   B.registerSetting({ label: 'Sonido de la tele de tu setup', section: 'pantalla', value: () => (ui().teleSonido === false ? 'No' : 'Si no hay música puesta'), change: () => { B.config.ui.teleSonido = ui().teleSonido === false; } });
-  B.registerSetting({ label: 'La tele ilumina tu setup', section: 'pantalla', value: () => (ilumina() ? 'Según lo que sale' : 'Siempre igual'), change: () => { B.config.ui.teleLuz = !ilumina(); } });
+  B.registerSetting({ label: 'La tele ilumina tu setup', section: 'pantalla', value: () => (ilumina() ? 'Sí, según el vídeo' : 'No'), change: () => { B.config.ui.teleLuz = !ilumina(); } });
   window.RelicarioTele = { tele, activa, ultimo, ilumina, tono };
 })();

@@ -2,9 +2,7 @@
 
 ## 5.19.0
 
-- **La tele ilumina tu cuarto**: la luz que echa cambia con lo que sale en el vídeo. Si la escena es verde, la pared, el mueble y el suelo de alrededor se tiñen un poco de verde; si es oscura, alumbra menos. Cambia con suavidad, sin parpadeos.
-- Con la tele apagada, el cuarto se ve exactamente igual que antes, de día y de noche.
-- Si la prefieres como antes, con una luz fija, está en Ajustes → Pantalla y tema → «La tele ilumina tu setup».
+- **Tu setup, la luz de la tele**: si quieres, puede cambiar con lo que sale en el vídeo y teñir un poco la pared, el mueble y el suelo. Viene apagado: el cuarto conserva la luz de siempre. Se activa en Ajustes → Pantalla y tema → «La tele ilumina tu setup».
 
 ## 5.17.1
 
