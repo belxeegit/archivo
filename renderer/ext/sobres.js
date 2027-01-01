@@ -903,7 +903,18 @@
   const can3d = (k) => !!k && /^[epan]:/.test(k) && !!S.cards[k] && !!sceneByKey(k);
   const albumKey = () => (B.focused && B.focused.closest && B.focused.closest('.sb-grid') && !B.focused.dataset.miss ? B.focused.dataset.k : '');
   // ---------- Pantalla: Mi álbum ----------
-  let albumEl = null, albumFilter = 'all';
+  let albumEl = null, albumFilter = 'all', albumRz = 0; // albumRz: solo las cartas de esa rareza (1 a 5 estrellas, 6 = animadas; 0 = todas)
+  // Cuántas cartas hay de cada rareza en el apartado elegido: [0, { have, tot }, …]. Las antiguas de juegos y los objetos míticos no llevan estrellas.
+  function rarezas() {
+    const n = Array.from({ length: 7 }, () => ({ have: 0, tot: 0 })), TIPOS = ['gif', 'esc', 'per', 'art', 'skin', 'v3d'];
+    for (const r of albumFilter === 'all' ? TIPOS : TIPOS.filter((x) => x === albumFilter)) for (const s of listByR(r)) { const c = n[starsOf(s.key)], mia = !!S.cards[s.key]; c.have += +mia; if (mia || missOn()) c.tot++; }
+    return n;
+  }
+  function rzHtml(n, rz) {
+    if (n.filter((c) => c.tot).length < 2) return ''; // con una sola rareza no hay nada que elegir
+    const b = (st, dentro, c, nombre) => `<button type="button" class="sb-rzf${st ? ' sb-rzf' + st : ''}${st === rz ? ' on' : ''}" data-nav data-rz="${st}" title="${nombre}" aria-pressed="${st === rz}">${dentro}${c ? `<small>${c.have.toLocaleString('es')}${missOn() ? ` / ${c.tot.toLocaleString('es')}` : ''}</small>` : ''}</button>`;
+    return `<div class="sb-rzfs">${b(0, '<span>Todas</span>', null, 'Todas las rarezas')}${[1, 2, 3, 4, 5, 6].filter((st) => n[st].tot).map((st) => b(st, `<i>${st === 6 ? CROWN_SVG : STAR_SVG.repeat(st)}</i>`, n[st], st === 6 ? 'Animada' : STAR_NAME[st])).join('')}</div>`;
+  }
   function filters() {
     if (!pools) buildPools();
     const owned = new Map();
@@ -919,16 +930,17 @@
     list.push({ id: 'skin', name: 'Avatares y skins', have: skins.filter((s) => S.cards[s.key]).length, tot: skins.length });
     return list;
   }
-  function paintAlbum(el) {
+  function paintAlbum(el, foco) {
     albumEl = el; el.classList.add('sb-screen', 'sb-album');
     const fl = filters();
     if (!fl.some((f) => f.id === albumFilter)) albumFilter = 'all';
     let cards = [];
-    const miss = missOn();
+    const miss = missOn(), porRz = rarezas(), rz0 = porRz[albumRz].tot ? albumRz : 0, rzs = rzHtml(porRz, rz0), rz = rzs ? rz0 : 0, vale = (k) => !rz || (!/^[go]:/.test(k) && starsOf(k) === rz);
+    // si en este apartado no hay de esa rareza, salen todas
     const gap = (n) => `<div class="sb-gap"><b>?</b><small>Nº ${String(n).padStart(3, '0')}</small></div>`;
     // 1.13.0: la carta que falta sale en su sitio, a contraluz (silueta oscura con el color de su tipo y el nombre en gris)
     const slot = (s, r, i) => (S.cards[s.key] ? cardHtml({ k: s.key, r }, 'data-nav data-k="' + esc(s.key) + '"') : miss ? cardHtml({ k: s.key, r }, 'data-nav data-miss="1"').replace('class="sb-card ', 'class="sb-card sb-miss ') : gap(i + 1));
-    if (albumFilter === 'esc' || albumFilter === 'per' || albumFilter === 'art' || albumFilter === 'v3d' || albumFilter === 'skin' || albumFilter === 'gif') cards = listByR(albumFilter).map((s, i) => slot(s, albumFilter, i));
+    if (albumFilter === 'esc' || albumFilter === 'per' || albumFilter === 'art' || albumFilter === 'v3d' || albumFilter === 'skin' || albumFilter === 'gif') cards = listByR(albumFilter).map((s, i) => vale(s.key) && slot(s, albumFilter, i)).filter(Boolean);
     else if (albumFilter === 'obj') cards = OBJS.map((o, i) => (S.cards['o:' + o.id] ? cardHtml({ k: 'o:' + o.id, r: 'obj' }, 'data-nav data-k="o:' + o.id + '"') : gap(i + 1)));
     else {
       const full = albumFilter === 'all' && miss; // con las siluetas, «Todas» enseña la colección entera por tipo y número
@@ -936,19 +948,19 @@
       const ORD = { gif: 0, leg: 0, obj: 1, v3d: 1, art: 2, skin: 3, per: 3, esc: 4, rar: 5, com: 6 };
       cards = ks.map((k) => {
         const r = k.startsWith('n:') ? (sceneByKey(k) ? 'gif' : null) : k.startsWith('k:') ? (sceneByKey(k) ? 'skin' : null) : k.startsWith('v:') ? (sceneByKey(k) ? 'v3d' : null) : k.startsWith('e:') ? (sceneByKey(k) ? 'esc' : null) : k.startsWith('p:') ? (sceneByKey(k) ? 'per' : null) : k.startsWith('a:') ? (sceneByKey(k) ? 'art' : null) : k.startsWith('o:') ? null : (pools.byId.get(k.slice(2)) ? rarityOf(pools.byId.get(k.slice(2))) : null);
-        return r ? { k, r } : null;
+        return r && vale(k) ? { k, r } : null;
       }).filter(Boolean).sort((a, b) => ORD[a.r] - ORD[b.r] || String(S.cards[b.k].d).localeCompare(S.cards[a.k].d))
         .map((c) => cardHtml(c, `data-nav data-k="${esc(c.k)}"`));
-      if (full) for (const r of ['gif', 'esc', 'per', 'art', 'skin', 'v3d']) listByR(r).forEach((s, i) => cards.push(slot(s, r, i)));
+      if (full) for (const r of ['gif', 'esc', 'per', 'art', 'skin', 'v3d']) listByR(r).forEach((s, i) => { if (vale(s.key)) cards.push(slot(s, r, i)); });
     }
     const dirOpen = albumFilter === 'skin' ? (api.avatarSkinsOpenDir ? () => api.avatarSkinsOpenDir('') : null) : albumFilter === 'v3d' ? api.vitrinaOpenDir : albumFilter === 'esc' ? api.escenasOpenDir : albumFilter === 'per' ? api.personajesOpenDir : albumFilter === 'art' ? api.arteOpenDir : albumFilter === 'gif' ? api.animadasOpenDir : null;
     const cnt = { leg: 0, rar: 0, rep: 0 };
     for (const [k, v] of Object.entries(S.cards)) { if (v.n > 1) cnt.rep += v.n - 1; if (k.startsWith('g:')) { const g = pools.byId.get(k.slice(2)); if (g) { const r = rarityOf(g); if (r === 'leg') cnt.leg++; if (r === 'rar') cnt.rar++; } } }
     put(el, `<aside class="sb-side"><div class="hero-kicker sb-kick">Mi álbum</div><h1 class="hero-title sb-mid">${ownedCount().toLocaleString('es')} ${ownedCount() === 1 ? 'carta' : 'cartas'}</h1>${miss ? `<div class="sb-midof">de ${totalCards().toLocaleString('es')}</div>` : ''}
       <div class="sb-filters">${fl.map((f) => `<div class="sb-filter${f.id === albumFilter ? ' on' : ''}" data-f="${esc(f.id)}"><div><span>${esc(f.name)}</span><span>${f.have.toLocaleString('es')} / ${f.tot.toLocaleString('es')}</span></div><i style="--p:${f.tot ? Math.max(f.have ? 0.01 : 0, f.have / f.tot) : 0}"></i></div>`).join('')}</div>
-      <div class="sb-chips"><span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span><span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span><span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
+      <div class="sb-chips">${cnt.leg ? `<span>◆ ${cnt.leg} ${cnt.leg === 1 ? 'legendaria' : 'legendarias'}</span>` : ''}${cnt.rar ? `<span>◆ ${cnt.rar} ${cnt.rar === 1 ? 'rara' : 'raras'}</span>` : ''}<span>${cnt.rep} ${cnt.rep === 1 ? 'repetida' : 'repetidas'}</span></div>
       ${dirOpen ? `<button type="button" class="museo-chip sb-dirbtn" data-nav data-act="dir">Abrir la carpeta de ${albumFilter === 'skin' ? 'avatares' : albumFilter === 'per' ? 'personajes' : albumFilter === 'art' ? 'arte' : albumFilter === 'gif' ? 'animadas' : albumFilter === 'v3d' ? 'la vitrina' : 'escenas'}</button>` : ''}</aside>
-      <div class="sb-grid">${cards.length ? (dentro = new Map(), cards.map(soloMarco).join('')) : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'gif' ? 'Pon GIF animados o vídeos cortos (.mp4, .webm) en Relicario-datos\\cartas\\animadas con el nombre «Título - Juego». Son las cartas más raras de los sobres; al abrirlas con A se ven enteras, a pantalla completa.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div>`);
+      <div class="sb-main">${rzs}<div class="sb-grid">${cards.length ? (dentro = new Map(), cards.map(soloMarco).join('')) : `<p class="sb-empty">${albumFilter === 'esc' ? 'Pon imágenes en Relicario-datos\\cartas\\escenas con el nombre «Título - Juego» y saldrán en los sobres.' : albumFilter === 'per' ? 'Pon imágenes de personajes en Relicario-datos\\cartas\\personajes con el nombre «Nombre - Juego» y saldrán en los sobres.' : albumFilter === 'v3d' ? 'Pon modelos 3D en Relicario-datos\\vitrina con el nombre «Nombre - Juego». Cada uno es una carta de los sobres y, cuando te toca, se desbloquea en la Vitrina.' : albumFilter === 'skin' ? 'Las skins salen de tus avatares: mete varias imágenes de un personaje en Relicario-datos\\usuario\\avatares\\«personaje» (por ejemplo avatares\\knight). La primera es la del logro; las demás salen aquí en los sobres, solo de personajes que ya tienes desbloqueados. Los personajes sin logro («Quirrel - Hollow Knight») salen aquí como avatares nuevos.' : albumFilter === 'gif' ? 'Pon GIF animados o vídeos cortos (.mp4, .webm) en Relicario-datos\\cartas\\animadas con el nombre «Título - Juego». Son las cartas más raras de los sobres; al abrirlas con A se ven enteras, a pantalla completa.' : albumFilter === 'art' ? 'Pon pósters, anuncios de revista, páginas de artbook o ilustraciones en Relicario-datos\\cartas\\arte con el nombre «Título - Juego» y saldrán en los sobres.' : 'Aún no tienes cartas aquí. ¡Abre tu sobre!'}</p>`}</div></div>`);
     fitCovers(el);
     cercanas(el.querySelector('.sb-grid'));
     // 2.15.9: si el apartado elegido queda abajo (Avatares y skins), la lista baja hasta él.
@@ -959,7 +971,14 @@
     const dir = el.querySelector('[data-act="dir"]'); if (dir) dir.onclick = () => dirOpen();
     // 1.14.1: los apartados de la izquierda también se eligen con clic (con mando, LB/RB)
     el.querySelectorAll('.sb-filter[data-f]').forEach((b) => { b.onclick = () => { if (b.dataset.f === albumFilter) return; albumFilter = b.dataset.f; B.play('move'); paintAlbum(el); }; });
-    setTimeout(() => { B.focus(el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')); B.hints(); }); // 2.16.2: con la carta ya enfocada (X «Ver en 3D»)
+    el.querySelectorAll('.sb-rzf').forEach((b) => { b.onclick = () => ponRareza(+b.dataset.rz === rz ? 0 : +b.dataset.rz, true); });
+    setTimeout(() => { B.focus((foco && el.querySelector('.sb-rzf.on')) || el.querySelector('.sb-grid [data-nav]') || el.querySelector('[data-nav]')); B.hints(); }); // 2.16.2: con la carta ya enfocada (X «Ver en 3D»)
+  }
+  function ponRareza(st, foco) { albumRz = st; B.play('move'); paintAlbum(albumEl, foco); B.hints(); }
+  // LT/RT: la rareza anterior o la siguiente de las que hay en el apartado. LB/RB sigue cambiando de apartado.
+  function pasaRareza(d) {
+    const n = rarezas(), l = [0, 1, 2, 3, 4, 5, 6].filter((st) => !st || n[st].tot); if (l.length < 3) return;
+    ponRareza(l[(Math.max(0, l.indexOf(albumRz)) + d + l.length) % l.length]);
   }
   // 4.10.2: con más de mil cartas, dibujarlas (y mover su brillo) todas a la vez iba a tirones. Las que están lejos de lo
   // que se ve guardan su sitio sin dibujarse (sb-lejos) y se dibujan unas pantallas antes de llegar a ellas.
@@ -991,10 +1010,11 @@
     render: (el) => { entrando = true; ready.then(() => loadScenes()).then(() => { entrando = false; paintAlbum(el); B.hints(); }); },
     onShow: () => { if (albumEl && !entrando && B.screen === 'sobres-album') paintAlbum(albumEl); }, // al entrar ya lo pinta render
     get crumb() { return ['Explorar', 'Sobres', 'Mi álbum']; },
-    hints: () => (document.getElementById('sb-scene') ? sceneHints() : [['LB RB', 'Apartado'], ['A', 'Ver'], ...(can3d(albumKey()) ? [['X', 'Ver en 3D']] : []), ['B', 'Volver']]),
+    hints: () => (document.getElementById('sb-scene') ? sceneHints() : [['LB RB', 'Apartado'], ...(albumEl && albumEl.querySelector('.sb-rzfs') ? [['LT RT', 'Rareza']] : []), ['A', B.focused && B.focused.dataset.rz ? 'Elegir' : 'Ver'], ...(can3d(albumKey()) ? [['X', 'Ver en 3D']] : []), ['B', 'Volver']]),
     onAction: (a) => {
       if (document.getElementById('sb-scene')) return sceneAction(a);
       if (a === 'mark') { const k = albumKey(); if (can3d(k)) show3d(k); return true; } // 2.16.2
+      if (a === 'pagePrev' || a === 'pageNext') { pasaRareza(a === 'pageNext' ? 1 : -1); return true; }
       if (a === 'prev' || a === 'next') {
         const fl = filters(), i = fl.findIndex((f) => f.id === albumFilter);
         albumFilter = fl[(i + (a === 'next' ? 1 : -1) + fl.length) % fl.length].id;
