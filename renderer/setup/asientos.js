@@ -123,9 +123,9 @@ export const ASIENTOS = [
   { k: 'm-sofa-bajo', v0: 1, t: 'Sofá bajo sin brazos', s: `${S} · 128 × 80 × 66 cm`, ...pie, zona: { u: 1440, r: 90 }, ...te, haz: async (v) => sofaBajo(v) },
   { k: 'm-butaca', v0: 7, t: 'Butaca de madera y cojines', s: `${S} · 64 × 74 × 77 cm`, ...pie, zona: { u: 1700, r: 75 }, ...te, haz: async (v) => butaca(v) },
   { k: 'm-butaca-redonda', t: 'Butaca redonda', s: `${S} · 73 × 73 × 67 cm`, ...pie, zona: { u: 1700, r: 75 }, ...te, haz: async (v) => butacaRedonda(v) },
-  { k: 'm-puf', v0: 4, t: 'Puf de punto', s: `${S} · 48 × 35 cm`, ...pie, zona: { u: 1480, x: 1150, r: 0 }, ...te, haz: async (v) => puf(v) },
+  { k: 'm-puf', v0: 4, t: 'Puf de punto', s: `${S} · 48 × 35 cm`, ...pie, zona: { u: 1480, x: 1240, r: 0 }, ...te, haz: async (v) => puf(v) },
   { k: 'm-escritorio', v0: 6, t: 'Escritorio con cajonera', s: `${S} · 140 × 60 × 73 cm`, ...pie, zona: { u: 300, r: 90 }, ...col, haz: async (v) => escritorio(v) },
   { k: 'm-taburete', v0: 6, t: 'Taburete', s: `${S} · 38 × 45 cm`, ...pie, zona: { u: 300, x: 860, r: 90 }, ...col, haz: async (v) => taburete(v) },
-  { k: 'm-redonda', v0: 7, t: 'Alfombra redonda', s: `${S} · 150 cm, se pueden poner muebles encima`, ...pie, plano: 1, zona: { u: 1480, x: 1150, r: 0 }, ...te, haz: async (v) => alfombra(v) },
+  { k: 'm-redonda', v0: 7, t: 'Alfombra redonda', s: `${S} · 150 cm, se pueden poner muebles encima`, ...pie, plano: 1, zona: { u: 1480, x: 1240, r: 0 }, ...te, haz: async (v) => alfombra(v) },
   { k: 'm-columna', t: 'Lámpara de pie de papel', s: `${S} · 22 × 117 cm, alumbra`, ...pie, zona: { u: 1660, x: 200, r: 0 }, haz: async () => lampara() },
 ];
