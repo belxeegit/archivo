@@ -33,13 +33,22 @@
   function quieta(T, r) {
     const rt = (samples) => { const o = new T.WebGLRenderTarget(4, 4, { samples, depthBuffer: samples > 0, minFilter: T.LinearFilter, magFilter: T.LinearFilter, generateMipmaps: false }); o.texture.colorSpace = T.SRGBColorSpace; o.texture.internalFormat = 'RGBA8'; o.isXRRenderTarget = true; return o; };
     // isXRRenderTarget: three dibuja en ellos con el mismo tono y los mismos colores que en la pantalla; si no, al pararse cambiaría la luz.
-    let trozo = null, foto = null; const c2 = new T.PerspectiveCamera(), v = new T.Vector4(), cam0 = new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), sc = new T.Scene();
+    let trozo = null, foto = null, clara = null, total = N * N, sumar = null; const c2 = new T.PerspectiveCamera(), v = new T.Vector4(), cam0 = new T.OrthographicCamera(-1, 1, 1, -1, -1, 1), sc = new T.Scene();
     const mat = new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: null } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'varying vec2 u; uniform sampler2D t; void main() { gl_FragColor = vec4(texture2D(t, u).rgb, 1.0); }' });
     const q = new T.Mesh(new T.PlaneGeometry(2, 2), mat); q.frustumCulled = false; sc.add(q);
+    // 5.19.0: una luz que cambia sin parar (la de la tele). «foto» se hace sin ella y «clara» con ella en blanco; lo que va de una a otra, en luz
+    // de verdad (deshaciendo el tono de la pantalla), se suma del color que toque. Sale lo mismo que dibujar el cuarto entero, sin dibujarlo.
+    const TONO = `varying vec2 u; uniform sampler2D t, t2; uniform vec3 c;
+const mat3 E = mat3( .59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777 ), F = mat3( 1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602 );
+vec3 lin( vec3 v ) { return mix( v / 12.92, pow( ( v + .055 ) / 1.055, vec3( 2.4 ) ), step( .04045, v ) ); }
+vec3 pan( vec3 v ) { return mix( v * 12.92, 1.055 * pow( v, vec3( 1. / 2.4 ) ) - .055, step( .0031308, v ) ); }
+vec3 ida( vec3 v ) { v = E * v; v = ( v * ( v + .0245786 ) - .000090537 ) / ( v * ( .983729 * v + .4329510 ) + .238081 ); return pan( clamp( F * v, 0., 1. ) ); }
+vec3 vuelta( vec3 v ) { v = clamp( inverse( F ) * lin( v ), 0., .995 ); vec3 a = 1. - .983729 * v, b = .0245786 - .4329510 * v, d = - .000090537 - .238081 * v; return max( inverse( E ) * ( ( - b + sqrt( max( b * b - 4. * a * d, 0. ) ) ) / ( 2. * a ) ), 0. ); }
+void main() { vec3 a = texture2D( t, u ).rgb, b = texture2D( t2, u ).rgb; vec3 l = vuelta( a ); gl_FragColor = vec4( a + ida( l + max( vuelta( b ) - l, 0. ) * c ) - ida( l ), 1. ); }`;
     let paso = 0, w = 0, h = 0; const vieja = { p: new T.Vector3(), q: new T.Quaternion(), m: new T.Matrix4(), s: '' };
     const copia = (tex, a) => { mat.uniforms.t.value = tex; const x = r.autoClear; r.autoClear = false; r.setRenderTarget(a); r.render(sc, cam0); r.autoClear = x; };
     const api = {
-      get lista() { return paso === N * N; },
+      get lista() { return paso === total; },
       // ¿Sigue todo igual que en el último fotograma dibujado? «senal»: lo que puede cambiar sin que se mueva la cámara.
       igual(cam, senal) {
         const d = vieja.s === senal && vieja.p.distanceToSquared(cam.position) < 0.0025 && 1 - Math.abs(vieja.q.dot(cam.quaternion)) < 2e-9 && cam.projectionMatrix.elements.every((x, i) => Math.abs(x - vieja.m.elements[i]) < 2e-5);
@@ -47,19 +56,22 @@
       },
       repite() { paso = 0; }, // ha cambiado un pelo la luz: se rehace sin quitar la que hay
       // El siguiente trozo. ancho y alto: los de la foto, en puntos de la pantalla.
-      dibuja(escena, cam, ancho, alto) {
-        if (paso >= N * N) return true;
-        if (!paso) { // la cámara de ahora vale para los cuatro trozos
+      // foco(si, f): si hay una luz que cambia, hace f con ella en blanco o apagada. Entonces son el doble de trozos.
+      dibuja(escena, cam, ancho, alto, foco) {
+        if (paso >= total) return true;
+        if (!paso) { total = N * N * (foco ? 2 : 1); // la cámara de ahora vale para los cuatro trozos
           w = ancho; h = alto; if (!trozo) { trozo = rt(4); foto = rt(0); } if (trozo.width !== w || trozo.height !== h) { trozo.setSize(w, h); foto.setSize(w, h); }
+          if (foco) { if (!clara) clara = rt(0); if (clara.width !== w || clara.height !== h) clara.setSize(w, h); }
           c2.copy(cam, false); c2.matrixAutoUpdate = false; c2.matrixWorldAutoUpdate = false; c2.matrixWorld.copy(cam.matrixWorld); c2.matrixWorldInverse.copy(cam.matrixWorldInverse);
           const o = cam.view && cam.view.enabled ? cam.view : { fullWidth: 1000 * cam.aspect, fullHeight: 1000, offsetX: 0, offsetY: 0, width: 1000 * cam.aspect, height: 1000 }; api.v = { ...o };
         }
-        const i = paso % N, j = Math.floor(paso / N), o = api.v; c2.setViewOffset(o.fullWidth, o.fullHeight, o.offsetX + (i * o.width) / N, o.offsetY + (j * o.height) / N, o.width / N, o.height / N);
-        const x = r.autoClear; r.autoClear = false; r.setRenderTarget(trozo); r.clear(); r.render(escena, c2); r.autoClear = x;
+        const i = paso % N, j = Math.floor(paso / N) % N, o = api.v, da = paso < N * N ? foto : clara; c2.setViewOffset(o.fullWidth, o.fullHeight, o.offsetX + (i * o.width) / N, o.offsetY + (j * o.height) / N, o.width / N, o.height / N);
+        const x = r.autoClear; r.autoClear = false; r.setRenderTarget(trozo); r.clear(); if (foco) foco(da === clara, () => r.render(escena, c2)); else r.render(escena, c2); r.autoClear = x;
         const x0 = Math.round((i * w) / N), x1 = Math.round(((i + 1) * w) / N), y1 = h - Math.round((j * h) / N), y0 = h - Math.round(((j + 1) * h) / N);
-        foto.viewport.set(x0, y0, x1 - x0, y1 - y0); foto.scissor.copy(foto.viewport); foto.scissorTest = true; copia(trozo.texture, foto); r.setRenderTarget(null); return ++paso === N * N;
+        da.viewport.set(x0, y0, x1 - x0, y1 - y0); da.scissor.copy(da.viewport); da.scissorTest = true; copia(trozo.texture, da); r.setRenderTarget(null); return ++paso === total;
       },
-      pinta() { copia(foto.texture, null); },
+      tinte(x, y, z) { if (!sumar) sumar = new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { t: { value: null }, t2: { value: null }, c: { value: new T.Vector3() } }, vertexShader: mat.vertexShader, fragmentShader: TONO }); sumar.uniforms.c.value.set(x, y, z); }, // de qué color y con qué fuerza está ahora
+      pinta() { if (total === N * N) return copia(foto.texture, null); sumar.uniforms.t.value = foto.texture; sumar.uniforms.t2.value = clara.texture; q.material = sumar; copia(foto.texture, null); q.material = mat; },
     };
     return api;
   }
