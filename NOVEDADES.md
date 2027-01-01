@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.18.1
+
+- **Más juegos de Neo Geo con su nombre en la recreativa**: Street Hoop y más de 90 (Top Hunter, World Heroes, Sengoku, Twinkle Star Sprites…) ya no salen con el
+  nombre corto del archivo, y te avisa si les falta `neogeo.zip`.
+
 ## 5.17.1
 
 - **La ventana de Tu setup cobra vida**: cuatro vistas nuevas que son grabaciones de verdad, vistas desde alto: Basilea con su río, el puerto de Copenhague, una costa con olas y pinos movidos por el viento.
