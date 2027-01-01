@@ -4,7 +4,10 @@
 // Los materiales de siempre se quedan; solo se les añade leer esto («viste»). Apagado (U.k = 0), todo se ve como antes.
 import * as T from '../vendor/three/three.module.min.js';
 import { CX, SUELO, ZT, ladoX, LADO } from './cuarto.js';
-const LD = 40, DIM = [128, 56, 79], ORG = [CX - 2560, SUELO - 40, ZT - 50]; // cubitos de 4 cm
+import { techoAlto } from './techo.js';
+const LD = 40, DIM = [128, 67, 79], ORG = [CX - 2560, SUELO - 40, ZT - 50]; // cubitos de 4 cm
+// 5.18.0: la cuenta llega hasta el techo. Antes acababa a 2,20 m del suelo y de ahí para arriba se repetía lo último: salían rayas en las paredes.
+const dims = (k) => [DIM[0], Math.ceil((techoAlto(k) - ORG[1]) / LD) + 1, DIM[2]];
 const textura = (d, x, y, z) => { const t = new T.Data3DTexture(d, x, y, z); t.minFilter = t.magFilter = T.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
 
 export function luzSuave({ r, sc, mundo, C4, X }) {
@@ -109,11 +112,11 @@ IncidentLight directLight;`)
       }
       const P = C4.piezas, w = C4.hueco, lim = [C4.lados[0], C4.lados[1], SUELO, ZT], al = P.alf.visible ? { x0: P.alf.position.x - 1150, x1: P.alf.position.x + 1150, z0: P.alf.position.z - 750, z1: P.alf.position.z + 750, c: color(P.ma) } : null, a = sc.environmentIntensity * 1.9;
       if (!hilo) { hilo = new Worker(new URL('./luz-hilo.js', import.meta.url)); hilo.onmessage = ({ data }) => llega(data); hilo.onerror = (e) => { hilo.terminate(); hilo = null; falla(e.message, sello); }; }
-      hilo.postMessage({ n: mio, dim: DIM, org: ORG, lado: LD, pts, cols, luces, amb: [a, a, a], caja: { lim, pared: color(P.pared), suelo: color(P.suelo), alfombra: al, hueco: w } }, [pts.buffer, cols.buffer]); hechoN = mio; api.prepara = Math.round(performance.now() - t0); sello = s;
+      const dim = dims(C4.est.techo); hilo.postMessage({ n: mio, dim, techo: techoAlto('liso'), org: ORG, lado: LD, pts, cols, luces, amb: [a, a, a], caja: { lim, pared: color(P.pared), suelo: color(P.suelo), alfombra: al, hueco: w } }, [pts.buffer, cols.buffer]); hechoN = mio; api.prepara = Math.round(performance.now() - t0); sello = s;
     } catch (e) { falla(e, s); }
   }
   function llega(d) {
-    tercia = false; if (d.n !== pide) return; fallos = 0; api.ms = d.ms; if (U.lzV.value !== nada) { U.lzV.value.image.data = d.s; U.lzV.value.needsUpdate = true; } else U.lzV.value = textura(d.s, DIM[0], DIM[1], DIM[2] * 3); U.lzT.value = d.tope; cara = 0; api.nueva = true;
+    tercia = false; if (d.n !== pide) return; fallos = 0; api.ms = d.ms; const v = U.lzV.value; if (v !== nada && v.image.height === d.dim[1]) { v.image.data = d.s; v.needsUpdate = true; } else { U.lzV.value = textura(d.s, d.dim[0], d.dim[1], d.dim[2] * 3); U.lzD.value.set(...d.dim).multiplyScalar(LD); if (v !== nada) v.dispose(); } U.lzT.value = d.tope; cara = 0; api.nueva = true;
   }
   // El reflejo: seis fotos desde el centro, una por fotograma. Solo ahí hay techo y pared de detrás, que en el cuarto no se dibujan.
   let tapa = null, plano = null, limpia = null; const centro = new T.Vector3(CX, 420, 620), FRENTE = 3300, TECHO = 2050;
@@ -125,8 +128,8 @@ IncidentLight directLight;`)
       tapa = new T.Group(); const m = new T.MeshBasicMaterial({ side: T.DoubleSide }), luz = new T.MeshBasicMaterial({ side: T.DoubleSide }), pl = (w, h, x, y, z, rx, q = m) => { const o = new T.Mesh(new T.PlaneGeometry(w, h), q); o.position.set(x, y, z); o.rotation.x = rx; tapa.add(o); }; pl(9000, 9000, CX, TECHO, 1500, Math.PI / 2); pl(9000, 6000, CX, 1500, FRENTE, 0); pl(1500, 500, CX - 700, TECHO - 20, 900, Math.PI / 2, luz); pl(1500, 500, CX + 1300, TECHO - 20, 900, Math.PI / 2, luz); tapa.userData = { m, luz }; tapa.visible = false; mundo.add(tapa);
     }
     const P = C4.piezas, q = color(P.pared), e = 0.25 * (C4.V.cen + sc.environmentIntensity * 2 + C4.V.claridad / 9000); tapa.userData.m.color.setRGB(q[0] * e + 0.01, q[1] * e + 0.01, q[2] * e + 0.01); tapa.userData.luz.color.copy(C4.cenital.color).multiplyScalar(0.25 + 7 * sc.environmentIntensity);
-    const ocultas = []; if (api.oculta) for (const o of api.oculta()) if (o.visible) { o.visible = false; ocultas.push(o); } tapa.visible = true; const x = r.autoClear, l = api.cam.children[cara], rk = U.lzR.value, mas = X.cosas.map((c) => c.M && c.M.fuerte && c.M.fuerte(1.9));
-    try { U.lzR.value = 0; r.autoClear = true; r.shadowMap.needsUpdate = true; l.updateMatrixWorld(true); RelicarioNitidez.crudo(T, r, plano, () => r.render(sc, l)); r.setRenderTarget(cubo, cara); r.render(limpia, l); } finally { r.setRenderTarget(null); r.autoClear = x; tapa.visible = false; U.lzR.value = rk; for (const o of ocultas) o.visible = true; for (const f of mas) if (f) f(); }
+    const ocultas = []; if (api.oculta) for (const o of api.oculta()) if (o.visible) { o.visible = false; ocultas.push(o); } tapa.visible = true; const tch = C4.techo.G; tch.visible = false; /* el reflejo tiene el suyo */ const x = r.autoClear, l = api.cam.children[cara], rk = U.lzR.value, mas = X.cosas.map((c) => c.M && c.M.fuerte && c.M.fuerte(1.9));
+    try { U.lzR.value = 0; r.autoClear = true; r.shadowMap.needsUpdate = true; l.updateMatrixWorld(true); RelicarioNitidez.crudo(T, r, plano, () => r.render(sc, l)); r.setRenderTarget(cubo, cara); r.render(limpia, l); } finally { r.setRenderTarget(null); r.autoClear = x; tapa.visible = false; tch.visible = true; U.lzR.value = rk; for (const o of ocultas) o.visible = true; for (const f of mas) if (f) f(); }
     if (++cara < 6) return; cara = -1; const v = meta; meta = pmrem.fromCubemap(cubo.texture, v || undefined); U.lzE.value = meta.texture; U.lzA.value.set(C4.lados[0], SUELO, ZT + 200); U.lzB.value.set(C4.lados[1], TECHO, FRENTE); U.lzC.value.copy(centro); if (!sube) { sube = 1e-3; U.lzR.value = 1e-3; }
   }
   // Encendida, las luces de relleno van dentro del cálculo y dejan de costar en cada punto. Apagada en Ajustes, todo como antes de la 5.11.0.
