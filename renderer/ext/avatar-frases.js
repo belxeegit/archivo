@@ -803,5 +803,5 @@ window.RelicarioFrasesNombres = [
   ['teddie', 'persona|p4', 'Teddie - Persona 4'],
   ['(adelbert )?steiner', 'final fantasy (ix|9)|ff ?(ix|9)', 'Steiner - Final Fantasy IX'],
   ['drippy', 'ni ?no ?kuni', 'Drippy - Ni no Kuni'],
-  ['((el )?vendedor de (las )?mascaras( felices)?|(the )?happy mask salesman|mask salesman)', 'majora|zelda', "Happy Mask Salesman - Majora's Mask"],
+  ['((el )?vendedor de (las )?mascaras( felices)?|(the )?happy mask salesman|mask salesman)', 'majoras?|zelda', "Happy Mask Salesman - Majora's Mask"],
 ];
