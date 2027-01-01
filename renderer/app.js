@@ -502,12 +502,27 @@
   function fondoConVideo(on, ya) {
     clearTimeout(tapT); tapT = 0;
     if (!on && !ya) { tapT = setTimeout(() => fondoConVideo(false, true), 900); return; } // por si no llega otro fondo
-    $('#bg').classList.toggle('con-video', on);
+    $('#bg').classList.toggle('con-video', on); document.body.classList.toggle('fondo-video', on);
     document.querySelectorAll('#bg .bg-video.out').forEach((v) => {
       if (v.dataset.fin) return;
-      v.dataset.fin = '1'; v.classList.remove('act');
-      setTimeout(() => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }, 1250);
+      v.dataset.fin = '1'; v.classList.remove('act'); if (v._suave) v._suave.classList.remove('act');
+      setTimeout(() => { if (v._suave) v._suave.remove(); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }, 1250);
     });
+  }
+  // 5.7.1: en Pestañas laterales, detrás de la carátula va el mismo vídeo desenfocado (antes, la portada: se notaba el corte), y se
+  // aclara poco a poco hacia la derecha. Es un dibujo muy pequeño estirado, uno por fotograma del vídeo: casi no cuesta.
+  function videoSuave(v) {
+    const c = document.createElement('canvas'), W = c.width = 192, x = c.getContext('2d');
+    c.className = 'bg-video-suave'; v._suave = c; v.after(c);
+    const pinta = () => {
+      if (!c.isConnected || !v.videoWidth) return;
+      v.requestVideoFrameCallback(pinta);
+      if (current() !== 'detail' || !document.documentElement.classList.contains('ficha-pestanas')) return;
+      const H = Math.max(1, Math.round(W * innerHeight / innerWidth)); if (c.height !== H) c.height = H; // la forma de la ventana, para que encaje con el vídeo
+      const e = Math.max(W / v.videoWidth, H / v.videoHeight) * 1.06, w = v.videoWidth * e, h = v.videoHeight * e; // «cover», con margen para que el borde no se aclare
+      x.filter = 'blur(3.6px)'; x.drawImage(v, (W - w) / 2, (H - h) / 2, w, h);
+    };
+    pinta(); void c.offsetWidth; c.classList.add('act');
   }
   const fondoPuesto = () => { if (tapT) fondoConVideo(false, true); };
   function stopBgTrailer(ya) {
@@ -531,7 +546,7 @@
       Object.assign(v, { src: g.video, muted: true, loop: true, autoplay: true, playsInline: true });
       v.className = 'bg-video';
       v.dataset.gid = g.id;
-      v.addEventListener('playing', () => { if (!v.classList.contains('out')) { v.classList.add('act'); fondoConVideo(true); } }, { once: true });
+      v.addEventListener('playing', () => { if (!v.classList.contains('out')) { v.classList.add('act'); videoSuave(v); fondoConVideo(true); } }, { once: true });
       v.addEventListener('error', () => { if (!v.classList.contains('out')) stopBgTrailer(true); }); // vídeo roto: vuelve la portada
       $('#bg').appendChild(v);
     }, +(bgj.trailerDelay ?? 2500));
@@ -2241,7 +2256,7 @@
         ${lib.platforms.filter((p) => p.photoCredit).map((p) => `<p><b>Foto de ${esc(p.name)}</b>: ${esc(p.photoCredit)}.</p>`).join('')}
         ${(window.RELICARIO_MUSEO_MAS || []).length ? `<p><b>Fotos del Museo</b> (Wikimedia Commons, sin fondo): ${window.RELICARIO_MUSEO_MAS.map((x) => `${esc(x.name)}, de ${esc(x.foto)}`).join('; ')}.</p>` : ''}
         ${window.RelicarioConsolas ? `<p><b>Consolas y tele en 3D</b> (Sketchfab, licencia CC BY 4.0, y la PlayStation CC BY-NC-SA 4.0; aligeradas y adaptadas): ${RelicarioConsolas.creditos.map(([n, a]) => `${esc(n)}, de ${esc(a)}`).join('; ')}. La Dreamcast está modelada para relicario. Maderas, suelo, lámparas, plantas, radiocasete, walkman y patito: Poly Haven, CC0. Enlaces a cada modelo en consolas3d/CREDITOS.md.</p>` : ''}
-        <p><b>Las vistas de la ventana de Tu setup</b>: Ámsterdam, «Amsterdam Sunset (Timelapse)», de David Shamma (flickr.com/photos/71774264@N00/28664639612), licencia CC BY 2.0 (creativecommons.org/licenses/by/2.0), retocada. El mar, Venecia, los rascacielos y la nieve son panoramas de Poly Haven, CC0, retocados; los cielos, también.</p>
+        <p><b>Las vistas de la ventana de Tu setup</b>: panoramas de Poly Haven (polyhaven.com), CC0, retocados; los cielos, también.</p>
         <p><b>Datos y arte de juegos</b>: según las fuentes que use el importador (libretro-thumbnails, ScreenScraper, IGDB, VGMdb…). Cada imagen indica su fuente en la pestaña Arte.</p>
         <p><b>Fuentes</b>: Unbounded, Manrope y Chakra Petch, con licencia SIL Open Font License 1.1.</p>
         <p><b>Manuales en PDF</b>: pdf.js de Mozilla, con licencia Apache 2.0.</p>

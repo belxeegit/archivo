@@ -14,7 +14,7 @@ const AN = 1500, AL = 1150, HONDO = 130, CERCO = 66; // el hueco, el grosor de l
 export const ALTURA = 690; // el centro del hueco
 // Las vistas (elige: «Cuarto»). Cada foto es un trozo de panorama de 180° de ancho, del 45 de arriba al -60 de abajo; créditos en arte/vistas/CREDITOS.md.
 const url = (n) => new URL(`./arte/vistas/${n}.webp`, import.meta.url).href;
-export const VISTAS = [['amsterdam', 'Ámsterdam'], ['mar', 'El mar'], ['venecia', 'Venecia'], ['ciudad', 'Rascacielos'], ['nieve', 'Nieve']].map(([k, t]) => [k, t, `center / cover url("${url(k + '-mini')}")`]);
+export const VISTAS = [['amsterdam', 'Ámsterdam'], ['mar', 'El mar'], ['venecia', 'Venecia'], ['pueblo', 'Pueblo junto al mar'], ['ocaso', 'Ciudad del Cabo'], ['cala', 'Una cala'], ['lago', 'El lago'], ['cascada', 'Cascada'], ['bosque', 'Bosque'], ['otono', 'Otoño'], ['nieve', 'Nieve'], ['jardin', 'Jardín chino'], ['ciudad', 'Hamburgo']].map(([k, t]) => [k, t, `center / cover url("${url(k + '-mini')}")`]);
 // Solo se cargan las fotos que tocan; se guardan las cuatro últimas. Se descifran fuera del hilo de dibujo, para que no haya tirón.
 const fotos = new Map();
 function foto(n) {
@@ -39,7 +39,8 @@ vec4 bajan(vec2 p,float an,float f){ float c=floor(p.x/an),r=h1(vec2(c,f)),L=420
   float e=step(yc,y)*smoothstep(L*.98,yc,y), ras=smoothstep(R*.8,R*.45,abs(x))*e; float yy=mod(y,15.)-7.5; vec2 d2=vec2(x-1.2*sin(y),yy); float R2=R*.5*e*step(.35,h1(vec2(floor(y/15.),c+k))); float g2=R2>.3?smoothstep(1.,.7,length(d2)/R2):0.; return vec4(g>.01?d/R:d2/max(R2,.3),max(g,g2),ras); }
 void main(){
   // Lo de fuera es un plano paralelo a la pared, un poco por detrás del cristal: se ve con la misma perspectiva que el marco. En alto sigue a los ojos, y así el horizonte no se mueve.
-  vec3 r=vec3(mm,0.)-ojo; float z=max(-r.z,1.); vec2 q=vec2(lado*(mm.x/1400.+.6*r.x/z),(mm.y-350.*tanh(ojo.y/350.))/1400.+.6*r.y/z); // tangentes de la foto
+  vec3 r=vec3(mm,0.)-ojo; float z=max(-r.z,1.); float baja=.25*tanh(ojo.y/350.)+.6*ojo.y/z; // mirando desde arriba se va viendo lo de abajo, pero sin llegar a los pies
+  vec2 q=vec2(lado*(mm.x/1400.+.6*r.x/z),mm.y*(1./1400.+.6/z)-.6*tanh(baja/.6)); // tangentes de la foto
   float az=atan(q.x); vec2 u=vec2(az/3.14159265+.5,(atan(q.y*cos(az))*57.29578+60.)/105.);
   vec3 c=fuera(u,0.);
   if(agua>.001){

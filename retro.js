@@ -346,12 +346,14 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   function cierra() { if (!vivo()) return false; if (isWin) spawn('taskkill', ['/PID', String(ultimo.pid)], { windowsHide: true, stdio: 'ignore' }); else ultimo.kill('SIGTERM'); return true; }
   // RetroArch: -f lo abre a pantalla completa; para la ventana no hay argumento y se le pasa un ajuste añadido, solo si el
   // suyo está a pantalla completa. Con config_save_on_exit en «false» ese ajuste no se queda guardado en su configuración.
-  function modoRetroarch(exe, modo) {
+  function modoRetroarch(exe, modo, plat) {
     if (modo === 'escena') { // ventana sin marco ni menú, que siga aunque no esté delante, y sin tocar su configuración
-      const f = path.join(dataDir(), 'usuario', 'retroarch-escena.cfg'); fs.mkdirSync(path.dirname(f), { recursive: true });
+      const port = ['gb', 'gbc', 'gba', 'nds'].includes(plat), f = path.join(dataDir(), 'usuario', port ? 'retroarch-escena-portatil.cfg' : 'retroarch-escena.cfg'); fs.mkdirSync(path.dirname(f), { recursive: true });
       // 4.17.1: sin la tecla F, que en RetroArch pone la pantalla completa: rehace la ventana y la imagen deja de llegar (se oye, pero se ve en negro).
       fs.writeFileSync(f, ['input_toggle_fullscreen = "nul"', 'video_fullscreen = "false"', 'video_windowed_fullscreen = "false"', 'video_window_show_decorations = "false"', 'video_window_save_positions = "false"', 'video_window_custom_size_enable = "false"', 'video_scale = "3"',
-        'ui_menubar_enable = "false"', 'pause_nonactive = "false"', 'suspend_screensaver_enable = "true"', 'config_save_on_exit = "false"'].join('\n') + '\n');
+        'ui_menubar_enable = "false"', 'pause_nonactive = "false"', 'suspend_screensaver_enable = "true"',
+        // En las portátiles la imagen tiene que llegar con la forma de su pantalla: la proporción del propio juego (22), sin marcos ni franjas.
+        ...(port ? ['aspect_ratio_index = "22"', 'video_scale_integer = "false"', 'input_overlay_enable = "false"'] : []), 'config_save_on_exit = "false"'].join('\n') + '\n');
       return ['--appendconfig=' + f];
     }
     if (modo === 'completa') return ['-f'];
@@ -369,7 +371,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     if (!p.ok) return p;
     const emu = emuDe(g.platform, p.rom);
     let exe, args;
-    if (emu.kind === 'retroarch') { exe = retroarchExe(); args = ['-L', corePath(exe, emu.core), ...modoRetroarch(exe, modo), p.rom]; }
+    if (emu.kind === 'retroarch') { exe = retroarchExe(); args = ['-L', corePath(exe, emu.core), ...modoRetroarch(exe, modo, g.platform), p.rom]; }
     else { exe = cfg().exes[emu.id]; args = ((emu.modos && emu.modos[modo]) || emu.args).map((a) => (a === '{rom}' ? p.rom : a)); }
     const t0 = Date.now();
     let child;

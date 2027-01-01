@@ -117,18 +117,29 @@
   }
 
   // ---------- Lo que sale en la pantalla ----------
-  const foto = (g) => { const l = B.artOf(g), de = (t) => { const a = l.find((x) => x.type === t && !/\.(mp4|webm)$/i.test(x.src)); return a && a.src; }; return de('title_screen') || de('screenshot') || (g.screenshots || [])[0] || de('fanart') || g.cover || ''; };
+  const foto = (g) => { const l = B.artOf(g), de = (t) => { const a = l.find((x) => x.type === t && !/\.(mp4|webm)$/i.test(x.src)); return a && a.src; }; const u = de('title_screen') || de('screenshot') || (g.screenshots || [])[0]; return { u: u || de('fanart') || g.cover || '', cap: !!u }; }; // cap: es una captura, no una carátula
   async function textura(g) {
-    const cv = document.createElement('canvas'); let b = null; try { const u = foto(g); if (u) b = await createImageBitmap(await (await fetch(u)).blob()); } catch (e) { /* sin imagen */ }
+    const cv = document.createElement('canvas'); let b = null; const { u, cap } = foto(g); try { if (u) b = await createImageBitmap(await (await fetch(u)).blob()); } catch (e) { /* sin imagen */ }
     if (b) { const k = Math.min(1, 1280 / Math.max(b.width, b.height)); cv.width = Math.max(1, Math.round(b.width * k)); cv.height = Math.max(1, Math.round(b.height * k)); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, cv.width, cv.height); b.close(); } else { cv.width = 320; cv.height = 240; }
     const t = new T.CanvasTexture(cv); t.generateMipmaps = false; t.minFilter = T.LinearFilter;
     // Color medio, para la luz que echa la pantalla en el cuarto.
-    const m = document.createElement('canvas'); m.width = m.height = 1; const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 1, 1); return { t, ima: cv.width / cv.height, col: [...x.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+    const m = document.createElement('canvas'); m.width = m.height = 1; const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 1, 1); return { t, cap: cap || !b, ima: cv.width / cv.height, col: [...x.getImageData(0, 0, 1, 1).data].slice(0, 3) };
   }
-  // DS y 3DS: una captura de las dos pantallas juntas se reparte entre la de arriba y la de abajo.
+  // Portátiles: si la imagen no es una captura con la forma de su pantalla (una carátula, por ejemplo), se ve entera sobre ella misma
+  // desenfocada, sin franjas negras. En las de dos pantallas, la de abajo se queda con el desenfoque.
+  function encaja(C, tx) {
+    const P = C.pantallas; if (!P) return tx; const a = P[0].U.asp.value, dos = P.length === 2, r = tx.ima / (dos ? a / 2 : a); if (tx.cap && ((r > 0.9 && r < 1.13) || (C.n === 'nds' && tx.ima > 2.4))) return tx;
+    const im = tx.t.image, W = 960, H = Math.round(W / a), cv = document.createElement('canvas'); cv.width = W; cv.height = dos ? H * 2 : H; const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
+    const pinta = (y, k, filtro) => { const w = im.width * k, h = im.height * k; x.save(); x.beginPath(); x.rect(0, y, W, H); x.clip(); x.filter = filtro; x.drawImage(im, (W - w) / 2, y + (H - h) / 2, w, h); x.restore(); };
+    const llena = Math.max(W / im.width, H / im.height) * 1.12, cabe = Math.min(W / im.width, H / im.height); pinta(0, llena, 'blur(22px) brightness(.55)'); pinta(0, cabe, 'none'); if (dos) pinta(H, llena, 'blur(22px) brightness(.7)');
+    const t = new T.CanvasTexture(cv); t.generateMipmaps = false; t.minFilter = T.LinearFilter; tx.t.dispose(); return { t, ima: cv.width / cv.height, col: tx.col };
+  }
+  // DS y 3DS: una captura de las dos pantallas juntas (una encima de otra o, en DS, una al lado de otra) se reparte entre las dos.
   function emite(C, tx) {
-    const P = C.pantallas || [teleDe(C)], dos = P.length === 2 && tx.ima < 1;
-    P.forEach((p, i) => { p.U.map.value = tx.t; p.U.tro.value.set(0, dos ? (i ? 0 : 0.5) : 0, 1, dos ? 0.5 : 1); p.U.ima.value = dos ? tx.ima * 2 : tx.ima; p.vale = dos || !i; });
+    const P = C.pantallas || [teleDe(C)], dos = P.length === 2 && tx.ima < 1, lado = C.n === 'nds' && tx.ima > 2.4;
+    P.forEach((p, i) => { p.U.map.value = tx.t; p.U.tro.value.set(0, dos ? (i ? 0 : 0.5) : 0, 1, dos ? 0.5 : 1); p.U.ima.value = dos ? tx.ima * 2 : tx.ima; p.vale = dos || lado || !i;
+      if (lado) { p.U.tro.value.set(i * 0.5, 0, 0.5, 1); p.U.ima.value = tx.ima / 2; }
+      if (dos && i && C.n === '3ds') { p.U.tro.value.set(0.1, 0, 0.8, 0.5); p.U.ima.value = tx.ima * 1.6; } }); // la de abajo de la 3DS es más estrecha (320 de 400)
   }
 
   // ---------- La jugada ----------
@@ -145,13 +156,13 @@
   // 3.8.0: tu setup (setup.js) en lugar del rincón de siempre. Si algo falla, el de siempre.
   const ST = () => window.RelicarioSetup, puedeDecorar = () => !!(ST() && activa() && window.RelicarioConsolas);
   async function cuarto(V, C, si, tope) { // tope: lo que se espera a tu setup antes de entrar con el rincón de siempre
-    const s = ST(); if (!s) return; H.C = C; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, H.elegida || porConsola(C)); H.cam.far = si ? 9000 : 6000;
+    const s = ST(); if (!s) return; H.C = C; if (si) { try { if (!(await Promise.race([s.monta(H, V, { suena }).then(() => true), new Promise((ok) => setTimeout(ok, tope || 60000, false))]))) { si = false; console.warn('Tu setup: aún se está preparando; se entra con el rincón de siempre'); } } catch (e) { console.error('Tu setup:', e); si = false; } } s.viste(si, H.elegida || porConsola(C)); H.cam.far = si ? 24000 : 6000;
   }
   function prepara(V, g) {
     if (!puede(g)) return Promise.resolve(null); if (prep && prep.id === g.id) return prep.p;
     if (prep) prep.p.then((x) => { if (x && (!S || S.tx !== x.tx)) x.tx.t.dispose(); });
     const id = g.id, p = (async () => {
-      await habitacion(V); const [C, tx, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]); await cuarto(V, C, !!ST() && ST().activo(), 8000);
+      await habitacion(V); const [C, tx0, medios] = await Promise.all([consola(V, con(g)), textura(g), B.consoleBootMedia ? B.consoleBootMedia(con(g)) : null]), tx = encaja(C, tx0); await cuarto(V, C, !!ST() && ST().activo(), 8000);
       // Todo compilado y en la gráfica antes de empezar, para que la animación no dé ni un tirón.
       if (V.r.compileAsync) await V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null);
       V.r.compile(H.velo, H.vc); V.r.initTexture(tx.t); await sube(V.r); if (!S || S.fase === 'espera') caldea(V, C); return { C, tx, medios };
