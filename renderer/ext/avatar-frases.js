@@ -786,10 +786,10 @@ window.RelicarioFrases = {
   "Protagonista - Metaphor ReFantazio": "Para salvar al príncipe, un viaje por todo Euchronia.",
   "Yukari - Persona 3": "Arco, Io y un evocador en la sien.",
   "Valve Man - Valve": "Una válvula en la cabeza desde 1998.",
-  // ---------- 5.7.1 ----------
+  // ---------- 5.7.2 ----------
   "Robert Robertson - Dispatch": "And they won't keep me from being a hero again.",
 };
-// 5.7.1 · Otros nombres con los que puede venir la imagen («Lace de Hollow Knight», «Vendedor de máscaras - Zelda»…).
+// 5.7.2 · Otros nombres con los que puede venir la imagen («Lace de Hollow Knight», «Vendedor de máscaras - Zelda»…).
 // Solo se miran si no hay frase con el nombre exacto. [personaje, juego, clave de arriba], sin tildes ni signos.
 // Vale el personaje solo o con su juego; si el juego es otro, no («Robert - Fire Emblem» se queda sin frase).
 window.RelicarioFrasesNombres = [

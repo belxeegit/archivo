@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.7.1
+## 5.7.2
 
 - **Frases para tus avatares nuevos:** Franziska von Karma, Lace, Sherma, Mae, Neku, Sackboy, Robert (Dispatch), Teddie, Steiner, Drippy y el vendedor de máscaras.
   La de Robert es nueva y otras siete cambian a citas de su juego.
