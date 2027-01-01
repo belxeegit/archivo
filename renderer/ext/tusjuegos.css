@@ -5,3 +5,31 @@
   display: grid; place-items: center; width: 2.1em; height: 2.1em; padding-left: .14em; border-radius: 99px; box-sizing: border-box;
   font-size: max(11px, .62em); line-height: 1; color: #fff; background: rgba(10, 12, 20, .9);
   box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 4px 12px rgba(0, 0, 0, .55); pointer-events: none; }
+
+/* 5.12.0: panel «Organizar» (Y): a la izquierda cómo se reparten, a la derecha sus grupos. */
+.tj-panel { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-columns: calc(23 * var(--vw)) 1fr; gap: calc(3 * var(--vw)); box-sizing: border-box;
+  padding: max(96px, calc(6.4 * var(--vw))) var(--pad) calc(72px + var(--hints-lift)); background: rgba(8, 9, 13, .96); animation: tj-sale .18s ease-out; }
+@keyframes tj-sale { from { opacity: 0; } }
+.reduce-motion .tj-panel { animation: none; }
+.tj-org > :not(.tj-panel), .tj-org > :not(.tj-panel) * { visibility: hidden !important; }
+body:has(.tj-org) #marco { display: none; }
+.tj-izq { display: flex; flex-direction: column; min-height: 0; }
+.tj-izq h2 { margin: 0 0 calc(1 * var(--vw)); font-size: calc(1.9 * var(--vw)); line-height: 1.1; }
+.tj-modos { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 2px; }
+:where(.tj-panel button) { all: unset; box-sizing: border-box; cursor: pointer; }
+.tj-modos button { flex: none; padding: calc(.5 * var(--vw)) calc(1 * var(--vw)); border-radius: 12px; color: rgba(255, 255, 255, .72); }
+.tj-modos b { display: block; font-size: 1em; font-weight: 700; line-height: 1.25; }
+.tj-modos small { display: block; min-height: 1.3em; font-size: .74em; line-height: 1.3; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tj-modos button.on { background: #fff; color: #101218; }
+.tj-panel.dentro .tj-modos button.on { background: rgba(255, 255, 255, .16); color: #fff; }
+.tj-der { min-height: 0; overflow-y: auto; scrollbar-width: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: calc(.8 * var(--vw)); padding: 4px; }
+.tj-modos::-webkit-scrollbar, .tj-der::-webkit-scrollbar { display: none; }
+.tj-grupo { display: flex; align-items: center; gap: calc(1 * var(--vw)); min-width: 0; height: calc(8.2 * var(--vw)); padding: calc(.7 * var(--vw)); border-radius: 14px; background: rgba(255, 255, 255, .06); scroll-margin: 4px; }
+.tj-grupo.on { background: rgba(255, 255, 255, .17); box-shadow: 0 0 0 2px #fff; }
+.tj-pila { position: relative; flex: none; width: calc(8.4 * var(--vw)); height: 100%; }
+.tj-pila img { position: absolute; left: 0; bottom: 0; max-width: calc(5.6 * var(--vw)); max-height: 100%; border-radius: 3px; box-shadow: 0 2px 10px rgba(0, 0, 0, .55); }
+.tj-pila img:nth-last-child(2) { left: calc(1.5 * var(--vw)); max-height: 88%; }
+.tj-pila img:nth-last-child(3) { left: calc(3 * var(--vw)); max-height: 76%; }
+.tj-nom { min-width: 0; }
+.tj-nom b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: .95em; line-height: 1.2; }
+.tj-nom small { display: block; margin-top: .25em; font-size: .76em; opacity: .7; }

@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 5.12.0
+
+- **Más formas de organizar «Tus juegos»**, para cuando tienes cientos. Además de Discos, Cartuchos y Todos, se pueden repartir por consola, por saga, por género, por época, por estudio,
+  según cómo los llevas en tu diario (jugando, pendientes, sin empezar, jugados, abandonados y favoritos) o de la A a la Z.
+- **Y abre «Organizar»**: eliges cómo se reparten, ves los grupos con sus portadas y cuántos juegos tiene cada uno, y con A vas directo al que quieras. Se recuerda, y también se cambia
+  en Ajustes → Pantalla y tema → «Organizar Tus juegos». Funciona en la estantería 3D, en la lista y en la estantería de Tu setup.
+- En sagas, estudios y épocas los juegos van por año de salida. Ahí, LT y RT saltan de diez en diez.
+- En «Tus juegos», «Otra canción» pasa a R3 (pulsar el stick derecho), porque Y es ahora «Organizar».
+
 ## 5.11.0
 
 - **Tu setup, con luz más real**: sombras suaves en los rincones y debajo de las cosas, el color que unas echan en otras y reflejos de tu propio cuarto. Se calcula una vez, al terminar de colocar, y se queda fijo.
