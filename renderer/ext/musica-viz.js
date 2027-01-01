@@ -119,17 +119,18 @@
       vid = document.createElement('video');
       Object.assign(vid, { src, muted: true, loop: true, autoplay: true, playsInline: true });
       vid.className = 'mu-video'; vid.dataset.src = src;
-      vid.addEventListener('playing', () => vid && vid.classList.add('act'), { once: true });
-      vid.addEventListener('error', () => { if (vid) vid.dataset.bad = '1'; });
+      vid.addEventListener('playing', (e) => { if (vid !== e.target) return; vid.classList.add('act'); B.fondoConVideo(true); }, { once: true });
+      vid.addEventListener('error', (e) => { if (vid === e.target) vid.dataset.bad = '1'; });
       scr.prepend(vid);
     }
     const on = M.current() && M.current().playing;
     if (on && vid.paused) vid.play().catch(() => {});
     else if (!on && !vid.paused) vid.pause();
   }
-  function hideVideo() {
+  function hideVideo(ya) { // ya: se sale de Música; si no, el fondo espera a la portada de la canción siguiente
     if (!vid) return;
     const v = vid; vid = null;
+    if (v.classList.contains('act')) B.fondoConVideo(false, ya);
     v.classList.remove('act');
     setTimeout(() => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); }, 900);
   }
@@ -200,7 +201,7 @@
   }
   function roundRect(x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, Math.min(r, h / 2)); else g.rect(x, y, w, h); g.fill(); }
   function start() { if (!raf && (style() || videoSrc())) { const s = window.MusicaPantalla && window.MusicaPantalla.nowCover(); if (s) pickColors(s); raf = requestAnimationFrame(frame); } }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; stopMirror(); hideVideo(); if (cv) cv.remove(); }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; stopMirror(); hideVideo(true); if (cv) cv.remove(); }
 
   // Arranca al entrar en Música o Ahora suena; se para solo al salir.
   const obs = new MutationObserver(() => { if (B.screen === 'musica' || B.screen === 'musica-ahora') start(); });

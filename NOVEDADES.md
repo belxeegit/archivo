@@ -10,6 +10,12 @@
 - **Menús y fichas**: el fondo desenfocado se hace una sola vez, en lugar de en cada fotograma.
 - Al salir de la estantería o de Tu setup, `registro.txt` apunta a cuántos fotogramas ha ido y con qué tarjeta gráfica.
 
+## 5.3.5
+
+- **Primero la portada y luego solo el vídeo.** Antes el vídeo del juego salía medio transparente encima de la portada y se veían las dos cosas mezcladas. Ahora
+  la portada está de fondo mientras carga y, cuando el vídeo empieza, se queda él solo, con la misma luz de siempre. En la lista de juegos, en la ficha y en Música.
+- Al cambiar de juego, el vídeo se funde con la portada del siguiente, sin que asome la del anterior.
+
 ## 5.3.4
 
 - **«Tus juegos» se reparte en Discos, Cartuchos y Todos,** en vez de PlayStation, Nintendo y Cartuchos. Las tarjetas de DS, 3DS y Switch van con los cartuchos.
