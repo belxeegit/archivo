@@ -3,8 +3,8 @@
 ## 5.14.0
 
 - **Meter un juego en la consola ya no da el parón de la primera vez**: todo queda preparado antes de que el juego salga volando. Entrar en Tu setup también va más suelto.
-- **Tu setup**: las consolas de la bandeja salen con su modelo de ahora (DS Lite, Game Boy Advance SP, PlayStation, New 3DS…), el polvo es mucho más fino y solo se ve donde da la luz, las sombras del sol ya no
-  tienen grano y desaparece el triángulo de luz que salía en un rincón.
+- **Tu setup**: las consolas de la bandeja salen con su modelo de ahora (DS Lite, Game Boy Advance SP, PlayStation, New 3DS…), el polvo es mucho más fino y solo se ve donde da la luz, las sombras del sol tienen mucho
+  menos grano y desaparece el triángulo de luz que salía en un rincón.
 - **Mi perfil, con dos distribuciones a elegir** en Ajustes → Pantalla y tema → «Distribución de Mi perfil»:
   - **Tu tarjeta a un lado** (de serie): vuelve la de siempre, mejor acabada. Tu avatar, tu nombre y los botones a la izquierda; tus cifras, favoritos, cartas y últimos logros, todo a la vista, a la derecha.
   - **Portada**: una sola pantalla, con una ilustración de uno de tus favoritos arriba y debajo las opciones del menú, tus favoritos, tus cartas y tus logros. Aquí no se usa el «Fondo del menú Mi perfil».
