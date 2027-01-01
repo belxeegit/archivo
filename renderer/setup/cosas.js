@@ -7,6 +7,7 @@ import { tabla, crudo } from './cuarto.js';
 import { tocadiscos, COLORES } from './tocadiscos.js';
 import { vitrina, VITRINAS } from './vitrina.js';
 import { ikea } from './ikea.js';
+import { velas } from './velas.js';
 import { MUEBLES } from './muebles.js';
 import { ASIENTOS } from './asientos.js';
 import { ventana, VENTANAS, ALTURA, otraTela, otroMarco, telaDe } from './ventana.js';
@@ -65,14 +66,33 @@ async function carta(c) {
 }
 
 // ---------- Lámpara de lava ----------
-export const LAVAS = ['Naranja', 'Morada', 'Verde']; const LAV = [[0xff5a10, 0xff2a00, 0x4a0a00], [0xff3fb0, 0x8a2bff, 0x16063a], [0x9dff3a, 0x18c85a, 0x02301c]];
+export const LAVAS = ['Naranja', 'Morada', 'Verde', 'Roja']; const LAV = [[0xff5a10, 0xff2a00, 0x4a0a00], [0xff3fb0, 0x8a2bff, 0x16063a], [0x9dff3a, 0x18c85a, 0x02301c], [0xff1a0c, 0xe00508, 0x3c0003]];
 export const reloj = { value: 0 };
+// 5.21.0: la roja, con la cera translúcida: la bombilla la alumbra desde abajo, se aclara en el borde, donde es más fina, y se estira al subir. El contorno sale del punto más denso de cada rayo, así que no hace dientes.
+const ROJA = `varying vec3 p,o; uniform float t,f; uniform vec3 a,b,c;
+    float R(float y){return y<180.?mix(47.,45.,smoothstep(140.,180.,y)):y<250.?mix(45.,38.,(y-180.)/70.):mix(38.,28.,(y-250.)/70.);}
+    vec4 B6[6]; float S6[6]; // las bolas de cera se colocan una vez por punto, no en cada paso del rayo
+    void pon(){ for(int i=0;i<6;i++){ float k=float(i),w=.085+.03*fract(k*.618),g=t*w+f+k*1.9,y=.5-.5*cos(g),r=(11.5+8.*fract(k*.37+.2))*mix(1.12,.82,y); B6[i]=vec4(sin(t*.11+k*2.4)*11.,mix(122.,306.,y),cos(t*.09+k*1.7)*11.,r*r); S6[i]=abs(sin(g)); } }
+    float d(vec3 q){ float s=0.; for(int i=0;i<6;i++){ vec3 e=q-B6[i].xyz; e.y*=1.-.34*S6[i]; e.xz*=1.+.14*S6[i]; s+=B6[i].w/dot(e,e); } vec3 e=q-vec3(0.,110.,0.); e.xz*=.5; return s+430./dot(e,e); }
+    void main(){ pon(); vec3 v=normalize(p-o),q=p,z=p; float M=0.,g=0.,n=0.; bool h=false; vec3 x=p; for(int i=0;i<44;i++){ q+=v*2.4; if(length(q.xz)>R(q.y)-.5&&i>0) break; float e=d(q); if(e>M){ M=e; z=q; } if(e>1.){ n+=2.4; if(!h){ h=true; vec3 A=q-v*2.4,B=q; for(int j=0;j<5;j++){ vec3 C=(A+B)*.5; if(d(C)>1.) B=C; else A=C; } x=B; } } g+=e; }
+      for(float s=1.2;s>.1;s*=.5){ float e1=d(z+v*s),e2=d(z-v*s); if(e1>M){M=e1;z+=v*s;} else if(e2>M){M=e2;z-=v*s;} }
+      float an=max(fwidth(p.x)+fwidth(p.y)+fwidth(p.z),.02),cu=h?1.:0.; vec3 w=h?x:z; vec2 E=vec2(.8,0.); vec3 G=vec3(d(w+E.xyy)-d(w-E.xyy),d(w+E.yxy)-d(w-E.yxy),d(w+E.yyx)-d(w-E.yyx))/1.6,N1=-normalize(G); cu=smoothstep(-.9,.9,(M-1.)/max(length(G)*an,.004));
+      float yw=clamp((w.y-119.)/200.,0.,1.),y=(p.y-119.)/200.,fino=1.-smoothstep(4.,42.,n),lu=exp(-yw*1.9);
+      vec3 ce=mix(b*.5,a,lu)*(.34+.95*lu); ce*=.72+.5*max(0.,-N1.y)+.16*max(0.,dot(N1,-v)); ce+=vec3(1.,.1,.03)*(.1+.36*lu)*fino; ce+=vec3(1.,.22,.06)*exp(-yw*9.)*.42; ce+=vec3(1.,.5,.4)*.1*pow(max(0.,dot(reflect(v,N1),normalize(vec3(-.5,.6,.6)))),18.);
+      vec3 li=mix(b*.42,c*.62,smoothstep(0.,.9,y))*(.5+.9*exp(-max(y,0.)*2.6)); li+=b*.02*min(g*.12,6.)*(1.1-.7*y); vec3 k=mix(li,ce,cu);
+      vec3 N=normalize(vec3(p.x,6.,p.z)); float co=abs(dot(N,v)); k*=mix(.55,1.,smoothstep(0.,.35,co)); k+=vec3(.5,.46,.46)*pow(1.-co,4.)*.3; // el cristal: oscurece y brilla en el canto
+      vec3 rf=reflect(v,N); float al=smoothstep(.0,.12,y)*(1.-smoothstep(.78,1.,y)); k+=vec3(.95,.93,.9)*(.2*smoothstep(.925,.985,dot(normalize(rf.xz),normalize(vec2(-.72,.7))))+.1*smoothstep(.975,.995,dot(normalize(rf.xz),normalize(vec2(.9,.44)))))*al;
+      gl_FragColor=vec4(k,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`;
+const canto = (p, e = 1.2) => p.flatMap((q, i) => { if (!i || i === p.length - 1) return [q]; const l = (r) => { const x = r[0] - q[0], y = r[1] - q[1], k = Math.min(0.4, e / Math.hypot(x, y)); return [q[0] + x * k, q[1] + y * k]; }, A = l(p[i - 1]), B = l(p[i + 1]); return [l([A[0], A[1]]), [(A[0] + B[0] + 2 * q[0]) / 4, (A[1] + B[1] + 2 * q[1]) / 4], B]; }); // los cantos del metal, matados pero marcados
 function lava(v) {
   const G = new T.Group(), cr = std({ color: 0xc4c7cd, metalness: 1, roughness: 0.22 }), L = (p, m) => pon(new T.LatheGeometry(p.map(([a, b]) => new T.Vector2(a, b)), 64), m), [a, b, c] = LAV[v || 0].map((h) => new T.Color(h));
-  G.add(L([[0, 0], [50, 0], [52, 3], [34, 62], [33, 66], [47, 118], [46, 121], [40, 121]], cr), L([[27, 318], [28, 320], [19, 372], [16, 376], [0, 377]], cr));
+  const K = v === 3 ? (p) => canto(p).flatMap((q, i, l) => (i < l.length - 1 && Math.hypot(l[i + 1][0] - q[0], l[i + 1][1] - q[1]) > 8 ? [q, [q[0] + (l[i + 1][0] - q[0]) * 0.03, q[1] + (l[i + 1][1] - q[1]) * 0.03], [q[0] + (l[i + 1][0] - q[0]) * 0.97, q[1] + (l[i + 1][1] - q[1]) * 0.97]] : [q])) : (p) => p; G.add(L(K([[0, 0], [50, 0], [52, 3], [34, 62], [33, 66], [47, 118], [46, 121], [40, 121]]), cr), L(K([[27, 318], [28, 320], [19, 372], [16, 376], [0, 377]]), cr));
   const U = { t: reloj, a: { value: a }, b: { value: b }, c: { value: c }, f: { value: Math.random() * 40 } };
   const vid = L([[45, 119], [47, 140], [45, 180], [38, 250], [28, 320]], new T.ShaderMaterial({ uniforms: U, vertexShader: 'varying vec3 p,o; void main(){p=position; o=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 p,o; uniform float t,f; uniform vec3 a,b,c;
+    fragmentShader: v === 3 ? ROJA : `varying vec3 p,o; uniform float t,f; uniform vec3 a,b,c;
     float R(float y){return mix(43.,27.,smoothstep(150.,322.,y));}
     float d(vec3 q){ float s=0.; for(int i=0;i<6;i++){ float k=float(i),w=.11+.035*fract(k*.618),y=.5-.5*cos(t*w+f+k*1.9); vec3 m=vec3(sin(t*.17+k*2.4)*8.,mix(130.,312.,y),cos(t*.13+k*1.7)*8.); float r=(11.+7.*fract(k*.37+.2))*mix(1.15,.8,y); vec3 e=q-m; e.y*=.8; s+=r*r/dot(e,e);} vec3 e=q-vec3(0.,112.,0.); e.xz*=.55; s+=420./dot(e,e); return s; }
     void main(){ vec3 v=normalize(p-o),q=p; float h=0.; vec3 n=vec3(0.); for(int i=0;i<30;i++){ q+=v*3.; if(length(q.xz)>R(q.y)+1.) break; if(d(q)>1.){ h=1.; q-=v*1.5; if(d(q)<1.) q+=v*.75; n=-normalize(vec3(d(q+vec3(1,0,0))-d(q-vec3(1,0,0)),d(q+vec3(0,1,0))-d(q-vec3(0,1,0)),d(q+vec3(0,0,1))-d(q-vec3(0,0,1)))); break; } }
@@ -153,7 +173,7 @@ async function consola(n) {
 }
 
 // ---------- Catálogo ----------
-const IK = ikea({ clon, apoya, std, pon }); // 4.4.0
+const IK = ikea({ clon, apoya, std, pon }), VE = velas({ clon, apoya, std, pon }); // 4.4.0 y 5.19.0
 const NOMBRE = { nes: 'NES', snes: 'Super Nintendo', n64: 'Nintendo 64', gc: 'GameCube', wii: 'Wii', gb: 'Game Boy', gba: 'Game Boy Advance SP', nds: 'Nintendo DS Lite', '3ds': 'New Nintendo 3DS', switch: 'Nintendo Switch', ps1: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', x360: 'Xbox 360', dc: 'Dreamcast' };
 // 4.16.0: las recreativas con imágenes tuyas. Se leen antes de montar el cuarto y cada vez que se refresca.
 let recreativas = [];
@@ -176,7 +196,7 @@ export function catalogo(B) {
   for (const d of [{ k: 'lava', t: 'Lámpara de lava', s: 'Se mueve y da luz', va: LAVAS, haz: async (v) => lava(v) },
     { k: 'flexo', t: 'Flexo naranja', s: 'Da luz', haz: () => flexo('flexo', 620, -Math.PI / 2, 0xffb066, 190000) },
     { k: 'tubo', t: 'Lámpara de tubería', s: 'Da luz', haz: () => flexo('tubo', 1000, 0, 0xffa04a, 170000, 'bulb') },
-    ...IK.lamparas,
+    ...IK.lamparas, ...VE,
     { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => apoya(await clon('aloe'), 1000) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => apoya(await clon('planta'), 480) }, ...IK.plantas,
     { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'recreativa', t: 'Recreativa pequeña', s: 'De sobremesa, 59 cm de alto', img: url('mini/recreativa.webp'), a: 1, maquina: ' ', haz: () => recreativa() }, ...recreativas.map((q) => ({ k: 'recreativa:' + norma(q.name), t: q.name, s: 'Recreativa pequeña, con tus imágenes', img: q.marquesina || q.lateral || q.izquierdo || q.derecho || url('mini/recreativa.webp'), a: 1, maquina: q.name, haz: () => recreativa(q) })), { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
   { const a = defs.get('rosquilla'), b = alta({ ...IK.pared, cat: 'luces' }); a.sigue = b; b.sigue = a; }

@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.21.0
+
+- **Reloj de pared en Tu setup**: esfera blanca, números gruesos y aro metálico, y marca la hora de verdad. Con el segundero o sin él.
+- **Velas que titilan**: una en vaso de cristal, un velón y un candelero de latón. La llama se mueve como la de una vela de verdad y alumbra un poquito lo que tiene al lado. También se pueden poner apagadas.
+- **Lámpara de lava en rojo**, con la cera subiendo y bajando despacio.
+- Están en la bandeja, en «Lámparas y más». Si no pones ninguna, la luz del cuarto se queda exactamente como estaba.
+
 ## 5.17.1
 
 - **La ventana de Tu setup cobra vida**: cuatro vistas nuevas que son grabaciones de verdad, vistas desde alto: Basilea con su río, el puerto de Copenhague, una costa con olas y pinos movidos por el viento.

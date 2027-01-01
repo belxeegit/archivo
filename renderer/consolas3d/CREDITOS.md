@@ -58,4 +58,14 @@ Teles, lámparas y plantas de la 4.4.0 (renderer/setup/arte/), de Sketchfab, [CC
 
 La plana de 55 pulgadas, el globo, la rosquilla y la lámpara de papel están modelados para relicario. IKEA es una marca de su dueño y no tiene nada que ver con esta app.
 
+Reloj y velas de la 5.21.0 (renderer/setup/arte/). Las velas son de Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), aligeradas y sin su llama:
+
+| Archivo | Modelo | Autor | Original |
+|---|---|---|---|
+| vela-vaso.glb | Candle in a glass | lucatorcigliani | https://sketchfab.com/3d-models/ec6cf358c4dd4cbda7be67f7846cbc9e |
+| velon.glb | Candle | zeroblue76 | https://sketchfab.com/3d-models/8fd7e8f7b2c843fc94dc39808fb8e57c |
+| candelero.glb | Candle | Karatecake69 | https://sketchfab.com/3d-models/cbf99d910112471491374c352f4f17ae |
+
+El reloj (reloj.glb) es «Wall Clock» y la llama (llama.webp) sale de «Brass Candleholders», los dos de [Poly Haven](https://polyhaven.com), CC0; los números de la esfera están rehechos con las letras Cabin y Lato (SIL Open Font License). Cómo se mueve la llama está medido en el vídeo [«Large Candle»](https://archive.org/details/LargeCandle), de Peter Hosey, de dominio público.
+
 Los nombres y logotipos de las consolas son marcas de sus dueños.
