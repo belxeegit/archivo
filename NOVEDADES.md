@@ -1,5 +1,21 @@
 # Novedades de relicario
 
+## 5.17.1
+
+- **La ventana de Tu setup cobra vida**: cuatro vistas nuevas que son grabaciones de verdad, vistas desde alto: Basilea con su río, el puerto de Copenhague, una costa con olas y pinos movidos por el viento.
+  Se mueven también de tarde, de noche y lloviendo. Están en la bandeja, en «Cuarto», con las demás vistas.
+- Se pueden dejar quietas en Ajustes → «Vistas en vídeo de la ventana». El vídeo se para solo cuando no se ve.
+- **Mi año, con mucho más dentro**: cada pantalla lleva su dato grande y, al lado, el detalle con tus carátulas enteras. Además de lo de siempre (consola, géneros, décadas, meses, lo mejor y lo que escribiste) ahora salen
+  tu saga y tus estudios, las horas detectadas y a qué se las has echado, los logros que has desbloqueado, las cartas nuevas de tus sobres, cómo repartes las notas y cuánto has jugado frente al año anterior.
+- **Mi mes, igual de completo**, y con un calendario donde cada juego está en su día. Los meses con uno o dos juegos van más cortos.
+- **Las rayitas de avance ya no pisan** tu avatar ni la barra de la canción.
+- **La tarjeta final** de Mi año y Mi mes ocupa toda la pantalla, y con X se guarda como imagen cualquiera de las pantallas, no solo la última.
+- **Tarjeta de jugador a pantalla completa**: tu avatar en grande con su frase, tus juegos, el reparto por consolas, tus logros más raros y tus cartas en abanico. Si tienes pocos favoritos, en vez de casillas vacías salen los juegos
+  a los que más horas has echado y los últimos que has jugado. Ya no repite «Profesor Layton · Profesor Layton».
+- El circulito de arriba ya no pierde tu avatar al abrir la tarjeta.
+- **Regina y Kazuma Kiryu con el nombre bien puesto**: si les has corregido el nombre a sus imágenes («Regina - Dino Crisis», «Kazuma Kiryu - Yakuza»), siguen siendo los mismos avatares, con su frase, su saga, sus cartas, sus skins y su rareza.
+  Si llevabas uno puesto, lo sigues llevando. Con el nombre de antes también funcionan.
+
 ## 5.15.0
 
 - **Avatares de sobre, con más chicha en Logros**: cada uno enseña su rareza (marco de color y estrellas), la carátula de su juego y sus skins en miniatura, con las que te faltan en silueta. Con X se abre la ficha del juego.

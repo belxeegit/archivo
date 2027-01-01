@@ -90,13 +90,34 @@
     }).catch((e) => console.warn('sobres: no se pudo leer la vitrina', e)) : null,
     window.RelicarioProfundidad ? window.RelicarioProfundidad.lee().catch((e) => console.warn('profundidad: no se pudo leer la carpeta', e)) : null,
     // 1.9.0: skins extra de avatares (clave k:<avatar>/<archivo>)
-    window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => {
+    window.Profile && window.Profile.skinList ? window.Profile.skinList().then((l) => ready.then(() => l)).then((l) => {
       skins = l || [];
+      pasaRenombrados();
       for (const k of [...forcedStars.keys()]) if (k.startsWith('k:')) forcedStars.delete(k);
       for (const x of skins) if (x.stars >= 1 && x.stars <= 5) forcedStars.set(x.key, x.stars); // 2.15.11: rareza elegida con su carpeta
     }).catch((e) => console.warn('sobres: no se pudieron leer las skins', e)) : null,
   ]);
   const escenasLeidas = loadScenes();
+  // 5.17.1: cartas de un avatar al que le has cambiado el nombre del archivo: pasan al nombre nuevo (también si vuelven de
+  // la nube o del móvil con el de antes). Si están las dos, queda la primera fecha y el número más alto, sin sumar dos veces.
+  function nueva(k) {
+    const R = (window.Profile && window.Profile.renombrados && window.Profile.renombrados()) || {}, m = /^k:([^/]+)(\/.*)$/.exec(k || '');
+    return m && R[m[1]] ? `k:${R[m[1]]}${m[2]}` : k;
+  }
+  function pasaRenombrados() {
+    let cambia = false;
+    for (const k of Object.keys(S.cards)) {
+      const a = nueva(k); if (a === k) continue;
+      const v = S.cards[k], w = S.cards[a];
+      S.cards[a] = w ? { ...v, ...w, n: Math.max(+v.n || 1, +w.n || 1), d: [v.d, w.d].filter(Boolean).sort()[0] } : v;
+      delete S.cards[k]; cambia = true;
+    }
+    if ((S.expo || []).some((k) => nueva(k) !== k)) { S.expo = [...new Set(S.expo.map(nueva))]; cambia = true; }
+    for (const c of (S.today && S.today.cards) || []) if (nueva(c.k) !== c.k) { c.k = nueva(c.k); cambia = true; }
+    if (cambia) save();
+  }
+  // La rareza y el acabado salen del nombre de la carta: los de un avatar renombrado, del de antes, para que no cambien.
+  const nombreFijo = (k) => (k.startsWith('k:') && window.Profile && window.Profile.claveDeAntes && window.Profile.claveDeAntes(k)) || k;
   const listOf = (k) => (String(k).startsWith('n:') ? anims : String(k).startsWith('p:') ? chars : String(k).startsWith('a:') ? arts : String(k).startsWith('v:') ? models3d : String(k).startsWith('k:') ? skins : scenes);
   const listByR = (r) => (r === 'gif' ? anims : r === 'per' ? chars : r === 'art' ? arts : r === 'v3d' ? models3d : r === 'skin' ? skins : scenes);
   const thumb3d = (s) => (window.RelicarioVitrina && s ? window.RelicarioVitrina.thumbOfName(s.name) : '');
@@ -251,7 +272,8 @@
     if (k.startsWith('n:')) return 6;
     if (forcedStars.has(k)) return forcedStars.get(k);
     if (starCache.has(k)) return starCache.get(k);
-    let h = 2166136261; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const t = nombreFijo(k);
+    let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); }
     let u = (h >>> 0) / 4294967296, st = 1;
     for (let i = 0, acc = 0; i < 5; i++) { acc += STAR_SHARE[i]; if (u < acc) { st = i + 1; break; } st = 5; }
     starCache.set(k, st);
@@ -432,6 +454,7 @@
   const FOILS = { 3: ['oroA', 'oroB', 'oroC'], 4: ['amaA', 'amaB', 'amaC'], 5: ['rubA', 'rubB', 'rubC'] };
   function foilOf(k, st) {
     if (!FOILS[st] || (window.Theme && Theme.json && Theme.json.cardFoils === false)) return '';
+    k = nombreFijo(k);
     let h = 5381; for (let i = 0; i < k.length; i++) h = (Math.imul(h, 33) ^ k.charCodeAt(i)) >>> 0;
     // 2.16.2 (Juanjo): solo 1 de cada 4 cartas raras lleva acabado; las demás, el brillo de siempre.
     const h3 = Math.imul(h ^ (h >>> 13), 3266489917) >>> 0;
@@ -1196,14 +1219,14 @@
     S.streak = n;
     S.packs = (S.packs || 0) + 1;
     let nuevas = 0;
-    for (const k of (ev.cards || []).filter(claveMovil).slice(0, 8)) {
+    for (const k of (ev.cards || []).filter(claveMovil).slice(0, 8).map(nueva)) { // nueva (5.17.1): el móvil puede tener aún el nombre de antes
       const had = S.cards[k]; if (!had) nuevas++;
       S.cards[k] = { n: (had ? had.n : 0) + 1, d: had && had.d < dia ? had.d : dia };
     }
     return nuevas;
   }
   async function movilAplicar(hechos) {
-    await ready;
+    await ready; await escenasLeidas;
     if (!readOk) throw new Error('No se pudieron leer tus sobres');
     const vistos = new Set((S.movil && S.movil.ids) || []), ids = [];
     let sobres = 0, nuevas = 0, retos = 0;
@@ -1275,6 +1298,10 @@
     grant: (n) => ready.then(() => { S.extra = extra() + Math.max(1, +n || 1); save(); return bank(); }),
     // 3.8.0: tus cartas con imagen fija (Arte, Escenas y Personajes), para los pósters de «Tu setup».
     mias: () => [...arts, ...scenes, ...chars].filter((c) => S.cards[c.key] && !/\.(gif|mp4|webm)$/i.test(c.name)).map(({ key, title, game, url }) => ({ key, title, game, url })),
+    // 5.16.0: cartas que te tocaron por primera vez en un periodo («2026-» o «2026-12-»), para Mi año y Mi mes; «mias», las que tienen imagen fija, de más a menos raras.
+    nuevasEn: (pre) => { const en = (k) => !k.startsWith('g:') && S.cards[k] && String(S.cards[k].d || '').startsWith(pre);
+      return { n: Object.keys(S.cards).filter(en).length, mias: [...arts, ...scenes, ...chars].filter((c) => en(c.key) && !/\.(gif|mp4|webm)$/i.test(c.name)).sort((a, b) => starsOf(b.key) - starsOf(a.key)).map(({ key, title, url }) => ({ key, title, url })) }; },
+    leidas: Promise.all([ready, escenasLeidas]), // 5.16.0: Mi año espera a tus cartas
     has: (k) => !!S.cards[k], // 1.7.1: ¿tienes esta carta? (la Vitrina pregunta por 'v:<modelo>')
     gameOfName: (n) => gameOfName(n), // «Nombre - Juego» → juego del archivo (también para la Vitrina)
   };

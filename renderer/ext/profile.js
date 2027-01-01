@@ -189,20 +189,24 @@
   const saveProf = () => B.store.set('perfil', prof);
   let images = {}, imageNames = {}, imgStars = {}; // imgStars (2.15.11): rareza elegida con la carpeta 1-bronce … 5-rubi
    // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
-  async function loadImages() {
-    images = {}; imageNames = {}; imgStars = {}; aliasFound = {}; stills = {};
+  // 5.16.0: de una en una; si dos pantallas la piden a la vez, la lectura vieja no pisa a la nueva.
+  let turno = Promise.resolve();
+  const loadImages = () => (turno = turno.catch(() => {}).then(leeImagenes));
+  async function leeImagenes() {
+    // 5.16.0: lo nuevo se junta aparte y se cambia de golpe al final: si se vaciaba al empezar, el circulito de arriba perdía tu avatar al abrir la Tarjeta.
+    const nImg = {}, nNom = {}, nEst = {}, nQui = {};
     try {
       const fileOf = {};
       for (const f of (B.listUserFiles ? await B.listUserFiles('avatares') : []) || []) {
         const m = /^(.+)\.(png|jpe?g|webp|gif|avif)$/i.exec(f.name);
         if (!m) continue;
         const k = m[1].toLowerCase(), prev = fileOf[k];
-        if (f.stars) imgStars[k] = Math.max(imgStars[k] || 0, f.stars); // 2.15.11
+        if (f.stars) nEst[k] = Math.max(nEst[k] || 0, f.stars); // 2.15.11
         // 2.12.0: «link.png» y «link.gif» juntos = el mismo avatar; se ve el que se mueve y la quieta va al circulito.
         if (prev && isAnim(f.name) !== isAnim(prev.name)) {
-          if (isAnim(f.name)) { stills[f.url] = prev.url; } else { stills[prev.url] = f.url; continue; }
+          if (isAnim(f.name)) { nQui[f.url] = prev.url; } else { nQui[prev.url] = f.url; continue; }
         }
-        images[k] = f.url; imageNames[k] = m[1]; fileOf[k] = f;
+        nImg[k] = f.url; nNom[k] = m[1]; fileOf[k] = f;
       }
     } catch (e) { /* en la web no hay carpeta */ }
     try { skinDirs = (api.avatarSkins ? await api.avatarSkins() : null) || {}; } catch (e) { skinDirs = {}; }
@@ -214,7 +218,7 @@
         const b = f.name.replace(/\.[^.]+$/, '').toLowerCase(), o = byBase.get(b);
         if (o && isAnim(o.name) !== isAnim(f.name)) {
           const anim = isAnim(f.name) ? f : o, still = anim === f ? o : f;
-          stills[anim.url] = still.url;
+          nQui[anim.url] = still.url;
           Object.assign(o, { name: still.name, url: anim.url });
           continue;
         }
@@ -225,6 +229,7 @@
     }
     try { userFrases = (api.avatarFrases ? await api.avatarFrases() : null) || {}; } catch (e) { userFrases = {}; } frSrc = null; // 1.16.0
     try { sounds = (api.avatarSonidos ? await api.avatarSonidos() : null) || {}; } catch (e) { sounds = {}; } // 1.17.1
+    images = nImg; imageNames = nNom; imgStars = nEst; stills = nQui; aliasFound = {};
     // 1.17.1: Agro ya no es avatar (su hueco es de Wander). Su imagen, si la tienes, no se vuelve avatar de sobre; y el
     // Wander que tenías de sobre («Wander - Shadow of the Colossus») pasa a ser el del logro, con su imagen y skins.
     for (const m of [images, imageNames, imgStars, skinDirs, sounds]) {
@@ -238,6 +243,7 @@
       }
     }
     extraCache = null;
+    buscaRenombrados();
   }
   // 2.3.0: 21 avatares poco conocidos se cambian por iconos. Los de logros generales los sustituye el nuevo del mismo
   // logro; los de logros de un juego (que ahora son de otro juego) no tienen sustituto: quien los llevaba vuelve a su avatar de serie.
@@ -253,6 +259,29 @@
     diddy: 'diddy kong - donkey kong country', peach: 'peach - super mario', jak: 'jak - jak and daxter',
     earthwormjim: 'earthworm jim - earthworm jim', metaknight: 'meta knight - kirby', tails: 'tails - sonic the hedgehog',
     shadow: 'shadow - sonic the hedgehog' };
+
+  // 5.17.1 (Juanjo): avatares de sobre a los que les has corregido el nombre del archivo. Si ya no está el de antes y sí
+  // uno con el personaje y el juego bien escritos, es el mismo: conserva cartas, rareza, skin elegida y avatar puesto.
+  const RENOMBRES = [['regina - dino crysis', 'regina - dino crisis', /\bregina\b/, /\bdino ?crisis\b/], ['kazuma kiryu (yakuza)', 'kazuma kiryu - yakuza', /\bkazuma\b/, /\byakuza\b/]];
+  let renombrados = {}; // nombre de antes -> el de ahora
+  function buscaRenombrados() {
+    renombrados = {};
+    const hay = [...new Set([...Object.keys(images), ...Object.keys(skinDirs)])];
+    for (const [antes, bien, quien, juego] of RENOMBRES) {
+      const son = hay.filter((x) => { const t = normFr(x).replace(/[^a-z0-9]+/g, ' '); return x !== antes && quien.test(t) && juego.test(t); });
+      const k = son.includes(bien) ? bien : son.length === 1 ? son[0] : ''; // con varios parecidos, no se adivina
+      if (!k) continue;
+      if ((images[antes] && images[k]) || (skinDirs[antes] && skinDirs[k])) continue; // están los dos: son dos avatares
+      renombrados[antes] = k;
+      // Si solo cambiaste el nombre de la imagen o el de la carpeta de sus skins, lo que falta está con el de antes.
+      for (const m of [images, imageNames, imgStars, skinDirs, sounds]) { if (m[antes] === undefined) continue; if (m[k] === undefined) m[k] = m[antes]; delete m[antes]; }
+    }
+    perfilRenombrado();
+  }
+  function perfilRenombrado() {
+    for (const [antes, id] of Object.entries(renombrados)) { if (prof.avatar === antes) prof.avatar = id; if (prof.skins && prof.skins[antes] !== undefined && prof.skins[id] === undefined) prof.skins[id] = prof.skins[antes]; }
+  }
+  const nombreDeAntes = (id) => Object.keys(renombrados).find((a) => renombrados[a] === id) || '';
 
   // ---------- Sonidito al ponerte un avatar (1.17.1) ----------
   // Tuyo: «<id>.ogg|mp3|wav» o «Personaje - Juego.mp3» junto a la imagen, o un audio dentro de su carpeta (uno al azar).
@@ -362,7 +391,7 @@
   }
   const sobresHas = (k) => !!(k && window.RelicarioSobres && window.RelicarioSobres.has && window.RelicarioSobres.has(k));
   // 2.3.0: las cartas que ya tenías de un personaje de sobre que ahora es de logro siguen valiendo (k:<nombre antiguo>/…)
-  const oldKey = (k) => { const m = /^k:([^/]+)\/(.*)$/.exec(k || ''); const al = m && (aliasFound[m[1]] || ALIAS[m[1]]); return al ? `k:${al}/${m[2]}` : ''; };
+  const oldKey = (k) => { const m = /^k:([^/]+)\/(.*)$/.exec(k || ''); const al = m && (aliasFound[m[1]] || ALIAS[m[1]] || nombreDeAntes(m[1])); return al ? `k:${al}/${m[2]}` : ''; };
   const skinOwned = (s) => s.base || sobresHas(s.key) || sobresHas(oldKey(s.key));
   // ¿Es tuyo el personaje? Los de logro, con el logro; los de sobre, con cualquiera de sus cartas.
   function avUnlocked(av) {
@@ -1119,14 +1148,16 @@
     if (!prof.avatar) { const u = ACHIEVEMENTS.find((a) => prof.unlocked[a.id]); if (u) prof.avatar = u.avatar.id; } // 2.3.0
     for (const [id, alias] of Object.entries(ALIAS)) { if (prof.avatar === alias) prof.avatar = id; if (prof.skins[alias] !== undefined && prof.skins[id] === undefined) prof.skins[id] = prof.skins[alias]; }
     for (const old of Object.keys(RETIRED)) delete prof.skins[old];
+    perfilRenombrado(); // 5.17.1
     checkAchievements(true);
     D.onChange(() => checkAchievements(false));
   });
 
   window.Profile = { freezeAvatars, ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
-    favConsole: () => favConsole(totals()), loadImages, startDate,
+    favConsole: () => favConsole(totals()), loadImages, startDate, listo: loaded, // listo (5.16.0): logros e imágenes ya leídos
     // 1.9.0: skins para los sobres (sobres.js)
     portada: () => distri() === 'portada', pantalla, repinta, skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
+    renombrados: () => renombrados, claveDeAntes: (k) => { const m = /^k:([^/]+)(\/.*)$/.exec(k || ''), a = m && nombreDeAntes(m[1]); return a ? `k:${a}${m[2]}` : ''; }, // 5.17.1
     // 1.16.0: frase del avatar (sobres.js la enseña al ganarlo)
     frase: fraseOf,
     // 1.17.1: sonidito del avatar
