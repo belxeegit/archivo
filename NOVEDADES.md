@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.21.0
+
+- **Reloj de pared en Tu setup**: esfera blanca, números gruesos y aro cromado, y marca la hora de verdad. Con el segundero o sin él.
+- **Velas que titilan**: una en vaso de cristal, un velón y un candelero de latón. La llama se mueve como la de una vela de verdad y alumbra un poquito lo que tiene al lado. También se pueden poner apagadas.
+- **Lámpara de lava en rojo**, con la cera subiendo y bajando despacio.
+- Están en la bandeja, en «Lámparas y más». Si no pones ninguna, la luz del cuarto se queda exactamente como estaba.
+
 ## 5.20.0
 
 - **El Museo, sin esperas**: la foto de cada consola y las carátulas de sus juegos clave se preparan antes de que llegues. Salen ya pintadas y todas a la vez, también si pasas rápido con LB y RB.
