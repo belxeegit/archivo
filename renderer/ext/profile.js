@@ -900,11 +900,17 @@
       return `<button type="button" class="ach-item ach-extra ${own ? 'ok' : 'locked'} ${prof.avatar === av.id ? 'current' : ''}" data-nav data-av="${esc(av.id)}" style="--av:${av.color}" title="${own ? esc(av.name) : '???'}">
           ${own ? cara(av.id) : '<span class="ach-q">?</span>'}</button>`;
     };
+    // 5.12.0 (Juanjo): su saga. En los que faltan es la única pista: ni el nombre ni el juego.
+    const sagaHtml = (from, own) => {
+      const s = window.RelicarioSagas ? window.RelicarioSagas(from) : { saga: '', juego: from }; if (!s.saga && !s.juego) return '';
+      const l = (q, v) => (v ? `<p class="ach-saga"><span>${q}</span><b>${esc(v)}</b></p>` : '');
+      return own ? l('Saga', s.saga) + l('Juego', s.juego) : s.saga ? l('Pista · su saga', s.saga) : l('Pista · su juego', s.juego);
+    };
     const exPanel = (av) => {
       const own = avUnlocked(av), l = skinsOf(av.id), have = l.filter(skinOwned).length;
       return `${own ? avatarHtml(av.id, 'ach-big') : '<div class="pf-avatar ach-big locked"><span>?</span></div>'}
         <h2>${own ? esc(av.name) : 'Avatar de los sobres'}</h2>
-        ${own && av.from ? `<p class="ach-ref">${esc(av.from)}</p>` : ''}${own ? fraseHtml(av.id, 'ach-frase') : ''}
+        ${sagaHtml(av.from, own)}${own ? fraseHtml(av.id, 'ach-frase') : ''}
         <p class="ach-desc">${own ? (l.length > 1 ? `${have} de ${l.length} skins` : 'Ganado en un sobre') : 'Ábrelo en un sobre para saber quién es'}</p>
         ${prof.avatar === av.id ? '<p class="ach-uso">Es tu avatar</p>' : ''}`;
     };

@@ -167,6 +167,9 @@ html.reduce-motion .ach-item img { transition: none; }
 .ach-panel h2 { margin: calc(1.4 * var(--vw)) 0 0; font-size: calc(1.75 * var(--vw)); line-height: 1.18; overflow-wrap: anywhere; }
 .ach-panel p { margin: .35em 0 0; color: rgba(255, 255, 255, .74); }
 .ach-panel .ach-who { margin-top: .7em; font-weight: 700; color: #fff; }
+.ach-panel .ach-saga { display: grid; gap: .1em; margin: .6em 0 0; }
+.ach-saga span { font-size: .82em; color: rgba(255, 255, 255, .62); }
+.ach-panel .ach-saga b { font-size: 1.1em; color: #fff; }
 .ach-panel .ach-desc { margin-top: .8em; color: rgba(255, 255, 255, .9); }
 .ach-panel .ach-frase { margin-top: .6em; }
 .ach-panel .ach-uso { margin-top: .8em; font-weight: 700; color: #fff; }

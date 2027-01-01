@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 5.12.0
+
+- **Mi perfil, con dos distribuciones a elegir** en Ajustes → Pantalla y tema → «Distribución de Mi perfil»:
+  - **Tu tarjeta a un lado** (de serie): vuelve la de siempre, mejor acabada. Tu avatar, tu nombre y los botones a la izquierda; tus cifras, favoritos, cartas y últimos logros, todo a la vista, a la derecha.
+  - **Portada**: una sola pantalla, con una ilustración de uno de tus favoritos arriba y debajo las opciones del menú, tus favoritos, tus cartas y tus logros. Aquí no se usa el «Fondo del menú Mi perfil».
+- **Los logros salen todos a la vez**, también los de RetroAchievements y Steam, en vez de ir apareciendo de uno en uno.
+- **Transiciones suaves** al entrar y salir de Mi perfil, Logros, la tarjeta, Mi año y Mi historia, como en el resto de menús.
+- **Los avatares de sobre dicen su saga y su juego.** En los que te faltan sale la saga como pista (o el juego, si no es de ninguna).
+- **Crono ya tiene frase**: «What ARE you two doing?!», de lo poco que dice en Chrono Trigger, en uno de los finales.
+
 ## 5.11.0
 
 - **Tu setup, con luz más real**: sombras suaves en los rincones y debajo de las cosas, el color que unas echan en otras y reflejos de tu propio cuarto. Se calcula una vez, al terminar de colocar, y se queda fijo.
