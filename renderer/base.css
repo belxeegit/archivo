@@ -266,7 +266,7 @@ body.bg-game-art .bg-layer.act { opacity: calc(1 - var(--bs-bg-dim, 0.6)); }
 .platform-card:has(.platform-icon) .platform-name { max-width: 72%; }
 .bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0;
   transition: opacity 1.2s ease; filter: brightness(.7); }
-/* 5.3.4: el vídeo tapa del todo la portada; cuando ya está puesto, las capas de arte se apagan (y no gastan). */
+/* 5.3.5: el vídeo tapa del todo la portada; cuando ya está puesto, las capas de arte se apagan (y no gastan). */
 body.bg-game-art .bg-video.act { opacity: var(--bs-bg-video-opacity, 1); }
 #bg.con-video .bg-layer { opacity: 0 !important; transition: opacity .4s ease 1.1s; animation-play-state: paused; }
 .cover .badges { position: absolute; top: 6%; right: 6%; display: flex; gap: 4px; z-index: 1; }

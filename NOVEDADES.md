@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.3.4
+## 5.3.5
 
 - **Primero la portada y luego solo el vídeo.** Antes el vídeo del juego salía medio transparente encima de la portada y se veían las dos cosas mezcladas. Ahora
   la portada está de fondo mientras carga y, cuando el vídeo empieza, se queda él solo, con la misma luz de siempre. En la lista de juegos, en la ficha y en Música.

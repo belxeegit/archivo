@@ -496,7 +496,7 @@
     return { src: g.cover, kind: 'cover' };
   }
   const isLocalVideo = (u) => u && !/youtu\.?be/.test(u);
-  // 5.3.4: primero la portada y, en cuanto el vídeo se mueve, solo el vídeo (#bg.con-video esconde las capas de arte).
+  // 5.3.5: primero la portada y, en cuanto el vídeo se mueve, solo el vídeo (#bg.con-video esconde las capas de arte).
   // Al quitarlo, el vídeo aguanta hasta que el fondo siguiente está puesto: así no asoma la portada del juego de antes.
   let tapT = 0;
   function fondoConVideo(on, ya) {
