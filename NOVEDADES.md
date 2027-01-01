@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.3.4
+
+- **«Tus juegos» se reparte en Discos, Cartuchos y Todos,** en vez de PlayStation, Nintendo y Cartuchos. Las tarjetas de DS, 3DS y Switch van con los cartuchos.
+  Dentro de cada apartado siguen ordenados por consola, y LB y RB saltan de una a otra. La estantería de «Tu setup» tiene los mismos.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista
