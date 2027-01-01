@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.20.1
+
+- **El sofá, en la pared que quieras**: en Tu setup, los muebles que van en el suelo ya pasan al otro lado del cuarto con lo que lleven encima. Elige el mueble y pulsa Select («A la otra pared»), o llévalo con el stick hacia allí y cruza solo.
+  Antes, el hueco de delante de la tele no dejaba pasar los sofás, las butacas ni las estanterías.
+
 ## 5.20.0
 
 - **El Museo, sin esperas**: la foto de cada consola y las carátulas de sus juegos clave se preparan antes de que llegues. Salen ya pintadas y todas a la vez, también si pasas rápido con LB y RB.
