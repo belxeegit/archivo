@@ -663,6 +663,8 @@ app.whenReady().then(async () => {
   ensureDataDir();
   const deOtroPC = getNube().alAbrir().catch(() => {}); // 2.29.0: lo que hayas hecho en otro PC, antes de abrir la ventana (3 s como mucho)
   // boxshelf://local/<ruta> sirve archivos locales (portadas, música, fuentes del tema).
+  const MEDIA = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.oga': 'audio/ogg', '.opus': 'audio/ogg', '.flac': 'audio/flac', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.wav': 'audio/wav',
+    '.mp4': 'video/mp4', '.m4v': 'video/mp4', '.webm': 'video/webm' };
   protocol.handle('boxshelf', async (req) => {
     const u = new URL(req.url);
     const file = decodeURIComponent(u.pathname.replace(/^\//, ''));
@@ -690,6 +692,19 @@ app.whenReady().then(async () => {
         }
         if (fs.existsSync(out)) return new Response(fs.readFileSync(out), { headers: { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': '*' } });
       } catch (e) { /* se sirve la normal */ }
+    }
+    // 5.18.0: audio y vídeo, a trozos. net.fetch no atiende «Range» en archivos del disco, y sin eso Chromium no puede saltar
+    // dentro de una canción: volvía siempre al principio.
+    const trozo = MEDIA[path.extname(rf).toLowerCase()] && /^bytes=(\d*)-(\d*)$/.exec(req.headers.get('range') || '');
+    if (trozo && (trozo[1] || trozo[2])) {
+      try {
+        const n = (await fs.promises.stat(rf)).size;
+        const de = trozo[1] ? +trozo[1] : Math.max(0, n - +trozo[2]), a = trozo[1] && trozo[2] ? Math.min(+trozo[2], n - 1) : n - 1;
+        const cab = { 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
+        if (de > a) return new Response(null, { status: 416, headers: { ...cab, 'Content-Range': `bytes */${n}` } });
+        return new Response(require('stream').Readable.toWeb(fs.createReadStream(rf, { start: de, end: a })), { status: 206,
+          headers: { ...cab, 'Content-Type': MEDIA[path.extname(rf).toLowerCase()], 'Content-Range': `bytes ${de}-${a}/${n}`, 'Content-Length': String(a - de + 1) } });
+      } catch (e) { /* se sirve como siempre */ }
     }
     const res = await net.fetch(pathToFileURL(file).toString(), { headers: req.headers });
     const headers = new Headers(res.headers);

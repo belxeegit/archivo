@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.18.0
+
+- **Salta a la parte de la canción que quieras**: en Música, la barra de abajo y la de «Ahora suena» ya se pueden mover.
+  Con el mando, LT y RT van 10 segundos atrás o adelante desde cualquier sitio de Música; y si bajas hasta la barra, con ◀ ▶ la mueves a tu aire (si mantienes, corre más).
+  Con el ratón, pulsa o arrastra: antes de soltar ves a qué minuto vas.
+- **Arreglado**: volver o avanzar dentro de una canción o de un vídeo guardado en tu PC podía mandarte al principio.
+
 ## 5.17.1
 
 - **La ventana de Tu setup cobra vida**: cuatro vistas nuevas que son grabaciones de verdad, vistas desde alto: Basilea con su río, el puerto de Copenhague, una costa con olas y pinos movidos por el viento.

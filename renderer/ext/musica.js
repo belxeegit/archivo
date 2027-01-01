@@ -258,8 +258,10 @@
     if (shuffle !== undefined && M.queue().shuffle !== !!shuffle) M.setShuffle(!!shuffle);
   }
   const nowSong = () => { const c = M.current(); return c ? (c.sid && byFile.get(c.sid)) || (c.url && byUrl.get(c.url)) || null : null; };
-  let lastSid = '';
+  let lastSid = '', lastUrl = '';
   M.onChange((c) => {
+    const u = c ? c.source + '|' + (c.url || c.title) : '';
+    if (u !== lastUrl) { lastUrl = u; sueltaBarra(); }
     const s = nowSong();
     if (s && c.playing && s.id !== lastSid) {
       lastSid = s.id;
@@ -482,6 +484,73 @@
   }
   const plays = (a) => a.songs.reduce((n, s) => n + (user.plays[s.id] || 0), 0);
 
+  // 5.18.0 (Juanjo): saltar a cualquier parte de la canción, tipo Spotify. Con ratón se pulsa o se arrastra la barra;
+  // con mando, LT / RT desde cualquier sitio de Música, o ◀ ▶ con la barra enfocada (mantener = cada vez más deprisa).
+  // Mientras se mueve solo cambia la barra; la canción salta al soltar, para que no suene a trozos.
+  const BARRA = `<span class="mu-t0"></span><i class="mu-bar" data-nav data-k="seek" title="Pulsa en cualquier punto para ir ahí"><em></em><b></b><u></u></i><span class="mu-t1"></span>`;
+  const reloj = (x) => fmt(x) || '0:00';
+  let salto = null, arrastra = null, paso = { a: '', at: 0, desde: 0 };
+  function apunta(t, espera) { // espera = ms sin tocar nada hasta que la canción salta; sin espera, hay que llamar a salta()
+    const d = M.time().d; if (!d) return false;
+    if (salto) clearTimeout(salto.id);
+    salto = { t: Math.max(0, Math.min(d - 1, t)) };
+    if (espera) salto.id = setTimeout(salta, espera);
+    pintaBarras(); return true;
+  }
+  function salta() {
+    if (!salto) return;
+    clearTimeout(salto.id); M.seek(salto.t);
+    const s = salto; s.id = setTimeout(() => { if (salto === s) { salto = null; pintaBarras(); } }, 250); // sin esto la barra iría «patinando» hasta el sitio
+  }
+  function sueltaBarra() { // la canción ha cambiado: lo que se estuviera moviendo era de la anterior
+    if (salto) clearTimeout(salto.id);
+    salto = null; paso.a = '';
+    if (arrastra) arrastra.fin();
+  }
+  function mueve(dir, seg) {
+    const now = performance.now(), { t, d } = M.time();
+    if (!d) { B.toast(M.current() ? 'Aún no se puede mover esta canción' : 'No suena nada'); return; }
+    const a = dir + '|' + seg, sigue = paso.a === a && now - paso.at < 150;
+    const de = salto ? salto.t : t;
+    if (!sigue) paso.desde = now;
+    const ritmo = Math.max(15, d / 8) * (now - paso.desde > 1500 ? 2 : 1);
+    const n = sigue ? ((now - paso.at) / 1000) * ritmo : seg;
+    paso = { a, at: now, desde: paso.desde };
+    apunta(de + dir * n, 450);
+  }
+  function wireBarra(el) {
+    const bar = el.querySelector('.mu-bar'); if (!bar) return;
+    const en = (e, r) => Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width || 1)));
+    bar.onclick = (e) => { if (!e.detail) control('c-toggle'); }; // A del mando; el ratón va por pointerdown
+    bar.addEventListener('pointermove', (e) => {
+      const d = M.time().d, f = en(e, bar.getBoundingClientRect());
+      bar.style.setProperty('--raton', f * 100 + '%'); bar.querySelector('u').textContent = d ? reloj(f * d) : '';
+    });
+    bar.addEventListener('pointerdown', (e) => {
+      const d = M.time().d; if (e.button || !d) return;
+      e.preventDefault(); B.focus(bar);
+      if (arrastra) arrastra.fin();
+      const r = bar.getBoundingClientRect(), va = (x) => apunta(en(x, r) * d);
+      // En window y no en la barra: el reproductor se repinta (pausa, favorita…) y se llevaría el arrastre.
+      const suelta = (x) => { arrastra.fin(); if (x.type === 'pointerup') salta(); else { salto = null; pintaBarras(); } };
+      arrastra = { fin: () => { window.removeEventListener('pointermove', va); window.removeEventListener('pointerup', suelta); window.removeEventListener('pointercancel', suelta); arrastra = null; pintaBarras(); } };
+      window.addEventListener('pointermove', va); window.addEventListener('pointerup', suelta); window.addEventListener('pointercancel', suelta);
+      va(e);
+    });
+  }
+  // Lo común a las dos pantallas de Música. Devuelve true si la acción era para la barra.
+  function accionBarra(a) {
+    if (a === 'pagePrev' || a === 'pageNext') { mueve(a === 'pageNext' ? 1 : -1, 10); return true; }
+    const f = B.focused, k = f && f.dataset.k, scr = f && f.closest('.mu-screen'), boton = scr && scr.querySelector('.mu-ic.play');
+    if (k === 'seek') {
+      if (a === 'left' || a === 'right') { mueve(a === 'right' ? 1 : -1, 5); return true; }
+      if (boton && a === (B.screen === 'musica' ? 'up' : 'down')) { B.focus(boton); B.play('move'); return true; }
+    }
+    // La barra es tan ancha como la lista de abajo: sin esto, subir desde la primera se saltaría los botones.
+    if (k === 'up' && a === 'up' && f.dataset.i === '0' && boton) { B.focus(boton); B.play('move'); return true; }
+    return false;
+  }
+
   function playerHtml() {
     const s = nowSong(), c = M.current(), q = M.queue();
     const a = s ? albumOf(s.albumKey) : null;
@@ -493,14 +562,14 @@
         <button type="button" class="mu-ic play" data-nav data-k="c-toggle" title="Pausa">${c && c.playing ? '❚❚' : '▶'}</button>
         <button type="button" class="mu-ic" data-nav data-k="c-next" title="Siguiente">⏭</button>
         <button type="button" class="mu-ic ${q.repeat !== 'off' ? 'on' : ''}" data-nav data-k="c-repeat" title="Repetir">${q.repeat === 'one' ? '↻¹' : '↻'}</button></div>
-        <div class="mu-prog"><span class="mu-t0"></span><i><em></em></i><span class="mu-t1"></span></div></div>
+        <div class="mu-prog">${BARRA}</div></div>
       <div class="mu-side"><button type="button" class="mu-ic wide" data-nav data-k="ahora">Ahora suena</button></div>`;
   }
   function paintPlayer() {
     const el = root && root.querySelector('.mu-player');
     if (el && B.screen === 'musica') {
       const k = B.focused && el.contains(B.focused) ? B.focused.dataset.k : null;
-      el.innerHTML = playerHtml(); wire(el);
+      el.innerHTML = playerHtml(); wire(el); pintaBarras();
       if (k) { const t = el.querySelector(`[data-k="${k}"]`); if (t) B.focus(t); }
       // la canción que suena, marcada en la lista
       const s = nowSong();
@@ -518,12 +587,17 @@
   const fondoDe = (a) => { if (a && (B.screen === 'musica' || B.screen === 'musica-ahora')) B.setBackground('mu-' + a.key, a.cover || a.art, '#203040'); };
   const fondoSuena = () => { const s = nowSong(); if (s) { clearTimeout(fondoT); fondoDe(albumOf(s.albumKey)); } };
   let tick = 0;
-  function progress() {
-    const t = M.time();
+  function pintaBarras() {
+    const t = M.time(), ya = salto ? salto.t : t.t;
     document.querySelectorAll('.mu-prog').forEach((p) => {
-      p.querySelector('em').style.width = (t.d ? Math.min(100, (t.t / t.d) * 100) : 0) + '%';
-      p.querySelector('.mu-t0').textContent = fmt(t.t) || '0:00'; p.querySelector('.mu-t1').textContent = fmt(t.d);
+      p.classList.toggle('mueve', !!salto); p.classList.toggle('coge', !!arrastra); p.classList.toggle('quieta', !t.d);
+      p.style.setProperty('--va', (t.d ? Math.min(100, (ya / t.d) * 100) : 0) + '%');
+      p.querySelector('.mu-t0').textContent = reloj(ya); p.querySelector('.mu-t1').textContent = fmt(t.d);
+      if (salto) { p.querySelector('.mu-bar').style.setProperty('--raton', 'var(--va)'); p.querySelector('u').textContent = reloj(ya); }
     });
+  }
+  function progress() {
+    pintaBarras();
     if (B.screen === 'musica' || B.screen === 'musica-ahora') tick = setTimeout(progress, 500); else tick = 0;
   }
 
@@ -557,6 +631,7 @@
         B.hints();
       });
     });
+    wireBarra(el);
   }
   function focusFirst(sel) {
     const t = (sel && root.querySelector(sel)) || root.querySelector('.mu-body [data-nav]') || root.querySelector('[data-nav]');
@@ -649,14 +724,16 @@
     hints: () => {
       if (B.nameEditorOpen && B.nameEditorOpen()) return [['A', 'Escribir'], ['X', 'Borrar'], ['Y', 'Espacio'], ['Start', 'Guardar'], ['B', 'Cancelar']];
       const f = B.focused, k = f && f.dataset.k, c = M.current();
+      if (k === 'seek') return [['◀ ▶', 'Mover la canción'], ['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['B', 'Volver']];
       const h = [['A', k === 'song' ? 'Escuchar' : k === 'radio' ? 'Radio' : 'Elegir']];
       if (k === 'song') h.push(['X', focusedSong() && isFav(focusedSong()) ? 'Quitar ♥' : 'Favorita']);
       else if (k === 'al' || k === 'radio') h.push(['X', 'Aleatorio']);
-      h.push(['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['B', 'Volver']);
+      h.push(['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['LT RT', 'Atrás / adelante'], ['B', 'Volver']);
       return h;
     },
     onAction(a) {
       if (B.nameEditorAction && B.nameEditorAction(a)) return true;
+      if (accionBarra(a)) return true;
       if (a === 'back') { if (goBack()) { B.play('back'); return true; } return false; }
       if (a === 'music') { M.toggle(); setTimeout(() => { paintPlayer(); B.hints(); }, 60); return true; }
       if (a === 'musicHold') { B.play('accept'); B.openScreen('musica-ahora'); return true; }
@@ -685,7 +762,7 @@
     ahora.innerHTML = `<div class="mu-ahora">${a ? cover({ ...a, platform: '' }, 'huge') : '<span class="mu-cov huge"><i>♪</i></span>'}
       <div class="mu-ahora-info"><div class="hero-kicker">${esc(kick)}</div><h1 class="mu-h1 huge">${esc(s ? s.title : c ? c.title : 'No suena nada')}</h1>
         <p class="mu-meta big">${esc(s ? s.gameName : '')}${s && s.composers.length ? ` · <b>${esc(s.composers.join(', '))}</b>` : ''}</p>
-        <div class="mu-prog big"><span class="mu-t0"></span><i><em></em></i><span class="mu-t1"></span></div>
+        <div class="mu-prog big">${BARRA}</div>
         <div class="mu-btns-row big">
           <button type="button" class="mu-ic ${q.shuffle ? 'on' : ''}" data-nav data-k="c-shuffle">⤨</button>
           <button type="button" class="mu-ic" data-nav data-k="c-prev">⏮</button>
@@ -709,6 +786,7 @@
       };
       b.addEventListener('bs-focus', () => B.hints());
     });
+    wireBarra(ahora); pintaBarras();
     const [fk, fi] = k.split('|');
     const t = ahora.querySelector(`[data-k="${fk}"]${fi ? `[data-i="${fi}"]` : ''}`) || ahora.querySelector('[data-k="c-toggle"]');
     if (t && B.screen === 'musica-ahora') B.focus(t);
@@ -718,8 +796,9 @@
     render: (el) => { ahora = el; el.classList.add('mu-screen'); ahoraFresh = true; },
     onShow: () => { fondoSuena(); setTimeout(() => { if (B.screen === 'musica-ahora') paintAhora(); }); }, // sin fondoSuena, app.js deja rotando el del menú
     get crumb() { return ['Música', 'Ahora suena']; },
-    hints: () => { const c = M.current(); return [['A', 'Elegir'], ['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['X', '♥ Favorita'], ['B', 'Volver']]; },
+    hints: () => { const c = M.current(), en = B.focused && B.focused.dataset.k === 'seek'; return [...(en ? [['◀ ▶', 'Mover la canción']] : [['A', 'Elegir']]), ['Y', c && c.playing ? 'Pausa' : 'Seguir'], ['LB RB', 'Canción'], ['LT RT', 'Atrás / adelante'], ['X', '♥ Favorita'], ['B', 'Volver']]; },
     onAction(a) {
+      if (accionBarra(a)) return true;
       if (a === 'music') { M.toggle(); setTimeout(() => { paintAhora(); B.hints(); }, 60); return true; }
       if (a === 'musicHold') return true;
       if (a === 'next') { M.next(); return true; }

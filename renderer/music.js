@@ -214,8 +214,8 @@
       notify(); return libShuffle;
     },
     cycleRepeat() { libRepeat = libRepeat === 'all' ? 'one' : libRepeat === 'one' ? 'off' : 'all'; notify(); return libRepeat; },
-    time() { return chipOn ? { t: 0, d: 0 } : { t: audio.currentTime || 0, d: isFinite(audio.duration) ? audio.duration : 0 }; },
-    seek(sec) { if (!chipOn && isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, sec)); },
+    time() { return chipOn ? window.Chip.time() : { t: audio.currentTime || 0, d: isFinite(audio.duration) ? audio.duration : 0 }; },
+    seek(sec) { if (chipOn) window.Chip.seek(sec); else if (isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration - 0.5, sec)); },
   };
   window.Music = api;
 })();
