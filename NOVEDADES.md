@@ -5,6 +5,8 @@
 - **La imagen del juego encaja en la pantalla de las portátiles** (Game Boy, Game Boy Advance SP, DS Lite, 3DS y Switch): la llena de lado a lado, sin franjas
   negras y sin que el marco tape los bordes.
 - Si de un juego solo tienes la carátula, se ve entera sobre ella misma desenfocada.
+- **Nintendo 3DS con sus materiales de verdad**: negra, con los botones de colores y las curvas limpias, en vez de la azul.
+- La DS y la 3DS ya no traen un cartucho puesto antes de meter el tuyo.
 
 ## 5.7.0
 

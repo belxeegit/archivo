@@ -64,15 +64,6 @@
   const redondo = (x, z, r, y) => `p.y > ${f2(y)} && length(p.xz - vec2(${f2(x)}, ${f2(z)})) < ${f2(r)}`;
   const dentro = (a, b) => `all(greaterThan(p, vec3(${a.map(f2)}))) && all(lessThan(p, vec3(${b.map(f2)})))`;
 
-  // Rehace el sombreado de una carcasa: las caras casi planas quedan lisas y los cantos (más de 40°), marcados. Pesa más la cara grande.
-  function alisa(m) {
-    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g.attributes.position, n = p.count, A = V3(), Bb = V3(), Cc = V3(), caras = [], en = new Map(), cl = new Array(n), out = new Float32Array(n * 3);
-    for (let i = 0; i < n; i += 3) { A.fromBufferAttribute(p, i); Bb.fromBufferAttribute(p, i + 1).sub(A); Cc.fromBufferAttribute(p, i + 2).sub(A); const f = Bb.clone().cross(Cc), a = f.length() || 1e-12; caras.push({ v: f, u: f.clone().divideScalar(a) }); }
-    for (let i = 0; i < n; i++) { const k = (cl[i] = `${Math.round(p.getX(i) * 2e4)},${Math.round(p.getY(i) * 2e4)},${Math.round(p.getZ(i) * 2e4)}`), l = en.get(k); if (l) l.push(caras[(i / 3) | 0]); else en.set(k, [caras[(i / 3) | 0]]); }
-    for (let i = 0; i < n; i++) { const u = caras[(i / 3) | 0].u; A.set(0, 0, 0); for (const c of en.get(cl[i])) if (c.u.dot(u) > 0.77) A.add(c.v); A.normalize(); out.set([A.x, A.y, A.z], i * 3); }
-    g.setAttribute('normal', new T.BufferAttribute(out, 3)); m.geometry = g;
-  }
-
   // Hacia dónde queda «arriba» en una pantalla echada hacia atrás (DS, 3DS), para que la imagen no salga estrecha.
   function inclinada(pan) {
     pan.updateWorldMatrix(true, false); const p = pan.geometry.attributes.position, v = V3(), a = V3(0, -1e9), b = V3(0, 1e9);
@@ -260,9 +251,8 @@
       C.poseMete = giro(0, Math.PI).multiply(giro(Math.PI / 2 - 0.25, 0)); C.poseJuega = giro(0.62, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 2.18 - o.abre * 0.35; };
     },
     '3ds'(C, { pz, mm, grupo, pon }) {
-      const cas = new T.MeshStandardMaterial({ color: 0x1d4fa0, metalness: 0.45, roughness: 0.32 }), neg = new T.MeshStandardMaterial({ color: 0x16171b, roughness: 0.42 });
-      for (const i in pz) { const c = [0, 1, 3, 4, 5].includes(+i); pz[i].material = c ? cas : neg; if (c) alisa(pz[i]); } pz[15].visible = false; // (el cristal, que tapaba la pantalla)
-      C.pantallas = [pantalla(pz[9], 'lcd', null, [0.013, 0.1003, 0.9876, 0.9936]), pantalla(pz[2], 'lcd', [V3(1, 0, 0), V3(0, 0, -1)])]; const eje = grupo(mm(0, 0.005, 0.006), 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18), p = mm(-0.062, -0.013, 0.14);
+      pz[15].visible = false; // (el cristal, que tapaba la pantalla)
+      C.pantallas = [pantalla(pz[9], 'lcd', null, [0.013, 0.1003, 0.9876, 0.9936]), pantalla(pz[2], 'lcd', [V3(1, 0, 0), V3(0, 0, -1)])]; const eje = grupo(mm(0, 0.005, 0.006), 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18), p = mm(-0.062, -0.013, 0.14);
       pon(caja(36, 4.8, 1, { color: 0x020203, roughness: 1 }, false), p.x, p.y, p.z); C.asiento = V3(p.x, p.y, p.z - 16.5); C.entra = V3(0, 0, 65); C.giro = giro(Math.PI / 2, 0);
       C.poseMete = giro(-Math.PI / 2 + 0.25, 0); C.poseJuega = giro(0.75, 0); C.radio = 80; C.concha = true; C.pon = (o) => { eje.rotation.x = (1 - o.abre) * 2.79; };
     },
