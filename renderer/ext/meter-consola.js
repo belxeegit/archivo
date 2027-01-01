@@ -313,6 +313,23 @@
   let puntero = 0; function apunta(x, y) { const l = S && S.fase === 'libre'; if (!(l || estando()) || performance.now() - puntero < 80) return; puntero = performance.now(); if (l) { tocado(); S.V.r.domElement.style.cursor = S.arr ? 'grabbing' : enTele(x, y) && tv.hay() ? 'pointer' : 'grab'; return; } S.V.r.domElement.style.cursor = debajo(x, y) ? 'pointer' : ''; }
   // Al salir, una foto del cuarto para su tarjeta de Descubrir.
   function retrato(r) { try { const o = r.domElement, c = document.createElement('canvas'), k = Math.max(800 / o.width, 450 / o.height), w = o.width * k, h = o.height * k; c.width = 800; c.height = 450; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o, (800 - w) / 2, (450 - h) / 2, w, h); ST().retrato(c.toDataURL('image/jpeg', 0.86)); } catch (e) { /* se queda la de antes */ } }
+  // 5.10.0: y otras en grande para el menú de Mi perfil, con el cuarto corrido a la derecha (a la izquierda va la lista). Con la luz «según la
+  // hora», una por cada momento del día. Se hace una por fotograma, mientras se sale, para que no dé un tirón.
+  function preparaAlbum() {
+    const Y = H.setup, { C4, X } = Y, n = C4.cambios; if (C4.est.luz !== 'hora') return [{ h: 'fija', pon: [] }];
+    const l = ST().momentos().map((h) => { const q = { h, pon: null }; C4.luz(ST().HORAS[h]); Promise.all(X.cosas.filter((c) => c.M && c.M.otraHora).map((c) => c.M.otraHora())).then((p) => { q.pon = p; }, () => { q.pon = []; }); return q; }); // las vistas de la ventana, todas a la vez
+    C4.luz(); C4.cambios = n; return l;
+  }
+  function album(r) {
+    const Y = H.setup, i = S.album.findIndex((q) => q.pon); if (i < 0) return; const [{ h, pon }] = S.album.splice(i, 1), hora = h !== 'fija', n = Y.C4.cambios; let vuelve = [];
+    try {
+      const c = H.cam.clone(), w = 1600, a = 900, o = r.domElement, W = 1000 * H.cam.aspect; c.setViewOffset(W, 1000, -0.19 * W, -150, 1.28 * W, 1280); // algo más lejos, para que quepa todo
+      if (hora) { Y.C4.luz(ST().HORAS[h]); Y.X.alumbra(); vuelve = pon.map((f) => f()); } r.clear(); r.shadowMap.needsUpdate = true; r.render(H.sc, c);
+      const q = document.createElement('canvas'), k = Math.max(w / o.width, a / o.height); q.width = w; q.height = a; const x = q.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(o, (w - o.width * k) / 2, (a - o.height * k) / 2, o.width * k, o.height * k);
+      q.toBlob((b) => b && ST().guardaFoto(h, b), 'image/jpeg', 0.88);
+    } catch (e) { console.warn('foto del setup:', e); }
+    if (hora) { Y.C4.luz(); Y.X.alumbra(); for (const f of vuelve) f(); } Y.C4.cambios = n;
+  }
   async function decoraDentro() { // el cuarto se cambia mientras la cámara está metida en la pantalla
     const s = S; s.fase = 'viste'; elegir(); B.hints(); if (!H.setup) { await cuarto(s.V, s.C, true); if (S !== s) return; if (!H.setup) { reposo(); B.toast('No se pudo preparar el setup'); return; } if (s.V.r.compileAsync) await s.V.r.compileAsync(H.mundo, H.cam, H.sc).catch(() => null); await sube(s.V.r); if (S !== s) return; }
     ST().enciende(); H.setup.C4.sucio(); abreDeco();
@@ -396,7 +413,8 @@
     const k = (S.k = tr(-ANTES, 0, S.t)); r.autoClear = false; ST().paso(dt, reloj); mira2(dt); cada(dt);
     if (k < 0.45) { estanteria(dt, reloj); r.setClearColor(0x000000, 0); r.clear(); r.shadowMap.needsUpdate = true; r.render(V.sc, V.cam); H.vm.opacity = ss(0, 0.4, k); r.render(H.velo, H.vc); return true; }
     if (H.cam.aspect !== V.cam.aspect) H.cam.aspect = V.cam.aspect; pose(0, reloj); r.setClearColor(0x050608, 1); if (parado() && enHD(V)) return true;
-    r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); if (S.foto) { S.foto = false; retrato(r); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
+    if (S.album && S.album.length && H.setup) album(r);
+    r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); if (S.foto) { S.foto = false; retrato(r); if (H.setup) S.album = preparaAlbum(); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
   }
   // 3.16.2: con el cuarto quieto se dibuja una vez en alta definición y se deja puesto; en cuanto se mueve algo, a dibujarlo como siempre.
   let fina = null, quietos = 0; const parado = () => !!(S && !S.v && !S.foto && H.setup && (S.fase === 'libre' ? S.solo || S.lk === 1 : S.solo && (S.fase === 'estar' || S.fase === 'deco')));

@@ -360,6 +360,7 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
     if (C4.est.luz === 'hora') { const h = new Date().getMinutes(); if (h !== min) { min = h; const n = C4.cambios; C4.luz(); alumbra(); C4.cambios = n; X.rehaz = true; } }
   };
   X.entra = (vacio, sinBandeja) => { ({ L: LISTA, de } = catalogo(B)); delete hoja.dataset.c; pila = []; if (vacio) X.cat = CATS.length - 1; if (!sinBandeja) va('bandeja'); };
+  X.alumbra = alumbra;
   X.corta = () => { MUS.cierra(); solo = false; aire = null; if (X.modo === 'mano') cancela(); toque = null; raton = false; lienzo.style.cursor = ''; va('ver'); };
   // 4.1.0: las cajas que envuelven lo que has puesto, para que la cámara suelta no se meta dentro.
   X.bultos = () => cosas.filter((c) => c.g && c.g.visible && c.M).map((c) => { if (c.def.lado) { const w = ladoX(c.z > 0 ? 1 : -1), a = c.M.w / 2, b = c.M.h / 2; return { x: [w - c.M.d, w + c.M.d], y: [c.y - b, c.y + b], z: [c.x - a, c.x + a] }; } const q = caja(c), h = c.M.h * c.e; if (c.def.pared) return { x: [q[0], q[1]], y: [q[2], q[3]], z: [ZT, ZT + c.M.d] }; const y = meta(c).y; return { x: [q[0], q[1]], y: [y, y + h], z: [q[2], q[3]] }; });

@@ -7,6 +7,15 @@
   const ui = () => (B.config && B.config.ui) || {}, hay = () => !!(B.config && B.config.setup), activo = () => hay() && ui().setup !== false;
   const guarda = (d) => { B.config.setup = d; if (api && api.saveConfig) api.saveConfig(B.config); };
   const FOTO = 'relicario.setup.foto'; // 3.16.0: tu cuarto, como lo dejaste, para la tarjeta de Descubrir
+  // 5.10.0: las fotos grandes del menú de Mi perfil (las hace meter-consola.js al salir del cuarto). Van en IndexedDB, que no se queda sin sitio.
+  const HORAS = { amanece: 8, dia: 13, tarde: 18.2, noche: 22 }, AHORA = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60; return h < 6.8 || h >= 19.5 ? 'noche' : h < 9.5 ? 'amanece' : h < 17 ? 'dia' : 'tarde'; };
+  const caja = (modo, f) => new Promise((ok, no) => { const q = indexedDB.open('relicario-setup', 1); q.onupgradeneeded = () => q.result.createObjectStore('fotos'); q.onerror = () => no(q.error); q.onsuccess = () => { const db = q.result, t = db.transaction('fotos', modo), r = f(t.objectStore('fotos')); t.oncomplete = () => { db.close(); ok(r && r.result); }; t.onerror = t.onabort = () => { db.close(); no(t.error); }; }; });
+  const momentos = () => { const l = Object.keys(HORAS), i = l.indexOf(AHORA()); return [...l.slice(i), ...l.slice(0, i)]; }; // primero la de ahora
+  const guardaFoto = (k, b) => caja('readwrite', (s) => { s.put(b, k); return s.put(k === 'fija' ? 'fija' : 'hora', 'modo'); }).catch((e) => console.warn('foto del setup:', e));
+  async function fotoGrande() { // la de esta hora; si aún no hay, la pequeña de Descubrir
+    try { const m = await caja('readonly', (s) => s.get('modo')); for (const k of m === 'hora' ? momentos() : m ? ['fija'] : []) { const b = await caja('readonly', (s) => s.get(k)); if (b) return b; } } catch (e) { /* sin fotos */ }
+    return localStorage.getItem(FOTO) || null;
+  }
   let leeRec = null, Y = null, montando = null, H = null, abierto = false, alSalir = null, irA = null;
   // Monta el cuarto una vez, dentro de la escena de meter-consola.js.
   function monta(h, V, { suena }) {
@@ -61,5 +70,5 @@
   B.registerExplore({ id: 'setup', icon: '▣', name: 'Tu setup', color: '#4a3a2c', open: entra, hide: () => ui().setup === false || !E3() || !(window.RelicarioMeter && RelicarioMeter.puedeDecorar()) || !B.library.games.some(conConsola),
     meta: () => 'Juega, pon música y decóralo', text: () => 'Tu rincón: mete tus juegos en la consola, pon un disco en el tocadiscos y decóralo a tu gusto.',
     art: () => `<div class="su-panel" style="background-image:url('${localStorage.getItem(FOTO) || 'setup/arte/ej-2.webp'}')"></div>` });
-  window.RelicarioSetup = { activo, hay, monta, viste, refresca, abre, musica, retrato: (u) => localStorage.setItem(FOTO, u), accion, corta, hints: () => Y.X.pistas(), get abierto() { return abierto; }, paso: (dt, t) => Y.X.paso(dt, t, abierto ? lee() : null), get Y() { return Y; }, enciende() { B.config.ui.setup = true; } };
+  window.RelicarioSetup = { activo, hay, monta, viste, refresca, abre, musica, retrato: (u) => localStorage.setItem(FOTO, u), HORAS, momentos, guardaFoto, fotoGrande, accion, corta, hints: () => Y.X.pistas(), get abierto() { return abierto; }, paso: (dt, t) => Y.X.paso(dt, t, abierto ? lee() : null), get Y() { return Y; }, enciende() { B.config.ui.setup = true; } };
 })();

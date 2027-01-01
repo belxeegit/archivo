@@ -1,5 +1,14 @@
 # Novedades de relicario
 
+## 5.10.0
+
+- **Elige el fondo del menú de Mi perfil**, en Ajustes → Pantalla y tema → «Fondo del menú Mi perfil»:
+  - **Mezcla** (de serie): tu avatar y tu último logro en grande en las dos primeras opciones y, en las demás, una ilustración de su juego a pantalla completa.
+  - **Cada opción con lo suyo**: tu avatar, tu último logro, tu juego del año, lo último que jugaste, el primero de tu diario y tu consola más jugada.
+  - **Tus favoritos**: ilustraciones de tus juegos favoritos, distintas cada día.
+  - **Tu setup**: tu cuarto como lo dejaste. Si tienes la luz «según la hora», también aquí cambia con la hora. La foto se hace al salir de Tu setup.
+  - **Tus cartas**: como hasta ahora.
+
 ## 5.9.0
 
 - **Menú de Mi perfil nuevo, con arte a pantalla completa.** La ilustración cambia con cada opción y sale de las cartas que ya tienes de tus juegos
