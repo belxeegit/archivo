@@ -13,7 +13,7 @@ export function luzSuave({ r, sc, mundo, C4, X }) {
   const CAB = `
 #ifdef USE_ENVMAP
 uniform highp sampler3D lzV; uniform sampler2D lzE; uniform vec3 lzO, lzD, lzA, lzB, lzC; uniform float lzT, lzK, lzM, lzR; uniform vec3 lzF, lzQ; vec4 lzS; vec3 lzP, lzN;
-vec4 lzLee( vec3 u, float piso ) { float h = ${(0.5 / DIM[2]).toFixed(6)}; return texture( lzV, vec3( u.xy, ( clamp( u.z, h, 1. - h ) + piso ) / 3. ) ); }
+vec4 lzLee( vec3 u, float piso ) { float h = ${(0.5 / DIM[2]).toFixed(6)}; return textureLod( lzV, vec3( u.xy, ( clamp( u.z, h, 1. - h ) + piso ) / 3. ), 0. ); }
 float lzHueco( vec3 d ) { return mix( 1., clamp( lzS.a + 2. * dot( lzS.xyz, d ), 0., 1. ), lzK ); }
 vec3 lzRefleja( vec3 v, vec3 n, float ru ) {
   vec3 q = normalize( mix( reflect( - v, n ), n, ru * ru ) ); q = inverseTransformDirection( q, viewMatrix );
@@ -22,7 +22,7 @@ vec3 lzRefleja( vec3 v, vec3 n, float ru ) {
 }
 #endif
 `;
-  // El sol, como el de verdad: la sombra sale nítida pegada a lo que la hace y se va difuminando con la distancia. Diez lecturas donde todo es sol o todo es sombra, y 22 más solo en el borde (5.11.1: eran menos y se veía grano).
+  // El sol, como el de verdad: la sombra sale nítida pegada a lo que la hace y se va difuminando con la distancia. Ocho lecturas donde todo es sol o todo es sombra, y de 8 a 16 más, según lo difuminado, solo en el borde (5.11.1: eran menos y se veía grano).
   // d: del mapa a milímetros. El rayo (radio 3) entra por la ventana; el otro sol (radio 4), sin ella.
   const SOL = `
 #ifdef USE_ENVMAP
@@ -31,13 +31,13 @@ float lzSol( sampler2D m, float q, vec4 c, float cae ) {
   c.xyz /= c.w; if ( c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1. ) return 1.;
   if ( cae <= 0. ) return 0.; float a = q > 3.5 ? 800. : 500., b = q > 3.5 ? 6500. : 9500., ab = a * b, ba = b - a, z = ab / ( b - c.z * ba ), k = 1. / ( ( q > 3.5 ? .8932 : .7528 ) * z ), g = 6.2832 * fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ), s = 0., n = 0., t = min( 4., sqrt( 1. - min( 1., cae * cae ) ) / max( .05, cae ) );
   vec2 h = vec2( cos( g ), sin( g ) ); const mat2 giro = mat2( -.73737, .67549, -.67549, -.73737 ); z -= 4.;
-  const mat2 sexto = mat2( .5, .86603, -.86603, .5 );
-  // Dónde tapa: el centro, tres alrededor y seis en el borde de lo más difuminado que puede salir. Casi todo acaba aquí: a pleno sol o a la sombra.
-  for ( int i = 0; i < 10; i ++ ) { float r = i == 0 ? 0. : i < 4 ? 34. : 74., d = ab / ( b - unpackRGBAToDepth( texture2D( m, c.xy + r * k * h ) ) * ba ); if ( d < z - r * t ) { s += d; n ++; } h = sexto * h; if ( i > 0 && i < 4 ) h = sexto * h; }
-  if ( n > 9.5 ) return 0.; if ( n < .5 ) return 1.;
-  float w = clamp( ( z - s / n ) * .03, 3., 75. ), l = 0., u = w / 4.6904;
-  for ( int i = 0; i < 22; i ++ ) { float r = u * sqrt( float( i ) + .5 ); l += step( z - r * t, ab / ( b - unpackRGBAToDepth( texture2D( m, c.xy + r * k * h ) ) * ba ) ); h = giro * h; }
-  return l / 22.;
+  const mat2 quinto = mat2( .30902, .95106, -.95106, .30902 );
+  // Dónde tapa: el centro, dos a los lados y cinco en el borde de lo más difuminado que puede salir. Casi todo acaba aquí: a pleno sol o a la sombra.
+  for ( int i = 0; i < 8; i ++ ) { float r = i == 0 ? 0. : i < 3 ? 34. : 74., d = ab / ( b - unpackRGBAToDepth( textureLod( m, c.xy + r * k * h, 0. ) ) * ba ); if ( d < z - r * t ) { s += d; n ++; } h = i == 1 ? - h : quinto * h; }
+  if ( n > 7.5 ) return 0.; if ( n < .5 ) return 1.;
+  float w = clamp( ( z - s / n ) * .03, 3., 75. ), l = 0.; int nn = w < 30. ? 8 : 16; float u = w / sqrt( float( nn ) ); // textureLod y no texture2D: así Windows se salta de verdad lo que no toca
+  for ( int i = 0; i < nn; i ++ ) { float r = u * sqrt( float( i ) + .5 ); l += step( z - r * t, ab / ( b - unpackRGBAToDepth( textureLod( m, c.xy + r * k * h, 0. ) ) * ba ) ); h = giro * h; }
+  return l / float( nn );
 }
 #endif
 #endif
