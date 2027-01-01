@@ -512,12 +512,13 @@
   // 5.7.1: en Pestañas laterales, detrás de la carátula va el mismo vídeo desenfocado (antes, la portada: se notaba el corte), y se
   // aclara poco a poco hacia la derecha. Es un dibujo muy pequeño estirado, uno por fotograma del vídeo: casi no cuesta.
   function videoSuave(v) {
-    const c = document.createElement('canvas'), W = c.width = 192, H = c.height = 108, x = c.getContext('2d');
+    const c = document.createElement('canvas'), W = c.width = 192, x = c.getContext('2d');
     c.className = 'bg-video-suave'; v._suave = c; v.after(c);
     const pinta = () => {
       if (!c.isConnected || !v.videoWidth) return;
       v.requestVideoFrameCallback(pinta);
       if (current() !== 'detail' || !document.documentElement.classList.contains('ficha-pestanas')) return;
+      const H = Math.max(1, Math.round(W * innerHeight / innerWidth)); if (c.height !== H) c.height = H; // la forma de la ventana, para que encaje con el vídeo
       const e = Math.max(W / v.videoWidth, H / v.videoHeight) * 1.06, w = v.videoWidth * e, h = v.videoHeight * e; // «cover», con margen para que el borde no se aclare
       x.filter = 'blur(3.6px)'; x.drawImage(v, (W - w) / 2, (H - h) / 2, w, h);
     };
