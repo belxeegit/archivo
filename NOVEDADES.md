@@ -3,6 +3,7 @@
 ## 5.14.1
 
 - **Doce avatares de sobre que no tenían frase ya la tienen**: Aurelia, Huesitos, Tetra, Kaepora Gaebora, Luis Escamas, Gallica, Shawn Frost, Aphrodite, Cubone, Meowth, Entei y Giratina.
+- **Frases para avatares nuevos**: Metal Sonic y Gum estrenan la suya, y las de John Marston y Beat ahora son citas de su juego.
 - **Vitrina**: el eón final de Braska (Final Fantasy X) ya lleva su descripción.
 
 ## 5.14.0

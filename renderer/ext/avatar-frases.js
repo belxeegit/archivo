@@ -524,7 +524,7 @@ window.RelicarioFrases = {
   "Big the Cat - Sonic Adventure": "Froggy!",
   "NiGHTS - NiGHTS into Dreams": "Vuela en el mundo de los sueños.",
   "Ulala - Space Channel 5": "Up, down, up, down, chu, chu, chu!",
-  "Beat - Jet Set Radio": "Patines, spray y radio pirata.",
+  "Beat - Jet Set Radio": "Whoever tags first will win!",
   "Sakura - Sakura Wars": "Geki! Teikoku Kagekidan!",
   // Acción, aventuras y grandes sagas
   "Atreus - God of War": "I'm a god!",
@@ -566,7 +566,7 @@ window.RelicarioFrases = {
   "Batman - Batman Arkham": "I'm Batman.",
   "Joker - Batman Arkham": "Ha ha ha ha!",
   "Harley Quinn - Batman Arkham": "Puddin'!",
-  "John Marston - Red Dead Redemption": "Algunas cosas no cambian nunca.",
+  "John Marston - Red Dead Redemption": "People don't forget. Nothing gets forgiven.",
   "Dutch - Red Dead Redemption 2": "I have a plan!",
   "Sadie Adler - Red Dead Redemption 2": "Viuda, pistolera y sin miedo.",
   "Niko Bellic - GTA IV": "Cousin! Let's go bowling!",
@@ -797,6 +797,8 @@ window.RelicarioFrases = {
   "Gallica - Metaphor ReFantazio": "What a finale! Keep it up, everyone!",
   "Shawn Frost - Inazuma Eleven": "Eternal Blizzard!",
   "Aphrodite - Inazuma Eleven": "God Knows!",
+  "Metal Sonic - Sonic the Hedgehog": "All living things kneel before your master!",
+  "Gum - Jet Set Radio": "Just copy my moves… if you can.",
   // De la Pokédex, en español.
   "Cubone - Pokemon": "Siempre lleva el cráneo de su difunta madre.",
   "Meowth - Pokemon": "Es de naturaleza nocturna. Le atraen los objetos brillantes.",
