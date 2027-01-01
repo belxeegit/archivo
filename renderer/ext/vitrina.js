@@ -22,6 +22,7 @@
   const three = () => (T3 = T3 || (async () => {
     const base = new URL('vendor/three/', document.baseURI).href;
     const [THREE, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([import(base + 'three.module.min.js'), import(base + 'GLTFLoader.js'), import(base + 'RoomEnvironment.js')]);
+    if (window.RelicarioNitidez) RelicarioNitidez.aligera(THREE); // 5.7.0
     return { THREE, GLTFLoader, RoomEnvironment };
   })());
 
@@ -288,8 +289,8 @@
   async function stage() {
     if (V) return V;
     const { THREE } = await three();
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    RelicarioNitidez.deCerca(renderer);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.domElement.className = 'vt-canvas';
@@ -486,12 +487,16 @@
     // El cambio se hace a oscuras: se espera a que la luz termine de bajar.
     while (tok === loadTok && viva && cur && entrada.filo > 0 && B.screen === 'vitrina') await new Promise((ok) => requestAnimationFrame(ok));
     if (tok !== loadTok || !el || !el.isConnected) { dispose(md.root); return; }
+    if (owned(m)) materiales(md.root, m); else silhouette(v.THREE, md.root);
+    const f = fit(v.THREE, md.root);
+    // 5.7.0: los materiales y las fotos del objeto se preparan antes de sacarlo, para que entre sin tirón.
+    await v.renderer.compileAsync(f.group, v.cam, v.scene).catch(() => null);
+    { const l = new Set(); f.group.traverse((o) => { if (o.isMesh) for (const mt of [].concat(o.material)) for (const q in mt) if (mt[q] && mt[q].isTexture && mt[q].image) l.add(mt[q]); }); for (const x of l) { if (tok !== loadTok) break; v.renderer.initTexture(x); await new Promise((ok) => setTimeout(ok, 6)); } }
+    if (tok !== loadTok || !el || !el.isConnected) { dispose(md.root); return; }
     if (ld) ld.hidden = true;
     if (cur) { v.holder.remove(cur.group); dispose(cur.group); }
     if (v.mixer) { v.mixer.stopAllAction(); v.mixer = null; }
-    if (owned(m)) materiales(md.root, m); else silhouette(v.THREE, md.root);
     tono = t0; applyOptions();
-    const f = fit(v.THREE, md.root);
     cur = { group: f.group, height: f.height, ancho: f.ancho };
     v.holder.add(f.group);
     // Si el modelo trae animación (un personaje que respira, una llama…), se reproduce la primera.
@@ -519,7 +524,9 @@
     raf = 0;
     if (B.screen !== 'vitrina' || !V || !el || !el.isConnected) return; // fuera de la vitrina no se dibuja nada
     const v = V, cv = v.renderer.domElement, w = cv.parentElement ? cv.parentElement.clientWidth : 0, h = cv.parentElement ? cv.parentElement.clientHeight : 0;
-    if (w && h && (cv.width !== Math.round(w * v.renderer.getPixelRatio()) || cv.height !== Math.round(h * v.renderer.getPixelRatio()))) { v.renderer.setSize(w, h, false); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+    // 5.7.0: si los fotogramas no llegan a tiempo, un poco menos de nitidez. Antes, en ventana, el lienzo se creaba de nuevo en cada fotograma.
+    const nz = (v.nz = v.nz || RelicarioNitidez.medidor()), de = t - (v.antes || 0); v.antes = t; if (de > 400) { nz.abre(); v.desde = t; } else if (t - v.desde > 1200 && !entrada.apaga) nz.mide(de); else nz.limpia();
+    if (w && h && RelicarioNitidez.mide(v.renderer, w, h, nz.valor)) { cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
     const dt = Math.min(0.05, v.clock.getDelta());
     // Stick derecho: girar (izquierda/derecha) e inclinar (arriba/abajo).
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };

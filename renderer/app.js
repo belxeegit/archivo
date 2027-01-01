@@ -566,6 +566,8 @@
         await Promise.race([im.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
         if (key !== bgKey) return;
       }
+      const F = window.RelicarioFondo, hecho = F && image && kind !== 'video' ? await F.cuece(image, kind || 'art') : null; // 5.7.0: ya desenfocada (ext/fondo.js)
+      if (key !== bgKey) return;
       const layers = document.querySelectorAll('#bg .bg-layer');
       bgK ^= 1;
       const l = layers[bgK];
@@ -573,7 +575,9 @@
       l.style.setProperty('--art-color', color || 'transparent');
       l.classList.toggle('is-color', !image);
       l.dataset.kind = image ? kind || 'art' : 'color';
+      if (F) { if (hecho && hecho.cv.parentNode) F.pon(hecho.cv.parentNode, null); F.pon(l, hecho); }
       l.classList.remove('act'); void l.offsetWidth; l.classList.add('act');
+      if (F) F.acaba(l);
       layers[bgK ^ 1].classList.remove('act');
     }, 90);
   }
@@ -4381,7 +4385,7 @@
       want = count;
     }
     function resize() {
-      dpr = Math.min(2, window.devicePixelRatio || 1);
+      dpr = 1; // 5.7.0: son motas suaves, no ganan nada con más puntos, y a 1,5 costaban más del doble
       w = cv.width = Math.round(innerWidth * dpr); h = cv.height = Math.round(innerHeight * dpr);
       want = -1;
     }
@@ -4399,6 +4403,7 @@
       if (!o || document.hidden) { if (ps.length) { ps = []; want = -1; cx.clearRect(0, 0, w, h); } return; }
       if (t > colorCheck) { colorCheck = t + 1000; const c = readTint(); if (c !== tint) { tint = c; sprites = makeSprites(c); } }
       if (want !== o.count) build(o.count);
+      const sc = document.body.dataset.screen; if (sc === 'tienda' || (sc === 'estanteria3d' && document.body.classList.contains('e3-tapa'))) return; // 5.7.0: no se ven, no se dibujan
       par.x += (par.tx - par.x) * 0.03 * dt; par.y += (par.ty - par.y) * 0.03 * dt;
       cx.clearRect(0, 0, w, h);
       cx.globalCompositeOperation = 'lighter';

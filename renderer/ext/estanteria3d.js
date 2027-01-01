@@ -90,7 +90,7 @@
     const { THREE: T, RoomEnvironment } = await Visor3D.three();
     if (V) return V;
     const r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+    RelicarioNitidez.deCerca(r); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
     r.toneMapping = T.ACESFilmicToneMapping; r.outputColorSpace = T.SRGBColorSpace; r.domElement.className = 'e3-canvas';
     const sc = new T.Scene(), pm = new T.PMREMGenerator(r); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.42; pm.dispose();
     const key = new T.DirectionalLight(0xfff3e4, 2.6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.6;
@@ -323,19 +323,23 @@
   let tw = 0, th = 0;
   function talla(ya) {
     const st = el && el.querySelector('.e3-stage'), w = st ? st.clientWidth : 0, h = st ? st.clientHeight : 0; if (!w || !h || (!ya && w === tw && h === th)) return;
-    tw = w; th = h; V.r.setPixelRatio(V.hd ? RelicarioNitidez.llena() : V.nitidez); V.r.setSize(w, h, false); V.cam.aspect = w / h; V.cam.updateProjectionMatrix();
+    tw = w; th = h; RelicarioNitidez.mide(V.r, w, h, V.hd ? RelicarioNitidez.llena() : V.nitidez); V.cam.aspect = w / h; V.cam.updateProjectionMatrix();
   }
+  // 5.7.0: con tu cuarto a la vista, el fondo de la aplicación no se ve: ni se dibuja ni se mueve.
+  let tapado = false; const tapa = (si) => { if (si !== tapado) document.body.classList.toggle('e3-tapa', (tapado = si)); };
+  // Al salir se apunta en registro.txt cómo ha ido: fotogramas por segundo y nitidez en cada sitio.
+  const cuenta = () => { const l = Object.keys(M3).filter((q) => M3[q].media).map((q) => `${q} ${Math.round(1000 / M3[q].media)} fps (nitidez ${M3[q].valor.toFixed(2)})`); for (const q in M3) M3[q].media = 0; if (!l.length || !window.boxshelf || !window.boxshelf.splashLog) return; let gr = ''; try { const g = V.r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); gr = x ? ' · ' + g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch (e) { /* nada */ } window.boxshelf.splashLog(`fluidez en 3D: ${l.join(', ')}${gr}`); };
   let zoomT = 0;
   function loop(t) {
-    raf = 0; if (B.screen !== SCR || !V || !el || !el.isConnected || !sel()) return; // fuera de la estantería no se dibuja nada
+    raf = 0; if (B.screen !== SCR || !V || !el || !el.isConnected || !sel()) { tapa(false); cuenta(); return; } // fuera de la estantería no se dibuja nada
     raf = requestAnimationFrame(loop);
     const ms = t - (reloj || t), dt = Math.min(0.05, ms / 1000); reloj = t; mira(ms);
     const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 };
     if (Math.abs(st.x) + Math.abs(st.y) > 0.05) gira(st.x * dt * 2.8, st.y * dt * 1.8);
     const Me = window.RelicarioMeter; if (V.hd && !(Me && Me.parado)) { V.hd = false; talla(true); } talla(); sube();
-    if (Me && Me.activo && Me.paso(dt, t / 1000, coloca)) { if (!E.dentro) { E.dentro = true; el.classList.add('e3-dentro'); } return; }
+    if (Me && Me.activo && Me.paso(dt, t / 1000, coloca)) { tapa(Me.tapa && !!listo); if (!E.dentro) { E.dentro = true; el.classList.add('e3-dentro'); } return; }
     if (E.carga) return; // 3.16.0: preparando tu cuarto, aún no hay nada que enseñar
-    if (E.dentro) { E.dentro = false; el.classList.remove('e3-dentro'); }
+    if (E.dentro) { E.dentro = false; el.classList.remove('e3-dentro'); } tapa(!!(Me && Me.detras && listo));
     if (Me && Me.detras) { if (Me.fondo(dt, t / 1000, coloca, V)) { E.dentro = true; el.classList.add('e3-dentro'); } } // 3.12.0: con tu cuarto detrás
     else {
       coloca(dt, t / 1000);

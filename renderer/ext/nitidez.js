@@ -4,26 +4,28 @@
 //  · quieta(): con la escena parada, la repite al doble de resolución por trozos, uno por fotograma, y la deja puesta sin volver a dibujarla.
 //    Así los pósters, las cajas y los bordes salen nítidos hasta en un equipo justo.
 (() => {
-  const llena = () => Math.min(2, window.devicePixelRatio || 1), VENTANA = 45, LENTO = 23;
+  const llena = () => Math.min(2, window.devicePixelRatio || 1), VENTANA = 30, LENTO = 19; // 5.7.0: lo que se busca son 60 fotogramas por segundo (antes se daba por bueno con 43)
 
   function medidor() {
     let base = llena(), nivel = 0, ms = [], malas = 0, antes = 0, fijo = false;
     const escalones = () => { const l = []; for (const v of [base, base * 0.8, Math.max(0.8, base * 0.64), 0.8]) if (!l.length || v < l[l.length - 1] - 0.01) l.push(v); return l; };
     const limpia = () => { ms = []; malas = 0; };
-    return {
-      get valor() { const l = escalones(); return l[Math.min(nivel, l.length - 1)]; },
+    const api = {
+      media: 0, get valor() { const l = escalones(); return l[Math.min(nivel, l.length - 1)]; },
       limpia, // lo medido hasta ahora no vale: se estaba cargando algo
       abre() { limpia(); fijo = false; nivel = Math.max(0, nivel - 1); }, // al volver a entrar se prueba con un poco más
       // Un fotograma. Devuelve true si la nitidez ha cambiado.
       mide(t) {
         if (base !== llena()) { base = llena(); nivel = 0; fijo = false; limpia(); return true; }
         if (fijo || !(t > 0) || t > 250) return false; ms.push(t); if (ms.length < VENTANA) return false;
-        const p = ms.sort((a, b) => a - b)[Math.floor(VENTANA * 0.7)]; ms = []; if (p <= LENTO) { malas = 0; return false; }
+        ms.sort((a, b) => a - b); const n0 = VENTANA - 2, p = ms.slice(0, n0).reduce((a, b) => a + b, 0) / n0, fijos = p < 23 && ms[n0 - 1] - ms[2] < 1.5; ms = []; api.media = p; // la media, sin los dos peores
+        if (p <= LENTO || fijos) { malas = 0; return false; } // fijos: todos iguales, es que la pantalla va a 50
         if (++malas < 2) return false; malas = 0; const n = escalones().length - 1; if (nivel === 0) antes = p;
         if (nivel < n) { nivel++; return true; }
         fijo = true; if (antes && p > antes * 0.88) { nivel = 0; return n > 0; } return false; // igual de lento con menos: no era cosa de la gráfica
       },
     };
+    return api;
   }
 
   // Trozos de 2 × 2: cada uno se dibuja del tamaño de la pantalla y se guarda a la mitad en su cuarto.
@@ -61,5 +63,32 @@
     };
     return api;
   }
-  window.RelicarioNitidez = { llena, medidor, quieta };
+  // 5.7.0: lo mismo en pantalla con menos trabajo para la gráfica.
+  //  · aligera(T): cada punto se salta las cuentas de las luces apagadas y de las que le dan por detrás, con su sombra incluida.
+  //  · deCerca(r): lo opaco se dibuja de cerca a lejos, para no pintar lo que luego queda tapado.
+  const ligeros = new WeakSet();
+  function aligera(T) {
+    const C = T.ShaderChunk; if (ligeros.has(C)) return; ligeros.add(C); let s = C.lights_fragment_begin, n = 0; const fin = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
+    const da = '\n#ifdef USE_CLEARCOAT\nif ( directLight.color != vec3( 0.0 ) ) {\n#else\nif ( directLight.color != vec3( 0.0 ) && dot( geometryNormal, directLight.direction ) > 0.0 ) {\n#endif\n';
+    for (const marca of ['getPointLightInfo( pointLight, geometryPosition, directLight );', '#undef SPOT_LIGHT_MAP_INDEX\n', 'getDirectionalLightInfo( directionalLight, directLight );']) { // después de leer el dibujo de la ventana, que necesita a sus vecinos
+      const i = s.lastIndexOf(marca), j = i < 0 ? -1 : s.indexOf(fin, i); if (j < 0) continue; const k = i + marca.length; s = s.slice(0, k) + da + s.slice(k, j) + fin + '\n}' + s.slice(j + fin.length); n++;
+    }
+    if (n === 3) C.lights_fragment_begin = s; else console.warn('nitidez: otra versión de three, se queda como viene');
+  }
+  const deCerca = (r) => r.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
+
+  // Tamaño y nitidez del lienzo, sin volver a crearlo si ya está así (crearlo de nuevo es un tirón). Devuelve true si ha cambiado.
+  function mide(r, w, h, pr) {
+    let c = false; if (r.getPixelRatio() !== pr) { r.setPixelRatio(pr); c = true; } const e = r.domElement; if (e.width !== Math.floor(w * pr) || e.height !== Math.floor(h * pr)) { r.setSize(w, h, false); c = true; } return c;
+  }
+
+  // Un dibujo diminuto con todo dentro, sombras incluidas. La gráfica deja cosas a medio preparar hasta que se usan, y ese tirón caía al entrar en el cuarto.
+  let taza = null;
+  function calienta(T, r, sc, cam) {
+    if (!taza) { taza = new T.WebGLRenderTarget(32, 18, { generateMipmaps: false }); taza.texture.colorSpace = T.SRGBColorSpace; taza.texture.internalFormat = 'RGBA8'; taza.isXRRenderTarget = true; } // isXRRenderTarget: con los mismos materiales que en la pantalla (ver quieta)
+    const l = []; sc.traverse((o) => { if (o.frustumCulled) { l.push(o); o.frustumCulled = false; } }); const x = r.autoClear;
+    try { r.autoClear = true; r.shadowMap.needsUpdate = true; r.setRenderTarget(taza); r.render(sc, cam); } finally { r.setRenderTarget(null); r.autoClear = x; for (const o of l) o.frustumCulled = true; }
+  }
+
+  window.RelicarioNitidez = { calienta, llena, medidor, quieta, aligera, deCerca, mide };
 })();

@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 5.7.0
+
+- **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta
+  solo la nitidez mientras hay movimiento.
+- **Tu setup** se dibuja con menos trabajo: las luces que no llegan a una superficie ya no se calculan, lo tapado no se pinta y, mientras mueves cosas, las sombras
+  se reparten entre varios fotogramas. Detrás del cuarto ya no se sigue dibujando el fondo del menú.
+- **Menos tirón al entrar en Tu setup y al meter un juego en la consola**: el primer dibujo se prepara antes de enseñarlo. En la Vitrina, igual al cambiar de objeto.
+- **Menús y fichas**: el fondo desenfocado se hace una sola vez, en lugar de en cada fotograma.
+- Al salir de la estantería o de Tu setup, `registro.txt` apunta a cuántos fotogramas ha ido y con qué tarjeta gráfica.
+
 ## 5.3.2
 
 - **Arreglado: en el Bingo no salían los juegos al escribir** cuando el enunciado era largo («Un juego de la saga Star Wars de Game Boy Advance»). La lista

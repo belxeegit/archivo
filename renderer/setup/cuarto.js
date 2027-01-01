@@ -80,12 +80,12 @@ export function cuarto(sc, mundo) {
   const AN = 21000; /* 4.1.0: tres veces más ancha, porque ahora se puede mirar de lado */ const pn = tex('pared-n', 0, 1); pn.repeat.set(12, 2.4); const pared = new T.Mesh(new T.PlaneGeometry(AN, 4200), new T.MeshStandardMaterial({ roughness: 0.93, normalMap: pn, normalScale: new T.Vector2(0.45, 0.45) })); pared.position.set(CX, SUELO + 2100, ZT);
   // El hueco de la ventana: ahí la pared del lado no se dibuja. hueco: de z a z y de y a y; muro: la x de esa pared.
   const hueco = { value: new T.Vector4(0, 0, 0, 0) }, muro = { value: 0 }; pared.material.onBeforeCompile = (q) => { q.uniforms.hueco = hueco; q.uniforms.muro = muro; q.vertexShader = q.vertexShader.replace('void main() {', 'varying vec3 enMundo;\nvoid main() {\n  enMundo = (modelMatrix * vec4(position, 1.0)).xyz;'); q.fragmentShader = q.fragmentShader.replace('void main() {', `varying vec3 enMundo; uniform vec4 hueco; uniform float muro;\nvoid main() {\n  if (abs(enMundo.x - muro) < 1.0 && enMundo.z > hueco.x && enMundo.z < hueco.y && enMundo.y > hueco.z && enMundo.y < hueco.w) discard;`); };
-  pared.receiveShadow = true; R.add(pared);
+  pared.receiveShadow = true; pared.renderOrder = 5; R.add(pared); // 5.7.0: lo de detrás de todo se dibuja lo último
   // 4.1.0: las paredes de los lados, que solo se ven al moverse. Llevan lo mismo que la del fondo, a la misma escala.
-  const rl = []; for (const s of [-1, 1]) { const F = 5600, g = new T.PlaneGeometry(F, 4200), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * F / AN); const l = new T.Mesh(g, pared.material); l.rotation.y = -s * Math.PI / 2; l.position.set(CX + s * LADO, SUELO + 2100, ZT + F / 2); l.receiveShadow = true; R.add(l); rl.push([s, F, l]); }
+  const rl = []; for (const s of [-1, 1]) { const F = 5600, g = new T.PlaneGeometry(F, 4200), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * F / AN); const l = new T.Mesh(g, pared.material); l.rotation.y = -s * Math.PI / 2; l.position.set(CX + s * LADO, SUELO + 2100, ZT + F / 2); l.receiveShadow = true; l.renderOrder = 5; R.add(l); rl.push([s, F, l]); }
   const rod = tabla(AN, 110, 16, new T.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.55 })); rod.position.set(CX, SUELO + 55, ZT + 8); R.add(rod); for (const q of rl) { const [s, F] = q, o = tabla(16, 110, F, rod.material); o.position.set(CX + s * (LADO - 8), SUELO + 55, ZT + F / 2); R.add(o); q.push(o); }
   const su = new T.MeshStandardMaterial({ map: tex('suelo-d', 1, 1), roughnessMap: tex('suelo-r', 0, 1), color: 0x9b8674, roughness: 0.85 }); su.map.repeat.set(15, 3); su.roughnessMap.repeat.set(15, 3); const sd = su.map, sr = su.roughnessMap;
-  const suelo = new T.Mesh(new T.PlaneGeometry(AN, 4200), su); suelo.rotation.x = -Math.PI / 2; suelo.position.set(CX, SUELO, ZT + 2100); suelo.receiveShadow = true; R.add(suelo);
+  const suelo = new T.Mesh(new T.PlaneGeometry(AN, 4200), su); suelo.rotation.x = -Math.PI / 2; suelo.position.set(CX, SUELO, ZT + 2100); suelo.receiveShadow = true; suelo.renderOrder = 4; R.add(suelo);
   const s1 = sombra(an, 760, 6); s1.position.set(CX, SUELO + 1, -110); R.add(s1); for (let i = 0; i < 2; i++) { const s = s1.clone(); R.add(s); }
   const s2 = new T.Mesh(new T.PlaneGeometry(1, 1), matSombra); s2.scale.set(an * 1.45, 560, 1); s2.position.set(CX, -190, ZT + 1.5); R.add(s2); // el mueble contra la pared
 
@@ -123,6 +123,7 @@ export function cuarto(sc, mundo) {
       rayo.visible = claro.visible = rebote.visible = !!vent && mundo.visible; V.claro.copy(claro.color).multiplyScalar(V.claridad / 8200); if (vent) { V.sol = 0; const [z, y, s] = vent, x = ladoX(s); rayo.position.set(x + s * 2500, y + lerp(A[2], O[2], k), z + 900); rayo.target.position.set(x - s * 900, y - 420, z - 330); claro.position.set(x + s * 60, y + 60, z); claro.target.position.set(x - s * 1000, y - 420, z - 250); rebote.color.copy(cenital.color).lerp(C3(0xffc48a), 0.8 * V.cielo.z); rebote.position.set(-s * 1000, 350, 500); for (const l of [rayo, claro, rebote]) l.target.updateMatrixWorld(); } }
     V.noche = 1 - Math.min(1, Math.max(0, V.cen - 0.5) / 0.5); api.brillo(1); api.sucio();
   }
+  const faltan = new Set(), dan = () => [[sol, V.sol], [cenital, V.cen], [rayo, V.rayo && rayo.visible]].filter((q) => q[1]).map((q) => q[0]); // las luces encendidas que hacen sombra
   const api = {
     R, est, V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro, rebote],
     lados: [CX - LADO, CX + LADO],
@@ -132,7 +133,10 @@ export function cuarto(sc, mundo) {
       api.lados = rl.map(([l, , pa, zo]) => { const x = CX + l * (n && l === s ? CERCA : LADO); pa.position.x = x; zo.position.x = x - l * 8; return x; }); luz();
     },
     ancho(m, alto = 1300) { const k = cenital.shadow.camera; if (k.right === m && k.top === alto) return; k.left = -m; k.right = m; k.top = alto; k.updateProjectionMatrix(); api.sucio(); }, // 4.3.0: hasta dónde llegan las sombras, si hay algo de pie a los lados
-    brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; rayo.intensity = V.rayo * k; claro.intensity = V.claridad * k; rebote.intensity = V.cen * lerp(0.62, 0.95, V.cielo.z) * k; }, cambios: 0, sucio() { api.cambios++; sol.shadow.needsUpdate = cenital.shadow.needsUpdate = rayo.shadow.needsUpdate = true; },
+    brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; rayo.intensity = V.rayo * k; claro.intensity = V.claridad * k; rebote.intensity = V.cen * lerp(0.62, 0.95, V.cielo.z) * k; }, cambios: 0, sucio() { api.cambios++; faltan.clear(); for (const l of dan()) l.shadow.needsUpdate = true; },
+    // 5.7.0: mientras algo se mueve, las sombras se rehacen por turnos, una luz en cada fotograma, en vez de todas a la vez.
+    roce() { api.cambios++; for (const l of dan()) faltan.add(l); },
+    turno() { for (const l of faltan) { faltan.delete(l); l.shadow.needsUpdate = true; return; } },
     pon(c) {
       Object.assign(est, c); if (est.luz !== 'hora' && !L[est.luz]) est.luz = 'tarde'; const M = MADERAS[est.mueble] || MADERAS.nogal; for (const [m, k] of [[mm, 1], [ms, 0.8]]) { m.map = M.m[0]; m.roughnessMap = M.m[1]; m.normalMap = M.nor ? M.m[2] : null; m.normalScale.setScalar(M.nor); m.color.set(M.col).multiplyScalar(k); m.roughness = M.rug; m.needsUpdate = true; }
       const mp = pared.material, q = (l, k) => (l.find((p) => p[0] === k) || l[0]), ac = q(ACABADOS, est.acabado)[3], sl = q(SUELOS, est.suelo)[3], al = q(ALFOMBRAS, est.alfombra)[3], antes = esperas.length;
