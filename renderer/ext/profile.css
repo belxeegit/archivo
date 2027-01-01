@@ -79,8 +79,11 @@
 .ach-grid::-webkit-scrollbar { display: none; }
 .ach-grid > .empty { grid-column: 1 / -1; }
 .ach-item { all: unset; position: relative; border-radius: 22%; overflow: hidden; cursor: pointer; display: grid; place-items: center; background: #171a22; transition: transform .15s; }
-.ach-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ach-item.locked img { filter: grayscale(1) brightness(.45); opacity: .75; }
+.ach-item img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .32s ease; }
+.ach-item img.lista { opacity: 1; }
+.ach-grid.ach-espera .ach-item img { opacity: 0; } /* salen todas a la vez: salenJuntas() en profile.js */
+html.reduce-motion .ach-item img { transition: none; }
+.ach-item.locked img { filter: grayscale(1) brightness(.36); }
 .ach-ini, .ach-q { font-family: var(--bs-font-title, inherit); font-weight: 700; font-size: calc(1.5 * var(--vw)); }
 .ach-item.ok .ach-ini { display: grid; place-items: center; width: 100%; height: 100%; background: color-mix(in oklab, var(--av) 60%, #11141d); }
 .ach-item.locked .ach-ini, .ach-q { color: rgba(255, 255, 255, .25); }

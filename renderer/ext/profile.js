@@ -707,7 +707,44 @@
   }
   // ---------- 5.9.0: la pared de Logros, con tres apartados (LB RB): relicario, RetroAchievements y Steam ----------
   let fuente = 'relicario', pared = 0; // pared: turno de lo que se está cargando
-  const cara = (id) => { const i = imgOf(id), av = avatarById(id); return i ? `<img src="${esc(i)}" alt="" loading="lazy">` : `<span class="ach-ini">${esc(initials(av ? av.name : id))}</span>`; };
+  // 5.12.0 (Juanjo): las caras de la pared salen todas a la vez. Cada avatar se encoge una vez (192 px) y se queda en memoria; se van haciendo
+  // en ratos libres tras arrancar, así que al entrar ya están; si aún no, va la grande. Los que se mueven van tal cual.
+  const minis = new Map(), LADO = 192; // url → la pequeña, o la promesa de tenerla
+  const miniYa = (u) => { const m = minis.get(u); return typeof m === 'string' ? m : ''; };
+  function mini(u) {
+    if (minis.has(u)) return Promise.resolve(minis.get(u));
+    const p = (async () => {
+      if (/\.gif(\?|$)/i.test(u)) return u;
+      const b = await (await fetch(u)).blob(), h = new Uint8Array(await b.slice(0, 64).arrayBuffer());
+      if (String.fromCharCode(...h).includes('ANIM')) return u; // un .webp que se mueve
+      let im = await createImageBitmap(b); const k = LADO / Math.min(im.width, im.height);
+      if (k >= 1) { im.close(); return u; }
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); im.close();
+      const o = await new Promise((ok) => c.toBlob(ok, 'image/webp', 0.9)); return o ? URL.createObjectURL(o) : u;
+    })().catch(() => u).then((r) => { minis.set(u, r); return r; });
+    minis.set(u, p); return p;
+  }
+  function caliente() { // de una en una y solo en ratos libres
+    const l = [...new Set([...ACHIEVEMENTS.map((a) => a.avatar.id), ...extraAvatars().filter(avUnlocked).map((a) => a.id)].map(imgOf).filter(Boolean))];
+    const sigue = () => { const u = l.shift(); if (u) requestIdleCallback(() => mini(u).then(sigue)); }; sigue();
+  }
+  setTimeout(() => loaded.then(caliente), 9000);
+  const puestas = new Map(); // insignias de fuera ya cargadas: url → su <img>, para que al repintar no parpadeen
+  const VISTA = 64; // las que se ven al entrar
+  // Enseña la pared de una vez, cuando lo que se ve está listo. Si algo tarda más de la cuenta, no se espera: sale después, con su fundido.
+  function salenJuntas(grid, tope = 2500) {
+    const ims = [...grid.querySelectorAll('img:not(.lista)')]; if (!ims.length) return;
+    grid.classList.add('ach-espera');
+    const pon = async (im) => {
+      im.src = im.dataset.cara || im.dataset.placa;
+      await im.decode().then(() => { if (im.dataset.placa) puestas.set(im.dataset.placa, im); }, () => {}); im.classList.add('lista');
+    };
+    const vistas = Promise.all(ims.slice(0, VISTA).map(pon));
+    vistas.then(async () => { for (let i = VISTA; i < ims.length && grid.isConnected; i += 16) await Promise.all(ims.slice(i, i + 16).map(pon)); }); // las de más abajo, a tandas
+    Promise.race([vistas, new Promise((ok) => setTimeout(ok, tope))]).then(() => grid.classList.remove('ach-espera'));
+  }
+  const cara = (id) => { const i = imgOf(id), av = avatarById(id), m = i && miniYa(i); return i ? (m ? `<img class="lista" src="${esc(m)}" alt="" decoding="sync">` : `<img data-cara="${esc(i)}" alt="">`) : `<span class="ach-ini">${esc(initials(av ? av.name : id))}</span>`; };
   const nf = (n) => Number(n || 0).toLocaleString('es', { useGrouping: 'always' });
   const steamJuegos = () => (B.library.games || []).filter((g) => g.steam && g.steam.minutes > 0).sort((a, b) => (b.steam.last || 0) - (a.steam.last || 0) || b.steam.minutes - a.steam.minutes);
   const fuentes = () => [['relicario', 'relicario'], ...(window.RelicarioRA && window.RelicarioRA.lista ? [['ra', 'RetroAchievements']] : []), ...(api.steamJuego && steamJuegos().length ? [['steam', 'Steam']] : [])];
@@ -733,7 +770,9 @@
   const ORDEN_MAX = 600; // en la pared, los últimos 600
   function pintaFuera(el, resumen, aviso, conserva) {
     const f0 = B.focused, act = conserva && f0 && f0.dataset && f0.previousElementSibling ? f0.dataset.k : ''; // si aún estás en el primero, sigues en el primero
-    el.innerHTML = marcoLogros(deFuera.length > ORDEN_MAX ? `${resumen} · aquí, los últimos ${ORDEN_MAX}` : resumen, deFuera.slice(0, ORDEN_MAX).map((a) => `<button type="button" class="ach-item ok ach-fuera" data-nav data-k="${esc(a.k)}" title="${esc(a.title)}"><img src="${esc(a.badge)}" alt="" loading="lazy"></button>`).join(''), aviso);
+    el.innerHTML = marcoLogros(deFuera.length > ORDEN_MAX ? `${resumen} · aquí, los últimos ${ORDEN_MAX}` : resumen, deFuera.slice(0, ORDEN_MAX).map((a) => `<button type="button" class="ach-item ok ach-fuera" data-nav data-k="${esc(a.k)}" title="${esc(a.title)}"><img data-placa="${esc(a.badge)}" alt=""></button>`).join(''), aviso);
+    el.querySelectorAll('.ach-grid [data-placa]').forEach((im) => { const y = puestas.get(im.dataset.placa); if (y && !y.isConnected) im.replaceWith(y); });
+    salenJuntas(el.querySelector('.ach-grid'), 5000);
     cableaFuentes(el);
     const ver = (n) => {
       const a = deFuera.find((x) => x.k === n.dataset.k); if (!a) return;
@@ -759,13 +798,18 @@
   }
   // Steam solo cuenta los logros juego a juego: se pregunta de cuatro en cuatro y la pared se va llenando. Se guarda para la próxima vez.
   async function paredSteam(el) {
-    const mio = ++pared, js = steamJuegos(), cola = js.slice(), got = []; let n = 0, priv = 0, fallos = 0, total = 0, ult = 0;
+    const mio = ++pared, js = steamJuegos(), cola = js.slice(), got = []; let n = 0, priv = 0, fallos = 0, total = 0, ult = 0, media = false;
     const t0 = performance.now(); deFuera = [];
     const pinta = (fin) => {
       deFuera = got.slice().sort((a, b) => b.f - a.f);
       const queda = n > 7 ? Math.ceil(((performance.now() - t0) / n) * (js.length - n) / 1000) : 0;
       const tr = `mirando tus juegos, ${Math.floor((n / js.length) * 100)} %${queda > 4 ? `, quedan unos ${queda > 90 ? Math.round(queda / 60) + ' min' : queda + ' s'}` : ''}`;
-      pintaFuera(el, `${nf(got.length)} de ${nf(total)} en ${nf(n)} ${n === 1 ? 'juego' : 'juegos'}${fin ? (fallos ? ` · ${fallos} sin respuesta` : '') : ' · ' + tr}`,
+      const res = `${nf(got.length)} de ${nf(total)} en ${nf(n)} ${n === 1 ? 'juego' : 'juegos'}${fin ? (fallos ? ` · ${fallos} sin respuesta` : '') : ' · ' + tr}`;
+      // 5.12.0: la pared, de una vez al acabar. Si va para largo (la primera vez), a los 6 s salen los que haya, y el resto al final.
+      const toca = fin || !n || (!media && got.length && performance.now() - t0 > 6000);
+      if (!toca) { const s = el.querySelector('.ach-sum'); if (s) s.textContent = res; return; }
+      if (n) media = true;
+      pintaFuera(el, res,
         !fin ? 'Preguntando a Steam…' : priv ? 'Steam no deja ver cuáles tienes. En tu perfil de Steam → Editar perfil → Privacidad, pon «Detalles del juego» en Público.'
           : fallos === js.length ? 'No se pudieron ver los logros de Steam. Revisa tu clave en Ajustes → Cuentas.' : 'Aún no has ganado ninguno.', true);
     };
@@ -778,7 +822,7 @@
         else if (d.privado) priv++;
         else { total += d.total || 0; for (const a of d.achs || []) if (a.si) got.push({ k: `s${g.steam.appid}-${a.id}`, f: a.fecha || 0, title: a.title, game: g.title, donde: 'Steam', desc: a.desc || '', badge: a.icon, ficha: () => g,
           pie: [a.pct ? `lo tiene el ${a.pct.toLocaleString('es', { maximumFractionDigits: 1 })} % de los jugadores` : '', a.fecha ? fechaCorta(new Date(a.fecha * 1000)) : ''].filter(Boolean).join(' · ') }); }
-        if (sigue(el, mio, 'steam') && B.screen === 'logros' && performance.now() - ult > 1500) { ult = performance.now(); pinta(false); }
+        if (sigue(el, mio, 'steam') && B.screen === 'logros' && performance.now() - ult > 500) { ult = performance.now(); pinta(false); }
       }
     }));
     if (sigue(el, mio, 'steam')) pinta(true);
@@ -820,6 +864,7 @@
     el.querySelectorAll('.ach-item').forEach((n) => n.addEventListener('bs-focus', () => ver(n)));
     const primero = el.querySelector('.ach-item.current') || el.querySelector('.ach-item');
     if (primero) ver(primero);
+    salenJuntas(el.querySelector('.ach-grid'));
     function achHtml({ a, ok }) {
       const t = ok ? 'tier-' + tierOf(a) + (tierGoals(a) ? ' has-tiers' : '') : '', secreto = a.secret && !ok;
       return `<button type="button" class="ach-item ${ok ? 'ok' : 'locked'} ${t} ${prof.avatar === a.avatar.id ? 'current' : ''}" data-nav data-id="${a.id}" style="--av:${a.avatar.color}" title="${secreto ? 'Logro secreto' : esc(a.title)}">

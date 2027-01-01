@@ -185,12 +185,15 @@
   // Lo que abre el menú del inicio. Una consola abierta desde la fila («Consolas en fila») no: ahí se queda el cambio de siempre.
   const delMenu = (s) => ['biblioteca', 'apartado', 'estanteria3d', 'jugar'].includes(s) || (s === 'games' && !!(B.platform && B.platform.games));
   const en3D = (scr) => scr.classList.contains('e3-screen'); // va a sangre: encogida se le verían los bordes
+  // 5.12.0 (Juanjo): también en Mi perfil y en lo que se abre desde él. Estas pantallas traen su propio fondo: entra con ellas.
+  const propio = (scr) => ['yo', 'perfil', 'logros', 'tarjeta', 'wrapped', 'linea'].includes(scr.dataset.screen);
   function letras(el) { // dónde están las letras, sin el hueco que sobra a la derecha
     const t = document.createRange(); t.selectNodeContents(el);
     const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, radius: 0 };
   }
   function titulo(from, to) {
-    const a = $('.hero-title', from) || $('.mg-h1', from), b = $('.mg-h1', to) || $('.hero-title', to);
+    const T = (r) => $('.mg-h1', r) || $('.hero-title', r) || $('.ach-head h1', r), de = fly.elegida && $('[data-titulo]', fly.elegida); // data-titulo: el nombre, en lo elegido en Mi perfil
+    const a = de || $('.hero-title', from) || T(from), b = (!de && fly.hacia && $('[data-titulo]', fly.hacia)) || T(to);
     if (!a || !b || a.textContent !== b.textContent) return null;
     const ra = letras(a), rb = letras(b); if (ra.w < 8 || rb.w < 8) return null; // en mosaico no hay título arriba
     const [g, big] = ra.w > rb.w ? [a, ra] : [b, rb], cs = getComputedStyle(g), el = document.createElement('div');
@@ -203,8 +206,9 @@
   function entraMenu(from, to, desde, elegida) {
     start(from, to);
     if (elegida) { elegida.classList.add('focused'); fly.elegida = elegida; } // que no pierda el marco antes de irse
-    const t = titulo(from, to), head = $('.bib-head, .mg-head', to), cards = [...to.querySelectorAll('.bib-c, .mg-grid > .mg-panel')], sel = cards.find((c) => c.classList.contains('focused')) || cards[0];
+    const t = titulo(from, to), head = $('.bib-head, .mg-head', to), cards = [...to.querySelectorAll('.bib-c, .mg-grid > .mg-panel, [data-entra], .ach-item:nth-child(-n+56)')], sel = cards.find((c) => c.classList.contains('focused')) || cards[0];
     anim(from, [{ opacity: desde, scale: 1 }, { opacity: 0, scale: 1.05 }], { duration: 190, easing: 'cubic-bezier(.4, 0, .8, .7)' });
+    if (propio(to)) anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 90, easing: 'linear' });
     if (!cards.length) {
       anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 130, easing: 'linear' });
       if (!en3D(to)) anim(to, [{ scale: .95 }, { scale: 1 }], { duration: 480, delay: 130 });
@@ -220,7 +224,7 @@
     finish(t ? [t] : []);
   }
   function saleMenu(from, to, desde) {
-    start(from, to);
+    start(from, to); fly.hacia = $('.focused', to);
     const t = titulo(from, to);
     anim(from, [{ opacity: desde, scale: 1 }, { opacity: 0, scale: en3D(from) ? 1 : .95 }], { duration: 180, easing: 'cubic-bezier(.4, 0, .8, .7)' });
     anim(to, [{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 130, easing: 'linear' });
@@ -302,6 +306,8 @@
     if (from === 'musica-ahora' && to === 'musica') { const m = $('.mu-cov.huge', scr), r = m && box(m); if (r) after(() => closePlayer(scr, dest, m, r)); return; }
     if (from === 'platforms' && dir === 'forward' && delMenu(to)) { const e = $('.focused', scr); after(() => entraMenu(scr, dest, visto, e)); return; }
     if (to === 'platforms' && dir === 'back' && delMenu(from)) { after(() => saleMenu(scr, dest, visto)); return; }
+    if (dir === 'forward' && (to === 'yo' || from === 'yo' || (from === 'perfil' && propio(dest)))) { const e = $('.focused', scr); after(() => entraMenu(scr, dest, visto, e)); return; }
+    if (dir === 'back' && (from === 'yo' || to === 'yo' || (to === 'perfil' && propio(scr)))) { after(() => saleMenu(scr, dest, visto)); return; }
     if (!g) return;
     if (to === 'detail' && dir === 'forward' && g.cover) {
       pic = measure(coverIn(scr, g.cover));
