@@ -206,7 +206,7 @@ El ancho de las tarjetas de año es `layout.yearWidth` en `theme.json` (`var(--b
 
 ## Diario y Mi año
 
-`theme.json` admite `"wrapped": {"palette": [6 colores], "slideSeconds": 7}` para el resumen anual.
+`theme.json` admite `"wrapped": {"palette": [6 colores], "slideSeconds": 11}` para el resumen anual.
 Cada diapositiva tiene un fondo líquido (`.wr-slide::before` y `::after`) hecho con sus colores `--a`, `--b`, `--lc` y `--ld`,
 y grano de película por encima (`.screen.wrapped::after`, quítalo con `display: none`).
 En `theme.css` puedes tocar `.wr-slide[data-slide="…"]`, `.diary-row`, `.osk-key` y el resto de clases de `renderer/ext/diary.css`.

@@ -189,20 +189,24 @@
   const saveProf = () => B.store.set('perfil', prof);
   let images = {}, imageNames = {}, imgStars = {}; // imgStars (2.15.11): rareza elegida con la carpeta 1-bronce … 5-rubi
    // id de avatar -> url (y nombre tal cual) de Relicario-datos/usuario/avatares/
-  async function loadImages() {
-    images = {}; imageNames = {}; imgStars = {}; aliasFound = {}; stills = {};
+  // 5.16.0: de una en una; si dos pantallas la piden a la vez, la lectura vieja no pisa a la nueva.
+  let turno = Promise.resolve();
+  const loadImages = () => (turno = turno.catch(() => {}).then(leeImagenes));
+  async function leeImagenes() {
+    // 5.16.0: lo nuevo se junta aparte y se cambia de golpe al final: si se vaciaba al empezar, el circulito de arriba perdía tu avatar al abrir la Tarjeta.
+    const nImg = {}, nNom = {}, nEst = {}, nQui = {};
     try {
       const fileOf = {};
       for (const f of (B.listUserFiles ? await B.listUserFiles('avatares') : []) || []) {
         const m = /^(.+)\.(png|jpe?g|webp|gif|avif)$/i.exec(f.name);
         if (!m) continue;
         const k = m[1].toLowerCase(), prev = fileOf[k];
-        if (f.stars) imgStars[k] = Math.max(imgStars[k] || 0, f.stars); // 2.15.11
+        if (f.stars) nEst[k] = Math.max(nEst[k] || 0, f.stars); // 2.15.11
         // 2.12.0: «link.png» y «link.gif» juntos = el mismo avatar; se ve el que se mueve y la quieta va al circulito.
         if (prev && isAnim(f.name) !== isAnim(prev.name)) {
-          if (isAnim(f.name)) { stills[f.url] = prev.url; } else { stills[prev.url] = f.url; continue; }
+          if (isAnim(f.name)) { nQui[f.url] = prev.url; } else { nQui[prev.url] = f.url; continue; }
         }
-        images[k] = f.url; imageNames[k] = m[1]; fileOf[k] = f;
+        nImg[k] = f.url; nNom[k] = m[1]; fileOf[k] = f;
       }
     } catch (e) { /* en la web no hay carpeta */ }
     try { skinDirs = (api.avatarSkins ? await api.avatarSkins() : null) || {}; } catch (e) { skinDirs = {}; }
@@ -214,7 +218,7 @@
         const b = f.name.replace(/\.[^.]+$/, '').toLowerCase(), o = byBase.get(b);
         if (o && isAnim(o.name) !== isAnim(f.name)) {
           const anim = isAnim(f.name) ? f : o, still = anim === f ? o : f;
-          stills[anim.url] = still.url;
+          nQui[anim.url] = still.url;
           Object.assign(o, { name: still.name, url: anim.url });
           continue;
         }
@@ -225,6 +229,7 @@
     }
     try { userFrases = (api.avatarFrases ? await api.avatarFrases() : null) || {}; } catch (e) { userFrases = {}; } frSrc = null; // 1.16.0
     try { sounds = (api.avatarSonidos ? await api.avatarSonidos() : null) || {}; } catch (e) { sounds = {}; } // 1.17.1
+    images = nImg; imageNames = nNom; imgStars = nEst; stills = nQui; aliasFound = {};
     // 1.17.1: Agro ya no es avatar (su hueco es de Wander). Su imagen, si la tienes, no se vuelve avatar de sobre; y el
     // Wander que tenías de sobre («Wander - Shadow of the Colossus») pasa a ser el del logro, con su imagen y skins.
     for (const m of [images, imageNames, imgStars, skinDirs, sounds]) {
@@ -1149,7 +1154,7 @@
   });
 
   window.Profile = { freezeAvatars, ACHIEVEMENTS, totals, get data() { return prof; }, avatarHtml, avatarById, tierOf, tierGoals, TIER_NAMES, TIER_ICONS,
-    favConsole: () => favConsole(totals()), loadImages, startDate,
+    favConsole: () => favConsole(totals()), loadImages, startDate, listo: loaded, // listo (5.16.0): logros e imágenes ya leídos
     // 1.9.0: skins para los sobres (sobres.js)
     portada: () => distri() === 'portada', pantalla, repinta, skinList: () => loaded.then(() => loadImages()).then(() => skinCards()), wearSkin, skinsOf, extraAvatars,
     renombrados: () => renombrados, claveDeAntes: (k) => { const m = /^k:([^/]+)(\/.*)$/.exec(k || ''), a = m && nombreDeAntes(m[1]); return a ? `k:${a}${m[2]}` : ''; }, // 5.17.1

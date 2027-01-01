@@ -16,9 +16,9 @@ html.acabado :is(.pf-stat span, .pf-sub, .diary-label, .tk-new-tx span, .tk-sb, 
 html.acabado :is(.nt-meta, .nt-it .nt-meta, .nt-tag, .qz-mode, .qz-step.cur > em, .mu-radio span, .mu-tag) { font-size: var(--lt-min); letter-spacing: 0; text-transform: none; }
 
 /* Las demás pantallas: mismos rótulos, sin mover nada. La ficha, las cartas y los dibujos de los paneles se quedan como están. */
-html.acabado :is(.cr-kick, .hi-p-kicker, .sa-kick, .hl-kick, .tj-kicker, .tl-d-kicker) { letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .72); }
+html.acabado :is(.cr-kick, .hi-p-kicker, .sa-kick, .hl-kick, .tl-d-kicker) { letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .72); }
 html.acabado :is(.cr-h, .es-h, .vt-count, .hi-order > span, .hi-p-coms time, .sb-stat small, .sb-albumdock b, .pa-who small, .hq-label, .hq-time-v span, .tl-gap span, .hl-sec, .hl-chip, .hl-streak, .mg-timer .mg-t-k,
-  .ach-ref, .ach-badge, .tj-console span, .tj-stats span, .tj-body h2, .tj-foot, .filter-label, .tk-tray-t, .tk-lab span, .nt-panel-box h3, .nt-lbl, .diary-comment time, .cu-links small,
+  .ach-ref, .ach-badge, .filter-label, .tk-tray-t, .tk-lab span, .nt-panel-box h3, .nt-lbl, .diary-comment time, .cu-links small,
   .pf-stat.ra-pf .ra-pf-u small) { letter-spacing: 0; text-transform: none; }
 /* Las que iban diminutas, algo más grandes: sin mayúsculas ocupan menos y caben igual. */
 html.acabado :is(.cr-text small, .cr-stats span, .cr-game small, .ju-c small, .bn-ch span, .bn-rh.txt span, .bn-cell.empty em, .bn-stat span, .hq-step > small, .rl-orb span, .ia-spend span,
