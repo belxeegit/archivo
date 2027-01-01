@@ -137,13 +137,19 @@
   // Las partidas libres: distinta de la que se acaba de jugar.
   function modeOfFree(r) {
     const m = modePref(); if (MODES[m]) return m;
-    const last = G ? G.mode : Q.daily && Q.daily.mode, ids = MODE_IDS.filter((x) => x !== last);
+    // Al volver a entrar se ve el reto: cuentan el reto y la última libre (Q.free.mode).
+    const no = G && !G.daily ? [G.mode] : [Q.daily && Q.daily.mode, Q.free.mode], ids = MODE_IDS.filter((x) => !no.includes(x));
     return ids[Math.floor(r() * ids.length)];
   }
 
   // ---------- Partida ----------
   // G: la partida en pantalla. daily: true para el reto del día.
   let G = null, root = null, typed = '', sugs = [], kbOpen = false, view = -1, anchor = null, imgCache = null;
+  // Si cambia el ajuste y el reto de hoy está sin empezar, el reto cambia también.
+  function repasaForma() {
+    const D = Q.daily; if (!D || D.date !== iso() || D.done || D.guesses.length) return;
+    const m = modeOfDay(D.date); if (m !== D.mode) { D.mode = m; save(); }
+  }
   function dailyGame() {
     const today = iso();
     if (!Q.daily || Q.daily.date !== today || !byId(Q.daily.id)) {
@@ -155,13 +161,16 @@
       Q.seen = [...(Q.seen || []), key(g.title)].slice(-200);
       save();
     }
+    repasaForma();
     return { daily: true, g: byId(Q.daily.id), mode: Q.daily.mode, guesses: Q.daily.guesses, done: Q.daily.done, won: Q.daily.won, num: dayNum(today) };
   }
   function freeGame() {
     const r = rng(Date.now() + ':' + Math.random());
     const avoid = new Set([...(Q.seen || []).slice(-40), ...(Q.daily ? [key((byId(Q.daily.id) || {}).title || '')] : [])]);
     const g = pick(r, avoid);
-    return g ? { daily: false, g, mode: modeOfFree(r), guesses: [], done: false, won: false } : null;
+    if (!g) return null;
+    const mode = modeOfFree(r); Q.free.mode = mode; save();
+    return { daily: false, g, mode, guesses: [], done: false, won: false };
   }
   const stage = () => Math.min(TRIES - 1, G.guesses.length);
   const isRight = (t) => !!t && t.games.some((x) => x === G.g) || (t && key(t.title) === key(G.g.title));
@@ -425,6 +434,7 @@
       usados.push(key(g.title)); cal[d] = { id: g.id, k: key(g.title), p: g.platform, m: modeOfDay(d) };
     }
     // La forma no se queda fijada con el calendario: si estaba en «Siempre pixelada» al hacerlo, el año entero salía así.
+    repasaForma();
     for (const d of Object.keys(cal)) cal[d].m = Q.daily && Q.daily.date === d ? Q.daily.mode : modeOfDay(d);
     Q.cal = cal; save(); return cal;
   }
