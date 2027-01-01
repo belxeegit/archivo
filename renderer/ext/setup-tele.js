@@ -7,10 +7,18 @@
   const ui = () => (B.config && B.config.ui) || {}, guarda = () => { if (api && api.saveConfig) api.saveConfig(B.config); }, lim = (v, a, b) => Math.max(a, Math.min(b, v));
   const activa = () => ui().teleVideos !== false, vale = (g) => !!(g && g.video && !/youtu\.?be/.test(g.video)), GRIS = [84, 100, 140], TOPE = 90, FALLOS = 8;
 
+  // Lo último que jugaste, según tu diario y lo que detecta relicario en Steam y los emuladores.
+  const JUGADO = new Set(['jugado', 'jugando', 'abandonado']);
+  function ultimo() {
+    const D = window.Diary, l = D && D.data && D.data.games; if (!l) return null; let m = null, f = ''; for (const id in l) { const e = l[id], t = [e.verified && e.verified.last, ...(e.history || []).filter((h) => JUGADO.has(h.status)).map((h) => h.date), JUGADO.has(e.status) ? e.date : ''].filter(Boolean).sort().pop(); if (t && (t > f || (t === f && ((e.mod && e.mod.s) || 0) > ((l[m].mod && l[m].mod.s) || 0)))) { f = t; m = id; } }
+    return m ? B.library.games.find((g) => g.id === m) || null : null;
+  }
+  const pantalla = (g) => { const a = (t) => ((g.art || []).find((x) => x.type === t) || {}).src; return a('title_screen') || (g.screenshots || [])[0] || a('screenshot') || ''; };
+
   // T: three. pon({ t, ima, propio }): hay imagen nueva que enseñar; pon(null): ya no hay.
   function tele(T, pon, volumen) {
     let modo = 'nada', de = null, clip = null, fallos = 0, vistos = [], lista = null, forz = null, callada = 0, mini = null;
-    const S = { k: 0, n: 0, col: [...GRIS], meta: GRIS, propio: false };
+    const S = { ultimo: null, k: 0, n: 0, col: [...GRIS], meta: GRIS, propio: false };
     const lee = () => (lista = B.library.games.filter(vale)); // cada vez que se enciende: puede haber vídeos nuevos
     function suelta(c) { if (!c) return; c.fuera = true; clearTimeout(c.tope); c.v.pause(); c.v.onplaying = c.v.onended = c.v.onerror = null; c.v.removeAttribute('src'); c.v.load(); c.v.remove(); if (c.tx) c.tx.dispose(); }
     function pone(g, propio) {
@@ -24,6 +32,13 @@
       };
       if (!propio) v.onended = () => clip === c && siguiente(); v.src = g.video; v.play().catch(() => {});
     }
+    // 5.11.0: al entrar, lo último que jugaste. Su vídeo o, si no tiene, su pantalla de título un rato.
+    function primero() {
+      const g = ui().teleUltimo !== false && ultimo(); S.ultimo = null; if (!g) return siguiente(); S.ultimo = g; if (vale(g)) return pone(g, false); const src = pantalla(g); if (!src) { S.ultimo = null; return siguiente(); }
+      const c = { g, v: document.createElement('video'), propio: false, desde: 0 }, im = new Image(); clip = c; c.tope = setTimeout(() => im.onerror(), 7000); im.crossOrigin = 'anonymous';
+      im.onerror = () => { if (c.fuera || c.tx || clip !== c) return; clip = null; suelta(c); S.ultimo = null; siguiente(); };
+      im.onload = () => { if (c.fuera || c.tx || clip !== c) return; clearTimeout(c.tope); const k = Math.min(1, 1024 / im.naturalWidth), q = document.createElement('canvas'); q.width = Math.round(im.naturalWidth * k); q.height = Math.round(im.naturalHeight * k); q.getContext('2d').drawImage(im, 0, 0, q.width, q.height); c.tx = new T.CanvasTexture(q); c.im = q; c.desde = performance.now(); pon({ t: c.tx, ima: q.width / q.height }); c.tope = setTimeout(() => clip === c && siguiente(), 25000); }; im.src = src;
+    }
     function siguiente() {
       const l = lista || lee(); if (!l.length) return; let g = null; for (let i = 0; i < 40; i++) { g = l[Math.floor(Math.random() * l.length)]; if (!vistos.includes(g.id)) break; } // sin repetir hasta dar una buena vuelta
       vistos.push(g.id); if (vistos.length > Math.min(200, l.length - 1)) vistos = vistos.slice(-Math.floor(Math.min(200, l.length - 1) / 2)); if (l.length === 1) vistos = []; pone(g, false);
@@ -32,7 +47,7 @@
     const oye = () => ui().sounds !== false && (forz != null ? forz : ui().teleSonido !== false && !musica() && !(window.Music && Music.muted));
     const devuelve = () => { if (callada && window.Music) Music.duck(false); callada = 0; forz = null; };
     // La luz que echa en el cuarto: el color medio del vídeo, uno por vídeo, para que el cuarto quieto siga nítido.
-    function color(c) { c.color = true; try { if (!mini) { const m = document.createElement('canvas'); m.width = m.height = 4; mini = m.getContext('2d', { willReadFrequently: true }); } mini.drawImage(c.v, 0, 0, 4, 4); const d = mini.getImageData(0, 0, 4, 4).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k] / 16; if (Math.max(...s) > 14) S.meta = s; else c.color = performance.now() - c.desde > 6000; } catch (e) { S.meta = GRIS; } }
+    function color(c) { c.color = true; try { if (!mini) { const m = document.createElement('canvas'); m.width = m.height = 4; mini = m.getContext('2d', { willReadFrequently: true }); } mini.drawImage(c.im || c.v, 0, 0, 4, 4); const d = mini.getImageData(0, 0, 4, 4).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k] / 16; if (Math.max(...s) > 14) S.meta = s; else c.color = performance.now() - c.desde > 6000; } catch (e) { S.meta = GRIS; } }
     const F = {
       get juego() { return clip && clip.tx ? clip.g : null; }, get modo() { return modo; }, hay: () => activa() && (lista || lee()).length > 0, oye: () => !!clip && oye(),
       // Lo que toca ahora: 'nada', 'propio' (el vídeo del juego que has metido) o 'azar'. aparte: la consola tiene su propia pantalla.
@@ -40,7 +55,7 @@
         if (!activa()) m = 'nada'; if (m === 'propio' && !vale(g)) m = 'nada'; if (m === modo && (m !== 'propio' || g === de)) return; const antes = modo; modo = m; de = g;
         if (m === 'azar' && antes === 'propio' && clip && !aparte) { clip.propio = false; clip.v.loop = false; const c = clip; c.v.onended = () => clip === c && siguiente(); S.propio = false; return; } // sigue el que estaba y luego los demás
         if (m === 'nada') { suelta(clip && clip.antes); suelta(clip); clip = null; lista = null; devuelve(); S.meta = GRIS; pon(null); return; }
-        suelta(clip && clip.antes); suelta(clip); clip = null; if (antes !== 'nada') pon(null); if (m === 'propio') pone(g, true); else { fallos = 0; lee(); siguiente(); }
+        suelta(clip && clip.antes); suelta(clip); clip = null; if (antes !== 'nada') pon(null); if (m === 'propio') pone(g, true); else { fallos = 0; lee(); primero(); }
       },
       cada(dt) {
         const azar = modo === 'azar' && (clip || (lista && lista.length)); S.k = lim(S.k + (azar ? dt : -dt) / (azar ? 0.7 : 0.25), 0, 1); const c = clip;
@@ -60,6 +75,7 @@
     return Object.defineProperties(S, Object.getOwnPropertyDescriptors(F));
   }
   B.registerSetting({ label: 'Vídeos en la tele de tu setup', section: 'pantalla', value: () => (activa() ? 'Sí' : 'No'), change: () => { B.config.ui.teleVideos = !activa(); } });
+  B.registerSetting({ label: 'Tu último juego, al entrar en tu setup', section: 'pantalla', value: () => (ui().teleUltimo === false ? 'No' : 'En la tele'), change: () => { B.config.ui.teleUltimo = ui().teleUltimo === false; } });
   B.registerSetting({ label: 'Sonido de la tele de tu setup', section: 'pantalla', value: () => (ui().teleSonido === false ? 'No' : 'Si no hay música puesta'), change: () => { B.config.ui.teleSonido = ui().teleSonido === false; } });
-  window.RelicarioTele = { tele, activa };
+  window.RelicarioTele = { tele, activa, ultimo };
 })();

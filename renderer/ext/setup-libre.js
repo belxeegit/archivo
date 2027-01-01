@@ -8,7 +8,7 @@
   // T: three. api.p es dónde está la cámara y api.m, hacia dónde mira.
   function camara(T) {
     const V3 = () => new T.Vector3(), meta = V3(), dir = V3(), piv = V3(), rayo = V3(), der = V3(), aux = V3();
-    const q = { yaw: 0, pit: 0 }, v = { yaw: 0, pit: 0 }; let L = null, h = 2000, girando = 0, raton = 0;
+    const q = { yaw: 0, pit: 0 }, v = { yaw: 0, pit: 0 }; let L = null, h = 2000, lento = 0, girando = 0, raton = 0;
     const rumbo = (o, yaw, pit) => o.set(Math.sin(yaw) * Math.cos(pit), -Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
     // Lo primero que hay en esa dirección: una de las cajas que envuelven las cosas, la pared o el suelo.
     function toca(o, d) {
@@ -22,8 +22,8 @@
     function encierra() {
       q.yaw = lim(q.yaw, -L.yaw, L.yaw); q.pit = lim(q.pit, L.pit[0], L.pit[1]);
       for (let n = 0; n < 3; n++) {
-        const fondo = meta.z - L.pared, cx = meta.x + Math.tan(q.yaw) * fondo, cy = meta.y - Math.tan(q.pit) / Math.cos(q.yaw) * fondo; // el punto de la pared que queda en el centro
-        meta.x += lim(cx, L.mira.x[0], L.mira.x[1]) - cx; if (q.pit < 0.12 || cy > L.mira.y[1]) meta.y += lim(cy, L.mira.y[0], L.mira.y[1]) - cy;
+        const fondo = meta.z - L.pared, cx = meta.x + Math.tan(q.yaw) * fondo, cy = meta.y - Math.tan(q.pit) * (Math.abs(q.yaw) < 0.92 || !L.lados ? fondo / Math.cos(q.yaw) : Math.min(fondo / Math.max(0.01, Math.cos(q.yaw)), Math.abs(L.lados[q.yaw > 0 ? 1 : 0] - meta.x) / Math.sin(Math.abs(q.yaw)))); // el punto de la pared que queda en el centro
+        const giro = Math.abs(q.yaw), deja = giro < 0.7 ? 0 : giro < 1.1 ? (giro - 0.7) * 5000 : 1e9; if (deja < 1e6) meta.x += lim(cx, L.mira.x[0] - deja, L.mira.x[1] + deja) - cx; else if (L.lados) { const k = q.yaw > 0 ? 1 : 0, cz = meta.z - Math.abs(L.lados[k] - meta.x) / Math.tan(giro); if (cz > 2300) meta.z += 2300 - cz; } // de lado, lo que cuenta es la pared de ese lado if (q.pit < 0.12 || cy > L.mira.y[1]) meta.y += lim(cy, L.mira.y[0], L.mira.y[1]) - cy;
         for (const k of ['x', 'y', 'z']) meta[k] = lim(meta[k], L[k][0], L[k][1]);
         for (const c of L.cajas) {
           let k0 = null, s0 = 0, m = 1e9; for (const k of ['x', 'y', 'z']) { const a = meta[k] - (c[k][0] - HOLGURA), b = c[k][1] + HOLGURA - meta[k]; if (a <= 0 || b <= 0) { k0 = null; m = -1; break; } if (b < m) { m = b; k0 = k; s0 = 1; } if (k === 'x' && a < m) { m = a; k0 = k; s0 = -1; } } // sale por delante, por arriba o por un lado
@@ -52,8 +52,11 @@
       paso(dt, m) {
         girando = Math.max(0, girando - dt);
         if (m) { if (m.gx || m.gy) api.gira(m.gx * 1.15 * dt, m.gy * 0.85 * dt); if (m.x || m.y) { const s = api.lejos() * 0.6 * dt; api.mueve(m.x * s, -m.y * s); } if (m.z) api.acerca(m.z * 1.25 * dt); }
-        const k = 1 - Math.exp(-dt * 9); if (api.p.distanceToSquared(meta) < 0.01 && Math.abs(v.yaw - q.yaw) + Math.abs(v.pit - q.pit) < 1e-5) { api.p.copy(meta); v.yaw = q.yaw; v.pit = q.pit; } else { api.p.lerp(meta, k); v.yaw += (q.yaw - v.yaw) * k; v.pit += (q.pit - v.pit) * k; } api.pon();
+        if (m && (m.x || m.y || m.gx || m.gy || m.z)) lento = 0; else lento = Math.max(0, lento - dt / 2); const k = 1 - Math.exp(-dt * (lento ? 4 : 9)); if (api.p.distanceToSquared(meta) < 0.01 && Math.abs(v.yaw - q.yaw) + Math.abs(v.pit - q.pit) < 1e-5) { api.p.copy(meta); v.yaw = q.yaw; v.pit = q.pit; } else { api.p.lerp(meta, k); v.yaw += (q.yaw - v.yaw) * k; v.pit += (q.pit - v.pit) * k; } api.pon();
       },
+      // A ver una pared: la cámara va sola hasta p mirando a m.
+      ve(p, m) { meta.copy(p); dir.copy(m).sub(p).normalize(); q.yaw = Math.atan2(dir.x, -dir.z); q.pit = Math.asin(lim(-dir.y, -1, 1)); girando = 0; lento = 1; encierra(); },
+      get yaw() { return q.yaw; },
       // Arrastrar en puntos de pantalla (alto: el del dibujo). Con el botón derecho se mueve pegado al dedo.
       arrastra(dx, dy, mueve, alto) { if (mueve) { const s = api.lejos() * 2 * Math.tan((13 * Math.PI) / 180) / alto; api.mueve(-dx * s, dy * s); } else { api.gira(dx * 0.0042, dy * 0.0036); girando = 1; } },
       // Rueda: hacia lo que hay debajo del ratón (x, y de −1 a 1).

@@ -1,7 +1,7 @@
 // relicario 3.8.0 — El cuarto del setup: mueble con huecos, pared, suelo y la luz (día, tarde, noche o la hora que sea). Medidas en mm.
 import * as T from '../vendor/three/three.module.min.js';
 export const CX = 90, MX = [-960, 1140], ZF = 268, ZT = -590, HU = [-34, -312]; // mueble de lado a lado, canto de delante, pared, techo y suelo de los huecos
-export const LADO = 2500, CERCA = 2180; // del centro a las paredes de los lados; CERCA: la que tiene la ventana
+export const LADO = 2180, CERCA = LADO; // del centro a las paredes de los lados (5.11.0: las dos igual, que ahora también se decoran)
 export const ladoX = (s) => CX + s * CERCA;
 export const SUELO = -440; const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -64,18 +64,18 @@ function ventana(tipo) {
 
 // sc: la escena (las luces); mundo: el grupo donde va lo demás.
 export function cuarto(sc, mundo) {
-  const R = new T.Group(); mundo.add(R);
+  const R = new T.Group(), MU = new T.Group(); mundo.add(R); R.add(MU); // MU: el mueble
   // Mueble
-  const mm = new T.MeshStandardMaterial(), ms = new T.MeshStandardMaterial(), P = (w, h, d, x, y, z, m = mm, v) => { const o = tabla(w, h, d, m, 2.2, v); o.position.set(x, y, z); R.add(o); return o; };
+  const mm = new T.MeshStandardMaterial(), ms = new T.MeshStandardMaterial(), P = (w, h, d, x, y, z, m = mm, v) => { const o = tabla(w, h, d, m, 2.2, v); o.position.set(x, y, z); MU.add(o); return o; };
   const an = MX[1] - MX[0], G = 24;
   { // tablero de canto redondeado
     const s = new T.Shape(); s.moveTo(-560, -34); s.lineTo(260, -34); s.absarc(262, -26, 8, -Math.PI / 2, 0); s.lineTo(270, -8); s.absarc(262, -8, 8, 0, Math.PI / 2); s.lineTo(-560, 0); s.closePath();
-    const g = new T.ExtrudeGeometry(s, { depth: an + 24, bevelEnabled: true, bevelSize: 2, bevelThickness: 2, bevelSegments: 2, curveSegments: 8 }); g.rotateY(-Math.PI / 2); g.translate(MX[1] + 12, 0, 0); vetas(g, 0); const o = new T.Mesh(g, mm); o.castShadow = o.receiveShadow = true; R.add(o);
+    const g = new T.ExtrudeGeometry(s, { depth: an + 24, bevelEnabled: true, bevelSize: 2, bevelThickness: 2, bevelSegments: 2, curveSegments: 8 }); g.rotateY(-Math.PI / 2); g.translate(MX[1] + 12, 0, 0); vetas(g, 0); const o = new T.Mesh(g, mm); o.castShadow = o.receiveShadow = true; MU.add(o);
   }
   const alto = HU[0] - HU[1], fondo = 760, zc = ZF - 10 - fondo / 2, paso = (an - G) / 3;
   P(an, G, fondo, (MX[0] + MX[1]) / 2, HU[1] - G / 2, zc); for (let i = 0; i < 4; i++) P(G, alto, fondo, MX[0] + G / 2 + i * paso, HU[1] + alto / 2, zc, mm, 1);
   P(an - 10, alto, 12, (MX[0] + MX[1]) / 2, HU[1] + alto / 2, -190, ms); // trasera de los huecos
-  for (const x of [MX[0] + 120, MX[1] - 120]) for (const z of [200, -440]) { const g = new T.CylinderGeometry(20, 13, SUELO * -1 + HU[1] - G, 32), o = new T.Mesh(g, mm); vetas(g, 1); o.position.set(x, (SUELO + HU[1] - G) / 2, z); o.castShadow = true; R.add(o); }
+  for (const x of [MX[0] + 120, MX[1] - 120]) for (const z of [200, -440]) { const g = new T.CylinderGeometry(20, 13, SUELO * -1 + HU[1] - G, 32), o = new T.Mesh(g, mm); vetas(g, 1); o.position.set(x, (SUELO + HU[1] - G) / 2, z); o.castShadow = true; MU.add(o); }
   // Pared, rodapié y suelo
   const AN = 21000; /* 4.1.0: tres veces más ancha, porque ahora se puede mirar de lado */
   // Suelo y paredes llegan más allá de donde alcanza la cámara, para que no se vea dónde acaban. El dibujo se queda a su escala: cuenta con un paño de AN × 4200.
@@ -117,26 +117,29 @@ export function cuarto(sc, mundo) {
   };
   for (const n in L) L[n].n = n;
   const HORAS = [[0, 'noche'], [6.3, 'noche'], [8, 'amanece'], [10.5, 'dia'], [16, 'dia'], [18.2, 'tarde'], [20.5, 'noche'], [24, 'noche']];
-  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto', tiempo: 'claro', vista: 'amsterdam' }, V = { sol: 0, cen: 0, noche: 0, rayo: 0, claridad: 0, cielo: new T.Vector3(0, 1, 0), lluvia: { value: 0 }, claro: new T.Color(0) }; let vent = null; // vent: la ventana puesta: su z, su altura y en qué lado
+  const est = { luz: 'tarde', pared: 'gris', mueble: 'nogal', tira: 'no', acabado: 'lisa', suelo: 'tarima', alfombra: 'no', tele: 'auto', tiempo: 'claro', vista: 'amsterdam' }, V = { horno: false, suave: 0, k: 1, sol: 0, cen: 0, frio: 0, noche: 0, rayo: 0, claridad: 0, cielo: new T.Vector3(0, 1, 0), lluvia: { value: 0 }, claro: new T.Color(0) }; let vent = null; // vent: la ventana puesta: su z, su altura y en qué lado
   const CIELO = { amanece: [0, 1, 0], dia: [1, 0, 0], tarde: [0, 1, 0], noche: [0, 0, 1] }, FUERA = { amanece: [5, C3(0xffc7a0), 1050, 5200, C3(0xd9cfd6)], dia: [7.5, C3(0xfff1dc), 1750, 8200, C3(0xdbe8ff)], tarde: [9, C3(0xff9a55), 900, 4600, C3(0xe8c3b4)], noche: [0, C3(0x8fa8ff), 1500, 900, C3(0x8a93c8)] }; // sol, su color, lo alto que está, claridad y su color
   function luz(h) {
     let a = L[est.luz] || L.tarde, b = a, k = 0; if (est.luz === 'hora') { const d = new Date(), x = h ?? d.getHours() + d.getMinutes() / 60; for (let i = 1; i < HORAS.length; i++) if (x <= HORAS[i][0]) { a = L[HORAS[i - 1][1]]; b = L[HORAS[i][1]]; k = (x - HORAS[i - 1][0]) / (HORAS[i][0] - HORAS[i - 1][0]); break; } }
-    sol.color.copy(a.cs).lerp(b.cs, k); cenital.color.copy(a.cc).lerp(b.cc, k); V.sol = lerp(a.sol, b.sol, k); V.cen = lerp(a.cen, b.cen, k); frio.intensity = lerp(a.fr, b.fr, k); sc.environmentIntensity = lerp(a.amb, b.amb, k); sol.map = gobo[(k < 0.5 ? a : b).g]; sol.position.set(...a.pos.map((v, i) => lerp(v, b.pos[i], k))); sol.target.position.set(CX + 60, 330, -420); sol.target.updateMatrixWorld();
+    sol.color.copy(a.cs).lerp(b.cs, k); cenital.color.copy(a.cc).lerp(b.cc, k); V.sol = lerp(a.sol, b.sol, k); V.cen = lerp(a.cen, b.cen, k); V.frio = lerp(a.fr, b.fr, k); sc.environmentIntensity = lerp(a.amb, b.amb, k); sol.map = gobo[(k < 0.5 ? a : b).g]; sol.position.set(...a.pos.map((v, i) => lerp(v, b.pos[i], k))); sol.target.position.set(CX + 60, 330, -420); sol.target.updateMatrixWorld();
     { const p = CIELO[a.n], q = CIELO[b.n], A = FUERA[a.n], O = FUERA[b.n], ll = est.tiempo === 'lluvia'; V.cielo.set(...p.map((x, i) => lerp(x, q[i], k))); V.lluvia.value = ll ? 1 : 0; V.rayo = ll ? 0 : lerp(A[0], O[0], k); V.claridad = lerp(A[3], O[3], k) * (ll ? 0.75 : 1); claro.color.copy(A[4]).lerp(O[4], k); rayo.color.copy(A[1]).lerp(O[1], k); if (ll) { claro.color.lerp(C3(0xc4d0dc), 0.7); cenital.color.lerp(C3(0xb9c6d4), 0.6 * (1 - V.cielo.z)); V.cen *= 0.72; }
-      rayo.visible = claro.visible = rebote.visible = !!vent && mundo.visible; V.claro.copy(claro.color).multiplyScalar(V.claridad / 8200); if (vent) { V.sol = 0; const [z, y, s] = vent, x = ladoX(s); rayo.position.set(x + s * 2500, y + lerp(A[2], O[2], k), z + 900); rayo.target.position.set(x - s * 900, y - 420, z - 330); claro.position.set(x + s * 60, y + 60, z); claro.target.position.set(x - s * 1000, y - 420, z - 250); rebote.color.copy(cenital.color).lerp(C3(0xffc48a), 0.8 * V.cielo.z); rebote.position.set(-s * 1000, 350, 500); for (const l of [rayo, claro, rebote]) l.target.updateMatrixWorld(); } }
+      rayo.visible = !!vent && mundo.visible; claro.visible = rebote.visible = rayo.visible && !V.horno; sol.visible = !vent && mundo.visible; frio.visible = mundo.visible && !V.horno; /* la que no luce no se calcula; con horno, las de relleno van dentro de la luz suave */ V.claro.copy(claro.color).multiplyScalar(V.claridad / 8200); if (vent) { V.sol = 0; const [z, y, s] = vent, x = ladoX(s); rayo.position.set(x + s * 2500, y + lerp(A[2], O[2], k), z + 900); rayo.target.position.set(x - s * 900, y - 420, z - 330); claro.position.set(x + s * 60, y + 60, z); claro.target.position.set(x - s * 1000, y - 420, z - 250); rebote.color.copy(cenital.color).lerp(C3(0xffc48a), 0.8 * V.cielo.z); rebote.position.set(-s * 1000, 350, 500); for (const l of [rayo, claro, rebote]) l.target.updateMatrixWorld(); } }
     V.noche = 1 - Math.min(1, Math.max(0, V.cen - 0.5) / 0.5); api.brillo(1); api.sucio();
   }
   const faltan = new Set(), dan = () => [[sol, V.sol], [cenital, V.cen], [rayo, V.rayo && rayo.visible]].filter((q) => q[1]).map((q) => q[0]); // las luces encendidas que hacen sombra
+  const SUAVE = [[1.1, 0.72, 0.6, 1, 1], [1.3, 0.86, 0.5, 2.5, 0.8]]; // sin ventana y con ella: sol, relleno de arriba, frío, claridad y el que vuelve a la pared de la ventana
   const api = {
-    R, est, V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro, rebote],
-    lados: [CX - LADO, CX + LADO],
+    R, est, SUAVE, horno: [frio, claro, rebote], V, sol, cenital, mats: { mm, ms }, luces: [sol, cenital, frio, ...tira, rayo, claro, rebote],
+    lados: [CX - LADO, CX + LADO], mueble: MU, piezas: { pared: pared.material, suelo: su, alf, ma }, get hueco() { const h = hueco.value; return h.y > h.x ? { z0: h.x, z1: h.y, y0: h.z, y1: h.w, s: vent[2] } : null; }, // lo que mira luz.js
     // La ventana: su z, su altura, en qué lado (-1 o 1) y lo que mide el hueco. Su pared se acerca para que se vea; sin ventana, vuelve a su sitio.
     ventana(z, y, s, m) {
       const n = m ? [z, y, s] : null; if (String(n) === String(vent)) return; vent = n; if (n) { hueco.value.set(z - m[0] - 3, z + m[0] + 3, y - m[1] - 3, y + m[1] + 3); muro.value = ladoX(s); } else hueco.value.set(0, 0, 0, 0);
       api.lados = rl.map(([l, , pa, zo]) => { const x = CX + l * (n && l === s ? CERCA : LADO); pa.position.x = x; zo.position.x = x - l * 8; return x; }); luz();
     },
-    ancho(m, alto = 1300) { const k = cenital.shadow.camera; if (k.right === m && k.top === alto) return; k.left = -m; k.right = m; k.top = alto; k.updateProjectionMatrix(); api.sucio(); }, // 4.3.0: hasta dónde llegan las sombras, si hay algo de pie a los lados
-    brillo(k) { sol.intensity = V.sol * k; cenital.intensity = V.cen * k; rayo.intensity = V.rayo * k; claro.intensity = V.claridad * k; rebote.intensity = V.cen * lerp(0.62, 0.95, V.cielo.z) * k; }, cambios: 0, sucio() { api.cambios++; faltan.clear(); for (const l of dan()) l.shadow.needsUpdate = true; },
+    ancho(m, alto = 1300, bajo = -1000) { const k = cenital.shadow.camera; if (k.right === m && k.top === alto && k.bottom === bajo) return; k.left = -m; k.right = m; k.top = alto; k.bottom = bajo; k.updateProjectionMatrix(); api.sucio(); }, // 4.3.0: hasta dónde llegan las sombras, si hay algo de pie a los lados
+    // 5.11.0: con la luz suave (V.suave, de 0 a 1) manda lo que entra por la ventana y el relleno baja, que lo que falta ya lo ponen los rebotes.
+    fuerzas(s, k = 1) { const g = SUAVE[vent ? 1 : 0]; return [[sol, V.sol * lerp(1, g[0], s)], [cenital, V.cen * lerp(1, g[1], s)], [frio, V.frio * lerp(1, g[2], s)], [rayo, V.rayo * lerp(1, g[0], s)], [claro, V.claridad * lerp(1, g[3], s)], [rebote, V.cen * lerp(0.62, 0.95, V.cielo.z) * lerp(1, g[4], s)]].map(([l, f]) => [l, f * (l === frio ? 1 : k)]); },
+    brillo(k = V.k) { V.k = k; for (const [l, f] of api.fuerzas(V.suave, k)) l.intensity = f; }, suave(s) { if (V.suave !== s) { V.suave = s; api.brillo(); } }, cambios: 0, sucio() { api.cambios++; faltan.clear(); for (const l of dan()) l.shadow.needsUpdate = true; },
     // 5.7.0: mientras algo se mueve, las sombras se rehacen por turnos, una luz en cada fotograma, en vez de todas a la vez.
     roce() { api.cambios++; for (const l of dan()) faltan.add(l); },
     turno() { for (const l of faltan) { faltan.delete(l); l.shadow.needsUpdate = true; return; } },

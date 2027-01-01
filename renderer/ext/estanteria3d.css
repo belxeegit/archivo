@@ -53,4 +53,5 @@ body:has(.screen.active.e3-solo) #hints { opacity: 0; }
 .e3-tele { position: absolute; left: var(--pad); top: calc(2.4 * var(--vw)); z-index: 3; max-width: 60%; color: rgba(255, 255, 255, .75); text-shadow: 0 1px 10px rgba(0, 0, 0, .8); opacity: 0; transition: opacity .5s; pointer-events: none; }
 .e3-tele b { display: block; font-size: 1.2em; color: #fff; }
 .e3-tele.on { opacity: 1; }
+.e3-tele span { display: block; font-size: .85em; opacity: .85; }
 .reduce-motion .e3-tele, .reduce-motion #hints { transition: none; }

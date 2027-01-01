@@ -32,7 +32,7 @@
   }
   // Pone el rincón de siempre o el tuyo. Se llama antes de preparar la gráfica, para que cambiar de luces no dé tirones a la vista.
   function viste(si, tele) { // tele: la que toca con esta consola o la que hayas elegido
-    if (!Y) return; Y.nuevo.visible = si; for (const o of H.fijo) o.visible = !si; for (const l of Y.luces) l.visible = si; for (const l of [H.lamp, H.pie, H.frio]) l.visible = !si; H.tubo.cristal.envMapIntensity = si ? 0.3 : 1; if (si) { Y.C4.pon({}); Y.X.tele(tele); } else H.sc.environmentIntensity = 0.2; H.setup = si ? Y : null;
+    if (!Y) return; Y.nuevo.visible = si; for (const o of H.fijo) o.visible = !si; for (const l of Y.luces) l.visible = si; for (const l of [H.lamp, H.pie, H.frio]) l.visible = !si; H.tubo.cristal.envMapIntensity = si ? 0.3 : 1; if (si) { if (tele) Y.X.luz.viste(tele.R); if (H.C) Y.X.luz.viste(H.C.R); Y.X.luz.dentro(); Y.C4.pon({}); Y.X.tele(tele); } else { Y.X.luz.fuera(); H.sc.environmentIntensity = 0.2; } H.setup = si ? Y : null;
   }
   const refresca = () => (Y ? Promise.all([window.RelicarioVitrina && window.RelicarioVitrina.lista(), leeRec && leeRec()]).then(() => Y.X.refresca()) : null);
 
@@ -59,6 +59,8 @@
   }
   B.on('caja', (g) => { if (Y) Y.X.cambia(g); }); // 3.12.1: cambió su portada o llegó su lomo
   B.registerSetting({ label: 'Tu setup', section: 'pantalla', value: () => (ui().setup === false ? 'No' : hay() ? 'Sí' : 'Sin decorar'), change: () => { B.config.ui.setup = ui().setup === false; } });
+  // 5.11.0
+  for (const [k, label, si] of [['setupLuz', 'Luz suave de tu setup', 'Sombras y reflejos'], ['setupBrisa', 'Cortinas de tu setup', 'Se mueven un poco'], ['setupLluvia', 'Lluvia de tu setup', 'Se oye en el cristal']]) B.registerSetting({ label, section: 'pantalla', value: () => (ui()[k] === false ? { setupLuz: 'Como antes', setupBrisa: 'Quietas', setupLluvia: 'Sin sonido' }[k] : si), change: () => { B.config.ui[k] = ui()[k] === false; } });
   // ---------- 3.16.0: entrada directa ----------
   // La tarjeta de Descubrir lleva a tu cuarto: ahí se juega, se pone música y se decora. La estantería es la de «Tus juegos»; si aún no tienes ROMs, la del archivo.
   const conConsola = (g) => !!(window.RelicarioConsolas && RelicarioConsolas.hay(g.platform)), E3 = () => window.RelicarioEstanteria, J = () => window.RelicarioTusJuegos;
