@@ -10,6 +10,11 @@
 - **Menús y fichas**: el fondo desenfocado se hace una sola vez, en lugar de en cada fotograma.
 - Al salir de la estantería o de Tu setup, `registro.txt` apunta a cuántos fotogramas ha ido y con qué tarjeta gráfica.
 
+## 5.3.4
+
+- **«Tus juegos» se reparte en Discos, Cartuchos y Todos,** en vez de PlayStation, Nintendo y Cartuchos. Las tarjetas de DS, 3DS y Switch van con los cartuchos.
+  Dentro de cada apartado siguen ordenados por consola, y LB y RB saltan de una a otra. La estantería de «Tu setup» tiene los mismos.
+
 ## 5.3.3
 
 - **«Adivina la carátula» ya no repite forma.** Con la mezcla, borrosa, pixelada y aumentada salían al azar y podía tocar la misma muchos días. Ahora en el

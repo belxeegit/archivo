@@ -1,6 +1,6 @@
 // relicario 3.5.0 (3.6.0: jugar desde la caja abierta) — Tu estantería en 3D: tus juegos de lomo en una balda. El elegido sale, gira y enseña la portada; con A
 // se abre y sale su cartucho o su disco. Son las mismas cajas y cartuchos de «Ver en 3D» (visor3d.js, cartuchos3d.js).
-// Se abre desde «Tus juegos» (baldas PlayStation, Nintendo, Cartuchos…) y desde «Mis estanterías» → «Ver en 3D» (una balda por estantería).
+// Se abre desde «Tus juegos» (baldas Discos, Cartuchos y Todos) y desde «Mis estanterías» → «Ver en 3D» (una balda por estantería).
 //
 // Para que vaya fluida con miles de juegos:
 //  · Las imágenes se leen, se recortan y se encogen en dos hilos aparte (Worker); la ventana solo las recibe hechas.
