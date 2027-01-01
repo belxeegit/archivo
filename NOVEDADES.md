@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.7.1
+## 5.7.3
 
 - **La imagen del juego encaja en la pantalla de las portátiles** (Game Boy, Game Boy Advance SP, DS Lite, 3DS y Switch): la llena de lado a lado, sin franjas
   negras y sin que el marco tape los bordes.

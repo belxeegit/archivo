@@ -117,18 +117,18 @@
   }
 
   // ---------- Lo que sale en la pantalla ----------
-  const foto = (g) => { const l = B.artOf(g), de = (t) => { const a = l.find((x) => x.type === t && !/\.(mp4|webm)$/i.test(x.src)); return a && a.src; }; return de('title_screen') || de('screenshot') || (g.screenshots || [])[0] || de('fanart') || g.cover || ''; };
+  const foto = (g) => { const l = B.artOf(g), de = (t) => { const a = l.find((x) => x.type === t && !/\.(mp4|webm)$/i.test(x.src)); return a && a.src; }; const u = de('title_screen') || de('screenshot') || (g.screenshots || [])[0]; return { u: u || de('fanart') || g.cover || '', cap: !!u }; }; // cap: es una captura, no una carátula
   async function textura(g) {
-    const cv = document.createElement('canvas'); let b = null; try { const u = foto(g); if (u) b = await createImageBitmap(await (await fetch(u)).blob()); } catch (e) { /* sin imagen */ }
+    const cv = document.createElement('canvas'); let b = null; const { u, cap } = foto(g); try { if (u) b = await createImageBitmap(await (await fetch(u)).blob()); } catch (e) { /* sin imagen */ }
     if (b) { const k = Math.min(1, 1280 / Math.max(b.width, b.height)); cv.width = Math.max(1, Math.round(b.width * k)); cv.height = Math.max(1, Math.round(b.height * k)); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, cv.width, cv.height); b.close(); } else { cv.width = 320; cv.height = 240; }
     const t = new T.CanvasTexture(cv); t.generateMipmaps = false; t.minFilter = T.LinearFilter;
     // Color medio, para la luz que echa la pantalla en el cuarto.
-    const m = document.createElement('canvas'); m.width = m.height = 1; const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 1, 1); return { t, ima: cv.width / cv.height, col: [...x.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+    const m = document.createElement('canvas'); m.width = m.height = 1; const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(cv, 0, 0, 1, 1); return { t, cap: cap || !b, ima: cv.width / cv.height, col: [...x.getImageData(0, 0, 1, 1).data].slice(0, 3) };
   }
   // Portátiles: si la imagen no es una captura con la forma de su pantalla (una carátula, por ejemplo), se ve entera sobre ella misma
   // desenfocada, sin franjas negras. En las de dos pantallas, la de abajo se queda con el desenfoque.
   function encaja(C, tx) {
-    const P = C.pantallas; if (!P) return tx; const a = P[0].U.asp.value, dos = P.length === 2, r = tx.ima / (dos ? a / 2 : a); if (r > 0.9 && r < 1.13) return tx;
+    const P = C.pantallas; if (!P) return tx; const a = P[0].U.asp.value, dos = P.length === 2, r = tx.ima / (dos ? a / 2 : a); if (tx.cap && r > 0.9 && r < 1.13) return tx;
     const im = tx.t.image, W = 960, H = Math.round(W / a), cv = document.createElement('canvas'); cv.width = W; cv.height = dos ? H * 2 : H; const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high';
     const pinta = (y, k, filtro) => { const w = im.width * k, h = im.height * k; x.save(); x.beginPath(); x.rect(0, y, W, H); x.clip(); x.filter = filtro; x.drawImage(im, (W - w) / 2, y + (H - h) / 2, w, h); x.restore(); };
     const llena = Math.max(W / im.width, H / im.height) * 1.12, cabe = Math.min(W / im.width, H / im.height); pinta(0, llena, 'blur(22px) brightness(.55)'); pinta(0, cabe, 'none'); if (dos) pinta(H, llena, 'blur(22px) brightness(.7)');
