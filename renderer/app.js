@@ -823,6 +823,7 @@
     if (railP) buildPlatformRail(railP.sel);
     fotoMini(url);
     if (current() === 'biblioteca') { fotoNueva(p); enfocaBiblioteca(); }
+    if (current() === 'museo' && museoL()[museoI] === p) museoPon(screenEl('museo'), p);
   });
   // Carátula de la fila. Sin carátula: el logo del juego (si hay) sobre un fondo, con el título debajo.
   // La forma de cada carátula se respeta entera (apaisadas de N64/SNES europeas y verticales japonesas):
@@ -3380,22 +3381,90 @@
   // 3.6.0: detrás de las de tu archivo, las consolas que solo están en el Museo (museo-mas.js).
   const MUSEO_MAS = (window.RELICARIO_MUSEO_MAS || []).map((x) => ({ ...x, extra: true, photo: `museo/${x.id}.webp` }));
   const museoL = () => { const hay = new Set(lib.platforms.map((p) => p.id)); return [...lib.platforms, ...MUSEO_MAS.filter((x) => !hay.has(x.id))]; };
+  const museoClave = new Map(); // los juegos clave de cada consola ya buscados: recorrer miles de títulos en cada paso se notaba
   function keyGamesOf(p) {
-    const gs = gamesOf(p.id), out = [];
+    const gs = gamesOf(p.id), out = [], ya = museoClave.get(p.id);
+    if (ya && ya.gs === gs && ya.n === gs.length) return ya.out;
     for (const t of (MUSEO[p.id] || {}).keyGames || []) {
       const q = normT(t);
       const cands = gs.filter((g) => normT(g.title).startsWith(q));
       const g = cands.find((x) => x.cover) || cands[0];
       if (g && !out.includes(g)) out.push(g);
     }
+    museoClave.set(p.id, { gs, n: gs.length, out });
     return out;
+  }
+  // 5.20.0: la foto y las carátulas se preparan antes de que llegues (la consola en la que estás, luego las de al lado y
+  // después el resto), y salen ya pintadas y todas a la vez. Antes cada una se pedía al llegar y aparecía cuando podía.
+  const MUSEO_CERCA = 4; // a cuántas consolas de distancia se guardan las imágenes listas; más lejos se sueltan
+  const museoListo = new Map(); // id → { foto, src, el (la imagen, ya lista), caras: Map(carátula → imagen) }
+  const museoHechas = new Map(), museoSin = new Set(); // id → foto con la que ya se preparó; carátulas que no se pueden leer
+  let museoVuelve = null, museoDir = 1, museoPrep = false;
+  async function imagenLista(src) { const im = new Image(); im.alt = ''; im.src = src; await im.decode(); return im; }
+  function museoDe(p) {
+    let m = museoListo.get(p.id);
+    if (!m || m.src !== (p.photo || '')) {
+      m = { src: p.photo || '', el: null, caras: new Map() };
+      museoListo.set(p.id, m);
+      // Las de museo-mas.js ya vienen sin fondo: no hace falta repasarlas.
+      m.foto = !p.photo ? Promise.resolve(null) : (p.extra ? Promise.resolve(p.photo) : cleanPhoto(p.photo)).then(imagenLista)
+        .catch(() => imagenLista(p.photo)).catch(() => null).then((im) => (m.el = im));
+    }
+    return m;
+  }
+  const museoCara = (m, src) => { // imagen lista de una carátula, o null si no se puede leer
+    if (!m.caras.has(src)) { const c = { el: null, hecha: false }; c.espera = museoSin.has(src) ? Promise.resolve(null) : imagenLista(src).catch(() => { museoSin.add(src); return null; }); c.espera = c.espera.then((im) => { c.hecha = true; return (c.el = im); }); m.caras.set(src, c); }
+    return m.caras.get(src);
+  };
+  const museoCaras = (p) => (p.extra ? [] : keyGamesOf(p).filter((g) => g.cover).map((g) => miniSrc(g.cover)));
+  async function museoPrepara() { // de una en una y siempre la que más falta hace desde donde estés
+    if (museoPrep) return; museoPrep = true;
+    try {
+      while (current() === 'museo') {
+        const L = museoL(), N = L.length, lejos = (k) => { const d = (k - museoI + N) % N; return Math.min(d, N - d); };
+        for (const [id] of museoListo) if (lejos(L.findIndex((p) => p.id === id)) > MUSEO_CERCA) museoListo.delete(id);
+        // Primero hacia donde vas; las lejanas solo dejan hecho lo lento (foto sin fondo, miniaturas) y se sueltan.
+        const orden = L.map((_, k) => k).filter((k) => museoHechas.get(L[k].id) !== (L[k].photo || '') || (lejos(k) <= MUSEO_CERCA && !museoListo.has(L[k].id)))
+          .sort((a, b) => lejos(a) - lejos(b) || ((b - museoI) * museoDir > 0 ? 1 : -1));
+        if (!orden.length) break;
+        const p = L[orden[0]], m = museoDe(p);
+        museoHechas.set(p.id, p.photo || '');
+        // Una carátula que se esté bajando de internet no para a las demás.
+        await Promise.race([Promise.all([m.foto, ...museoCaras(p).map((s) => museoCara(m, s).espera)]), new Promise((ok) => setTimeout(ok, 1500))]);
+      }
+    } finally { museoPrep = false; }
+  }
+  function museoPon(el, p) {
+    const m = museoDe(p), sitio = el.querySelector('.museo-photo'), fila = el.querySelector('.museo-keyrow'), sigue = () => sitio.isConnected;
+    const foto = (im, entra) => { im.className = 'museo-img' + (entra ? ' entra' : ''); sitio.replaceChildren(im); };
+    const logo = () => { if (p.logo) sitio.innerHTML = `<img class="museo-logo-big" src="${esc(p.logo)}" alt="">`; };
+    if (m.el) foto(m.el, true);
+    else if (!p.photo) logo();
+    else {
+      // Aún no está: si ya hay una más pequeña de la Biblioteca, sale esa mientras, del mismo tamaño en pantalla.
+      let puesta = false;
+      if (!p.extra && photoClean.has('720|' + p.photo)) fotoMini(p.photo).then(imagenLista).then((im) => { if (sigue() && !m.el) { puesta = true; foto(im, true); } }).catch(() => {});
+      m.foto.then((im) => { if (!sigue()) return; if (im) foto(im, !puesta); else if (!puesta) logo(); });
+    }
+    if (!fila) return;
+    const B = [...fila.querySelectorAll('[data-c]')].map((b) => [b, museoCara(m, b.dataset.c)]);
+    const pon = ([b, c]) => { if (c.el) { b.classList.remove('espera'); b.replaceChildren(c.el); } };
+    if (B.every(([, c]) => c.hecha)) { B.forEach(pon); return; }
+    // Salen todas juntas; si alguna tarda (se está bajando), las demás no la esperan y ella queda con su título.
+    fila.classList.add('esperando');
+    Promise.race([Promise.all(B.map(([, c]) => c.espera)), new Promise((ok) => setTimeout(ok, 1200))]).then(() => {
+      if (!sigue()) return;
+      fila.classList.remove('esperando');
+      B.forEach((x) => { pon(x); if (!x[1].el) x[1].espera.then(() => { if (sigue()) pon(x); }); });
+    });
   }
   function renderMuseo(el) {
     const L = museoL(), p = L[museoI] || L[0]; if (!p) return;
     const m = p.extra ? p : MUSEO[p.id] || {}, n = gamesOf(p.id).length, keys = p.extra ? [] : keyGamesOf(p);
     const facts = p.extra ? p.facts : [...(m.facts || []), [n.toLocaleString('es'), 'en tu archivo']];
     el.innerHTML = `<div class="museo" style="--platform-color:${esc(p.color || '#333')}">
-      <div class="museo-photo">${p.photo ? `<img class="museo-img" src="${esc(p.photo)}" alt="">` : p.logo ? `<img class="museo-logo-big" src="${esc(p.logo)}" alt="">` : ''}</div>
+      <div class="museo-photo"></div>
+      ${window.Visor3D && Visor3D.hayConsola(p) ? '<button type="button" class="museo-chip museo-3d" data-nav>Ver en 3D</button>' : ''}
       <div class="museo-info">
         <div class="hero-kicker">${esc((m.tags || [p.maker, p.year].filter(Boolean)).join(' · '))}</div>
         <h1 class="hero-title museo-title">${esc(p.name)}</h1>
@@ -3403,27 +3472,35 @@
         <div class="museo-facts">${facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
         ${(m.models || []).length ? `<div class="museo-h">Modelos</div><div class="museo-chips">${m.models.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div>` : ''}
       </div>
-      ${keys.length ? `<div class="museo-keys"><div class="museo-h">Juegos clave</div><div class="museo-keyrow">${keys.map((g) => `<button type="button" class="museo-key" data-nav data-g="${esc(g.id)}" title="${esc(g.title)}">${g.cover ? `<img src="${esc(miniSrc(g.cover))}" alt="">` : `<span>${esc(g.title)}</span>`}</button>`).join('')}</div></div>` : ''}
+      ${keys.length ? `<div class="museo-keys"><div class="museo-h">Juegos clave</div><div class="museo-keyrow">${keys.map((g) => `<button type="button" class="museo-key${g.cover ? ' espera' : ''}" data-nav data-g="${esc(g.id)}"${g.cover ? ` data-c="${esc(miniSrc(g.cover))}"` : ''} title="${esc(g.title)}"><span>${esc(g.title)}</span></button>`).join('')}</div></div>` : ''}
       ${p.extra ? `<div class="museo-keys museo-keys-txt" data-nav><div class="museo-h">Juegos clave</div><div class="museo-chips">${p.keyGames.map((x) => `<span class="museo-chip">${esc(x)}</span>`).join('')}</div></div>` : ''}
       <div class="museo-pos">${museoI + 1} / ${L.length}</div></div>`;
-    const img = el.querySelector('.museo-img');
-    if (img) cleanPhoto(p.photo).then((u) => { if (u && img.isConnected && u !== img.src) img.src = u; });
+    museoPon(el, p);
+    const ver = el.querySelector('.museo-3d'); if (ver) ver.onclick = () => Visor3D.openConsola(p);
     el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => openGame(gameById(b.dataset.g))));
     museoBg();
   }
   function museoBg() { const p = museoL()[museoI]; if (p) { setBackground('museo-' + p.id, p.background || null, p.color); Theme.tint(null, p.color); } }
   function stepMuseo(d) {
-    const N = museoL().length; museoI = (museoI + d + N) % N;
-    const el = screenEl('museo'); renderMuseo(el); renderCrumb(); museoBoot();
+    const N = museoL().length; museoI = (museoI + d + N) % N; museoDir = d;
+    const el = screenEl('museo'); renderMuseo(el); renderCrumb(); museoBoot(); museoPrepara();
     focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); Theme.play('move');
   }
   window.Boxshelf.registerScreen('museo', {
     get crumb() { const p = museoL()[museoI]; return ['Explorar', 'Museo', p && p.name]; },
     render: (el) => { renderMuseo(el); museoBoot(); setTimeout(() => { focus(el.querySelector('[data-g]') || el.querySelector('[data-nav]'), true); renderHints(); }); },
-    onShow: () => museoBg(),
-    hints: () => ((museoL()[museoI] || {}).extra ? [['LB RB', 'Consola'], ['B', 'Volver']] : [['LB RB', 'Consola'], ['A', 'Ver ficha'], ['X', 'Todos sus juegos'], ['B', 'Volver']]),
+    onShow: () => { museoBg(); setTimeout(museoPrepara, 50); },
+    hints: () => ((museoL()[museoI] || {}).extra ? [['LB RB', 'Consola'], ['B', 'Volver']] : [['LB RB', 'Consola'], ['A', focused && focused.classList.contains('museo-3d') ? 'Ver en 3D' : 'Ver ficha'], ['X', 'Todos sus juegos'], ['B', 'Volver']]),
     onAction(a) {
       if (a === 'prev' || a === 'next' || a === 'pagePrev' || a === 'pageNext') { stepMuseo(a === 'next' || a === 'pageNext' ? 1 : -1); return true; }
+      // «Ver en 3D» queda lejos de las primeras carátulas: arriba va siempre a él, y abajo vuelve a la que estabas.
+      const ver = screenEl('museo').querySelector('.museo-3d'), en3d = ver && focused === ver;
+      if (a === 'up' && ver && !en3d) { museoVuelve = focused; focus(ver); Theme.play('move'); return true; }
+      if (en3d && ['up', 'down', 'left', 'right'].includes(a)) {
+        const k = museoVuelve && museoVuelve.isConnected ? museoVuelve : screenEl('museo').querySelector('[data-g]');
+        if (a === 'down' && k) { focus(k); Theme.play('move'); }
+        return true;
+      }
       if (a === 'mark') { const p = museoL()[museoI]; if (p.extra) return true; Theme.play('accept'); openPlatform(p.id); return true; }
       return false;
     },

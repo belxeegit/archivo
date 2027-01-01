@@ -396,11 +396,12 @@
 
   // ---------- Pantalla ----------
   const MODES = [['caja', 'Caja'], ['soporte', 'Cartucho'], ['juntos', 'Juntos']];
-  let el = null, g0 = null, faces = null, objs = { caja: null, soporte: null }, mode = 'caja', tok = 0, raf = 0;
+  let el = null, g0 = null, con0 = null, faces = null, objs = { caja: null, soporte: null }, mode = 'caja', tok = 0, raf = 0;
   const view = { yaw: -0.45, pitch: 0.12, zoom: 1, tYaw: -0.45, tPitch: 0.12, tZoom: 1, last: 0 };
   // Postura de partida: la caja enseña su lomo (a la izquierda en las verticales, arriba en las apaisadas, como en la ficha).
   const restPose = () => {
     const c = objs.caja;
+    if (c && c.userData.consola) return { y: -0.5, x: 0.26 };
     if (mode === 'soporte' || !c) return { y: -0.45, x: 0.12 };
     return c.userData.land ? { y: -0.3, x: 0.38 } : { y: 0.45, x: 0.12 };
   };
@@ -408,10 +409,57 @@
 
   function open(g) {
     if (!g) return;
-    g0 = g; faces = facesFromFicha(g); mode = 'caja';
+    con0 = null; g0 = g; faces = facesFromFicha(g); mode = 'caja';
     B.openScreen('visor3d');
   }
-  window.Visor3D = { open, view,
+  // 5.20.0: una consola del Museo (consolas3d.js), sola en el mismo visor. Hace de «caja»: girar, zoom y centrar son los mismos.
+  const hayConsola = (p) => !!(p && window.RelicarioConsolas && RelicarioConsolas.modelo(p.id));
+  function openConsola(p) {
+    if (!hayConsola(p)) return;
+    g0 = null; faces = null; con0 = p; mode = 'caja';
+    B.openScreen('visor3d');
+  }
+  async function makeConsola(THREE, id) {
+    const { GLTFLoader } = await import(new URL('vendor/three/GLTFLoader.js', document.baseURI).href);
+    const C = await RelicarioConsolas.carga(THREE, GLTFLoader, id), grp = new THREE.Group();
+    // Las portátiles, abiertas y de cara, como al jugar; las de mesa, apoyadas.
+    C.pon({ mete: 0, hunde: 0, puerta: 0, bandeja: 0, on: 0, pulsa: 0, tapa: 0, abre: 1 });
+    if (C.poseJuega) C.R.quaternion.copy(C.poseJuega);
+    grp.add(C.R); grp.updateMatrixWorld(true);
+    const bx = new THREE.Box3(), una = new THREE.Box3();
+    C.R.traverse((o) => { if (o.isMesh && o.visible) bx.union(una.setFromObject(o, true)); });
+    const c = bx.getCenter(new THREE.Vector3()), t = bx.getSize(new THREE.Vector3());
+    C.R.position.sub(c);
+    grp.userData = { size: [t.x, t.y, t.z], consola: true };
+    return grp;
+  }
+  function paintConsola(host) {
+    el = host; host.classList.add('v3-screen');
+    const p = con0;
+    put(host, `<div class="v3-stage" data-nav></div>
+      <div class="v3-head"><h1 class="v3-title">${esc(p.name)}</h1><div class="hero-kicker v3-kick">${esc([p.maker, p.year].filter(Boolean).join(' · '))}</div></div>
+      <p class="v3-load">Montando la consola…</p>`);
+    B.setBackground('museo-' + p.id, p.background || null, p.color);
+    buildConsola(p);
+    setTimeout(() => B.focus(host.querySelector('.v3-stage')));
+  }
+  function quita() { for (const k of ['caja', 'soporte']) if (objs[k]) { V.holder.remove(objs[k]); dispose(objs[k]); objs[k] = null; } }
+  async function buildConsola(p) {
+    const my = ++tok;
+    let v;
+    try { v = await stage(); } catch (e) { console.error(e); B.toast('Este equipo no puede dibujar en 3D'); return; }
+    if (my !== tok) return;
+    quita();
+    v.renderer.clear();
+    el.querySelector('.v3-stage').appendChild(v.renderer.domElement); wirePointer(v.renderer.domElement);
+    const c = await makeConsola(v.THREE, p.id).catch((e) => { console.warn('visor3d consola', e); return null; });
+    if (my !== tok) { dispose(c); return; }
+    const ld = el.querySelector('.v3-load');
+    if (!c) { if (ld) ld.textContent = 'No se ha podido abrir el modelo'; return; }
+    objs.caja = c; v.holder.add(c); if (ld) ld.hidden = true;
+    resetView(true); layout(true); startLoop();
+  }
+  window.Visor3D = { open, view, hayConsola, openConsola,
     // 3.5.0: piezas para la estantería en 3D (estanteria3d.js).
     three, makeCart, findArt, boxMeasures, isDisc: (p) => !CART_OF[p],
     facesCode: () => [canvasOf, avgColor, edgeColor, isChroma, tira, solapa, lomoJusto, boxFaces].map(String).join('\n') + `\nconst isLight = ${isLight};\nconst coverFit = ${coverFit};` };
@@ -436,7 +484,7 @@
     try { v = await stage(); } catch (e) { console.error(e); B.toast('Este equipo no puede dibujar en 3D'); return; }
     if (my !== tok) return;
     const st = el.querySelector('.v3-stage'); st.appendChild(v.renderer.domElement); wirePointer(v.renderer.domElement);
-    for (const k of ['caja', 'soporte']) { if (objs[k]) { v.holder.remove(objs[k]); dispose(objs[k]); objs[k] = null; } }
+    quita();
     const [caja, sop] = await Promise.all([makeBox(v.THREE, g, faces).catch((e) => { console.warn('visor3d caja', e); return null; }), makeCart(v.THREE, g, faces).catch((e) => { console.warn('visor3d soporte', e); return null; })]);
     if (my !== tok) { dispose(caja); dispose(sop); return; }
     objs = { caja, soporte: sop };
@@ -483,7 +531,7 @@
     } else {
       const k = mode === 'soporte' || !c ? 'soporte' : 'caja', o = objs[k];
       Object.assign(place[k], { x: 0, z: 0, show: 1 }); place[k === 'caja' ? 'soporte' : 'caja'].show = 0;
-      frameR = Math.max(...sz(o).slice(0, 2)) * 0.8 || 100;
+      frameR = (con0 ? Math.max(Math.hypot(sz(o)[0], sz(o)[2]) * 0.52, sz(o)[1] * 0.85) : Math.max(...sz(o).slice(0, 2)) * 0.8) || 100;
     }
     if (now) view.frame = frameR;
   }
@@ -539,11 +587,13 @@
   }
 
   B.registerScreen('visor3d', {
-    render: (host) => { if (g0) paint(host); },
-    onShow: () => startLoop(),
-    get crumb() { return g0 ? [String(g0.title).replace(/ - /g, ': '), 'En 3D'] : ['En 3D']; },
-    hints: () => [['◀ ▶', g0 && CART_OF[g0.platform] ? 'Caja / ' + (CART_NAME[CART_OF[g0.platform]] || 'cartucho').toLowerCase() : 'Caja / disco'], ['R', 'Girar'], ['LT RT', 'Zoom'], ['X', 'Centrar'], ['B', 'Volver']],
+    render: (host) => { if (con0) paintConsola(host); else if (g0) paint(host); },
+    onShow: () => { if (con0) B.setBackground('museo-' + con0.id, con0.background || null, con0.color); startLoop(); }, // el fondo del Museo, no un juego al azar
+    get crumb() { return con0 ? ['Explorar', 'Museo', con0.name, 'En 3D'] : g0 ? [String(g0.title).replace(/ - /g, ': '), 'En 3D'] : ['En 3D']; },
+    hints: () => (con0 ? [] : [['◀ ▶', g0 && CART_OF[g0.platform] ? 'Caja / ' + (CART_NAME[CART_OF[g0.platform]] || 'cartucho').toLowerCase() : 'Caja / disco']]).concat([['R', 'Girar'], ['LT RT', 'Zoom'], ['X', 'Centrar'], ['B', 'Volver']]),
     onAction: (a) => {
+      if (con0 && (a === 'prev' || a === 'next')) return true;
+      if (con0 && (a === 'left' || a === 'right')) { view.tYaw += a === 'left' ? -0.4 : 0.4; view.last = performance.now(); return true; } // con las flechas también se gira
       if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') {
         const ids = [...el.querySelectorAll('.v3-mode')].map((b) => b.dataset.mode), i = ids.indexOf(mode);
         const n = ids[(i + (a === 'right' || a === 'next' ? 1 : -1) + ids.length) % ids.length];

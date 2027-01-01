@@ -1,5 +1,12 @@
 # Novedades de relicario
 
+## 5.20.0
+
+- **El Museo, sin esperas**: la foto de cada consola y las carátulas de sus juegos clave se preparan antes de que llegues. Salen ya pintadas y todas a la vez, también si pasas rápido con LB y RB.
+  La primera vez, si alguna carátula aún se tiene que bajar, las demás no la esperan.
+- **Consolas en 3D en el Museo**: con «Ver en 3D» (arriba desde las carátulas) giras, acercas y miras por todos lados las 16 consolas que ya están modeladas.
+- **Arreglado**: el borde de la carátula elegida salía cortado por arriba en «Juegos clave».
+
 ## 5.18.0
 
 - **Salta a la parte de la canción que quieras**: en Música, la barra de abajo y la de «Ahora suena» ya se pueden mover.
