@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.7.1
+
+- **En la ficha ya no se nota el corte entre lo borroso y el vídeo.** Detrás de la carátula va ahora el propio vídeo desenfocado, que se aclara poco a poco hacia la
+  derecha, así que comparten colores y movimiento. Mientras el vídeo carga, o si el juego no tiene, sigue la portada desenfocada de siempre.
+
 ## 5.7.0
 
 - **Todo va más fluido, sin cambiar cómo se ve.** El 3D busca ahora 60 fotogramas por segundo (antes se conformaba con 45) y, si el ordenador va justo, ajusta
