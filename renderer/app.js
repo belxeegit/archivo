@@ -1168,7 +1168,7 @@
   // juego (box_spine, box_back) y, si no hay, se pintan con el color del juego.
   // Grosor de la caja respecto a su alto, según el tipo de caja de cada consola.
   const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
-    ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075,
+    ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075, xbox: 0.075,
     nds: 0.11, '3ds': 0.11, switch: 0.065, neogeo: 0.177 };
   // 3.11.1: trasera, lomo y caja desplegada de la misma edición que la portada. ScreenScraper da primero las occidentales, y una
   // portada japonesa salía con el lomo americano («46 Okunen Monogatari» con el de «E.V.O.»).
@@ -1201,7 +1201,7 @@
   }
   // Caja desplegada (la «texture» de Skraper: contraportada | lomo | portada en una sola imagen). Si el juego no trae
   // contraportada o lomo sueltos, se recortan de ahí. El ancho de cada cara sale de la proporción de la portada.
-  const PLASTIC = ['ps2', 'gc', 'ps3', 'ps4', 'x360', 'wii', 'switch', 'nds', '3ds', 'dc', 'ps1', 'neogeo'];
+  const PLASTIC = ['ps2', 'gc', 'ps3', 'ps4', 'x360', 'wii', 'switch', 'nds', '3ds', 'dc', 'ps1', 'neogeo', 'md', 'xbox'];
   function tintBoxEdges(cover) {
     const box = $('#detail-cover .box3d');
     if (!box || PLASTIC.includes(box.dataset.plat)) return;

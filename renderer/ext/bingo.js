@@ -96,7 +96,7 @@
   // ---------- Nota de 90 o más (2.27.0) ----------
   // Lista de IGDB con sus claves (igdb-top90.json, 30 días). Se empareja por consola y nombre (o nombres alternativos);
   // sin claves no hay lista y la categoría no sale.
-  const IGDB_PLAT = { 18: 'nes', 19: 'snes', 4: 'n64', 33: 'gb', 22: 'gbc', 24: 'gba', 7: 'ps1', 8: 'ps2', 9: 'ps3', 48: 'ps4', 23: 'dc', 21: 'gc', 5: 'wii', 20: 'nds', 37: '3ds', 12: 'x360', 130: 'switch', 80: 'neogeo' };
+  const IGDB_PLAT = { 18: 'nes', 19: 'snes', 4: 'n64', 33: 'gb', 22: 'gbc', 24: 'gba', 7: 'ps1', 8: 'ps2', 9: 'ps3', 48: 'ps4', 23: 'dc', 21: 'gc', 5: 'wii', 20: 'nds', 37: '3ds', 12: 'x360', 29: 'md', 11: 'xbox', 130: 'switch', 80: 'neogeo' };
   const SCORES = (() => {
     const ids = new Set(), st = { ver: 0 };
     let list = null, size = -1;

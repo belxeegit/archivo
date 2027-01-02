@@ -113,6 +113,20 @@ window.RELICARIO_MUSEO = {
     models: ['Xbox 360', 'Xbox 360 S (2010)', 'Xbox 360 E (2013)'],
     keyGames: ['Halo 3', 'Gears of War', 'Mass Effect 2', 'Forza Motorsport 4', 'Fable II', 'Left 4 Dead 2', 'Red Dead Redemption', 'Halo - Reach'],
   },
+  gbc: {
+    tags: ['Nintendo', '1998', '8 bits', 'portátil'],
+    text: 'La Game Boy por fin en color, en octubre de 1998. Servían los cartuchos de siempre, que además se podían colorear, y se pasaban datos entre consolas por infrarrojos. Pokémon Oro y Plata y los dos Zelda Oracle son de lo mejor que dejó.',
+    facts: [['118,7 M', 'junto con la Game Boy'], ['1998', 'llega a Europa']],
+    models: ['Game Boy Color', 'Morada transparente', 'Edición Pikachu', 'Ediciones Pokémon'],
+    keyGames: ['Pokemon - Crystal', 'Legend of Zelda - Oracle of Seasons', 'Legend of Zelda - Oracle of Ages', 'Mario Tennis', 'Metal Gear Solid', 'Wario Land 3', 'Shantae', 'Super Mario Bros. Deluxe'],
+  },
+  xbox: {
+    tags: ['Microsoft', '2001', '128 bits', 'DVD'],
+    text: 'La entrada de Microsoft: casi un PC en una caja negra, con disco duro y conexión de banda ancha de serie. Halo la salvó en su estreno, y Xbox Live, en 2002, enseñó a jugar en línea desde el sofá. Su primer mando era tan grande que lo llamaban «The Duke».',
+    facts: [['24 M', 'consolas vendidas'], ['2002', 'llega a Europa']],
+    models: ['Xbox (2001)', 'Xbox Crystal', 'Edición Halo (verde)'],
+    keyGames: ['Halo - Combat Evolved', 'Halo 2', 'Fable', 'Star Wars - Knights of the Old Republic', 'Ninja Gaiden Black', 'Psychonauts', 'Jet Set Radio Future', 'Conker - Live & Reloaded'],
+  },
   ps4: {
     tags: ['Sony', '2013', 'alta definición', 'Blu-ray'],
     text: 'Salió en noviembre de 2013 en América y el 29 de noviembre en Europa. Sony aprendió de la PS3: arquitectura sencilla, precio más bajo y un catálogo enorme de exclusivas narrativas. El botón Share y el juego en remoto la hicieron también la consola de las capturas y los directos.',

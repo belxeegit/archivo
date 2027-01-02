@@ -36,7 +36,7 @@ const EVERYTHING = ['box_front', 'box_back', 'box_spine', 'logo', 'media', 'manu
 const MODES = ['esencial', 'todo', 'elegir', 'portadas'];
 const TODO = 'todo2'; // 2.22.1 (fichas viejas): ya se pidió todo EVERYTHING
 const TIMEOUT = 2 * 60e3, TIMEOUT_MEDIA = 10 * 60e3; // 2.26.0: una petición colgada no deja parado un hilo
-const DISC = new Set(['ps1', 'ps2', 'ps3', 'ps4', 'gc', 'wii', 'dc', 'x360']);
+const DISC = new Set(['ps1', 'ps2', 'ps3', 'ps4', 'gc', 'wii', 'dc', 'x360', 'xbox']);
 
 // ---------- 2.26.5: portadas pequeñas ----------
 // Las portadas de los catálogos vienen de libretro, muchas a 512 px o menos, y en la ficha salen borrosas. Si el lado

@@ -19,7 +19,7 @@
   const CD = { tipo: 'cd', W: 142, H: 125, D: 11, R: 0.5, canto: 0.7, esquina: 1.6, papel: [119, 2.6, 0], disco: 60, cx: 4.4 };
   const FORMAS = {
     wii: { ...DVD, color: '#eceded', luz: 0.1 }, gc: { ...DVD, color: '#1c1c1e', disco: 40, surco: 3.4 }, ps2: { ...DVD, color: '#1c1c1e', surco: 3.4 },
-    x360: { ...DVD, color: '#5c9e2a', luz: 0.06, lomo: '#e9ebea', esquina: 5, papel: [182.8, 4.6, -0.6] }, xbox: { ...DVD, color: '#5c9e2a', luz: 0.06 },
+    x360: { ...DVD, color: '#5c9e2a', luz: 0.06, lomo: '#e9ebea', esquina: 5, papel: [182.8, 4.6, -0.6] }, xbox: { ...DVD, color: '#3da52a', luz: 0.06, lomo: '#101013', esquina: 5, papel: [182.8, 4.6, -0.6] },
     ps3: { ...BLU, color: '#dcdde0', luz: 0.1, esquina: 8, esquinaL: 5, rajaL: 1, muesca: [92, 0.6], papel: [151.8, 4, -5.6], lomo: '#111214', letras: [['bluray', 7.4, 3.3, 8.8], ['playstation3', 56.4, 6.8, 2.6]] },
     ps4: { ...BLU, color: '#0a5ce2', luz: 0.06, papel: [160.8, 3.6, 0] },
     ps1: { ...CD, color: '#26272b', papel: [121.2, 1.8, 0.65], D: 12.6, barra: [0.9, 11.9, 14.4, '#1f2529', '#3c3d40'], filo: 0.45 },
@@ -34,7 +34,9 @@
   // Neo Geo AES (5.23.0): el estuche negro de cierre a presión, con el cartucho de pie dentro. «estira»: las portadas que hay son de ediciones
   // algo distintas de ancho, y recortadas perdían las letras de los lados. cierre: las piezas del lado que se abre.
   FORMAS.neogeo = { ...DVD, W: 182, H: 249, D: 44, R: 3, canto: 1.4, color: '#17171a', esquina: 6, esquinaL: 2.4, muesca: [30, 0.5], raja: 0, surco: 2.2, papel: [244, 10.4, 0], lomo: '#101013', ranura: [146, 190.5, 1, 0], estira: 0.25, cierre: 8, tumbado: true };
-  FORMAS.n3ds = FORMAS['3ds']; FORMAS.psx = FORMAS.ps1;
+  // Mega Drive: estuche negro de esquinas vivas, con la percha de colgarlo en la tienda arriba.
+  FORMAS.md = { ...DVD, W: 132, H: 182, D: 26, R: 1, canto: 0.8, esquina: 1.8, esquinaL: 1.4, muesca: [34, 0.5], raja: 0, papel: [178.2, 2.8, 0], lomo: '#101013', color: '#17171a', ranura: [111.5, 71, 0, 0], percha: [46, 12.5], estira: 0.12 };
+  FORMAS.megadrive = FORMAS.genesis = FORMAS.md; FORMAS.n3ds = FORMAS['3ds']; FORMAS.psx = FORMAS.ps1;
   const E = 1.3; // grueso del plástico
   const hechas = new Map();
 
@@ -113,6 +115,12 @@
     const z = F.D / 2, w = F.cierre, x = F.W / 2 - w / 2 - 1.2, h = F.H * 0.37, l = []; for (const s of [-1, 1]) { l.push(bloque(T, w, h, -z - 0.7, z + 0.7, 2.2, 0.6).translate(x, s * F.H * 0.265, 0)); l.push(bloque(T, w - 3.6, h - 5, -z - 1.3, z + 1.3, 1.4, 0.6).translate(x, s * F.H * 0.265, 0)); }
     l.push(bloque(T, w - 1, F.H * 0.1, -z - 0.5, z + 0.5, 1.2, 0.4).translate(x, 0, 0)); return l;
   }
+  // Percha: la lengüeta de arriba, del fondo de la caja, con el agujero en forma de sombrero.
+  function percha(T, F) {
+    const [w, h] = F.percha, a = w / 2, y = F.H / 2 - 0.6, s = new T.Shape(); s.moveTo(-a, y); s.lineTo(a, y); s.lineTo(a - 1, y + h - 2.5); s.quadraticCurveTo(a - 1.2, y + h, a - 3.6, y + h); s.lineTo(3.6 - a, y + h); s.quadraticCurveTo(1.2 - a, y + h, 1 - a, y + h - 2.5); s.closePath();
+    const q = new T.Path(), b = y + 2.2; q.moveTo(-14, b); q.lineTo(-14, b + 1.6); q.quadraticCurveTo(-14, b + 3, -12.6, b + 3); q.lineTo(-4.2, b + 3); q.quadraticCurveTo(-4.2, b + 7.2, 0, b + 7.2); q.quadraticCurveTo(4.2, b + 7.2, 4.2, b + 3); q.lineTo(12.6, b + 3); q.quadraticCurveTo(14, b + 3, 14, b + 1.6); q.lineTo(14, b); q.closePath(); s.holes.push(q);
+    const g = new T.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -3.2); return g;
+  }
   function forma(T, p, ancha = false) {
     const k = p + (ancha ? '+' : ''); let G = hechas.get(k); if (G) return G; const F = FORMAS[p]; if (!F) return null; if (F.tipo === 'cd') { hechas.set(k, (G = formaCd(T, F, ancha))); return G; }
     const { W, H, D, R } = F, z = D / 2, g = 0.45, comun = (x) => { x.userData.comun = true; return x; }, P = contorno(F, -W / 2, false);
@@ -120,7 +128,7 @@
     const os = (p) => 1 - 0.5 * p[5], raja = [(p) => [0, F.raja + g * p[5], 1, 0], (p) => [0, F.raja + g * p[5], 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, 0]];
     // El filete que rodea la cara por dentro del canto: un surco muy fino.
     const surco = (z, s) => [[2, 0, 1], [1.82, 0.26, F.surco || 0.6], [1.62, 0.26, F.surco || 0.6], [1.45, 0, 1]].map(([m, k, l], i) => (p) => [Math.max(m, p[4]), z - s * k, i ? (i - 1.5) * 0.9 : 0, s, l]);
-    const cu = levanta(T, P, [...surco(z, 1), ...delante(z), ...raja, ...detras(-z), ...surco(-z, -1).reverse()]), cuerpo = comun(F.cierre ? junta(T, [cu, ...cierre(T, F)]) : cu), lomo = comun(papelLomo(T, F));
+    const cu = (F.percha ? (g) => junta(T, [g, percha(T, F)]) : (g) => g)(levanta(T, P, [...surco(z, 1), ...delante(z), ...raja, ...detras(-z), ...surco(-z, -1).reverse()])), cuerpo = comun(F.cierre ? junta(T, [cu, ...cierre(T, F)]) : cu), lomo = comun(papelLomo(T, F));
     // Portada y trasera van del lomo hasta el margen del lado que se abre.
     const [ph, mg] = F.papel, pw = W - R - mg, cara = comun(new T.PlaneGeometry(pw, ph)), cx = R - W / 2 + pw / 2;
     G = { F, cuerpo, lomo, cara, pw, ph, cx, cy: F.papel[2] };
@@ -175,7 +183,7 @@
   // Abierta: solo se calcula la primera vez que se abre una caja de esa consola.
   function abierta(T, G) {
     if (G.fondo) return G; const { F } = G, { W, H, D } = F, z = D / 2, comun = (x) => { x.userData.comun = true; return x; };
-    G.fondo = comun(junta(T, [cuenco(T, F, -z, F.raja), ...(F.ranura ? ranura(T, F, -z + E) : bandeja(T, F, -z + E))]));
+    G.fondo = comun(junta(T, [cuenco(T, F, -z, F.raja), ...(F.ranura ? ranura(T, F, -z + E) : bandeja(T, F, -z + E)), ...(F.percha ? [percha(T, F)] : [])]));
     // La tapa se hace boca arriba y se gira sobre el eje vertical… con el lado que se abre a la derecha, como el fondo.
     const t = cuenco(T, F, -z, -F.raja); t.scale(1, 1, -1); { const i = t.index.array; for (let k = 0; k < i.length; k += 3) { const a = i[k]; i[k] = i[k + 1]; i[k + 1] = a; } }
     // Pestañas que sujetan el manual, pegadas al lado que se abre.

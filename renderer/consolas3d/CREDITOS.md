@@ -20,6 +20,9 @@ Modelos de Sketchfab con licencia [CC BY 4.0](https://creativecommons.org/licens
 | nds.glb | Nintendo DS Lite | Cianon | https://sketchfab.com/3d-models/ca529eb7208746e89b7a28fd2246659d |
 | gba.glb | Nintendo Game Boy Advance SP | synthetic worlds | https://sketchfab.com/3d-models/ff3ca9fc7c25443f90ca6423295663b3 |
 | gb.glb | Game Boy | lokeig | https://sketchfab.com/3d-models/ad2f6be906e948f793fe722bbae5d29c |
+| gbc.glb | Gameboy color (edición Pikachu) | willsilvaart | https://sketchfab.com/3d-models/gameboy-color-b17995251a624038b53f20b91e240924 |
+| md.glb | Sega Mega Drive | synthetic worlds | https://sketchfab.com/3d-models/sega-mega-drive-47cf3eae9fc3423db22aba119a6a37d5 |
+| xbox.glb | Xbox | rubikreef | https://sketchfab.com/3d-models/xbox-6ded51a4060d49198bc80ed5403718ff |
 | tele.glb | Tele de tubo | Timothy Ahene | https://sketchfab.com/3d-models/9ba4baa106e64319a0b540cf0af5aa9e |
 
 neogeo.glb es «[Neo Geo AES Console](https://www.printables.com/model/1032842-neo-geo-aes-console)» (versión 1.7), de Tim Piatek, publicado en Printables con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Viene de un .step: se ha pasado a malla, con sus colores, las puertas de la ranura sueltas y el aro de la ranura rehecho.

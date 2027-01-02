@@ -11,7 +11,7 @@
   const suave = (a, b, x) => { x = tr(a, b, x); return x * x * x * (x * (x * 6 - 15) + 10); };
   const quieto = () => document.documentElement.classList.contains('reduce-motion');
   const ui = () => (B.config && B.config.ui) || {};
-  const PLAT = { gbc: 'gb', n3ds: '3ds' }, con = (g) => PLAT[g.platform] || g.platform;
+  const PLAT = { n3ds: '3ds', megadrive: 'md' }, con = (g) => PLAT[g.platform] || g.platform;
   const activa = () => ui().meterConsola !== false;
   const puede = (g) => !!(g && activa() && window.RelicarioConsolas && RelicarioConsolas.hay(g.platform));
 
@@ -490,14 +490,14 @@
     // Al elegir, la cámara se echa atrás lo justo para que los botones y la barra de ayudas queden debajo de la pantalla, sin taparla.
     const alto = S.V.r.domElement.clientHeight || 720, el = S.el || 0, pie = Math.min(0.34, 152 / alto) * el, hueco = 1 / (1 - pie - 0.03 * el);
     const tg = Math.tan((26 * Math.PI) / 360); let dz, dir;
-    if (mano) { const n = P.length, larga = C.n === 'gb' ? el : 0; if (larga) cp.lerp(C.R.position, larga); dir = C.concha ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (C.concha ? lerp(0.84, 0.9, el) : lerp(0.8, 0.98, larga)) * hueco, (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02 * hueco, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
+    if (mano) { const n = P.length, larga = C.n === 'gb' || C.n === 'gbc' ? el : 0; if (larga) cp.lerp(C.R.position, larga); dir = C.concha ? sa.set(0, 0.42, 1).normalize() : sa.set(0, 0, 1).applyQuaternion(C.poseJuega); dz = Math.max(C.radio * (C.concha ? lerp(0.84, 0.9, el) : lerp(0.8, 0.98, larga)) * hueco, (C.radio * 1.02) / as) / tg; } else { dir = sa.set(0, 0, 1); const p = P[0]; dz = ((p.tam[1] * p.cubre) / 2 / tg) * Math.max(1.02 * hueco, ((p.tam[0] / p.tam[1]) * 1.02) / as); }
     B3.copy(cp).addScaledVector(dir, dz); A.lerp(B3, ce); cam.position.copy(A);
     (Y ? B3.copy(PB) : B3.set(as < 1 ? CX + 118 : CX + 20, as < 1 ? 120 : 180, 0)).lerp(mano ? sa.set(CX + 5, 232, 400) : sa.set(CX + 45, C.alto > 150 ? 150 : C.abre1 === 'bandeja' || C.traga ? 112 : 128, 30), jug).lerp(cp, ce); if (gol) B3.y += gol * 1.5; if (dk) { Y.X.camara(PA, PB, as, S.ox, S.oy); cam.position.lerp(PA, dk); B3.lerp(PB, dk); } const lk = S.lk || 0; if (lk) { cam.position.lerp(L.p, lk); B3.lerp(L.m, lk); } cam.lookAt(B3);
     const vy = 500 * (pie - 0.03 * el) * ce * (1 - dk) * (1 - lk) + (dk ? 1000 * Y.X.sube() * dk : 0); if (pie || vy) cam.setViewOffset(1000 * as, 1000, 0, vy, 1000 * as, 1000); else if (cam.view && cam.view.enabled) cam.clearViewOffset(); cercano(cam, !!Y && dk === 1); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if (S.solo) return;
     // Caja: de tu mano (como la traías de la estantería) a la mesa, ya cerrada.
     const G = f.grp, [W, Al] = [f.caras.W, f.caras.H], [p0, q0] = mano0(f), kv = f.real && !mano ? [0.12, 1.3] : K.vuelve, vu = suave(...kv, t), vida = quieto() ? 0 : Math.sin(reloj * 0.9);
-    A.set(CX + 285 + (C.n === 'x360' || C.n === 'ps4' || C.n === 'ps3' || C.n === 'ps2' ? 20 : 0), Al / 2, 92); G.position.lerpVectors(p0, A, vu); G.position.y += Math.sin(Math.PI * vu) * 25; G.quaternion.copy(q0).slerp(qb.setFromEuler(E3.set(0, -0.42, 0)), vu); G.scale.set(1, 1, 1);
+    A.set(CX + 285 + (C.n === 'x360' || C.n === 'ps4' || C.n === 'ps3' || C.n === 'ps2' || C.n === 'xbox' ? 20 : 0), Al / 2, 92); G.position.lerpVectors(p0, A, vu); G.position.y += Math.sin(Math.PI * vu) * 25; G.quaternion.copy(q0).slerp(qb.setFromEuler(E3.set(0, -0.42, 0)), vu); G.scale.set(1, 1, 1);
     if (kt < 1 && S.rel) { // viene de la estantería: mismo sitio en pantalla, y de ahí a la mano
       const e = suave(0.45, 1, kt); qa.copy(cam.quaternion).multiply(S.rel.q); A.copy(S.rel.p).applyQuaternion(cam.quaternion).add(cam.position); G.position.lerpVectors(A, sa.copy(G.position), e); G.quaternion.copy(qa.slerp(qb.copy(G.quaternion), e)); G.scale.copy(S.rel.s).lerp(sa.set(1, 1, 1), e);
     }
