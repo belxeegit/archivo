@@ -377,13 +377,15 @@
   }
   // Paredes: la tira que une las dos pieles por el contorno (lista de puntos). «za» y «zb» = hasta dónde llega detrás y delante
   // en cada punto, para que un hueco abierto por el borde se vea abierto también por el canto.
-  function paredes(THREE, grp, mat, P, za, zb) {
-    const pos = [], uv = [];
-    P.forEach((p, i) => { const q = P[(i + 1) % P.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.2)); for (let j = 0; j < n; j++) {
+  function paredes(THREE, grp, mat, P, za, zb, suaves) {
+    const pos = [], uv = [], nor = [], N = suaves && P.map((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, (p[0] - q[0]) / l]; });
+    const junto = (i, j) => { const a = N[i], b = N[(j + P.length) % P.length]; if (a[0] * b[0] + a[1] * b[1] < 0.8) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l]; };
+    P.forEach((p, i) => { const na = N && junto(i, i - 1), nb = N && junto(i, i + 1); const q = P[(i + 1) % P.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.2)); for (let j = 0; j < n; j++) {
       const f = j / n, g = (j + 1) / n, ax = p[0] + (q[0] - p[0]) * f, ay = p[1] + (q[1] - p[1]) * f, bx = p[0] + (q[0] - p[0]) * g, by = p[1] + (q[1] - p[1]) * g, e = 1e-3, m = (u, v) => [u - Math.sign(u) * e, v - Math.sign(v) * e];
       const a0 = za(...m(ax, ay)), a1 = zb(...m(ax, ay)), b0 = za(...m(bx, by)), b1 = zb(...m(bx, by)); pos.push(ax, ay, a0, bx, by, b0, bx, by, b1, ax, ay, a0, bx, by, b1, ax, ay, a1); uv.push(ax + ay, a0, bx + by, b0, bx + by, b1, ax + ay, a0, bx + by, b1, ax + ay, a1);
+      if (N) { const me = (t) => [na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t, 0], A = me(f), B = me(g); nor.push(...A, ...B, ...B, ...A, ...B, ...A); }
     } });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); else g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; grp.add(m);
   }
   // Cabeza del tornillo de seguridad, al fondo de su agujero.
@@ -576,26 +578,71 @@
     },
   };
 
-  // Neo Geo AES (5.23.0): el más grande. El centro sube por arriba y ahí va la pegatina, hundida y abierta por el borde; abajo,
-  // seis rayas partidas en cuatro tramos.
+  // Neo Geo AES (rehecho mirando fotos de uno de verdad): dos conchas con la junta alrededor y una acanaladura que baja por los lados;
+  // la pegatina dobla por el canto de arriba; seis rayas abajo que dan la vuelta a las esquinas; detrás, las rejillas; y las dos placas.
+  // La etiqueta: de frente, la foto; lo que dobla hacia arriba no sale en ninguna foto y se sigue con sus mismos colores.
+  function etiquetaDoblada(THREE, grp, src, [x0, y0, x1], hh, z, R, atras) {
+    if (!src || !src.img) return;
+    const yt = hh, lh = yt - y0, top = z - R - atras, cv = labelCanvas(src, x1 - x0, lh), k = cv.height / lh, ex = Math.round(top * k), c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height + ex;
+    const x = c.getContext('2d'), fr = Math.round(1.6 * k); x.save(); x.filter = `blur(${Math.round(k * 1.1)}px)`; x.translate(0, ex + fr * 0.5); x.scale(1, -1); x.drawImage(cv, 0, fr * 0.5, cv.width, fr, -6, 0, cv.width + 12, ex + fr); x.restore(); x.drawImage(cv, 0, ex);
+    const g0 = x.createLinearGradient(0, ex - fr, 0, ex + fr); g0.addColorStop(0, 'rgba(0,0,0,0)'); g0.addColorStop(0.5, 'rgba(0,0,0,.22)'); g0.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g0; x.fillRect(0, ex - fr, c.width, fr * 2);
+    if (!src.whole && sinLogo(cv)) { // en las de verdad el «NEO GEO» blanco cae justo en lo que dobla hacia arriba
+      const an = cv.width * 0.232, al = ex - k * 0.6; x.fillStyle = '#0b0b0c'; x.fillRect(0, 0, an, al); x.fillStyle = '#d6d6d6'; const f = '700 40px Georgia, "Times New Roman", serif', X = an * 0.2, w = an * 0.66, h = al * 0.36;
+      palabra(x, 'NEO', X, al * 0.1, w, h, { f }); palabra(x, 'GEO', X, al * 0.56, w, h, { f }); x.fillRect(X, al * 0.5, w, Math.max(1, k * 0.15));
+    }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const H = lh + top, L = [], r = 3, pos = [], nor = [], uv = [], idx = []; // L: [y, z, ny, nz, v, cuánto se mete por la esquina redonda]
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; L.push([y0 + r * (1 - Math.cos(a)), z, 0, 1, (r * (1 - Math.cos(a))) / H, r * (1 - Math.sin(a))]); }
+    for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI / 2, y = yt - R + Math.sin(a) * R; L.push([y, z - R + Math.cos(a) * R, Math.sin(a), Math.cos(a), (y - y0) / H, 0]); }
+    L.push([yt, atras, 1, 0, 1, 0]);
+    L.forEach(([y, zz, ny, nz, v, m], i) => { for (const X of [x0 + m, x1 - m]) { pos.push(X, y, zz); nor.push(0, ny, nz); uv.push((X - x0) / (x1 - x0), v); } if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q, q - 1, q + 1); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: tex, color: 0xd2d2d2, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.3 })); m.receiveShadow = true; grp.add(m);
+  }
+  // ¿Es la pegatina occidental (columna negra a la izquierda) y en la foto no se ve el «NEO GEO»?
+  function sinLogo(cv) {
+    try {
+      const w = Math.round(cv.width * 0.2), h = Math.round(cv.height * 0.26), d = cv.getContext('2d').getImageData(Math.round(cv.width * 0.02), Math.round(cv.height * 0.03), w, h).data; let os = 0, bl = 0, n = 0, ra = 0, m = 0;
+      for (let i = 0; i < d.length; i += 28) { const a = Math.max(d[i], d[i + 1], d[i + 2]), b = Math.min(d[i], d[i + 1], d[i + 2]); n++; if (a < 75) os++; else if (b > 120 && a - b < 45) bl++; if (i < w * h * 0.6) { m++; if (a >= 75 && a - b > 45) ra++; } }
+      return os / n > 0.5 && bl / n < 0.03 && ra / m > 0.08; // las dos rayas de color llegan hasta arriba; en la japonesa no hay
+    } catch (e) { return false; }
+  }
   M.neogeo = {
     w: 190.5, h: 146, d: 31.75, col: '#19191b', name: 'Cartucho',
     label: [-43.8, 8.9, 44, 72.6], tono: [[0.08, 0.5, 0.92, 0.77]],
     build(THREE, grp, mat, col, lab) {
-      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, R = 2.6, RA = [0, 1, 2, 3, 4, 5].map((i) => -46.6 - i * 4), G = [-66, 0, 66];
-      const esq = (a, r) => (a > hw - r ? r - Math.sqrt(Math.max(0, r * r - (a - hw + r) ** 2)) : 0), arr = (x) => { const a = Math.abs(x); return hh - 5.2 * suave((a - 47) / 17) - 0.9 * suave((a - 64) / 26) - esq(a, 5); }, aba = (x) => -hh + esq(Math.abs(x), 5);
-      const P = []; for (const x of lineas(-hw, hw, 2, [-hw + 0.5, -hw + 1.4, -hw + 3, hw - 3, hw - 1.4, hw - 0.5])) P.push([x, aba(x)]); for (const x of lineas(-hw, hw, 1.4, [-hw + 0.5, -hw + 1.4, -hw + 3, hw - 3, hw - 1.4, hw - 0.5]).reverse()) P.push([x, arr(x)]);
-      const base = { X: lineas(-hw, hw, 1.1, [-hw, hw, -hw + 1, hw - 1, -hw + 2, hw - 2, L[0] - 0.7, L[2] + 0.7, ...G.flatMap((g) => [g - 1.5, g + 1.5])]), Y: lineas(-hh, hh, 0.9, [-hh, hh, hh - 1.2, hh - 7, L[1] - 0.7, ...RA.flatMap((y) => [y - 0.9, y + 0.9]), -hh + 1.2]), izq: () => -hw, der: () => hw, arr, aba,
-        canto: (x, y) => Math.max(canto(hw - Math.abs(x), R), canto(arr(x) - y, 1.9, R), canto(y - aba(x), 1.6, R)) };
-      const rayas = (x, y) => { if (y > -44) return 0; const g = Math.min(...G.map((q) => Math.abs(x - q))), s = suave((g - 1.3) / 0.5) * suave((hw - 1.2 - Math.abs(x)) / 0.8); return s * Math.max(...RA.map((q) => hueco(Math.abs(y - q) - 1, 1.1, 0.5))); };
-      const zb = piel(THREE, grp, mat, F, { ...base, hondo: (x, y) => rayas(x, y) + hueco(cajaR(x, y, [L[0] - 0.8, L[1] - 0.8, L[2] + 0.8, 120], 4), 0.8, 0.4) });
-      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F - 0.8 + 0.06, [0.6, 0.6, 3.6, 3.6], 1, 0, 1);
-      // Detrás: las mismas rayas, los cuatro tornillos y el recuadro de los avisos.
-      const TO = [[-84, 52], [84, 52], [-84, -36], [84, -36]], A = [-38, 2, 38, 44];
-      const za = piel(THREE, grp, mat, F, { ...base, X: lineas(-hw, hw, 1.1, [-hw, hw, -hw + 1, hw - 1, -hw + 2, hw - 2, -84, 84, A[0], A[2], ...G.flatMap((g) => [g - 1.5, g + 1.5])]), hondo: (x, y) => rayas(x, y) + hueco(Math.min(...TO.map(([a, b]) => Math.hypot(x - a, y - b))) - 3, 3, 0.5) + hueco(cajaR(x, y, [A[0] - 0.5, A[1] - 0.5, A[2] + 0.5, A[3] + 0.5], 1.6), 0.5) }, -1);
-      paredes(THREE, grp, mat, P, za, zb); for (const [x, y] of TO) cabeza(THREE, grp, x, y, -F + 2.4, -1, 2.3);
-      avisos(THREE, grp, 'neogeo-avisos', A, -F + 0.44, '#1b1b1e', '#d9d9de', (x) => { renglones(x, ['CAUTION'], 4, 6, 2.6, 2); renglones(x, ['• TURN THE POWER OFF BEFORE INSERTING', '   OR REMOVING THE CARTRIDGE.', '• DO NOT TOUCH THE TERMINALS OR', '   LET THEM GET WET.', '• DO NOT TAKE THE CARTRIDGE APART.', '• KEEP IT AWAY FROM EXTREME HEAT', '   AND COLD.'], 4, 11.4, 2.2, 4); });
-      conector(THREE, grp, 78, -hh, -F + 6, F - 6);
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, R = 2.6, RT = 4.6, HU = 0.5, RA = [0, 1, 2, 3, 4, 5].map((i) => -46.6 - i * 4), G = [-66, 0, 66], BO = 74, BZ = F - 4.2, CAN = 3.3;
+      const esq = (a, r) => (a > hw - r ? r - Math.sqrt(Math.max(0, r * r - (a - hw + r) ** 2)) : 0), alto = (x) => { const a = Math.abs(x); return hh - 5.2 * suave((a - 47) / 17) - 0.9 * suave((a - 64) / 26) - esq(a, 4); }, aba = (x) => -hh + esq(Math.abs(x), 3);
+      const enEt = (x) => x > L[0] - 0.7 && x < L[2] + 0.7, arrF = (x) => alto(x) - (enEt(x) ? HU : 0), raya = (y) => (y > -44 ? 0 : Math.max(...RA.map((q) => hueco(Math.abs(y - q) - 1, 1.1, 0.5)))), der = (y) => hw - raya(y), izq = (y) => -der(y);
+      const bordes = [hw - 4, hw - 3, hw - 2, hw - 1.3, hw - 0.7, hw - 0.3].flatMap((v) => [v, -v]), YR = lineas(-hh + 3, alto(hw - 4) - 4, 3, [], [[-69, -44, 0.35]]);
+      // Contorno, metido «q» mm: abajo, lado derecho, arriba y lado izquierdo.
+      const cont = (arr, q, conRaya, boca) => {
+        const P = [], e = (x) => x * (1 - q / hw), ab = lineas(-hw, hw, 3, [...bordes, -BO, BO]), la = YR;
+        for (const x of ab) { if (boca && Math.abs(x) < BO + 0.1) { if (Math.abs(x) > BO - 0.1) { const y = -hh + 27; P.push(x < 0 ? [x, aba(x) + q] : [x, y], x < 0 ? [x, y] : [x, aba(x) + q]); } } else P.push([e(x), aba(x) + q]); }
+        for (const y of la) P.push([(conRaya ? der(y) : hw) - q, y]);
+        for (const x of lineas(-hw, hw, 1.4, [...bordes, L[0] - 0.7, L[2] + 0.7]).reverse()) P.push([e(x), arr(x) - q]);
+        for (const y of [...la].reverse()) P.push([-(conRaya ? der(y) : hw) + q, y]); return P;
+      };
+      const X = lineas(-hw, hw, 1.2, [-hw, hw, ...bordes, L[0] - 0.7, L[2] + 0.7, ...G.flatMap((g) => [g - 1.5, g + 1.5])]), Y = lineas(-hh, hh, 1, [-hh, hh, hh - 1, hh - 2, hh - 3, hh - 5.2, hh - 6.2, hh - 7.4, hh - 8.6, L[1] - 0.7, ...RA.flatMap((y) => [y - 0.9, y + 0.9]), -hh + 1.2]);
+      const base = (arr) => ({ X, Y, izq, der, arr, aba, canto: (x, y) => Math.max(canto(hw - Math.abs(x), R), canto(arr(x) - y, RT), canto(y - aba(x), 1.4)) });
+      const rayas = (x, y) => (y > -44 ? 0 : suave((Math.min(...G.map((q) => Math.abs(x - q))) - 1.3) / 0.5) * raya(y));
+      const zf = piel(THREE, grp, mat, F, { ...base(arrF), hondo: (x, y) => rayas(x, y) + hueco(cajaR(x, y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, 120], 3.6), HU, 0.3) });
+      etiquetaDoblada(THREE, grp, lab, L, hh - HU + 0.05, F - HU + 0.05, RT, -0.2);
+      // Detrás: las mismas rayas y, en las esquinas de arriba, seis rejillas que se alargan hacia abajo.
+      const RE = [19, 19, 20, 24, 31, 44].map((l, i) => [hh - 15 - i * 6.6, hw - 5.5 - l, hw - 5.5]), reja = (x, y) => Math.min(...RE.map(([q, a, b]) => { const u = Math.abs(x), m = Math.max(a + 1.5, Math.min(b - 1.5, u)); return Math.hypot(u - m, y - q); })) - 1.5;
+      const zd = piel(THREE, grp, mat, F, { ...base(alto), X: lineas(-hw, hw, 1.2, [-hw, hw, ...bordes, ...G.flatMap((g) => [g - 1.5, g + 1.5]), ...RE.flatMap(([, a]) => [a, -a])]), Y: lineas(-hh, hh, 1, [...Y.filter((y) => y < -43 || y > hh - 9), ...RE.flatMap(([q]) => [q - 1.4, q - 0.9, q + 0.9, q + 1.4])]), hondo: (x, y) => rayas(x, y) + (y > 10 ? hueco(reja(x, y), 2.6, 0.4) : 0) }, -1);
+      // Los cantos: la junta es una raja fina que se abre en acanaladura desde los hombros hasta encima de las rayas.
+      const abre = (x, y) => { const s = Math.min(Math.abs(x) - 60, y + 41); return s <= 0 ? 0.14 : s < CAN ? Math.max(0.14, Math.sqrt(CAN * CAN - (CAN - s) ** 2)) : CAN; }, boca = (x, y) => y < -hh + 1 && Math.abs(x) < BO;
+      paredes(THREE, grp, mat, cont(arrF, 0, true), (x, y) => (boca(x, y) ? BZ : abre(x, y)), zf, true); paredes(THREE, grp, mat, cont(alto, 0, true), zd, (x, y) => (boca(x, y) ? -BZ : -abre(x, y)), true);
+      // Por dentro de la raja: el fondo de la acanaladura y el nervio de en medio.
+      const nucleo = (q, z, m) => { const s = new THREE.Shape(); cont((X) => alto(X) - (Math.abs(X) < 46 ? 1.2 : 0), q, false, true).forEach((p, i) => (i ? s.lineTo(...p) : s.moveTo(...p))); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: z * 2, bevelEnabled: false }); g.translate(0, 0, -z); const o = new THREE.Mesh(g, m); o.receiveShadow = true; grp.add(o); };
+      const hondo = mat.clone(); hondo.color.multiplyScalar(0.45); nucleo(1.7, CAN + 1.4, hondo); nucleo(0.45, 1.5, mat);
+      const tope = new THREE.Mesh(new THREE.BoxGeometry(L[2] - L[0] + 1.4, 2, 0.3), mat); tope.position.set(0, hh - 1.02, -0.36); grp.add(tope);
+      // La boca: dos placas con sus contactos.
+      const dentro = new THREE.Mesh(new THREE.BoxGeometry(BO * 2, 27, BZ * 2), new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.9, side: THREE.BackSide })); dentro.position.set(0, -hh + 13.5 + 0.3, 0); grp.add(dentro);
+      const crema = new THREE.MeshStandardMaterial({ color: 0xcfc7a6, roughness: 0.6 }), oro = new THREE.MeshStandardMaterial({ color: 0xd9ad4c, metalness: 1, roughness: 0.3 }), N = 60, M4 = new THREE.Matrix4(), pin = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, 9, 0.12), oro, N * 4); let n = 0;
+      for (const [z, a] of [[4.6, 66], [-3.6, 69]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(a * 2, 22, 1.6), crema); b.position.set(0, -hh + 14.5, z); b.receiveShadow = true; grp.add(b); for (const s of [-1, 1]) for (let i = 0; i < N; i++) pin.setMatrixAt(n++, M4.makeTranslation(-a + 3 + ((a * 2 - 6) * i) / (N - 1), -hh + 8.4, z + s * 0.83)); }
+      grp.add(pin);
     },
   };
 
