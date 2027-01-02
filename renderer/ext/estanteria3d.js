@@ -125,7 +125,9 @@
   const bal = () => E.baldas[E.k], sel = () => { const b = bal(); return b && b.games[E.i]; };
   const med = new Map();
   const medida = (p) => { let m = med.get(p); if (!m) { const M = Visor3D.boxMeasures(p), L = M.fixed ? M.fixed[1] : M.long; med.set(p, (m = { alto: L, d: M.fixed ? M.fixed[2] : M.depth * M.long, fondo: M.fixed ? M.fixed[0] : M.carton ? Math.min(M.carton[0][0], M.carton[0][1]) : M.long * 0.72, plastico: !!M.plastic, real: !!M.justo, col: M.canto || M.plastic || '#1c1e24' })); } return m; };
-  function mide(b) { if (b.pre) return; b.pre = new Float32Array(b.games.length + 1); b.games.forEach((g, i) => { b.pre[i + 1] = b.pre[i] + medida(g.platform).d + 0.5; }); }
+  // 5.26.1: en la balda, las cajas muy altas (Neo Geo) se ven a escala para no subir por detrás del título ni de las consolas; las demás, a su tamaño.
+  const TOPE = 205, enBalda = (md) => Math.min(1, TOPE / md.alto), grosor = (md) => md.d * enBalda(md);
+  function mide(b) { if (b.pre) return; b.pre = new Float32Array(b.games.length + 1); b.games.forEach((g, i) => { b.pre[i + 1] = b.pre[i] + grosor(medida(g.platform)) + 0.5; }); }
 
   function vacia() {
     const Me = window.RelicarioMeter; if (Me && Me.activo) { Me.corta(); if (el) el.classList.remove('e3-dentro'); } if (ML()) ML().corta();
@@ -160,7 +162,7 @@
   function lomoDe(i, b) {
     const g = b.games[i], md = medida(g.platform); let c = { g, i, md };
     const RC = window.RelicarioCajas, real = RC && RC.balda(V.T, g.platform); // caja con su forma de verdad (cajas3d.js): ya viene a su tamaño
-    c.m = new V.T.Mesh(real || V.geo, [lado(md.col, md.plastico), lado(md.col, md.plastico)]); if (!real) c.m.scale.set(md.d, md.alto, md.fondo); c.m.castShadow = c.m.receiveShadow = true; c.m.userData.i = i; V.cajas.add(c.m);
+    c.m = new V.T.Mesh(real || V.geo, [lado(md.col, md.plastico), lado(md.col, md.plastico)]); if (!real) c.m.scale.set(md.d, md.alto, md.fondo); c.m.scale.multiplyScalar(enBalda(md)); c.m.castShadow = c.m.receiveShadow = true; c.m.userData.i = i; V.cajas.add(c.m);
     if (lomos.has(g.id)) { ponLomo(c); if (c.mat) { c.mat.color.setScalar(1); c.t0 = 0; } } else pideLomo(g, i, b);
     return c;
   }
@@ -270,11 +272,11 @@
     // Cuánto sitio de más pide cada caja que ha salido.
     orden.length = 0;
     for (const [i, v] of vivas) {
-      const g = b.games[i], f = full.get(g.id), md = medida(g.platform), on = i === E.i, hay = f && f.grp;
+      const g = b.games[i], f = full.get(g.id), md = medida(g.platform), gr = grosor(md), on = i === E.i, hay = f && f.grp;
       v.s += ((on ? (hay ? 1 : 0.1) : 0) - v.s) * k; const tO = on && hay && f.ab ? E.tO : 0; v.o = quieto() ? tO : v.o + lim(tO - v.o, -dt * 1.5, dt * 0.85);
       if (!on && v.s < 0.003 && v.o < 0.003) { vivas.delete(i); continue; }
-      const c = hay ? f.caras : null, sw = c ? c.W * 0.93 + (c.land ? 0 : c.depth * 0.5) + 34 : md.d + 14, base = c ? lerp(md.d + 0.5, sw, v.s) : md.d + 0.5 + 60 * v.s;
-      v.w = c && f.ab ? lerp(base, f.ancho + (md.plastico ? 95 : 50) + (md.alto > 215 ? 60 : 0), ss(0, 0.6, v.o)) : base; v.mas = v.w - md.d - 0.5; v.i = i; orden.push(v);
+      const c = hay ? f.caras : null, sw = c ? c.W * 0.93 + (c.land ? 0 : c.depth * 0.5) + 34 : gr + 14, base = c ? lerp(gr + 0.5, sw, v.s) : gr + 0.5 + 60 * v.s;
+      v.w = c && f.ab ? lerp(base, f.ancho + (md.plastico ? 95 : 50) + (md.alto > 215 ? 60 : 0), ss(0, 0.6, v.o)) : base; v.mas = v.w - gr - 0.5; v.i = i; orden.push(v);
     }
     orden.sort((p, q) => p.i - q.i);
     let tot = b.pre[n], antes = 0; for (const v of orden) { tot += v.mas; if (v.i < E.i) antes += v.mas; }
@@ -292,7 +294,7 @@
     const desde = i, fin = E.x + an / 2 + 130; let ult = i - 1;
     for (; i < n; i++) {
       const x0 = b.pre[i] + mas; if (x0 > fin) break; ult = i;
-      const g = b.games[i], v = o < orden.length && orden[o].i === i ? orden[o] : null, md = medida(g.platform), w = v ? v.w : md.d + 0.5; if (v) { mas += v.mas; o++; }
+      const g = b.games[i], v = o < orden.length && orden[o].i === i ? orden[o] : null, md = medida(g.platform), w = v ? v.w : grosor(md) + 0.5; if (v) { mas += v.mas; o++; }
       const f = full.get(g.id), usa = !!(f && f.grp && (v || Math.abs(i - E.i) < 2)), s = v ? v.s : 0, x = x0 + w / 2;
       let c = luz.get(i); if (!c) luz.set(i, (c = lomoDe(i, b)));
       c.m.visible = !usa; c.m.position.set(x, s * 26, s * 90);
@@ -301,9 +303,9 @@
         f.grp.visible = usa; f.vista = reloj; if (!usa) continue;
         const { W, H: Hh, land } = f.caras, q = v ? ss(0, 0.6, v.o) : 0, est = md.plastico, vida = quieto() ? 0 : Math.sin(t * 0.8) * 0.07;
         V.e.set((land ? lerp(0.34, 0.2, q) : lerp(0.05, 0.1, q)) + E.pit, (land ? lerp(-0.34, -0.12, q) : lerp(0.52, est ? 0.06 : 0.3, q)) + vida + E.yaw, 0); V.q.setFromEuler(V.e);
-        f.grp.quaternion.copy(land ? V.dePie : V.deLado).slerp(V.q, s); const al = lerp(1, Math.min(1, 196 / md.alto), s); f.grp.scale.set(al, al, al * lerp(f.t, 1, s)); // 5.23.0: las muy altas (Neo Geo) se acercan un poco menos, para que no queden debajo del título
+        f.grp.quaternion.copy(land ? V.dePie : V.deLado).slerp(V.q, s); const eb = enBalda(md), al = lerp(eb, Math.min(1, 196 / md.alto), s); f.grp.scale.set(al, al, al * lerp(f.t, 1, s)); // 5.23.0: las muy altas (Neo Geo) se acercan un poco menos, para que no queden debajo del título
         const des = f.ab && q ? (est ? 0.3 * W + (md.alto > 215 ? 45 : 0) : -0.5 * (f.ancho - W)) * q * al : 0;
-        f.grp.position.set(x + des, lerp(md.alto / 2, Math.max((Hh * al) / 2, 78) + 9, s), lerp(-f.fondo / 2, 62, s) + Math.sin(Math.PI * s) * 26);
+        f.grp.position.set(x + des, lerp((md.alto * eb) / 2, Math.max((Hh * al) / 2, 78) + 9, s), lerp((-f.fondo * eb) / 2, 62, s) + Math.sin(Math.PI * s) * 26);
         if (f.ab) { const ver = v && v.o > 0.001; f.ab.visible = !!ver; f.caja.visible = !ver; if (ver) f.pon(v.o, t); }
       }
     }
