@@ -22,6 +22,8 @@ Modelos de Sketchfab con licencia [CC BY 4.0](https://creativecommons.org/licens
 | gb.glb | Game Boy | lokeig | https://sketchfab.com/3d-models/ad2f6be906e948f793fe722bbae5d29c |
 | tele.glb | Tele de tubo | Timothy Ahene | https://sketchfab.com/3d-models/9ba4baa106e64319a0b540cf0af5aa9e |
 
+neogeo.glb es «[Neo Geo AES Console](https://www.printables.com/model/1032842-neo-geo-aes-console)» (versión 1.7), de Tim Piatek, publicado en Printables con licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Viene de un .step: se ha pasado a malla, con sus colores, las puertas de la ranura sueltas y el aro de la ranura rehecho.
+
 ps1.glb tiene licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): solo para uso no comercial, y esta versión adaptada (texturas más ligeras, tapa y botones separados) se comparte con esa misma licencia.
 
 La tele plana y el mueble están modelados para relicario (renderer/ext/consolas3d.js y meter-consola.js).

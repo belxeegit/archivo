@@ -220,11 +220,11 @@
   }
   // Caja de disco con su forma de verdad (cajas3d.js): el disco sale de su hueco igual que en las demás.
   function estuche(f, sop) {
-    const { W } = f.caras, A = window.RelicarioCajas.abierta(V.T, f.g.platform, f.real), gu = new V.T.Group(), [mw, mh, md] = sop.userData.size, grande = lim(105 / Math.max(mw, mh), 1, 2.1), disco = Visor3D.isDisc(f.g.platform);
+    const { W } = f.caras, A = window.RelicarioCajas.abierta(V.T, f.g.platform, f.real), gu = new V.T.Group(), [mw, mh, md] = sop.userData.size, grande = lim(105 / Math.max(mw, mh), 1, 2.1), disco = Visor3D.isDisc(f.g.platform), tum = window.RelicarioCajas.tumbado(f.g.platform) ? Math.PI / 2 : 0;
     A.disco = window.RelicarioCajas.disco(f.g.platform); f.manual = A.manual; gu.add(sop); A.o.add(gu); f.gu = gu; f.cajaCarton = false; f.ancho = W * 1.6;
     f.pon = (q, t, vivo = 1) => {
       const a = ss(0, 0.5, q), b = ss(0.32, 0.72, q), c = ss(0.62, 1, q), vai = quieto() ? 0 : Math.sin(t * 0.9) * 0.3 * vivo;
-      A.abre(a); gu.scale.setScalar(lerp(A.disco, Math.min(1, A.disco * 1.25) * grande, b)); gu.position.set(disco ? A.cx + W * 0.3 * c : lerp(A.cx, W * 0.3, c), (A.cy || 0) * (1 - c), lerp(A.suelo + md / 2, 34 + md, b)); gu.rotation.set(0, b * vai, disco ? -b * 0.35 : 0);
+      A.abre(a); gu.scale.setScalar(lerp(A.disco, Math.min(1, A.disco * 1.25) * grande, b)); gu.position.set(disco ? A.cx + W * 0.3 * c : lerp(A.cx, W * 0.3, c), (A.cy || 0) * (1 - c), lerp(A.suelo + md / 2, 34 + md, b)); gu.rotation.set(0, b * vai, disco ? -b * 0.35 : tum * (1 - b));
     };
     return A.o;
   }
@@ -274,7 +274,7 @@
       v.s += ((on ? (hay ? 1 : 0.1) : 0) - v.s) * k; const tO = on && hay && f.ab ? E.tO : 0; v.o = quieto() ? tO : v.o + lim(tO - v.o, -dt * 1.5, dt * 0.85);
       if (!on && v.s < 0.003 && v.o < 0.003) { vivas.delete(i); continue; }
       const c = hay ? f.caras : null, sw = c ? c.W * 0.93 + (c.land ? 0 : c.depth * 0.5) + 34 : md.d + 14, base = c ? lerp(md.d + 0.5, sw, v.s) : md.d + 0.5 + 60 * v.s;
-      v.w = c && f.ab ? lerp(base, f.ancho + (md.plastico ? 95 : 50), ss(0, 0.6, v.o)) : base; v.mas = v.w - md.d - 0.5; v.i = i; orden.push(v);
+      v.w = c && f.ab ? lerp(base, f.ancho + (md.plastico ? 95 : 50) + (md.alto > 215 ? 60 : 0), ss(0, 0.6, v.o)) : base; v.mas = v.w - md.d - 0.5; v.i = i; orden.push(v);
     }
     orden.sort((p, q) => p.i - q.i);
     let tot = b.pre[n], antes = 0; for (const v of orden) { tot += v.mas; if (v.i < E.i) antes += v.mas; }
@@ -301,9 +301,9 @@
         f.grp.visible = usa; f.vista = reloj; if (!usa) continue;
         const { W, H: Hh, land } = f.caras, q = v ? ss(0, 0.6, v.o) : 0, est = md.plastico, vida = quieto() ? 0 : Math.sin(t * 0.8) * 0.07;
         V.e.set((land ? lerp(0.34, 0.2, q) : lerp(0.05, 0.1, q)) + E.pit, (land ? lerp(-0.34, -0.12, q) : lerp(0.52, est ? 0.06 : 0.3, q)) + vida + E.yaw, 0); V.q.setFromEuler(V.e);
-        f.grp.quaternion.copy(land ? V.dePie : V.deLado).slerp(V.q, s); f.grp.scale.set(1, 1, lerp(f.t, 1, s));
-        const des = f.ab && q ? (est ? 0.3 * W : -0.5 * (f.ancho - W)) * q : 0;
-        f.grp.position.set(x + des, lerp(md.alto / 2, Math.max(Hh / 2, 78) + 9, s), lerp(-f.fondo / 2, 62, s) + Math.sin(Math.PI * s) * 26);
+        f.grp.quaternion.copy(land ? V.dePie : V.deLado).slerp(V.q, s); const al = lerp(1, Math.min(1, 196 / md.alto), s); f.grp.scale.set(al, al, al * lerp(f.t, 1, s)); // 5.23.0: las muy altas (Neo Geo) se acercan un poco menos, para que no queden debajo del título
+        const des = f.ab && q ? (est ? 0.3 * W + (md.alto > 215 ? 45 : 0) : -0.5 * (f.ancho - W)) * q * al : 0;
+        f.grp.position.set(x + des, lerp(md.alto / 2, Math.max((Hh * al) / 2, 78) + 9, s), lerp(-f.fondo / 2, 62, s) + Math.sin(Math.PI * s) * 26);
         if (f.ab) { const ver = v && v.o > 0.001; f.ab.visible = !!ver; f.caja.visible = !ver; if (ver) f.pon(v.o, t); }
       }
     }

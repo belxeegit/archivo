@@ -1,5 +1,15 @@
 # Novedades de relicario
 
+## 5.23.0
+
+- **Neo Geo, una consola más**: 160 juegos con su portada, contraportada, lomo, cartucho y capturas, y su entrada en el Museo. Si ya tienes las demás consolas, se baja sola.
+  Se puede completar desde «Descargar de ScreenScraper», como las otras.
+- **Logros de Neo Geo**: los de RetroAchievements salen en la ficha de cada juego, también si lo juegas en la recreativa.
+- **Juega con las ROMs de la recreativa**: las de Neo Geo que tengas en la carpeta «arcade» valen para las fichas, y salen en «Tus juegos». Si prefieres tenerlas aparte, en una carpeta «neogeo», la recreativa también las ve.
+- **La Neo Geo AES en 3D**, con su cartucho gigante y su caja: en «Meter en la consola» las puertas de la ranura se abren al entrar el cartucho. También está en el Museo y en Tu setup.
+- **La portada y el vídeo, en la pantalla de la recreativa**: mientras eliges juego en la recreativa de Tu setup, en su pantalla sale la portada; en cuanto carga el vídeo, se queda solo el vídeo. Tu cuarto se sigue viendo alrededor.
+  De momento, con los juegos de Neo Geo; con los demás, la pantalla queda en negro.
+
 ## 5.22.0
 
 - **Cuatro consolas con modelo nuevo**: Dreamcast, Wii, PlayStation 3 Slim y NES, en «Meter en la consola», en «Ver en 3D» del Museo y en Tu setup, con sus miniaturas de la bandeja.

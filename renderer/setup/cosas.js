@@ -186,7 +186,7 @@ async function consola(n) {
 
 // ---------- Catálogo ----------
 const IK = ikea({ clon, apoya, std, pon }), VE = velas({ clon, apoya, std, pon }); // 4.4.0 y 5.19.0
-const NOMBRE = { nes: 'NES', snes: 'Super Nintendo', n64: 'Nintendo 64', gc: 'GameCube', wii: 'Wii', gb: 'Game Boy', gba: 'Game Boy Advance SP', nds: 'Nintendo DS Lite', '3ds': 'New Nintendo 3DS', switch: 'Nintendo Switch', ps1: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', x360: 'Xbox 360', dc: 'Dreamcast' };
+const NOMBRE = { nes: 'NES', snes: 'Super Nintendo', n64: 'Nintendo 64', gc: 'GameCube', wii: 'Wii', gb: 'Game Boy', gba: 'Game Boy Advance SP', nds: 'Nintendo DS Lite', '3ds': 'New Nintendo 3DS', switch: 'Nintendo Switch', ps1: 'PlayStation', ps2: 'PlayStation 2', ps3: 'PlayStation 3', ps4: 'PlayStation 4', x360: 'Xbox 360', dc: 'Dreamcast', neogeo: 'Neo Geo AES' };
 // 4.16.0: las recreativas con imágenes tuyas. Se leen antes de montar el cuarto y cada vez que se refresca.
 let recreativas = [];
 export async function leeRecreativas() { const a = window.boxshelf; recreativas = (a && a.recreativasList && await a.recreativasList().catch(() => null)) || recreativas; }

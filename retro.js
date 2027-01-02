@@ -19,7 +19,7 @@ const isWin = process.platform === 'win32';
 
 // Consola de relicario → id de consola en RetroAchievements (solo las que tienen logros).
 const RA_CONSOLE = { md: 1, n64: 2, snes: 3, gb: 4, gba: 5, gbc: 6, nes: 7, pce: 8, segacd: 9, '32x': 10, sms: 11, ps1: 12,
-  lynx: 13, ngp: 14, gg: 15, gc: 16, nds: 18, ps2: 21, arcade: 27, vb: 28, saturn: 39, dc: 40, psp: 41, ws: 53 };
+  lynx: 13, ngp: 14, gg: 15, gc: 16, nds: 18, ps2: 21, arcade: 27, vb: 28, saturn: 39, dc: 40, psp: 41, ws: 53, neogeo: 27 }; // los de Neo Geo están en Arcade
 
 // Emuladores que se pueden elegir por consola. El primero es el de serie. «core» = núcleo de RetroArch;
 // «exe» = programa aparte (lo eliges tú la primera vez) con sus argumentos ({rom} = el archivo del juego).
@@ -58,12 +58,18 @@ const EMULATORS = {
   pce: [RA_CORE('mednafen_pce_fast_libretro', 'Beetle PCE Fast')],
   arcade: [RA_CORE('fbneo_libretro', 'FinalBurn Neo'), RA_CORE('mame2003_plus_libretro', 'MAME 2003-Plus'), RA_CORE('mame2000_libretro', 'MAME 2000')], // 4.17.0: la recreativa de Tu setup
 };
+EMULATORS.neogeo = EMULATORS.arcade;
 // Nombres de subcarpeta (Skraper, EmulationStation, Recalbox, RetroBat…) de cada consola.
 const FOLDERS = { nes: ['nes', 'famicom', 'fc'], snes: ['snes', 'sfc', 'superfamicom', 'supernintendo'], n64: ['n64', 'nintendo64'],
   gb: ['gb', 'gameboy'], gbc: ['gbc', 'gameboycolor'], gba: ['gba', 'gameboyadvance'], nds: ['nds', 'ds'], gc: ['gc', 'gamecube', 'ngc'],
   wii: ['wii'], ps1: ['psx', 'ps1', 'playstation'], ps2: ['ps2', 'playstation2'], psp: ['psp'], dc: ['dreamcast', 'dc'],
   md: ['megadrive', 'genesis', 'md'], sms: ['mastersystem', 'sms'], gg: ['gamegear', 'gg'], saturn: ['saturn'], pce: ['pcengine', 'tg16', 'pce'],
-  arcade: ['arcade', 'recreativas', 'recreativa', 'fbneo', 'fbn', 'finalburnneo', 'neogeo', 'mame'] };
+  arcade: ['arcade', 'recreativas', 'recreativa', 'fbneo', 'fbn', 'finalburnneo', 'neogeo', 'mame'],
+  neogeo: ['neogeo', 'neogeoaes', 'neogeomvs', 'aes', 'mvs'] };
+// 5.23.0: las ROMs de Neo Geo: nombre corto → [título de la ficha, otras versiones del mismo juego…]. Sale de tools/neogeo/generar.py.
+let romsNeo = null;
+const neoRoms = () => { if (!romsNeo) { romsNeo = new Map(); try { for (const [k, [t, ...otras]] of Object.entries(JSON.parse(fs.readFileSync(path.join(__dirname, 'defaults', 'neogeo-roms.json'), 'utf8')))) for (const n of [k, ...otras]) romsNeo.set(n, { rom: k, title: t }); } catch (e) { /* sin lista */ } } return romsNeo; };
+const md5 = (t) => crypto.createHash('md5').update(t).digest('hex');
 // 4.17.0: las ROMs de recreativa van en .zip con nombre corto, y el emulador las reconoce por él: no se pueden renombrar. Aquí, cómo se llaman
 // de verdad las más conocidas (las demás salen con su nombre corto). NEO: las de Neo Geo, que además piden neogeo.zip en la misma carpeta.
 const NEO = { mslug: 'Metal Slug', mslug2: 'Metal Slug 2', mslugx: 'Metal Slug X', mslug3: 'Metal Slug 3', mslug4: 'Metal Slug 4', mslug5: 'Metal Slug 5', kof94: "The King of Fighters '94", kof95: "The King of Fighters '95", kof96: "The King of Fighters '96", kof97: "The King of Fighters '97", kof98: "The King of Fighters '98", kof99: "The King of Fighters '99", kof2000: 'The King of Fighters 2000', kof2001: 'The King of Fighters 2001', kof2002: 'The King of Fighters 2002', kof2003: 'The King of Fighters 2003', fatfury1: 'Fatal Fury', fatfury2: 'Fatal Fury 2', fatfursp: 'Fatal Fury Special', garou: 'Garou: Mark of the Wolves', aof: 'Art of Fighting', samsho: 'Samurai Shodown', samsho2: 'Samurai Shodown II', lastblad: 'The Last Blade', lastbld2: 'The Last Blade 2', pbobblen: 'Puzzle Bobble', pbobbl2n: 'Puzzle Bobble 2', wjammers: 'Windjammers', blazstar: 'Blazing Star', pulstar: 'Pulstar', shocktro: 'Shock Troopers', turfmast: 'Neo Turf Masters', magdrop3: 'Magical Drop III', nam1975: 'NAM-1975', neobombe: 'Neo Bomberman', viewpoin: 'Viewpoint',
@@ -131,6 +137,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   // Lista de juegos con logros de una consola (se guarda 7 días). Lleva las huellas (MD5) para reconocer tu ROM.
   const lists = new Map();
   async function consoleList(platform, force) {
+    if (platform === 'neogeo') platform = 'arcade'; // la misma lista
     const cid = RA_CONSOLE[platform];
     if (!cid) return [];
     if (!force && lists.has(platform)) return lists.get(platform);
@@ -146,11 +153,19 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
       return games;
     } catch (e) { log('RetroAchievements lista', platform, e.message); const g = (have && have.games) || []; lists.set(platform, g); return g; }
   }
+  // 5.23.0: de la lista de Arcade, los de Neo Geo. Allí la huella es la del nombre de la ROM; cada uno sale con su nombre corto, que es como se
+  // llama su versión en la ficha. Los que no casan por huella, por título.
+  function indexNeo(list) {
+    const por = new Map(), out = []; for (const g of list) for (const h of g.hashes) if (!por.has(h)) por.set(h, g);
+    const tit = new Map(); for (const g of list) for (const t of String(g.title).split(/\s+\|\s+/)) if (!tit.has(norm(t))) tit.set(norm(t), g);
+    const de = new Map(); for (const [n, { rom, title }] of neoRoms()) { const g = por.get(md5(n)); if (g && (n === rom || !de.has(rom))) de.set(rom, g); else if (!de.has(rom) && !g) de.set(rom, null); if (!de.get(rom)) de.set(rom, tit.get(norm(title)) || null); }
+    for (const [rom, g] of de) if (g) out.push([g.id, g.title, g.n, g.pts, g.icon, rom]); return out;
+  }
   // Para la ventana: id, título, nº de logros e icono (sin huellas, que pesan).
   async function index(platforms) {
     const out = {};
     if (!ready()) return out;
-    for (const p of platforms || []) if (RA_CONSOLE[p]) out[p] = (await consoleList(p)).map((g) => [g.id, g.title, g.n, g.pts, g.icon]);
+    for (const p of platforms || []) if (p === 'neogeo') out[p] = indexNeo(await consoleList(p)); else if (RA_CONSOLE[p]) out[p] = (await consoleList(p)).map((g) => [g.id, g.title, g.n, g.pts, g.icon]);
     return out;
   }
 
@@ -244,10 +259,26 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     const the = a.replace(/^(.*?),\s*the\b/i, 'the $1');
     return [...new Set([a, the, the.replace(/^the\s+/i, '')].map(norm).filter(Boolean))];
   };
+  // 5.23.0: las de Neo Geo valen en su carpeta o en la de recreativas, y solo cuentan las que se conocen por su nombre corto.
+  // exact: nombre corto → archivo; si solo tienes otra versión del juego (mslug3h), vale por la principal.
+  function scanNeo() {
+    const dir = romDir('neogeo'), exact = new Map(), otras = [], l = neoRoms();
+    for (const d of new Set([dir, romDir('arcade')].filter(Boolean))) for (const [, f] of recorre(d)) { const n = path.basename(f).replace(/\.\w+$/, '').toLowerCase(), q = l.get(n); if (!q || !/\.(zip|7z)$/i.test(f)) continue; if (!exact.has(n)) exact.set(n, f); if (q.rom !== n) otras.push([q.rom, f]); }
+    const n = new Set([...exact.keys()].map((k) => l.get(k).rom)).size; for (const [k, f] of otras) if (!exact.has(k)) exact.set(k, f);
+    return { dir: dir || (n ? romDir('arcade') : ''), exact, loose: new Map(), n };
+  }
   const romIndex = new Map(); // consola → { files: Map(clave → ruta), n }
   function scanRoms(platform) {
     if (romIndex.has(platform)) return romIndex.get(platform);
-    const dir = romDir(platform), exact = new Map(), loose = new Map();
+    if (platform === 'neogeo') { const q = scanNeo(); romIndex.set(platform, q); return q; }
+    const dir = romDir(platform), { exact, loose, n } = dir ? recorreTodo(dir) : { exact: new Map(), loose: new Map(), n: 0 };
+    const r = { dir, exact, loose, n };
+    romIndex.set(platform, r);
+    return r;
+  }
+  const recorre = (dir) => recorreTodo(dir).exact;
+  function recorreTodo(dir) {
+    const exact = new Map(), loose = new Map();
     let n = 0;
     const walk = (d, depth) => {
       let ents = [];
@@ -266,16 +297,15 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
         for (const kl of titleKeys(stem)) if (!loose.has(kl)) loose.set(kl, full);
       }
     };
-    if (dir) walk(dir, 0);
-    const r = { dir, exact, loose, n };
-    romIndex.set(platform, r);
-    return r;
+    walk(dir, 0);
+    return { exact, loose, n };
   }
   // g = { platform, title, versions: [nombres No-Intro], prefer: nombre de la versión elegida }
   function findRom(g) {
     const ix = scanRoms(g.platform);
-    if (!ix.n) return '';
-    if (g.platform === 'arcade') return ix.exact.get(norm(g.prefer)) || ''; // por su nombre corto y nada más
+    if (!ix.n && g.platform !== 'arcade') return '';
+    if (g.platform === 'arcade') return ix.exact.get(norm(g.prefer)) || scanRoms('neogeo').exact.get(norm(g.prefer)) || ''; // por su nombre corto y nada más
+    if (g.platform === 'neogeo') { for (const v of [g.prefer, ...(g.versions || [])]) { const f = ix.exact.get(String(v || '').toLowerCase()); if (f) return f; } return ''; }
     const names = [g.prefer, ...(g.versions || [])].filter(Boolean);
     for (const v of names) { const f = ix.exact.get(norm(v)); if (f) return f; }
     for (const v of [...names, g.title]) for (const k of titleKeys(v)) { const f = ix.loose.get(k); if (f) return f; }
@@ -286,18 +316,18 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   // 4.17.1: juegos de Neo Geo del set antiguo (MAME 0.37b5: mslug_c1.rom, neo-geo.rom…). FinalBurn Neo no los abre, porque pide otros volcados, y
   // MAME 2000 sí. Solo cuenta si ningún neogeo.zip a mano trae el archivo que FinalBurn Neo necesita (sfix.sfix, por su CRC).
   function setAntiguo(rom) {
-    if (!/\.zip$/i.test(rom) || !NEO[path.basename(rom).slice(0, -4).toLowerCase()] || !zipLista(rom).some((x) => /\.rom$/.test(x.name))) return false;
+    if (!/\.zip$/i.test(rom) || !(NEO[path.basename(rom).slice(0, -4).toLowerCase()] || neoRoms().has(path.basename(rom).slice(0, -4).toLowerCase())) || !zipLista(rom).some((x) => /\.rom$/.test(x.name))) return false;
     const [suyo, ...otros] = [path.dirname(rom), ...sistemas()].map((d) => zipLista(path.join(d, 'neogeo.zip')));
     return suyo.some((x) => x.name === 'neo-geo.rom') && ![suyo, ...otros].some((l) => l.some((x) => x.crc === 0xc2ea0cfd));
   }
-  // 4.17.0: los juegos de recreativa que tienes. falta: el archivo de sistema que pide y no está.
+  // 4.17.0: los juegos de recreativa que tienes. falta: el archivo de sistema que pide y no está. ficha: el juego de Neo Geo que es (5.23.0).
   function maquinas() {
-    romIndex.delete('arcade'); const ix = scanRoms('arcade'), l = [], sis = sistemas(); // el de Neo Geo vale con las ROMs o en la carpeta «system» de RetroArch
-    for (const f of new Set(ix.exact.values())) {
-      if (!/\.(zip|7z)$/i.test(f)) continue; const n = path.basename(f).replace(/\.\w+$/, ''), k = n.toLowerCase(); if (ARCADE_BIOS.test(k)) continue;
-      l.push({ rom: n, title: ARCADE[k] || n, falta: NEO[k] && ![path.dirname(f), ...sis].some((d) => ['.zip', '.7z'].some((e) => exists(path.join(d, 'neogeo' + e)))) ? 'neogeo.zip' : '' });
+    romIndex.delete('arcade'); romIndex.delete('neogeo'); const ix = scanRoms('arcade'), nx = scanRoms('neogeo'), l = [], ya = new Set(), sis = sistemas(); // el de Neo Geo vale con las ROMs o en la carpeta «system» de RetroArch
+    for (const f of new Set([...ix.exact.values(), ...nx.exact.values()])) {
+      if (!/\.(zip|7z)$/i.test(f)) continue; const n = path.basename(f).replace(/\.\w+$/, ''), k = n.toLowerCase(); if (ARCADE_BIOS.test(k) || ya.has(k)) continue; ya.add(k); const q = neoRoms().get(k);
+      l.push({ rom: n, title: ARCADE[k] || (q && q.title) || n, ...(q ? { ficha: 'neogeo-' + q.rom } : {}), falta: (NEO[k] || q) && ![path.dirname(f), ...sis].some((d) => ['.zip', '.7z'].some((e) => exists(path.join(d, 'neogeo' + e)))) ? 'neogeo.zip' : '' });
     }
-    return { dir: ix.dir, juegos: l.sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true })) };
+    return { dir: ix.dir || nx.dir, juegos: l.sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true })) };
   }
 
   // 2.19.9 «Tus juegos»: de una lista de fichas, las que tienen ROM. Cada archivo cuenta para una sola ficha
@@ -329,6 +359,7 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
   function romHash(platform, file) {
     try {
       const ext = path.extname(file).toLowerCase();
+      if (platform === 'neogeo' || platform === 'arcade') return md5(path.basename(file).slice(0, -ext.length).toLowerCase()); // en las de recreativa, la del nombre
       if (['.zip', '.7z', '.iso', '.cue', '.chd', '.rvz', '.gcm', '.cso', '.pbp', '.m3u', '.gdi', '.cdi', '.wbfs', '.ciso', '.gcz'].includes(ext)) return '';
       const st = fs.statSync(file);
       if (st.size > 72 * 1024 * 1024) return '';
@@ -364,12 +395,12 @@ function createRetro({ net, dataDir, log = () => {}, version = '', accounts, win
     return cands.find((p) => exists(p)) || '';
   }
   const emuOf = (platform) => {
-    const list = EMULATORS[platform] || [];
-    const id = cfg().emus[platform];
+    const list = EMULATORS[platform] || [], c = cfg().emus;
+    const id = c[platform] || (platform === 'neogeo' ? c.arcade : ''); // si no dices otra cosa, el mismo que la recreativa
     return list.find((e) => e.id === id) || list[0] || null;
   };
   // El de este juego: si no has elegido tú otro en Ajustes, los de Neo Geo antiguos van con MAME 2000.
-  const emuDe = (platform, rom) => (platform === 'arcade' && !cfg().emus.arcade && rom && setAntiguo(rom) ? EMULATORS.arcade.find((e) => e.id === 'ra:mame2000_libretro') : emuOf(platform));
+  const emuDe = (platform, rom) => (/^(arcade|neogeo)$/.test(platform) && !cfg().emus[platform] && !cfg().emus.arcade && rom && setAntiguo(rom) ? EMULATORS.arcade.find((e) => e.id === 'ra:mame2000_libretro') : emuOf(platform));
   function corePath(ra, core) {
     const ext = isWin ? '.dll' : process.platform === 'darwin' ? '.dylib' : '.so';
     const dirs = [path.join(path.dirname(ra), 'cores')];

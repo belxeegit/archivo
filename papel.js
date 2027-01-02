@@ -16,7 +16,7 @@ const SS = process.env.ALEJANDRIA_SS_URL || 'https://api.screenscraper.fr/api2/'
 const SOFT = 'Relicario';
 // Sistemas de ScreenScraper (systemeid).
 const SS_SYSTEMS = { nes: 3, snes: 4, gb: 9, gbc: 10, gba: 12, gc: 13, n64: 14, nds: 15, wii: 16, '3ds': 17, dc: 23,
-  x360: 33, ps1: 57, ps2: 58, ps3: 59, ps4: 60, switch: 225 };
+  x360: 33, ps1: 57, ps2: 58, ps3: 59, ps4: 60, switch: 225, neogeo: 142 };
 const REGIONS = ['es', 'sp', 'eu', 'wor', 'us', 'uk', 'fr', 'jp', 'ss'];
 // Revistas que se miran en Internet Archive según la familia de la consola.
 const NINTENDO = ['nes', 'snes', 'n64', 'gb', 'gbc', 'gba', 'gc', 'wii', 'nds', '3ds', 'switch'];

@@ -71,6 +71,13 @@ window.RELICARIO_MUSEO = {
     models: ['Dreamcast', 'Dreamcast Divers 2000 (Japón)', 'Edición Hello Kitty', 'Edición Seaman'],
     keyGames: ['Shenmue', 'Jet Set Radio', 'Soulcalibur', 'Sonic Adventure', 'Crazy Taxi', 'Skies of Arcadia', 'Phantasy Star Online', 'Power Stone'],
   },
+  neogeo: {
+    tags: ['SNK', '1990', '16 bits', 'cartucho'],
+    text: 'El sueño de tener la recreativa en casa: los mismos juegos que en el salón, sin recortes. También el mismo precio de lujo, con una consola de 650 dólares y cartuchos que costaban más que otras consolas enteras. Hoy es una de las piezas más buscadas por los coleccionistas.',
+    facts: [['410.000', 'consolas de casa'], ['1 M', 'recreativas MVS']],
+    models: ['Neo Geo AES (1990)', 'Neo Geo MVS (recreativa)', 'Neo Geo CD (1994)', 'Neo Geo mini (2018)'],
+    keyGames: ['Metal Slug', 'King of Fighters \'98', 'Garou', 'Samurai Shodown II', 'Last Blade 2', 'Fatal Fury Special', 'Windjammers', 'Metal Slug 3'],
+  },
   wii: {
     tags: ['Nintendo', '2006', 'mando con movimiento', 'DVD'],
     text: 'Salió a finales de 2006 y llevó los videojuegos a gente que nunca había jugado, con un mando que se movía como una raqueta o un volante. Wii Sports venía en la caja y se convirtió en un fenómeno.',

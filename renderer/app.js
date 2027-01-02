@@ -211,7 +211,7 @@
     sms: ['#1565c0', 'cart'], md: ['#263238', 'cart'], saturn: ['#37474f', 'disc'], dc: ['#ef6c00', 'disc'],
     ps1: ['#78909c', 'disc'], ps2: ['#1a237e', 'disc'], ps3: ['#212121', 'disc'], ps4: ['#0d47a1', 'disc'],
     ps5: ['#eceff1', 'disc'], psp: ['#424242', 'disc'], xbox: ['#2e7d32', 'disc'], x360: ['#7cb342', 'disc'],
-    xone: ['#1b5e20', 'disc'], xsx: ['#33691e', 'disc'],
+    xone: ['#1b5e20', 'disc'], xsx: ['#33691e', 'disc'], neogeo: ['#c9a227', 'cart'],
   };
   for (const p of lib.platforms) {
     const d = PLATFORM_DEFAULTS[p.id] || ['#455a64', 'disc'];
@@ -1157,7 +1157,7 @@
   // Grosor de la caja respecto a su alto, según el tipo de caja de cada consola.
   const BOX_DEPTH = { nes: 0.19, famicom: 0.17, snes: 0.19, sfc: 0.19, n64: 0.2, md: 0.13, megadrive: 0.13, gb: 0.22, gbc: 0.22, gba: 0.22,
     ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075,
-    nds: 0.11, '3ds': 0.11, switch: 0.065 };
+    nds: 0.11, '3ds': 0.11, switch: 0.065, neogeo: 0.177 };
   // 3.11.1: trasera, lomo y caja desplegada de la misma edición que la portada. ScreenScraper da primero las occidentales, y una
   // portada japonesa salía con el lomo americano («46 Okunen Monogatari» con el de «E.V.O.»).
   // «ed» de cada imagen: jp, us, eu…, puesto al bajarla; sin él no se sabe, y con una portada japonesa no se usa.
@@ -1189,7 +1189,7 @@
   }
   // Caja desplegada (la «texture» de Skraper: contraportada | lomo | portada en una sola imagen). Si el juego no trae
   // contraportada o lomo sueltos, se recortan de ahí. El ancho de cada cara sale de la proporción de la portada.
-  const PLASTIC = ['ps2', 'gc', 'ps3', 'ps4', 'x360', 'wii', 'switch', 'nds', '3ds', 'dc', 'ps1'];
+  const PLASTIC = ['ps2', 'gc', 'ps3', 'ps4', 'x360', 'wii', 'switch', 'nds', '3ds', 'dc', 'ps1', 'neogeo'];
   function tintBoxEdges(cover) {
     const box = $('#detail-cover .box3d');
     if (!box || PLASTIC.includes(box.dataset.plat)) return;
@@ -2258,7 +2258,7 @@
         <p><b>Logos de consolas</b>: del tema Carbon de EmulationStation (RetroPie). Son marcas de sus dueños. Puedes poner los tuyos en Relicario-datos/logos/ (por ejemplo snes.svg o n64.png).</p>
         ${lib.platforms.filter((p) => p.photoCredit).map((p) => `<p><b>Foto de ${esc(p.name)}</b>: ${esc(p.photoCredit)}.</p>`).join('')}
         ${(window.RELICARIO_MUSEO_MAS || []).length ? `<p><b>Fotos del Museo</b> (Wikimedia Commons, sin fondo): ${window.RELICARIO_MUSEO_MAS.map((x) => `${esc(x.name)}, de ${esc(x.foto)}`).join('; ')}.</p>` : ''}
-        ${window.RelicarioConsolas ? `<p><b>Consolas y tele en 3D</b> (Sketchfab, licencia CC BY 4.0, y la PlayStation CC BY-NC-SA 4.0; aligeradas y adaptadas): ${RelicarioConsolas.creditos.map(([n, a]) => `${esc(n)}, de ${esc(a)}`).join('; ')}. Maderas, suelo, lámparas, plantas, radiocasete, walkman y patito: Poly Haven, CC0. Enlaces a cada modelo en consolas3d/CREDITOS.md.</p>` : ''}
+        ${window.RelicarioConsolas ? `<p><b>Consolas y tele en 3D</b> (Sketchfab y Printables, licencia CC BY 4.0, y la PlayStation CC BY-NC-SA 4.0; aligeradas y adaptadas): ${RelicarioConsolas.creditos.map(([n, a]) => `${esc(n)}, de ${esc(a)}`).join('; ')}. Maderas, suelo, lámparas, plantas, radiocasete, walkman y patito: Poly Haven, CC0. Enlaces a cada modelo en consolas3d/CREDITOS.md.</p>` : ''}
         <p><b>Las vistas de la ventana de Tu setup</b>: panoramas de Poly Haven (polyhaven.com), CC0, retocados; los cielos, también.</p>
         <p><b>Datos y arte de juegos</b>: según las fuentes que use el importador (libretro-thumbnails, ScreenScraper, IGDB, VGMdb…). Cada imagen indica su fuente en la pestaña Arte.</p>
         <p><b>Fuentes</b>: Unbounded, Manrope y Chakra Petch, con licencia SIL Open Font License 1.1.</p>

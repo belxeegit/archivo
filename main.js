@@ -256,7 +256,7 @@ const libraryDir = () => libraryDirs()[0];
 // si no, el de serie (defaults/platform-logos, del tema Carbon de RetroPie). Los de serie van como data: para que
 // funcionen igual dentro del .exe.
 const PLATFORM_LOGO_ALIAS = { psx: 'ps1', playstation: 'ps1', megadrive: 'md', famicom: 'nes', gameboy: 'gb', mastersystem: 'sms', dreamcast: 'dc', gamecube: 'gc', ngc: 'gc',
-  xbox360: 'x360', n3ds: '3ds', nintendo3ds: '3ds', ds: 'nds', nintendods: 'nds', nswitch: 'switch', ns: 'switch', playstation3: 'ps3', playstation4: 'ps4' };
+  xbox360: 'x360', n3ds: '3ds', nintendo3ds: '3ds', ds: 'nds', nintendods: 'nds', nswitch: 'switch', ns: 'switch', playstation3: 'ps3', playstation4: 'ps4', neogeoaes: 'neogeo' };
 function platformLogo(id) {
   if (!id) return '';
   for (const ext of ['.svg', '.png', '.webp']) {
@@ -539,7 +539,7 @@ const OST_EXT = [...AUDIO_EXT, '.spc', '.nsf', '.nsfe', '.gbs', '.vgm', '.vgz', 
 const MULTI_EXT = ['.nsf', '.nsfe', '.gbs', '.hes', '.kss', '.ay', '.sap'];
 const OST_PLAT = { snes: 'snes', sfc: 'snes', superfamicom: 'snes', supernintendo: 'snes', nes: 'nes', famicom: 'nes', fc: 'nes',
   gb: 'gb', gameboy: 'gb', gbc: 'gbc', gba: 'gba', n64: 'n64', nintendo64: 'n64', ps1: 'ps1', psx: 'ps1', playstation: 'ps1',
-  md: 'md', megadrive: 'md', genesis: 'md', ps2: 'ps2', gc: 'gc', gamecube: 'gc', dc: 'dc', dreamcast: 'dc' };
+  md: 'md', megadrive: 'md', genesis: 'md', ps2: 'ps2', gc: 'gc', gamecube: 'gc', dc: 'dc', dreamcast: 'dc', neogeo: 'neogeo' };
 const ostNorm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
 const ostClean = (t) => String(t || '').replace(/\(.*?\)|\[.*?\]/g, ' ')
   .replace(/\b(original\s+)?(game\s+)?(sound\s*track|soundtrack|ost|music|bgm|spc|nsf|gbs|vgm|usf|psf|set|rip)\b/gi, ' ')

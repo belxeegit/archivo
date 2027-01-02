@@ -285,7 +285,7 @@
   // ---------- 4.17.0: jugar en la recreativa pequeña de tu cuarto ----------
   // Las ROMs, en la carpeta de recreativas (Ajustes → Emuladores y ROMs). Una máquina con el nombre de un juego (Relicario-datos/recreativas/) lo trae
   // elegido; si no, sale el último al que jugaste en ella. El emulador va como en la tele: su ventana se lleva a la pantalla de la máquina.
-  let caja3 = null; const normal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  let caja3 = null, tras = null; const normal = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   async function ponteDelante(c) {
     const s = S; if (!c || !s) return; const l = api && api.retro ? await api.retro('maquinas') : null; if (S !== s || s.fase !== 'estar') return;
     if (!l || !l.dir) { B.toast('Haz una carpeta «arcade» dentro de la de tus ROMs, o elígela en Ajustes → Emuladores y ROMs → Recreativas'); return; }
@@ -295,7 +295,7 @@
     s.fase = 'maquina'; H.setup.X.delante(c); menu(); cartel(); B.hints();
   }
   function cartel() { // qué juego está puesto, debajo de la máquina
-    const host = S && S.fase === 'maquina' && S.V.r.domElement.closest('.e3-screen'); if (!host) { if (caja3) caja3.classList.remove('on'); return; }
+    const host = S && S.fase === 'maquina' && S.V.r.domElement.closest('.e3-screen'); const RM = window.RelicarioMaquina; if (RM) { if (!tras && host) tras = RM.crea(T); if (tras) { if (host) tras.pon(S.maq.c, RM.ficha(S.maq.l[S.maq.i])); else if (S && S.maq) tras.pausa(); else tras.deja(); } } if (!host) { if (caja3) caja3.classList.remove('on'); return; }
     if (!caja3 || caja3.parentNode !== host) {
       if (caja3) caja3.remove(); caja3 = document.createElement('div'); caja3.className = 'e3-emu e3-maq';
       for (const [k, t] of [['left', '‹'], ['accept', ''], ['right', '›']]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = t; b.onclick = () => { b.blur(); accion(k); }; caja3.append(b); }
@@ -304,7 +304,7 @@
     const m = S.maq, b = caja3.querySelectorAll('button'); b[1].textContent = m.l[m.i].title; b[1].classList.add('on'); b[0].hidden = b[2].hidden = m.l.length < 2; caja3.classList.add('on');
   }
   async function echaMoneda() {
-    const s = S, m = s.maq, j = m.l[m.i], g = { id: 'arcade:' + j.rom, platform: 'arcade', title: j.title, versions: [{ name: j.rom }] };
+    const s = S, m = s.maq, j = m.l[m.i], g = { id: 'arcade:' + j.rom, platform: 'arcade', title: j.title, versions: [{ name: j.rom }], ficha: j.ficha };
     if (j.falta && !j.avisado) { j.avisado = true; B.toast(`${j.title} es de Neo Geo y necesita ${j.falta}: ponlo en la misma carpeta que el juego. Con A otra vez, lo intento igual`); return; }
     const p = window.RelicarioRA ? await RelicarioRA.plan(g) : null; if (S !== s || s.fase !== 'maquina') return; if (p && p.why === 'nocore') { B.toast(`Falta ${p.emu.sub} en RetroArch: ábrelo y ve a Actualizador en línea → Descargar núcleos → Arcade`); return; }
     if ((ui().recreativas || {})[m.c.k] !== j.rom) { B.config.ui.recreativas = { ...ui().recreativas, [m.c.k]: j.rom }; if (api.saveConfig) api.saveConfig(B.config); }
@@ -426,7 +426,7 @@
     if (k < 0.45) { estanteria(dt, reloj); r.setClearColor(0x000000, 0); r.clear(); r.shadowMap.needsUpdate = true; r.render(V.sc, V.cam); H.vm.opacity = ss(0, 0.4, k); r.render(H.velo, H.vc); return true; }
     if (H.cam.aspect !== V.cam.aspect) H.cam.aspect = V.cam.aspect; pose(0, reloj); r.setClearColor(0x050608, 1); if (parado() && enHD(V)) return true;
     if (S.album && S.album.length && H.setup) album(r);
-    r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); motas(r); if (S.foto) { S.foto = false; retrato(r); if (H.setup) S.album = preparaAlbum(); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
+    if (tras) tras.cada(dt, quieto()); r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); motas(r); if (S.foto) { S.foto = false; retrato(r); if (H.setup) S.album = preparaAlbum(); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
   }
   // 3.16.2: con el cuarto quieto se dibuja una vez en alta definición y se deja puesto; en cuanto se mueve algo, a dibujarlo como siempre.
   const motas = (r) => { if (H.setup && !S.juego && !S.foto) H.setup.X.motas.pinta(r, H.cam); }; // 5.11.0: el polvo, siempre encima
