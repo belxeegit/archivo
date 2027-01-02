@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 5.21.1
+
+- **El gato ya no se hunde en el sofá**: la manta del atigrado se ve entera y los dos gatos se amoldan al cojín, en los sofás y en las butacas.
+
 ## 5.21.0
 
 - **Un gato dormido para Tu setup**: respira y de vez en cuando acomoda la cabeza. Hay dos, un tricolor hecho un ovillo y un atigrado en su manta de cuadros; cambias de uno a otro con X. Están en «Lámparas y más».

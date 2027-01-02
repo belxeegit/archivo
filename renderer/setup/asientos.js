@@ -47,41 +47,51 @@ const colorTela = (v) => TELAS[v % TELAS.length][1];
 // Una pata cónica, un poco abierta hacia fuera.
 const pata = (t, m, x, z, h, r0, r1, abre = 0) => { const o = pieza(t, new T.CylinderGeometry(r0, r1, h, 20), m, x + Math.sign(x) * abre / 2, h / 2, z + Math.sign(z) * abre / 2); o.rotation.set(-Math.sign(z) * abre / h, 0, Math.sign(x) * abre / h); return o; };
 const asiento = (y, w, z0, z1) => [{ y, alto: 1e4, x0: -w / 2 + 20, x1: w / 2 - 20, z0, z1 }];
+// Por dónde va de verdad la tela de un asiento, que está hinchada: (x, z) → mm por encima o por debajo de y. Las rendijas entre cojines se saltan.
+function mullido(l, y, c = 12) {
+  let H = null, n = 0, x0 = 0, z0 = 0; const hace = () => {
+    const b = new T.Box3(), a = [new T.Vector3(), new T.Vector3(), new T.Vector3()]; for (const o of l) { o.updateMatrix(); o.geometry.computeBoundingBox(); b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrix)); } x0 = b.min.x; z0 = b.min.z; n = Math.ceil((b.max.x - x0) / c) + 1; const k = Math.ceil((b.max.z - z0) / c) + 1; H = new Float32Array(n * k).fill(-7);
+    for (const o of l) { const p = o.geometry.attributes.position, ix = o.geometry.index.array; for (let i = 0; i < ix.length; i += 3) { a.forEach((v, j) => v.fromBufferAttribute(p, ix[i + j]).applyMatrix4(o.matrix)); const [A, B, C] = a, d = (B.z - C.z) * (A.x - C.x) + (C.x - B.x) * (A.z - C.z); if (Math.abs(d) < 1e-6) continue; const u0 = Math.ceil((Math.min(A.x, B.x, C.x) - x0) / c), u1 = Math.floor((Math.max(A.x, B.x, C.x) - x0) / c), w0 = Math.ceil((Math.min(A.z, B.z, C.z) - z0) / c), w1 = Math.floor((Math.max(A.z, B.z, C.z) - z0) / c);
+      for (let w = w0; w <= w1; w++) for (let u = u0; u <= u1; u++) { const X = x0 + u * c, Z = z0 + w * c, e = ((B.z - C.z) * (X - C.x) + (C.x - B.x) * (Z - C.z)) / d, f = ((C.z - A.z) * (X - C.x) + (A.x - C.x) * (Z - C.z)) / d; if (e > -1e-3 && f > -1e-3 && e + f < 1.001) H[w * n + u] = Math.max(H[w * n + u], e * A.y + f * B.y + (1 - e - f) * C.y - y); } } }
+    const pasa = (r, g) => { const q = H.slice(); for (let w = 0; w < k; w++) for (let u = 0; u < n; u++) { const s = []; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) s.push(q[Math.max(0, Math.min(k - 1, w + i)) * n + Math.max(0, Math.min(n - 1, u + j))]); H[w * n + u] = g(s); } }; pasa(2, (s) => Math.max(...s)); pasa(1, (s) => s.reduce((m, v) => m + v) / s.length);
+  };
+  return (x, z) => { if (!H) hace(); const k = H.length / n, u = Math.max(0, Math.min(n - 1.001, (x - x0) / c)), w = Math.max(0, Math.min(k - 1.001, (z - z0) / c)), i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, q = j * n + i; return (H[q] * (1 - a) + H[q + 1] * a) * (1 - b) + (H[q + n] * (1 - a) + H[q + n + 1] * a) * b; };
+}
 // Sofá pequeño: brazos finos, dos cojines de asiento y dos de respaldo sueltos.
 function sofa(v) {
   const t = taller(6), W = 1190, D = 780, B = 85, m = tela(t, colorTela(v), trama(), 190), W2 = W - 2 * B, ne = t.mat(new T.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.6 }));
   cojin(t, m, W - 30, 150, D - 40, 16, 0, 175, 0); for (const s of [-1, 1]) cojin(t, m, B, 470, D, 26, s * (W - B) / 2, 335, 0, 3); cojin(t, m, W2 + 20, 500, 110, 30, 0, 370, -D / 2 + 58, 4);
-  for (const s of [-1, 1]) { cojin(t, m, W2 / 2 - 4, 150, 610, 42, s * W2 / 4, 322, 70, 12); cojin(t, m, W2 / 2 - 12, 330, 135, 56, s * W2 / 4, 545, -205, 20, -0.2); } for (const a of [-1, 1]) for (const b of [-1, 1]) pata(t, ne, a * (W / 2 - 70), b * (D / 2 - 70), 102, 18, 14);
-  return { o: t.G, w: W, h: 715, d: D, estantes: asiento(408, W2, -100, 350), orden: [0], tira: t.tira };
+  const as = []; for (const s of [-1, 1]) { as.push(cojin(t, m, W2 / 2 - 4, 150, 610, 42, s * W2 / 4, 322, 70, 12)); cojin(t, m, W2 / 2 - 12, 330, 135, 56, s * W2 / 4, 545, -205, 20, -0.2); } for (const a of [-1, 1]) for (const b of [-1, 1]) pata(t, ne, a * (W / 2 - 70), b * (D / 2 - 70), 102, 18, 14);
+  return { o: t.G, w: W, h: 715, d: D, estantes: asiento(408, W2, -100, 350), mullido: mullido(as, 408), orden: [0], tira: t.tira };
 }
 // Sofá de patas altas: armazón de madera a la vista, brazos de madera y cojines finos. Deja ver el suelo por debajo.
 function sofaMadera(v) {
   const t = taller(6), W = 1260, D = 760, m = tela(t, colorTela(v), trama(), 190), ma = t.madera(), W2 = W - 130;
   for (const s of [-1, 1]) { const x = s * (W / 2 - 26); cojin(t, ma, 58, 26, D - 70, 12, x, 560, 15, 0, 0.05); for (const z of [-1, 1]) { const o = pieza(t, new T.CylinderGeometry(19, 14, 552, 20), ma, x, 276, z * 285 + 15); o.rotation.x = -z * 0.07; } cojin(t, ma, 30, 44, 560, 8, x, 268, 15); }
   for (const z of [-250, 285]) cojin(t, ma, W - 60, 54, 28, 8, 0, 268, z); cojin(t, ma, W - 60, 50, 26, 8, 0, 690, -330); for (let i = 0; i < 9; i++) cojin(t, ma, 34, 430, 14, 5, -W2 / 2 + 60 + i * (W2 - 120) / 8, 480, -292, 0, -0.17);
-  for (const s of [-1, 1]) { cojin(t, m, W2 / 2 - 4, 125, 620, 40, s * W2 / 4, 350, 20, 9); cojin(t, m, W2 / 2 - 8, 360, 120, 48, s * W2 / 4, 575, -225, 16, -0.17); }
-  return { o: t.G, w: W, h: 750, d: D, estantes: asiento(420, W2, -130, 300), orden: [0], tira: t.tira };
+  const as = []; for (const s of [-1, 1]) { as.push(cojin(t, m, W2 / 2 - 4, 125, 620, 40, s * W2 / 4, 350, 20, 9)); cojin(t, m, W2 / 2 - 8, 360, 120, 48, s * W2 / 4, 575, -225, 16, -0.17); }
+  return { o: t.G, w: W, h: 750, d: D, estantes: asiento(420, W2, -130, 300), mullido: mullido(as, 420), orden: [0], tira: t.tira };
 }
 // Sofá bajo: sin brazos, todo cojín, casi a ras de suelo.
 function sofaBajo(v) {
   const t = taller(6), W = 1280, D = 800, m = tela(t, colorTela(v), trama(), 190), ne = t.mat(new T.MeshStandardMaterial({ color: 0x1b1b1d, roughness: 0.8 }));
-  cojin(t, ne, W - 120, 40, D - 120, 6, 0, 22, 0); for (const s of [-1, 1]) { cojin(t, m, W / 2 - 3, 330, D - 10, 74, s * W / 4, 205, 5, 14); cojin(t, m, W / 2 - 3, 300, 250, 88, s * W / 4, 490, -D / 2 + 128, 18, -0.07); }
-  return { o: t.G, w: W, h: 655, d: D, estantes: asiento(384, W, -120, 340), orden: [0], tira: t.tira };
+  cojin(t, ne, W - 120, 40, D - 120, 6, 0, 22, 0); const as = []; for (const s of [-1, 1]) { as.push(cojin(t, m, W / 2 - 3, 330, D - 10, 74, s * W / 4, 205, 5, 14)); cojin(t, m, W / 2 - 3, 300, 250, 88, s * W / 4, 490, -D / 2 + 128, 18, -0.07); }
+  return { o: t.G, w: W, h: 655, d: D, estantes: asiento(384, W, -120, 340), mullido: mullido(as, 384), orden: [0], tira: t.tira };
 }
 // Butaca de armazón de madera: brazos rectos y dos cojines.
 function butaca(v) {
   const t = taller(6), W = 640, D = 740, m = tela(t, colorTela(v), trama(), 190), ma = t.madera(), W2 = W - 120;
   for (const s of [-1, 1]) { const x = s * (W / 2 - 27); cojin(t, ma, 60, 26, D - 70, 12, x, 560, 10, 0, 0.05); for (const z of [-1, 1]) { const o = pieza(t, new T.CylinderGeometry(18, 13, 552, 20), ma, x, 276, z * 275 + 12); o.rotation.x = -z * 0.07; } cojin(t, ma, 28, 44, 540, 8, x, 272, 12); }
   for (const z of [-240, 275]) cojin(t, ma, W - 60, 54, 28, 8, 0, 272, z); cojin(t, ma, W2 + 10, 46, 26, 8, 0, 728, -330); for (let i = 0; i < 5; i++) cojin(t, ma, 32, 470, 14, 5, (i - 2) * W2 / 5, 500, -290, 0, -0.17);
-  cojin(t, m, W2, 125, 610, 42, 0, 354, 20, 10); cojin(t, m, W2 - 6, 400, 115, 48, 0, 600, -230, 16, -0.17); return { o: t.G, w: W, h: 770, d: D, estantes: asiento(426, W2, -130, 290), orden: [0], tira: t.tira };
+  const as = [cojin(t, m, W2, 125, 610, 42, 0, 354, 20, 10)]; cojin(t, m, W2 - 6, 400, 115, 48, 0, 600, -230, 16, -0.17); return { o: t.G, w: W, h: 770, d: D, estantes: asiento(426, W2, -130, 290), mullido: mullido(as, 426), orden: [0], tira: t.tira };
 }
 // Butaca redonda: el respaldo da la vuelta y se vuelve brazo.
 function butacaRedonda(v) {
   const t = taller(6), m = tela(t, colorTela(v), rizo(), 110, 0.35), R = 305, L = 2 * R * 2.05; // el respaldo: un cojín largo, curvado
   cojin(t, m, L, 430, 120, 56, 0, 395, 10, 0, 0, (q) => { const a = q.x / R, e = R - q.z * 1, c = 0.5 + 0.5 * Math.cos(a * 1.35); q.y = q.y + (q.y + 215) / 430 * (c * 95 - 40); q.x = Math.sin(a) * e; q.z = -Math.cos(a) * e; });
   const g = (r, h, k) => { const pt = []; for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + (i / 8) * Math.PI / 2; pt.push([r - k + Math.cos(a) * k, k + Math.sin(a) * k]); } for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; pt.push([r - k + Math.cos(a) * k, h - k + Math.sin(a) * k]); } pt.push([r * 0.6, h + 9], [r * 0.25, h + 13], [0, h + 14]); const l = new T.LatheGeometry([[0, 0], ...pt].map(([x, y]) => new T.Vector2(x, y)), 72), p = l.attributes.position, uv = l.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 150, (p.getZ(i) + p.getY(i)) / 150); return l; };
-  pieza(t, g(R + 45, 150, 40), m, 0, 125, 10); pieza(t, g(R - 42, 150, 52), m, 0, 268, 30); const ma = t.madera(); for (const a of [-1, 1]) for (const b of [-1, 1]) pata(t, ma, a * 205, b * 205 + 10, 135, 19, 13, 26);
-  return { o: t.G, w: 730, h: 670, d: 730, estantes: [{ y: 432, alto: 1e4, x0: -170, x1: 170, z0: -130, z1: 210 }], orden: [0], tira: t.tira };
+  pieza(t, g(R + 45, 150, 40), m, 0, 125, 10); const as = [pieza(t, g(R - 42, 150, 52), m, 0, 268, 30)]; const ma = t.madera(); for (const a of [-1, 1]) for (const b of [-1, 1]) pata(t, ma, a * 205, b * 205 + 10, 135, 19, 13, 26);
+  return { o: t.G, w: 730, h: 670, d: 730, estantes: [{ y: 432, alto: 1e4, x0: -170, x1: 170, z0: -130, z1: 210 }], mullido: mullido(as, 432), orden: [0], tira: t.tira };
 }
 // Puf redondo de punto gordo, un poco aplastado.
 function puf(v) {
