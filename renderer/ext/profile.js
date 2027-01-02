@@ -629,13 +629,15 @@
   }
   // 5.12.0 (Juanjo): dos distribuciones, en Ajustes → Pantalla y tema → «Distribución de Mi perfil» (config.ui.perfil):
   //  · tarjeta (de serie): la de antes de la 5.9.0, con todo a la vista: tu tarjeta a un lado y tus cifras, favoritos, cartas y logros al otro.
-  //  · portada: una sola pantalla con una ilustración de un favorito arriba, tu avatar encima y debajo las opciones y lo tuyo. Sustituye al menú.
+  //  · portada: una sola pantalla con una ilustración de tus juegos arriba, tu avatar encima y debajo las opciones y lo tuyo. Sustituye al menú.
   const distri = () => (((B.config && B.config.ui) || {}).perfil === 'portada' ? 'portada' : 'tarjeta');
   const fondos = new Map(); // el fondo de cada distribución no se rehace al repintar, para que no parpadee
-  function conFondo(el, d) {
+  // otro: al entrar en la «Portada», una ilustración nueva (al volver de una de sus pantallas se queda la que había).
+  function conFondo(el, d, otro) {
     const hoy = new Date().toDateString(), k = d + (el.dataset.screen || ''); let f = fondos.get(k);
+    if (otro && f && !f.nueva) { f.n.remove(); f = null; }
     if (!f || f.hoy !== hoy || f.av !== prof.avatar) {
-      const n = document.createElement('div'); n.className = `yo-bg pf-bg pf-bg-${d}`; f = { n, hoy, av: prof.avatar }; fondos.set(k, f);
+      const n = document.createElement('div'); n.className = `yo-bg pf-bg pf-bg-${d}`; f = { n, hoy, av: prof.avatar, nueva: true }; fondos.set(k, f); setTimeout(() => { f.nueva = false; });
       if (window.RelicarioYo) window.RelicarioYo.pinta(n, d === 'portada');
     }
     el.prepend(f.n);
@@ -789,7 +791,7 @@
   let recien = null; // recién pintada: al enseñarla no hace falta repintarla
   const pantalla = {
     render(el) { editando = false; renderProfile(el); recien = el; setTimeout(() => { recien = null; }); },
-    onShow(el) { if (recien === el) { recien = null; const x = el.querySelector('.pf-pan'); if (x) setTimeout(() => B.focus(x), 0); return; } editando = false; renderProfile(el); }, // al volver puede haber cambiado algo
+    onShow(el) { if (recien === el) { recien = null; if (distri() === 'portada') conFondo(el, 'portada', true); const x = el.querySelector('.pf-pan'); if (x) setTimeout(() => B.focus(x), 0); return; } editando = false; renderProfile(el); }, // al volver puede haber cambiado algo
     onAction(action) {
       const f = B.focused;
       if (action === 'back' && editando) { editar(document.querySelector('.screen.active'), false); return true; }
