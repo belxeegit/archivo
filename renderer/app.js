@@ -957,6 +957,11 @@
     try { ok = !!R && await R.openUrl(url, sigue); } catch (e) { console.warn('Papel:', e); }
     if (!ok && sigue()) await openPdfDoc(url, title);
   }
+  // El manual: con sus hojas, como el que sale de la caja. «lista» es lo que se ve en el visor si no se puede.
+  function openManual(g, lista, i, sigue) {
+    const R = window.RelicarioRevistas, visor = () => openViewer(lista(), i); if (!R || g.manualPages.length === 1) return visor();
+    R.openManual(g, i, sigue).catch((e) => { console.warn('Manual:', e); if (sigue()) visor(); });
+  }
   // Abrir un PDF entero en el visor.
   async function openPdfDoc(url, title) {
     if (!pdfjs) { pdfjs = await import('./vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs'; }
@@ -1541,9 +1546,9 @@
         toast('Manual guardado');
       };
       const pg = body.querySelector('.manual-page');
-      if (pg) pg.onclick = () => openViewer(Array.from({ length: manualCount || 1 }, (_, i) => (
+      if (pg) pg.onclick = () => { const g = game; openManual(g, () => Array.from({ length: manualCount || 1 }, (_, i) => (
         game.manualPages.length ? { src: game.manualPages[i], caption: `Manual · página ${i + 1}` }
-          : { pdf: game.manualUrl, page: i + 1, caption: `Manual · página ${i + 1}` })), manualPage);
+          : { pdf: game.manualUrl, page: i + 1, caption: `Manual · página ${i + 1}` })), manualPage, () => game === g && tab === 'manual' && current() === 'detail'); };
       // Proporción de la página, para que Pestañas laterales la enseñe entera y sin franjas.
       const setRatio = (w, h) => { if (w && h && pg.isConnected) { manualRatio = +(w / h).toFixed(4); pg.style.setProperty('--page-r', manualRatio); } };
       const im = body.querySelector('.manual-page img');
@@ -3755,8 +3760,8 @@
     const g = galList()[gal.i]; if (!g) return;
     const n = gal.count || g.manualPages.length || 1;
     Theme.play('accept');
-    openViewer(Array.from({ length: n }, (_, i) => (g.manualPages.length ? { src: g.manualPages[i], caption: `${g.title} · página ${i + 1}` }
-      : { pdf: g.manualUrl, page: i + 1, caption: `${g.title} · página ${i + 1}` })), Math.min(n - 1, gal.page + k));
+    openManual(g, () => Array.from({ length: n }, (_, i) => (g.manualPages.length ? { src: g.manualPages[i], caption: `${g.title} · página ${i + 1}` }
+      : { pdf: g.manualUrl, page: i + 1, caption: `${g.title} · página ${i + 1}` })), Math.min(n - 1, gal.page + k), () => current() === 'galeria');
   }
   window.Boxshelf.registerScreen('galeria', {
     get crumb() { const p = gal.pid && platformById.get(gal.pid); return ['Explorar', 'Manuales', p && p.name]; },

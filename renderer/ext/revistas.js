@@ -260,10 +260,23 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     if (sigue && !sigue()) { closeIssue(); return; }
     if (keepScreen && B.screen === 'revista') paintReader(0); else B.openScreen('revista');
   }
+  // El manual de un juego (pestaña «Manual» de la ficha y Galería de manuales): el mismo lector, sin ser del kiosko.
+  let ajustesManual = null; // los de manual3d.js: si sus hojas son dobles o sueltas, cuando se ha corregido a mano
+  async function openManual(g, page, sigue) {
+    closeIssue();
+    try {
+      R.it = { id: 'manual', manual: g, kind: g.manualPages.length ? 'images' : 'pdf', series: g.title, title: 'Manual' }; R.list = [R.it]; R.zoom = 1; R.x = R.y = 0; R.count = 0;
+      ajustesManual = (await B.store.get('manuales3d').catch(() => null)) || {};
+      if (g.manualPages.length) { R.pages = g.manualPages; R.count = R.pages.length; } else { R.pdf = g.manualUrl; R.count = (await pdfDoc(R.pdf)).numPages; }
+    } catch (e) { closeIssue(); throw e; }
+    if (!sigue()) { closeIssue(); return; }
+    R.page = page < R.count ? page : 0; if (!enLibro()) R.page = firstOf(R.page); B.openScreen('revista');
+  }
   // Con dos páginas: la portada va sola y luego 2-3, 4-5… (como una revista abierta). Con una, de una en una.
   const firstOf = (p) => (!R.spread || p === 0 ? p : p - ((p + 1) % 2));
   const shown = () => (!R.spread || R.page === 0 ? [R.page] : [R.page, R.page + 1].filter((p) => p < R.count));
   function saveRead() {
+    if (R.it.manual) return;
     read[keyOf(R.it)] = { page: R.page, count: R.count, at: Date.now() };
     B.store.set('revistas', read);
   }
@@ -313,7 +326,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     B.play('move'); paintReader(d);
   }
   function otherIssue(d) {
-    const i = R.list.indexOf(R.it), n = R.list[i + d];
+    if (R.it.manual) return; const i = R.list.indexOf(R.it), n = R.list[i + d];
     if (!n) { B.toast(R.it.guide ? 'No hay más guías' : d > 0 ? 'No hay un número siguiente' : 'No hay un número anterior'); return; }
     openIssue(n, true).then(() => B.toast(`${n.series} · ${label(n)}`));
   }
@@ -363,7 +376,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     const k = (K = { muerto: false, z: 1, x: 0, y: 0, toca: true }); stage.classList.add('abriendo'); barra([R.page + 1], R.count, (R.page + 1) / R.count);
     try {
       const g = await dibujante(), L = window.RelicarioLibrito, doc = L.conUltima(await hojasDe()); if (k.muerto) return;
-      Object.assign(k, await L.reparte(doc, '', '', 900, true)); if (k.muerto) return;
+      Object.assign(k, await (R.it.manual ? L.reparte(doc, R.it.manual.platform, ajustesManual[R.it.manual.id], 900) : L.reparte(doc, '', '', 900, true))); if (k.muerto) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1), alto = Math.round(lim(altoPagina(k.asp) * dpr * FINO * 1.05, 700, 1900));
       k.F = L.fuente(g.T, g.r, { doc, caras: k.caras, asp: k.asp, alto }); let n = 0; k.num = k.caras.map((c) => (c.h >= 0 ? ++n : n)); k.total = n;
       const pos = sitioDe(k, R.page); await k.F.dibuja(0, alto).catch(() => null); for (const i of pos ? [2 * pos - 1, 2 * pos] : []) if (k.caras[i] && !k.F.imagen(i)) await k.F.dibuja(i, alto).catch(() => null); if (k.muerto) return;
@@ -439,9 +452,9 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
       if (!stickRaf) stickRaf = requestAnimationFrame(stickLoop); if (!R.it || !R.count) return;
       if (R.el.querySelector('.rv-stage').classList.contains('libro') !== enLibro()) { if (!enLibro()) R.page = firstOf(R.page); paintReader(0); } // has cambiado la animación en el Editor de tema
     },
-    get crumb() { return R.it ? ['Revistas', R.it.series, label(R.it)] : ['Revistas']; },
+    get crumb() { return R.it && R.it.manual ? [R.it.series, 'Manual'] : R.it ? ['Revistas', R.it.series, label(R.it)] : ['Revistas']; },
     hints: () => (R.zoom > 1 ? [['✥', 'Mover'], ['A', 'Más zoom'], ['B', 'Quitar zoom']]
-      : [['◀ ▶', 'Pasar página'], ['LB RB', R.it && R.it.guide ? 'Otra guía' : 'Otro número'], ['A', 'Zoom'], ['X', R.spread ? 'Una página' : 'Dos páginas'], ['B', 'Volver']]),
+      : [['◀ ▶', 'Pasar página'], ...(R.it && R.it.manual ? [] : [['LB RB', R.it && R.it.guide ? 'Otra guía' : 'Otro número']]), ['A', 'Zoom'], ['X', R.spread ? 'Una página' : 'Dos páginas'], ['B', 'Volver']]),
     onAction(a) {
       const PAN = 90;
       if (R.zoom > 1) {
@@ -463,7 +476,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   });
 
   // 2.1.0: portadas de tus revistas (las que ya están dibujadas), para el panel de Revistas de los apartados (ext/paneles.js)
-  window.RelicarioRevistas = { reload: load,
+  window.RelicarioRevistas = { reload: load, openManual,
     // Desde la pestaña «Papel»: abre ese archivo en el lector. «sigue» dice si todavía se está en la ficha.
     openUrl: async (url, sigue) => { await load(); const it = allIssues().find((i) => i.url === url); if (!it) return false; if (sigue()) await openIssue(it, false, sigue); return !!(R.it === it); }, _test: { R, get K() { return K; }, get G() { return G; }, pasoLibro, openIssue, allIssues }, covers: (n) => allIssues().filter((i) => i.cover).slice(-n).map((i) => i.cover) };
 
