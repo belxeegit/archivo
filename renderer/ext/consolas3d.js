@@ -25,6 +25,7 @@
     '3ds': { esc: 561, c: [0, 0, 0.069], mano: 1, led: 0x4f8dff },
     switch: { esc: 58.3, c: [9.615, -0.302, 0.107], gira: [0, 0.166, 0], mano: 1, led: 0x57ff4a },
     dc: { esc: 71, c: [0, 0.002, -0.12], led: 0xff8a1a, disco: 1 },
+    neogeo: { esc: 1, c: [0, 0, 0], led: 0xff2a1a },
   };
   const base = () => new URL('consolas3d/', document.baseURI).href;
   let T, Loader;
@@ -208,6 +209,12 @@
       C.luz.color.set(0xc9a98a); pz[9].material = C.luz; C.asiento = mm(0, 0.9, -0.1518); C.giro = giro(-Math.PI / 2 + 0.0518, 0); C.entra.y = 120; C.alto = 79; C.tapa = true;
       C.pon = (o) => { tapa.rotation.x = -o.tapa * 1.1; abre.position.y = -o.pulsa * 2.2; pow.position.y = -o.on * 1.4; };
     },
+    // Neo Geo AES: las dos puertas de la ranura ceden hacia abajo cuando el cartucho las empuja. Debajo, el hueco (el modelo es macizo).
+    neogeo(C, { pz, grupo, pon, piloto }) {
+      const at = grupo(V3(0, 47, -53.4), 3), de = grupo(V3(0, 47.2, -3.6), 4), pow = grupo(V3(0, 0, 0), 7); pon(caja(194, 46, 33, { color: 0x0a0a0c, roughness: 0.9, side: T.BackSide }, false), 0.4, 31, -28.8);
+      pon(caja(150, 3, 9, { color: 0x1d1e22, roughness: 0.7 }, false), 0.4, 10, -28.8); piloto(new T.BoxGeometry(2.4, 2.4, 0.6), 38, 17.5, 118.7);
+      C.asiento = V3(0.4, 12, -28.8); C.apoya = true; C.toca = 0.6; C.alto = 59; C.pon = (o) => { at.rotation.x = o.puerta * 1.56; de.rotation.x = -o.puerta * 1.56; pow.position.x = o.on * 6; };
+    },
     gb(C, { pz, grupo }) {
       pz[4].material = C.luz; C.pantallas = [pantalla(pz[14], 'lcd', null, [0.0395, 0.0356, 0.9629, 0.9539])]; C.asiento = V3(-1, 42.5, -13); C.entra = V3(0, 80, 0); C.giro = giro(0, Math.PI);
       C.poseMete = giro(-0.18, Math.PI); C.poseJuega = giro(-0.12, 0); C.radio = 80;
@@ -247,6 +254,6 @@
     const eje = malla(new T.CylinderGeometry(6.8, 7.4, 3, 40), o); eje.position.y = 1.5; G.add(eje); return G;
   }
   // [modelo, autor]: salen en Ajustes → Créditos; los enlaces están en consolas3d/CREDITOS.md.
-  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'Smoggybeard'], ['PlayStation de la tienda', 'ecjhr0awipso'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'MacDrawz'], ['PlayStation 3 Slim', 'Vasily'], ['Dreamcast', 'Zerescas'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'Cianon'], ['Game Boy Advance SP', 'synthetic worlds'], ['Game Boy', 'lokeig'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
+  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'Smoggybeard'], ['PlayStation de la tienda', 'ecjhr0awipso'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'MacDrawz'], ['PlayStation 3 Slim', 'Vasily'], ['Dreamcast', 'Zerescas'], ['Neo Geo AES (Printables)', 'Tim Piatek'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'Cianon'], ['Game Boy Advance SP', 'synthetic worlds'], ['Game Boy', 'lokeig'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
   window.RelicarioConsolas = { creditos, modelo: (p) => !!DEF[p], hay: (p) => !!DEF[p === 'gbc' ? 'gb' : p === 'n3ds' ? '3ds' : p], esMano: (p) => !!(DEF[p] && DEF[p].mano), usa(THREE) { T = THREE; }, carga, pantalla };
 })();

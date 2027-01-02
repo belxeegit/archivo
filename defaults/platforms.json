@@ -304,5 +304,23 @@
         "title": "Anuncios de Nintendo Switch de otros países (búsqueda en YouTube)"
       }
     ]
+  },
+  "neogeo": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Neo-Geo-AES-Console-Set.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Neo-Geo-AES-Console-Set.jpg?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Neo-Geo-AES-FL.jpg?width=1280"
+    ],
+    "photoCredit": "Neo Geo AES · Evan-Amos, Wikimedia Commons",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Neo+Geo+espa%C3%B1ol",
+        "title": "Anuncios de Neo Geo en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Neo+Geo+AES+TV+commercial",
+        "title": "Anuncios de Neo Geo de otros países (búsqueda en YouTube)"
+      }
+    ]
   }
 }

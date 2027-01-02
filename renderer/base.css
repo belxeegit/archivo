@@ -719,7 +719,7 @@ body[data-screen="viewer"] #topbar { opacity: 0; pointer-events: none; }
 .b3-top { transform: rotateX(90deg) translateZ(calc(var(--bh) / 2)); }
 .b3-bottom { transform: rotateX(-90deg) translateZ(calc(var(--bh) / 2)); }
 /* Cajas de plástico (DVD, DS, Switch): cantos del color de la caja en vez de cartón. */
-.box3d:is([data-plat="ps2"], [data-plat="gc"], [data-plat="ps3"], [data-plat="ps4"], [data-plat="x360"], [data-plat="wii"], [data-plat="switch"], [data-plat="nds"], [data-plat="3ds"], [data-plat="dc"], [data-plat="ps1"]) :is(.b3-side, .b3-top, .b3-bottom) {
+.box3d:is([data-plat="ps2"], [data-plat="gc"], [data-plat="ps3"], [data-plat="ps4"], [data-plat="x360"], [data-plat="wii"], [data-plat="switch"], [data-plat="nds"], [data-plat="3ds"], [data-plat="neogeo"], [data-plat="dc"], [data-plat="ps1"]) :is(.b3-side, .b3-top, .b3-bottom) {
   background: linear-gradient(90deg, #141414, #2a2a2a 50%, #111); }
 .box3d[data-plat="wii"] :is(.b3-side, .b3-top, .b3-bottom, .b3-spine), .box3d[data-plat="nds"] :is(.b3-side, .b3-top, .b3-bottom), .box3d[data-plat="3ds"] :is(.b3-side, .b3-top, .b3-bottom) { background: linear-gradient(90deg, #e8e8e8, #fff 50%, #dcdcdc); }
 .box3d[data-plat="x360"] :is(.b3-side, .b3-top, .b3-bottom) { background: linear-gradient(90deg, #1e5e1e, #2f8a2f 50%, #1a521a); }

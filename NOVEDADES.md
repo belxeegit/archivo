@@ -1,5 +1,23 @@
 # Novedades de relicario
 
+## 5.24.0
+
+- **Tu álbum de cartas, en Tu setup**: un archivador de cuero negro con «relicario» en la portada y en el lomo. Ponlo en un mueble desde la bandeja, en «Cartas», y cógelo con A: se abre, pasas las hojas y sacas cualquier carta de su funda para verla de cerca por los dos lados.
+  Van ordenadas por rareza, con una pestaña de color para cada una, y las que te faltan dejan su hueco con el número. Las que te salgan en los sobres te esperan dentro: pulsa Y y se meten solas en su sitio. Con X cambias las letras: plata, oro o negro.
+- **Baldas y librerías ya llenas con tus juegos**: «Balda con tus juegos» y «Librería con tus juegos», en «Baldas y muebles». Salen montadas, con juegos de lomo, apoyados y en pila; luego mueves, cambias o quitas lo que quieras.
+- **Más formas de poner cada juego**: al cogerlo, con X pasa a estar de lomo, apoyado a un lado o al otro, o tumbado. Los tumbados se apilan, los de lomo se arriman solos al de al lado y el siguiente que cojas sale puesto igual.
+- **Las plantas de Tu setup se mueven con la brisa**, a la vez que las cortinas. Se pueden dejar quietas en Ajustes → «Plantas de tu setup».
+
+## 5.23.0
+
+- **Neo Geo, una consola más**: 160 juegos con su portada, contraportada, lomo, cartucho y capturas, y su entrada en el Museo. Si ya tienes las demás consolas, se baja sola.
+  Se puede completar desde «Descargar de ScreenScraper», como las otras.
+- **Logros de Neo Geo**: los de RetroAchievements salen en la ficha de cada juego, también si lo juegas en la recreativa.
+- **Juega con las ROMs de la recreativa**: las de Neo Geo que tengas en la carpeta «arcade» valen para las fichas, y salen en «Tus juegos». Si prefieres tenerlas aparte, en una carpeta «neogeo», la recreativa también las ve.
+- **La Neo Geo AES en 3D**, con su cartucho gigante y su caja: en «Meter en la consola» las puertas de la ranura se abren al entrar el cartucho. También está en el Museo y en Tu setup.
+- **La portada y el vídeo, en la pantalla de la recreativa**: mientras eliges juego en la recreativa de Tu setup, en su pantalla sale la portada; en cuanto carga el vídeo, se queda solo el vídeo. Tu cuarto se sigue viendo alrededor.
+  De momento, con los juegos de Neo Geo; con los demás, la pantalla queda en negro.
+
 ## 5.22.0
 
 - **Cuatro consolas con modelo nuevo**: Dreamcast, Wii, PlayStation 3 Slim y NES, en «Meter en la consola», en «Ver en 3D» del Museo y en Tu setup, con sus miniaturas de la bandeja.

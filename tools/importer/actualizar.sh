@@ -17,4 +17,6 @@ args=(); for p in "${CONSOLAS[@]}"; do args+=(--platform "$p"); done
 
 TMP=$(mktemp -d)
 for p in "${CONSOLAS[@]}"; do "${IMP[@]}" export-json --platform "$p" --out "$TMP/$p.json"; done
+# Neo Geo no sale de libretro: su catálogo lo hace tools/neogeo/generar.py y va en el repo.
+cp "$HERE/../neogeo/neogeo.json" "$TMP/neogeo.json"; CONSOLAS+=(neogeo)
 python3 "$HERE/mkcat.py" --db "$LIB/boxshelf.db" --src "$TMP" --out "$OUT" "${CONSOLAS[@]}"

@@ -2,6 +2,7 @@
 // el mar, Venecia… a varias horas. Lo de fuera está en un plano paralelo a la pared: sus líneas van a la par que las del marco y el horizonte, a la altura de los ojos.
 // La hora y si llueve los dice cuarto.js (V.cielo y V.lluvia). Medidas en mm.
 import * as T from '../vendor/three/three.module.min.js';
+import { racha } from './brisa.js';
 import { tabla, SUELO, MADERAS } from './cuarto.js';
 import { aLoLargo } from './muebles.js';
 // El marco y las cortinas se eligen cada uno por su lado. Lo guardado es un solo número: marco × cuántas cortinas hay + cortina.
@@ -115,7 +116,7 @@ export async function ventana(v, C4) {
   const DE = 0.6, parada = () => document.documentElement.classList.contains('reduce-motion') || !!(M.mueve && !M.mueve()), rueda = () => U.plano.value > 0 && !!cine && cine.lista && !parada(); G.add(cr);
   // Lo que tapa el sol alrededor del hueco: no se ve, solo hace sombra.
   const nada = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); mats.push(nada); for (const [w, h, x, y] of [[3000, 2000, 0, AL / 2 + 1000], [3000, 2000, 0, -AL / 2 - 1000], [2000, AL, -AN / 2 - 1000, 0], [2000, AL, AN / 2 + 1000, 0]]) { const o = new T.Mesh(new T.BoxGeometry(w, h, 30), nada); o.position.set(x, y, -HONDO - 20); o.castShadow = true; o.userData.tapa = true; G.add(o); }
-  const brisa = { value: new T.Vector2() }, borde = [], cristal = [-AN / 2, AN / 2, -AL / 2, AL / 2, zc - 2, zc + 40]; let soplo = 3, racha = 1; const telas = new T.Group(); let tela = null; G.add(telas); { // barra negra y dos paños de lino
+  const brisa = { value: new T.Vector2() }, borde = [], cristal = [-AN / 2, AN / 2, -AL / 2, AL / 2, zc - 2, zc + 40]; const telas = new T.Group(); let tela = null; G.add(telas); { // barra negra y dos paños de lino
     const y = AL / 2 + CERCO + 62, lar = ALTURA + y - SUELO - 14, an = AN + 2 * CERCO + 520, negro = mat({ color: 0x17171a, roughness: 0.45, metalness: 0.4 }), b = new T.Mesh(new T.CylinderGeometry(8, 8, an, 20).rotateZ(Math.PI / 2), negro); b.position.set(0, y, 106); b.castShadow = true; telas.add(b);
     for (const s of [-1, 1]) { const p = new T.Mesh(new T.SphereGeometry(15, 24, 16), negro), t = new T.Mesh(new T.CylinderGeometry(5, 5, 106, 12).rotateX(Math.PI / 2), negro); p.position.set(s * an / 2, y, 106); t.position.set(s * (an / 2 - 24), y, 53); p.castShadow = t.castShadow = true; telas.add(p, t); }
     tela = mat({ map: trama(), roughness: 1, side: T.DoubleSide, emissive: 0xffffff }); // 5.11.0: la brisa. Arriba están sujetas; abajo se mecen. Solo cambia dónde se dibuja cada punto: no cuesta nada más.
@@ -137,7 +138,8 @@ void main() {`).replace('#include <beginnormal_vertex>', '#include <beginnormal_
     return () => { const K = ['dia', 'tarde', 'noche', 'lluvia'], a = K.map((x) => U[x].value); for (const x of K) U[x].value = l[Math.max(0, h.indexOf(x))]; pon5(); tinta(); return () => { K.forEach((x, i) => { U[x].value = a[i]; }); pon5(); tinta(); }; };
   };
   // Una racha suave cada rato, de unos ocho segundos; entre medias, quietas del todo.
-  const DURA = 8.5; M.sopla = () => { soplo = 0; racha = 1; }; function mecer(dt) { const no = !telas.visible || document.documentElement.classList.contains('reduce-motion') || (M.brisa && !M.brisa()); soplo += dt; if (soplo > DURA + 7) { soplo = -4 * Math.random(); racha = 0.55 + 0.45 * Math.random(); } const u = soplo / DURA; brisa.value.x += dt; brisa.value.y = no || u <= 0 || u >= 1 ? 0 : racha * Math.sin(u * Math.PI) ** 2; }
+  M.sopla = racha.sopla; M.reposa = () => { const f = brisa.value.y; brisa.value.y = 0; return () => { brisa.value.y = f; }; }; // la racha es la misma que mece las plantas (brisa.js)
+  function mecer(dt) { const no = !telas.visible || document.documentElement.classList.contains('reduce-motion') || (M.brisa && !M.brisa()); brisa.value.x += dt; brisa.value.y = no ? 0 : racha.fuerza(); }
   M.anima = (dt) => { mira().catch(() => {}); mecer(dt); if (cine && cine.lista && U.corre.value < 1) { U.corre.value = Math.min(1, U.corre.value + dt * 1.5); C4.sucio(); } if (V.lluvia.value > 0.001 && !document.documentElement.classList.contains('reduce-motion')) U.t.value += dt; tinta(); };
   return M;
 }
