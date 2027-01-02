@@ -301,7 +301,7 @@
         f.grp.visible = usa; f.vista = reloj; if (!usa) continue;
         const { W, H: Hh, land } = f.caras, q = v ? ss(0, 0.6, v.o) : 0, est = md.plastico, vida = quieto() ? 0 : Math.sin(t * 0.8) * 0.07;
         V.e.set((land ? lerp(0.34, 0.2, q) : lerp(0.05, 0.1, q)) + E.pit, (land ? lerp(-0.34, -0.12, q) : lerp(0.52, est ? 0.06 : 0.3, q)) + vida + E.yaw, 0); V.q.setFromEuler(V.e);
-        f.grp.quaternion.copy(land ? V.dePie : V.deLado).slerp(V.q, s); const al = lerp(1, Math.min(1, 205 / md.alto), s); f.grp.scale.set(al, al, al * lerp(f.t, 1, s)); // 5.23.0: las muy altas (Neo Geo) se acercan un poco menos, para que no queden debajo del título
+        f.grp.quaternion.copy(land ? V.dePie : V.deLado).slerp(V.q, s); const al = lerp(1, Math.min(1, 196 / md.alto), s); f.grp.scale.set(al, al, al * lerp(f.t, 1, s)); // 5.23.0: las muy altas (Neo Geo) se acercan un poco menos, para que no queden debajo del título
         const des = f.ab && q ? (est ? 0.3 * W + (md.alto > 215 ? 45 : 0) : -0.5 * (f.ancho - W)) * q * al : 0;
         f.grp.position.set(x + des, lerp(md.alto / 2, Math.max((Hh * al) / 2, 78) + 9, s), lerp(-f.fondo / 2, 62, s) + Math.sin(Math.PI * s) * 26);
         if (f.ab) { const ver = v && v.o > 0.001; f.ab.visible = !!ver; f.caja.visible = !ver; if (ver) f.pon(v.o, t); }
