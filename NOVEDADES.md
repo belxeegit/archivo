@@ -1,6 +1,6 @@
 # Novedades de relicario
 
-## 5.27.0
+## 6.0.0
 
 - **Game Boy Color, Xbox y Mega Drive**: tres consolas nuevas, cada una con todos sus juegos, sus logros, su descarga de ScreenScraper, su sala en el Museo y su modelo en 3D. También puedes ponerlas en Tu setup.
   Para que salgan, baja sus catálogos en Ajustes, «Catálogos de consolas».
