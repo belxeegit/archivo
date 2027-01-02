@@ -4,6 +4,7 @@
 
 - **La tienda, en el inicio**: sale de la Biblioteca y tiene su propia tarjeta al lado de Tu setup, tanto en fila como en mosaico.
 - **La Biblioteca, solo con tus consolas**: con 18 consolas quedan tres filas completas, con las tarjetas más altas.
+- **Relax, fuera del menú de momento**: tus vídeos siguen guardados en la carpeta «fondos».
 
 ## 5.24.0
 
