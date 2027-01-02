@@ -11,6 +11,7 @@ import { TECHOS } from './techo.js';
 import { llueve } from './lluvia.js';
 import { afuera, NIVEL } from './afuera.js';
 import { polvo } from './polvo.js';
+import { racha } from './brisa.js';
 const lim = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, V3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), GR = Math.PI / 180, quieto = () => document.documentElement.classList.contains('reduce-motion'), TOPE = 80;
 
 // host: la pantalla de la estantería, donde va la bandeja; mundo: el grupo del cuarto; cam: su cámara; guarda(datos): a la configuración.
@@ -419,22 +420,25 @@ export async function decora({ B, sc, mundo, r, cam, tv, ponTele, C4, suena, gua
 
   // 3.16.2: dónde se mueve algo con el cuarto quieto, en puntos del dibujo: [x, y desde abajo, ancho, alto]. null: hay que dibujarlo todo.
   X.vivos = (w, h) => {
-    if (X.trae || X.modo === 'mano' || cosas.some((c) => c.M && c.M.vuela && c.M.vuela())) return null; const l = [], V8 = []; let velas = false;
+    if (X.trae || X.modo === 'mano' || cosas.some((c) => c.M && c.M.vuela && c.M.vuela())) return null; const l = [], V8 = []; let velas = false, hojas = 0;
     const cabe = () => { let a = 1, b = -1, d = 1, u = -1; for (const v of V8) { v.project(cam); a = Math.min(a, v.x); b = Math.max(b, v.x); d = Math.min(d, v.y); u = Math.max(u, v.y); } V8.length = 0; const x0 = Math.max(0, Math.floor(((a + 1) / 2) * w) - 6), x1 = Math.min(w, Math.ceil(((b + 1) / 2) * w) + 6), y0 = Math.max(0, Math.floor(((d + 1) / 2) * h) - 6), y1 = Math.min(h, Math.ceil(((u + 1) / 2) * h) + 6); if (x1 > x0 && y1 > y0) l.push([x0, y0, x1 - x0, y1 - y0]); };
     for (const c of cosas) {
-      if (!c.g || !c.g.visible || !(c.M.vivo ? c.M.vivo() : c.M.anima || (c.k === 'lava' && !quieto()))) continue; const { w: W1, h: H1, d: D1 } = c.M, p = c.def.pared, m = 0.56, zs = c.M.zonas && c.M.zonas(); if (c.M.bola) { const [o, R] = c.M.bola, q = o.clone().applyMatrix4(c.g.matrixWorld), e = cam.matrixWorld.elements; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) V8.push(V3(a * e[0] + b * e[4], a * e[1] + b * e[5], a * e[2] + b * e[6]).multiplyScalar(R * c.e).add(q)); cabe(); velas = true; continue; } /* 5.21.0: una vela, de cara a la cámara */ if (zs) { for (const [a, b, d, u, z0 = 60, z1 = 215] of zs) { for (let i = 0; i < 8; i++) V8.push(V3(i & 1 ? b : a, i & 2 ? u : d, i & 4 ? z1 : z0).applyMatrix4(c.g.matrixWorld)); cabe(); } continue; }
+      if (!c.g || !c.g.visible || !(c.M.vivo ? c.M.vivo() : c.M.anima || (c.k === 'lava' && !quieto()))) continue; const { w: W1, h: H1, d: D1 } = c.M, p = c.def.pared, m = 0.56, zs = c.M.zonas && c.M.zonas(); if (c.M.hojas) { velas = true; hojas = 0.08 * w * h; } if (c.M.bola) { const [o, R] = c.M.bola, q = o.clone().applyMatrix4(c.g.matrixWorld), e = cam.matrixWorld.elements; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) V8.push(V3(a * e[0] + b * e[4], a * e[1] + b * e[5], a * e[2] + b * e[6]).multiplyScalar(R * c.e).add(q)); cabe(); velas = true; continue; } /* 5.21.0: una vela, de cara a la cámara */ if (zs) { for (const [a, b, d, u, z0 = 60, z1 = 215] of zs) { for (let i = 0; i < 8; i++) V8.push(V3(i & 1 ? b : a, i & 2 ? u : d, i & 4 ? z1 : z0).applyMatrix4(c.g.matrixWorld)); cabe(); } continue; }
       for (let i = 0; i < 8; i++) V8.push(V3(i & 1 ? W1 * m : -W1 * m, p ? (i & 2 ? H1 * m : -H1 * m) : i & 2 ? H1 * 1.1 : -4, p ? (i & 4 ? D1 : 0) : i & 4 ? D1 * m : -D1 * m).applyMatrix4(c.g.matrixWorld)); cabe();
     }
     if (aro.visible && !quieto()) { aro.updateMatrixWorld(); aro.geometry.computeBoundingBox(); const b = aro.geometry.boundingBox; for (let i = 0; i < 4; i++) V8.push(V3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y).applyMatrix4(aro.matrixWorld)); cabe(); } // el marco de lo elegido, que late
-    // Con velas, los trocitos que se pisan se juntan: dos velas seguidas son un solo dibujo.
-    if (velas) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j], x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w2 = Math.max(a[0] + a[2], b[0] + b[2]) - x, h2 = Math.max(a[1] + a[3], b[1] + b[3]) - y; if (w2 * h2 <= (a[2] * a[3] + b[2] * b[3]) * 1.1) { l[i] = [x, y, w2, h2]; l.splice(j, 1); i = -1; break; } }
+    // Con velas, los trocitos que se pisan se juntan: dos velas seguidas son un solo dibujo. Con plantas, también los que están cerca: cada trozo repasa el cuarto entero, y uno algo mayor sale más barato que dos.
+    if (velas) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j], x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w2 = Math.max(a[0] + a[2], b[0] + b[2]) - x, h2 = Math.max(a[1] + a[3], b[1] + b[3]) - y; if (w2 * h2 <= (a[2] * a[3] + b[2] * b[3]) * 1.1 + hojas) { l[i] = [x, y, w2, h2]; l.splice(j, 1); i = -1; break; } }
     return l;
   };
 
+  const guardada = (c) => { const s = !c.def.pared && !c.def.suelo && sup(c.s); return !!(s && s.v && s.v.k === 'vitrina'); };
+  X.reposa = () => { const l = cosas.map((c) => c.M && c.M.reposa && c.M.reposa()); return () => { for (const f of l) if (f) f(); }; }; // mientras se hace la foto fina: con las hojas y las cortinas quietas, que es como quedan entre racha y racha
   let min = -1;
   X.paso = (dt, t, ejes) => {
     relojLava.value = quieto() ? 40 : t; if (X.modo === 'mano' && ejes) empuja(ejes[0], ejes[1], dt); const k = 1 - Math.exp(-dt * 16);
-    for (const c of cosas) { if (!c.g) continue; if (c.M.anima && c.M.anima(dt) === true) X.rehaz = true; const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
+    racha.paso(dt); const quietas = quieto() || ui2().setupPlantas === false; // la brisa entra por la ventana: llega antes a lo que está cerca, y dentro de la vitrina, nada
+    for (const c of cosas) { if (!c.g) continue; if (c.M.hojas) c.M.hojas(quietas || guardada(c) ? 0 : racha.fuerza(lim((c.g.position.x - C4.lados[0]) / 3600, 0, 1) * 0.9)); if (c.M.anima && c.M.anima(dt) === true) X.rehaz = true; const m = meta(c), s = c.agarrada ? 16 : 0; if (c.p.distanceToSquared(m) > 0.02 || Math.abs(c.sube - s) > 0.05 || (c.def.pared ? c.g.rotation.z : c.g.rotation.y) !== c.r) { c.p.lerp(m, k); c.sube += (s - c.sube) * k; sitio(c); } }
     maq.k = quieto() ? +!!maq.si : lim(maq.k + (maq.si ? dt : -dt) / 0.9, 0, 1); maq.j = quieto() ? +!!maq.juega : lim(maq.j + (maq.juega ? dt : -dt) / 0.8, 0, 1); cerca.k = quieto() ? +(X.modo === 'disco') : lim(cerca.k + (X.modo === 'disco' ? dt : -dt) / 0.9, 0, 1); MUS.paso(); pinta5(); marco(t); mide(); const q = 1 - Math.exp(-dt * 5.5); for (const n in K) W[n] += (K[n] - W[n]) * q; rotulo();
     const ve = cosas.find((c) => c.def.lado && c.M && c.M.llueve) || null; if (ve && !ve.M.brisa) { ve.M.brisa = () => ui2().setupBrisa !== false; ve.M.mueve = () => ui2().setupVista !== false; } // 5.11.0: lluvia que se oye, si llueve y hay ventana
     { // 5.18.0: lo de fuera, bajito, y más bajito aún si suena tu música o la tele; los pájaros y la gente, casi nada cuando llueve
