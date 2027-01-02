@@ -1,5 +1,9 @@
 # Novedades de relicario
 
+## 5.26.2
+
+- **Las guías, siempre con hojas de verdad**: en «Revistas y guías» algunas podían seguir pasando página planas. Ahora todas se abren como un librito, aunque antes hubieras elegido otra animación, hubieras puesto «Una página» o una guía anterior hubiera fallado. Si prefieres otra, sigue estando en Editor de tema → «Revistas: paso de página».
+
 ## 5.26.1
 
 - **Borrar guías**: en «Revistas y guías», ponte encima de una guía o de una revista bajada de «Papel» y pulsa X dos veces. Va a la papelera.
