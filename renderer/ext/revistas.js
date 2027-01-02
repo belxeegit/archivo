@@ -41,8 +41,7 @@
     return pdfDocs.get(url);
   }
   function pdfClose(url) { const p = pdfDocs.get(url); pdfDocs.delete(url); if (p) p.then((d) => d.destroy()).catch(() => {}); }
-  async function pdfPage(url, n, canvas, maxW, maxH) {
-    const doc = await pdfDoc(url);
+  async function pdfPage(doc, n, canvas, maxW, maxH) {
     const page = await doc.getPage(Math.min(n, doc.numPages));
     const base = page.getViewport({ scale: 1 });
     const vp = page.getViewport({ scale: Math.min(maxW / base.width, maxH / base.height) });
@@ -88,8 +87,8 @@
         let jpg;
         if (it.kind === 'pdf') {
           const cv = document.createElement('canvas');
-          it.pages = await pdfPage(it.url, 1, cv, 420, 560);
-          pdfClose(it.url);
+          // Con otra copia del archivo, para que al cerrarla no se cierre la guía que estés leyendo.
+          await pdfDoc(it.url + '#portada').then(async (doc) => { it.pages = await pdfPage(doc, 1, cv, 420, 560); }).finally(() => pdfClose(it.url + '#portada'));
           jpg = await reduce(await createImageBitmap(cv));
         } else {
           // Solo la primera página (pedir la lista entera hacía medir todas las hojas de cada revista).
@@ -223,7 +222,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
 
   // ---------- Lector ----------
   const R = { it: null, list: [], pages: null, pdf: '', count: 0, page: 0, sizes: null, spread: true, zoom: 1, x: 0, y: 0, tok: 0, blobs: new Map(), el: null };
-  const turnStyle = () => (window.Theme && Theme.json && Theme.json.magazineTurn) || 'libro';
+  const turnStyle = () => (window.Theme && Theme.json && Theme.json.pageTurn) || 'libro'; // 5.26.2: lo elegido antes de que hubiera librito (magazineTurn) ya no cuenta
   async function pageSrc(it, i, R2) {
     const pages = R2 ? R2.pages : (await api.revistaPages(it.id)).pages;
     const p = pages && pages[i];
@@ -240,7 +239,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     cierraLibro();
     R.blobs.forEach((u) => URL.revokeObjectURL(u)); R.blobs.clear();
     if (R.pdf) pdfClose(R.pdf);
-    R.pdf = ''; R.pages = null; R.sizes = null;
+    R.pdf = ''; R.pages = null; R.sizes = null; sinLibro = false; // si una falló, la siguiente lo vuelve a intentar
   }
   async function openIssue(it, keepScreen, sigue) { // sigue: desde «Papel», si aún estás en la ficha
     if (!it) return;
@@ -249,7 +248,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     closeIssue();
     const s = data.series.find((x) => x.name === it.series);
     R.it = it; R.list = it.guide ? data.guides : s ? s.issues.filter((x) => x.kind !== 'rar') : [it];
-    R.zoom = 1; R.x = R.y = 0; R.count = 0;
+    R.zoom = 1; R.x = R.y = 0; R.count = 0; if (!keepScreen) R.spread = true; // «Una página» (X) dura lo que esa lectura
     const r = await api.revistaPages(it.id);
     if (!r || !r.ok) { B.toast((r && r.error) || 'No se ha podido abrir'); return; }
     if (r.pages && r.pages.pdf) { R.pdf = r.pages.pdf; R.pages = null; R.count = (await pdfDoc(R.pdf)).numPages; }
@@ -265,7 +264,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   async function openManual(g, page, sigue) {
     closeIssue();
     try {
-      R.it = { id: 'manual', manual: g, kind: g.manualPages.length ? 'images' : 'pdf', series: g.title, title: 'Manual' }; R.list = [R.it]; R.zoom = 1; R.x = R.y = 0; R.count = 0;
+      R.it = { id: 'manual', manual: g, kind: g.manualPages.length ? 'images' : 'pdf', series: g.title, title: 'Manual' }; R.list = [R.it]; R.zoom = 1; R.x = R.y = 0; R.count = 0; R.spread = true;
       ajustesManual = (await B.store.get('manuales3d').catch(() => null)) || {};
       if (g.manualPages.length) { R.pages = g.manualPages; R.count = R.pages.length; } else { R.pdf = g.manualUrl; R.count = (await pdfDoc(R.pdf)).numPages; }
     } catch (e) { closeIssue(); throw e; }
@@ -294,7 +293,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
       try {
         if (R.pdf) {
           const cv = document.createElement('canvas'); box.appendChild(cv);
-          await pdfPage(R.pdf, p + 1, cv, W * dpr * 2, H * dpr * 2); // al doble, para que el zoom se vea nítido
+          await pdfPage(await pdfDoc(R.pdf), p + 1, cv, W * dpr * 2, H * dpr * 2); // al doble, para que el zoom se vea nítido
         } else {
           const src = await pageSrc(R.it, p, R);
           if (tok !== R.tok) return;
@@ -349,7 +348,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   const quieto = () => document.documentElement.classList.contains('reduce-motion');
   const lim = (v, a, b) => Math.max(a, Math.min(b, v));
   async function dibujante() {
-    if (G) return G; const { THREE: T } = await Visor3D.three();
+    if (G && !G.r.getContext().isContextLost()) return G; const { THREE: T } = await Visor3D.three();
     const r = new T.WebGLRenderer({ antialias: true, alpha: true }), cam = new T.PerspectiveCamera(20, 1, 20, 4000), sc = new T.Scene();
     r.domElement.className = 'rv-libro'; r.domElement.style.display = ''; return (G = { T, r, cam, sc, w: 0, h: 0, dpr: 0 });
   }
@@ -385,7 +384,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
       k.C.abre(0); if (pos) { if (quieto()) k.C.abre(pos); else setTimeout(() => { if (!k.muerto && k.C.pos === 0) { k.C.pasa(pos); B.play('papel'); marca(); } }, 450); }
       stage.append(g.r.domElement); marca(pos);
     } catch (e) { // sin 3D (o el archivo no se deja leer así): la hoja de siempre
-      if (k.muerto) return; console.warn('Revista en 3D:', e); cierraLibro(); sinLibro = true; R.page = firstOf(R.page); paintReader(0);
+      if (k.muerto) return; console.warn('Revista en 3D:', e); if (api.splashLog) api.splashLog(`Librito: «${R.it.title}» sale plano: ${(e && e.message) || e}`); cierraLibro(); sinLibro = true; R.page = firstOf(R.page); paintReader(0);
     } finally { if (!K || K === k) stage.classList.remove('abriendo'); }
   }
   // Página del escaneo → por dónde hay que abrir.

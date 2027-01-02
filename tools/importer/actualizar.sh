@@ -7,7 +7,7 @@ set -euo pipefail
 LIB=$1; OUT=$2
 HERE=$(cd "$(dirname "$0")" && pwd)
 IMP=(python3 "$HERE/boxshelf_import.py" --lib "$LIB")
-read -r -a CONSOLAS <<< "${CONSOLAS:-snes n64 nes ps1 gb gba ps2 gc dc wii nds 3ds ps3 x360}"
+read -r -a CONSOLAS <<< "${CONSOLAS:-snes n64 nes ps1 gb gba ps2 gc dc wii nds 3ds ps3 x360 gbc md xbox}"
 
 for p in "${CONSOLAS[@]}"; do "${IMP[@]}" libretro "$p"; done
 "${IMP[@]}" platform-logos || true

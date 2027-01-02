@@ -24,7 +24,8 @@
   }
   async function dePdf(doc) {
     const n = doc.numPages, ratios = [];
-    for (let i = 0; i < n; i++) { const v = (await doc.getPage(i + 1)).getViewport({ scale: 1 }); ratios.push(v.width / v.height); }
+    for (let i = 0; i < n; i++) ratios.push(await doc.getPage(i + 1).then((p) => { const v = p.getViewport({ scale: 1 }); return v.width / v.height; }).catch(() => 0)); // una hoja estropeada no estropea el resto
+    const buena = ratios.find((x) => x); if (!buena) throw new Error('no se puede leer ninguna página'); for (let i = 0; i < n; i++) if (!ratios[i]) ratios[i] = ratios[i - 1] || buena;
     return { n, ratios, async pinta(i, alto) {
       const pg = await doc.getPage(i + 1), v = pg.getViewport({ scale: alto / pg.getViewport({ scale: 1 }).height }), c = lienzo(v.width, v.height);
       await pg.render({ canvas: c, canvasContext: c.getContext('2d'), viewport: v }).promise; pg.cleanup(); return c;

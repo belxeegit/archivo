@@ -1,5 +1,16 @@
 # Novedades de relicario
 
+## 6.0.0
+
+- **Game Boy Color, Xbox y Mega Drive**: tres consolas nuevas, cada una con todos sus juegos, sus logros, su descarga de ScreenScraper, su sala en el Museo y su modelo en 3D. También puedes ponerlas en Tu setup.
+  Para que salgan, baja sus catálogos en Ajustes, «Catálogos de consolas».
+- **Cartuchos de Game Boy Color, como los de verdad**: de plástico transparente, con el logo «Game Boy Color» en relieve y la placa por dentro, con sus chips, su pila y sus contactos. Pokémon Cristal lleva su purpurina, Kirby Tilt 'n' Tumble su hueco ovalado, y los que vibraban, la pila AAA a la vista.
+- **Cartuchos de Mega Drive con su forma**: el europeo, el japonés, los de EA con la pestaña amarilla, los de Accolade y Codemasters, el J-Cart con sus dos puertos de mando, Sonic & Knuckles y Virtua Racing.
+- **Sus cajas, como las de verdad**: el estuche negro de Mega Drive con la percha de arriba, la verde de Xbox y las de cartón de Game Boy Color. En la estantería las abres y metes el juego en su consola: la trampilla de la Mega Drive se abre, la bandeja de la Xbox sale y el cartucho entra por detrás de la Game Boy Color.
+- **Neo Geo**: la caja y el cartucho, rehechos como los originales, por fuera y por dentro; la pegatina dobla por arriba con su NEO GEO, y el manual ya no da un salto al sacarlo de la caja.
+- **Neo Geo en Tu setup**: la consola ya tiene su miniatura en la bandeja.
+- **Las guías, siempre con hojas de verdad**: en «Revistas y guías» algunas podían seguir pasando página planas. Ahora todas se abren como un librito, aunque antes hubieras elegido otra animación, hubieras puesto «Una página» o una guía anterior hubiera fallado. Si prefieres otra, sigue estando en Editor de tema → «Revistas: paso de página».
+
 ## 5.26.1
 
 - **Borrar guías**: en «Revistas y guías», ponte encima de una guía o de una revista bajada de «Papel» y pulsa X dos veces. Va a la papelera.

@@ -28,7 +28,7 @@ const TAGS = { image: 'screenshot', thumbnail: 'box_front', marquee: 'logo', vid
 // Nombre de carpeta de Skraper/Recalbox → id de consola de la biblioteca.
 const ALIAS = { sfc: 'snes', superfamicom: 'snes', supernintendo: 'snes', snes: 'snes', n64: 'n64', nintendo64: 'n64',
   nes: 'nes', famicom: 'nes', fc: 'nes', megadrive: 'md', genesis: 'md', md: 'md', psx: 'ps1', ps1: 'ps1', playstation: 'ps1',
-  gb: 'gb', gameboy: 'gb', gbc: 'gbc', gba: 'gba', gameboyadvance: 'gba', ps2: 'ps2', playstation2: 'ps2', gamecube: 'gc', gc: 'gc', ngc: 'gc',
+  gb: 'gb', gameboy: 'gb', gbc: 'gbc', gameboycolor: 'gbc', xbox: 'xbox', gba: 'gba', gameboyadvance: 'gba', ps2: 'ps2', playstation2: 'ps2', gamecube: 'gc', gc: 'gc', ngc: 'gc',
   dreamcast: 'dc', dc: 'dc', wii: 'wii', nds: 'nds', ds: 'nds', '3ds': '3ds', n3ds: '3ds', ps3: 'ps3', playstation3: 'ps3',
   xbox360: 'x360', x360: 'x360', ps4: 'ps4', switch: 'switch', neogeo: 'neogeo', neogeoaes: 'neogeo', aes: 'neogeo' };
 

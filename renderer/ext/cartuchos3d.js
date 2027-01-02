@@ -142,7 +142,7 @@
     const sh = cut ? cutRR(new THREE.Shape(), x0, y0, x1, y1, r, cut) : rr(new THREE.Shape(), x0, y0, x1, y1, r), geo = new THREE.ShapeGeometry(sh, 12);
     const p = geo.attributes.position, uv = geo.attributes.uv;
     for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / lw, (p.getY(i) - y0) / lh);
-    const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, color: mate ? 0xd2d2d2 : 0xffffff, roughness: mate ? 0.5 : 0.42, clearcoat: mate ? 0.15 : 0.25, clearcoatRoughness: 0.35 }));
+    const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, color: mate ? 0xd2d2d2 : 0xffffff, roughness: mate ? 0.5 : 0.42, clearcoat: mate ? 0.15 : 0.25, clearcoatRoughness: 0.35 })); if (mate > 1) { m.material.envMapIntensity = 0.35; m.material.clearcoat = 0.06; m.material.color.set(0xe2e2e2); }
     m.position.z = z; if (side < 0) { m.rotation.y = Math.PI; m.position.z = z; }
     m.receiveShadow = true; grp.add(m);
   }
@@ -200,16 +200,17 @@
     const m = new THREE.Mesh(g, m2); m.receiveShadow = true; grp.add(m); return m;
   }
   // Lámina con letras en relieve pegada a una cara.
-  function letras(THREE, grp, mat, x0, y0, x1, y1, z, clave, dibuja, side = 1) {
+  function letras(THREE, grp, mat, x0, y0, x1, y1, z, clave, dibuja, side = 1, canto = 0) { // «canto»: además, el brillo y la sombra de los cantos, para que se lea en el plástico negro
     const m2 = mat.clone(); m2.bumpMap = null; m2.normalMap = unaVez(clave, () => relieve(THREE, x1 - x0, y1 - y0, dibuja));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), m2); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); if (side < 0) m.rotation.y = Math.PI; m.receiveShadow = true; grp.add(m);
+    if (canto) { const n = new THREE.Mesh(m.geometry, tinta(THREE, unaVez(clave + '-canto', () => moldeado(THREE, x1 - x0, y1 - y0, dibuja, { cuerpo: 0.05, luz: 0.42, sombra: 0.9 })))); n.position.copy(m.position); n.rotation.copy(m.rotation); grp.add(suelto(n, 1)); }
   }
   const tri = (sh, x, yt, yb, a, r = 0.5) => { // flecha: triángulo hacia abajo con las puntas de arriba redondeadas
     sh.moveTo(x - a + r, yt); sh.lineTo(x + a - r, yt); sh.quadraticCurveTo(x + a, yt, x + a - r * 0.5, yt - r * 0.7); sh.lineTo(x + 0.35, yb + 0.25); sh.quadraticCurveTo(x, yb, x - 0.35, yb + 0.25); sh.lineTo(x - a + r * 0.5, yt - r * 0.7); sh.quadraticCurveTo(x - a, yt, x - a + r, yt); sh.closePath(); return sh; };
   // Dibujo de la placa: verde oscuro con sus pistas y agujeritos.
   function pistas(THREE) {
-    const W = 512, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.fillStyle = '#17513a'; x.fillRect(0, 0, W, H);
-    let q = 7; const az = () => (q = (q * 16807) % 2147483647) / 2147483647; x.lineWidth = 3; x.strokeStyle = '#2c7a55';
+    const W = 512, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.fillStyle = '#15573a'; x.fillRect(0, 0, W, H);
+    let q = 7; const az = () => (q = (q * 16807) % 2147483647) / 2147483647; x.lineWidth = 3; x.strokeStyle = '#2f8058';
     for (let i = 0; i < 46; i++) { let a = az() * W, b = az() * H; x.beginPath(); x.moveTo(a, b); for (let j = 0; j < 3; j++) { if (j % 2) a += (az() - 0.5) * 200; else b += (az() - 0.5) * 200; x.lineTo(a, b); } x.stroke(); x.fillStyle = '#c0a052'; x.beginPath(); x.arc(a, b, 4, 0, 7); x.fill(); }
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   }
@@ -222,13 +223,13 @@
     const Y = (f) => y0 + h * f;
     mk(B(x * 0.62, h * 0.2, 1), 0x17181b, -x * 0.38, Y(0.86), z + 0.9); mk(B(x * 0.34, h * 0.13, 0.9), 0x17181b, -x * 0.5, Y(0.6), z + 0.85); mk(B(x * 0.5, h * 0.22, 1), 0x1b1c20, -x * 0.1, Y(0.42), z + 0.9);
     for (let i = 0; i < 7; i++) mk(B(1.1, 0.7, 0.5), i % 2 ? 0xc9a45a : 0x8d8f94, x * (-0.86 + 0.27 * i), Y(i % 3 ? 0.96 : 0.72), z + 0.7, i % 2 ? oro : {});
-    if (pila) { const p = mk(new THREE.CylinderGeometry(pila[2], pila[2], 1.5, 40), 0xc9ccd0, pila[0], pila[1], z + 1.2, { metalness: 0.95, roughness: 0.28 }); p.rotation.x = Math.PI / 2; }
+    if (pila) { const p = mk(new THREE.CylinderGeometry(pila[2], pila[2], 1.5, 40), 0xa4a7ac, pila[0], pila[1], z + 1.2, { metalness: 0.7, roughness: 0.34 }); p.rotation.x = Math.PI / 2; const aro = mk(new THREE.TorusGeometry(pila[2] - 0.9, 0.18, 8, 48), 0x8e9196, pila[0], pila[1], z + 1.95, { metalness: 0.8, roughness: 0.4 }); mk(B(pila[2] * 1.15, 2.1, 0.25), 0xe2e3e4, pila[0] + pila[2] * 0.62, pila[1] - 1.6, z + 2.05, { metalness: 0.7, roughness: 0.3 }); aro.castShadow = false; }
   }
   // Plástico transparente: se ve una sola capa (primero se apunta la hondura y luego se pinta), con la placa detrás.
-  function transparente(THREE, grp, col) {
-    const tinte = new THREE.Color(col).lerp(new THREE.Color(1, 1, 1), 0.25); // lo de dentro se ve teñido del color del plástico
-    const hondura = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }), nuevos = [];
-    grp.traverse((o) => { if (!o.isMesh) return; if (!o.material.transparent) { if (o.userData.dentro) o.material.color.multiply(tinte); return; } o.castShadow = false; o.renderOrder = 2; const p = new THREE.Mesh(o.geometry, hondura); p.position.copy(o.position); p.rotation.copy(o.rotation); p.renderOrder = 1; nuevos.push(p); });
+  function transparente(THREE, grp, col, blanco = 0.25) {
+    const tinte = new THREE.Color(col).lerp(new THREE.Color(1, 1, 1), blanco); // lo de dentro se ve teñido del color del plástico
+    const hondura = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }), nuevos = [], tocados = new Set();
+    grp.traverse((o) => { if (!o.isMesh || o.userData.suelto) return; if (!o.material.transparent) { if (o.userData.dentro && !tocados.has(o.material)) { tocados.add(o.material); o.material.color.multiply(tinte); } return; } o.castShadow = false; o.renderOrder = 2; const p = new THREE.Mesh(o.geometry, hondura); p.position.copy(o.position); p.rotation.copy(o.rotation); p.renderOrder = 1; nuevos.push(p); });
     for (const p of nuevos) grp.add(p);
   }
   // Brillantina del plástico (Pokémon Oro, Plata y Cristal): motas claras.
@@ -281,31 +282,106 @@
     },
   };
 
-  // Game Boy Color: el transparente de los juegos que solo van en ella. Sin muesca, con el hueco recto arriba.
-  M.gbc = {
-    w: 57, h: 64.4, d: 8, col: '#a9b4b3', name: 'Cartucho', fija: 1,
-    label: [-20.8, -26, 21.2, 10.5],
+  // ---------- Game Boy Color (6.0.0) ----------
+  // El logo de verdad, letra a letra (el mismo de defaults/platform-logos/gbc.svg), para el relieve del plástico.
+  const LOGO_GBC = ['M437.0,26.3c-1.1-3.6-4.3-7.0-4.3-7.0s-4.7-6.1-14.0-8.2 c-7.9-1.6-14.2,1.8-14.2,1.8s-5.6,2.2-9.9,6.9c-6.7,6.5-8.7,16.0-8.7,16.0 s-2.6,8.3,1.5,14.8l4.4,5.4c6.3,5.2,13.0,5.8,13.0,5.8s5.4,1.2,11.8-0.4 c5.5-1.1,9.6-3.8,9.6-3.8s9.2-5.0,11.7-15.5L437.0,26.3z M422.6,43.6c0,0-3.6,6.4-11.7,5.6 c-9.5-0.9-10.6-9.3-10.6-9.3s-1.3-6.1,4.5-11.4c5.9-4.9,12.1-4.2,12.1-4.2s4.1,0.3,6.2,7.2 C425.9,40.3,422.6,43.6,422.6,43.6', 'M467.7,43.7c-3.0-0.6-7.9,0.5-7.9,0.5s-6.7,2.4-7.8,2.4 c-0.3-0.5-1.2-11.6-1.0-16.1c0.1-7.8-0.5-14.2-0.5-14.2s-0.3-7.5-4.3-12.0 c-4.7-4.8-8.1-2.7-10.0-1.5c-4.5,4.1-2.4,9.1-2.4,9.1l2.3,6.7c0,0,1.1,2.8,1.0,7.6 l1.0,15.9c0,2.1,1.7,16.4,1.7,16.4s0.1,4.6,4.6,5.4c4.5,0.7,9.1-1.5,11.0-2.4 c1.9-0.9,4.4-1.6,4.4-1.6s2.0-0.4,4.1-0.6c4.9-0.4,6.6-1.3,6.6-1.3s1.9-0.2,3.1-2.0 C475.2,54.2,476.8,45.7,467.7,43.7', 'M387.3,50.8c-3.2-0.9-6.9-0.3-6.9-0.3s-10.4,1.0-15.9-0.1 c-8.4-1.4-8.1-10.5-8.1-10.5s-0.2-6.0,4.8-14.2c6.2-10.0,13.2-11.8,13.2-11.8s1.7-0.6,3.3,0.2 c1.0,5.8,6.6,5.8,6.6,5.8s8.1,0.5,7.7-9.3c-0.9-8.1-8.7-9.2-12.0-10.0 c-9.8-1.7-16.2,3.5-16.2,3.5s-6.6,3.5-14.5,16.0c-5.3,7.7-6.0,13.8-6.0,13.8 s-0.6,1.4-0.3,7.8c-0.1,5.0,1.7,8.6,1.7,8.6s2.8,8.6,11.8,12.1c5.4,2.2,13.5,2.2,13.5,2.2 s7.7-0.1,13.7-0.4c3.2,0.2,4.8-1.4,4.8-1.4s3.6-2.3,3.2-6.5 C391.7,56.2,391.0,51.9,387.3,50.8', 'M152.7,62.4h-11.9l-1.5-36.0l-15.5,36.0h-7.9l-6.6-32.5L98.7,62.4 H78.3l-3.0-17.4H61.4l-7.8,17.4H41.1l25.6-58.2h14.7L89.4,51.3l15.2-47.0h11.8l5.8,31.8l13.5-31.8 h14.3L152.7,62.4z M73.5,33.7l-2.1-11.2l-5.0,11.2H73.5', 'M187.0,62.4l1.9-12.4h-20.8l1.6-10.3h18.1L190,27.1h-18.3l1.5-10.3 h20.8l1.9-12.4h-33.0l-9.3,58.2H187.0', 'M342.4,4.2h-13.9l-11.8,19l-7.4-19h-13.6l14.0,30.6l-4.3,27.5h11.9 l3.6-24.3L342.4,4.2', 'M253.3,28.3c3.7-16.0,17.4-26.6,30.7-23.5 c13.2,3.0,20.9,18.5,17.2,34.6c-3.7,16.0-17.4,26.6-30.7,23.5 C257.3,59.9,249.5,44.4,253.3,28.3z M271.4,51.4c6.3,2.8,14.0-2.7,17.3-12.3 c3.2-9.6,0.7-19.8-5.6-22.6c-6.3-2.8-14.0,2.7-17.2,12.4C262.5,38.4,265.0,48.5,271.4,51.4', 'M224.5,16.8c0,0,0.2,0,7.7,0c8.4,0,6.7,10.8-1.3,10.8 c-6.5,0-8.3,0-8.3,0L224.5,16.8z M220.9,39.5c0,0,2.5,0,10.0,0c9.4,0,9.2,11.6-1.3,11.6 c-6.5,0-10.5,0-10.5,0L220.9,39.5L220.9,39.5z M214.3,4.6l-9.2,57.7c0,0,19.1,0,26.9,0 c11.0,0,27.2-16.3,12.5-29.6c15.1-15.6,0.1-27.9-7.9-28.0c-6.4-0.1-22.4,0-22.4,0H214.3', 'M15.6,9.4C4.2,16.5-1.2,27.2,0.2,41.8C1.9,58.8,23.8,69.5,42.4,58.7 c1.6-0.9,0.9-0.7,1.5-1.3l3.7-23.6H25.6l-1.7,10.8h9.2l-1.0,5.8c-5.3,2.1-14.3,1.3-18.2-5.5 c-2.4-4.3-4.7-14.1,5.5-23.1c8.3-7.3,22.8-8.6,31.2-4.7c0,0,1.0-6.1,1.8-11.8 C36.5-0.3,24.0,4.2,15.6,9.4', 'M518.6,24.4c-6.3-10.3-17.4-11.8-17.4-11.8s-3.5-1.1-11.1-0.1 c-14.2,2.7-19.2,13.6-19.2,13.6s-5.0,8.0-3.0,17.7l6.2,12.2c4.5,4.3,6.4,4.3,6.7,4.5 c6.0,2.7,13.1,1.1,13.1,1.1s8.8-0.8,17.0-7.1c6.5-4.7,9.3-11.7,9.3-11.7l0.8-9.4L518.6,24.4 L518.6,24.4z M501.3,45.5c-10.2,6.1-16.6-0.5-16.6-0.5s-2.8-1.8-3.4-7.5 c-0.4-6.6,6.1-10.0,6.1-10.0s3.4-2.1,7.8-1.8c4.3,0.3,5.7,0.0,9.2,2.6 c3.3,3.0,3.1,5.2,3.1,5.2S508.6,40.8,501.3,45.5', 'M520.2,42.8c0,0,0.2,5.7-0.6,7.1c-1.2,2.6-1.0,5.2-1.0,5.2 s-0.8,7.8,8.2,9.1c6.2-0.0,6.9-5.2,7.0-7.4c0.3-1.7,0.2-9.7,0.2-9.7l8.0,6.5 c0,0,5.8,4.9,9.2,7.7c3.5,2.8,4.4,3.3,4.4,3.3s0.7,0.9,3.5,0.5c2.2,0.0,4.2-1.9,4.2-1.9 s2.5-1.8,3.2-5.1c0.7-3.9-2.2-5.8-2.2-5.8s-11.2-9.0-18.7-15.2c5.0-2.7,7.5-4.6,7.5-4.6 s7.0-4.6,8.6-11.8c2.0-7.9-3.8-11.0-3.8-11.0s-3.7-2.6-6.8-4.0c-7.9-3.8-15.2-3.0-15.2-3.0 s-10.4-0.7-17.3,7.7c-3.1,4.0-1.1,9.4-1.1,9.4s0.3,0.8,1.2,4.9 C520.3,32.6,520.2,42.8,520.2,42.8L520.2,42.8z M533.9,26.7l-0.6-9.4c0,0,6.6-0.1,9.3,0.3 c5.4,0.8,5.1,2.3,5.1,2.3s-0.1,1.9-4.3,3.7C538.9,25.9,533.9,26.7,533.9,26.7'];
+  const logoGbc = (x, X, Y, w) => { x.save(); x.translate(X, Y); x.scale(w / 566.9, w / 566.9); for (const d of LOGO_GBC) x.fill(new Path2D(d), 'evenodd'); x.restore(); };
+  // Lo que va suelto entre el plástico transparente: no entra en el apaño de la hondura ni se tiñe.
+  const suelto = (m, orden) => { m.userData.suelto = 1; m.renderOrder = orden; m.castShadow = false; return m; };
+  // Relieve de un plástico transparente: en el de verdad se lee por el brillo de un canto de la letra y la sombra del otro.
+  function moldeado(THREE, wmm, hmm, dibuja, { ppm = 24, cuerpo = 0.1, luz = 0.85, sombra = 0.6 } = {}) {
+    const W = Math.round(wmm * ppm), H = Math.round(hmm * ppm), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.save(); x.filter = `blur(${(ppm * 0.035).toFixed(2)}px)`; x.scale(ppm, ppm); x.fillStyle = x.strokeStyle = '#fff'; dibuja(x, wmm, hmm); x.restore();
+    const im = x.getImageData(0, 0, W, H), d = im.data, a = new Float32Array(W * H), k = Math.max(1, Math.round(ppm * 0.07)); for (let i = 0; i < a.length; i++) a[i] = d[i * 4] / 255;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const p = j * W + i, q = a[p], g = a[Math.min(H - 1, j + k) * W + Math.min(W - 1, i + k)] - a[Math.max(0, j - k) * W + Math.max(0, i - k)], L = Math.max(0, g) * luz + q * cuerpo, S = Math.max(0, -g) * sombra, t = L + S; d[p * 4] = d[p * 4 + 1] = d[p * 4 + 2] = t ? (255 * L) / t : 255; d[p * 4 + 3] = Math.min(1, t) * 255; }
+    x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+  const tinta = (THREE, map, o = {}) => new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...o });
+  // Una lámina de relieve pegada a una cara del plástico transparente.
+  function grabado(THREE, grp, [x0, y0, x1, y1], z, clave, dibuja, side = 1, o = {}) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), tinta(THREE, unaVez(clave, () => moldeado(THREE, x1 - x0, y1 - y0, (x) => { x.translate(side > 0 ? -x0 : x1, y1); x.scale(side > 0 ? 1 : 1, 1); dibuja(x); }, o))));
+    m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); if (side < 0) m.rotation.y = Math.PI; grp.add(suelto(m, 4)); return m;
+  }
+  // La placa de dentro, mirando las de verdad: verde oscuro con sus pistas, la serigrafía y los agujeros dorados, los chips con
+  // sus patillas, la pila con su lengüeta y los contactos abajo. «caja»: [x0, y0, x1, y1]; «corte»: dónde acaban los contactos.
+  function placaColor(THREE, grp, { caja: [x0, y0, x1, y1], corte, z = -1.5, chips, pila, clave, serig, tono = ['#0c4a33', '#146044', '#125a3e', '#07301f'] }) {
+    const w = x1 - x0, h = y1 - y0, K = 20;
+    const dib = (tras) => unaVez((tras ? 'placa-tras-' : 'placa-') + clave, () => {
+      const cv = document.createElement('canvas'); cv.width = Math.round(w * K); cv.height = Math.round(h * K); const x = cv.getContext('2d'); x.scale(K, K); let q = tras ? 29 : 11; const az = () => (q = (q * 16807) % 2147483647) / 2147483647, Y = (y) => y1 - y;
+      x.fillStyle = tono[0]; x.fillRect(0, 0, w, h); x.lineCap = x.lineJoin = 'round';
+      // Pistas: haces en paralelo que bajan hacia los contactos, del mismo verde algo más claro.
+      for (let i = 0; i < 26; i++) { let a = az() * w, b = az() * h * 0.7; const n = 1 + Math.floor(az() * 5), s = az() < 0.5 ? -1 : 1, t = [6 * az() + 2, 5 * az() + 2, 12 * az() + 3]; for (let j = 0; j < n; j++) { x.strokeStyle = j % 2 ? tono[1] : tono[2]; x.lineWidth = 0.2; x.beginPath(); x.moveTo(a + j * 0.5, b); x.lineTo(a + j * 0.5, b + t[0]); x.lineTo(a + j * 0.5 + s * t[1], b + t[0] + t[1]); x.lineTo(a + j * 0.5 + s * t[1], b + t[0] + t[1] + t[2]); x.stroke(); } }
+      x.strokeStyle = tono[3]; x.lineWidth = 0.5; x.strokeRect(0.9, 0.9, w - 1.8, h - 1.8);
+      for (let i = 0; i < 90; i++) { const a = 1.5 + az() * (w - 3), b = 1.5 + az() * (h - 12); x.fillStyle = '#c9973f'; x.beginPath(); x.arc(a, b, 0.24, 0, 7); x.fill(); x.fillStyle = '#0a2c1f'; x.beginPath(); x.arc(a, b, 0.1, 0, 7); x.fill(); }
+      const pad = (a, b, c, d) => { x.fillStyle = '#c8943a'; x.fillRect(a - x0, Y(b), c, d); }; if (!tras) for (const r of serig.pads) pad(...r);
+      x.fillStyle = '#d3a24c'; for (const [t, a, b, t2, g] of tras ? [] : serig.t) { x.save(); x.translate(a - x0, Y(b)); if (g) x.rotate(g); x.font = `700 ${t2}px "Alejandria Manrope", Manrope, sans-serif`; x.fillText(t, 0, 0); x.restore(); }
+      x.fillStyle = tono[3]; x.fillRect(0, Y(corte), w, corte - y0);
+      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    });
+    const pon = (g, m, x, y, zz) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, zz); o.userData.dentro = 1; grp.add(o); return o; }, Std = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, ...o }), plata = Std(0xb4b5b6, { metalness: 0.85, roughness: 0.35 }), oro = Std(0xd09a4a, { metalness: 0.75, roughness: 0.36 }), N4 = new THREE.Matrix4();
+    const serie = (g, m, l) => { const o = new THREE.InstancedMesh(g, m, l.length); l.forEach((p, i) => o.setMatrixAt(i, N4.makeTranslation(...p))); o.userData.dentro = 1; grp.add(o); };
+    pon(new THREE.BoxGeometry(w, h, 0.9), Std(0xffffff, { map: dib(false), roughness: 0.38 }), (x0 + x1) / 2, (y0 + y1) / 2, z); pon(new THREE.PlaneGeometry(w, h), Std(0xffffff, { map: dib(true), roughness: 0.38 }), (x0 + x1) / 2, (y0 + y1) / 2, z - 0.46).rotation.y = Math.PI; const f = z + 0.45, paso = (w - 1.2) / 32;
+    serie(new THREE.BoxGeometry(paso * 0.72, corte - y0 - 0.9, 0.12), oro, Array.from({ length: 32 }, (_, i) => [x0 + 0.6 + paso * (i + 0.5), (corte + y0) / 2 + 0.1, f + 0.03]));
+    serie(new THREE.BoxGeometry(paso * 0.72, corte - y0 - 0.9, 0.12), oro, Array.from({ length: 32 }, (_, i) => [x0 + 0.6 + paso * (i + 0.5), (corte + y0) / 2 + 0.1, z - 0.48]));
+    // chips: [x, y, ancho, alto, patillas por lado, rótulo]; las patillas salen por los lados.
+    for (const [cx, cy, cw, ch, n, t] of chips) {
+      const g = slab(THREE, rr(new THREE.Shape(), cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2, 0.25), f + 0.15, f + 1.5, 0.2, Std(0x1b1c1f, { roughness: 0.6 }), 2); g.userData.dentro = 1; grp.add(g);
+      if (n) serie(new THREE.BoxGeometry(1.15, (ch / n) * 0.46, 0.2), plata, Array.from({ length: n * 2 }, (_, i) => [cx + (i < n ? -1 : 1) * (cw / 2 + 0.5), cy - ch / 2 + (ch / n) * ((i % n) + 0.5), f + 0.3]));
+      if (t) { const m = pon(new THREE.PlaneGeometry(cw * 0.9, cw * 0.45), tinta(THREE, unaVez('chip-' + t, () => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#a9abb0'; x.font = '700 40px "Alejandria Manrope", sans-serif'; x.textAlign = 'center'; const l = t.split('|'); l.forEach((u, i) => x.fillText(u, 128, 58 + i * 44, 240)); const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; return q; })), cx, cy, f + 1.53); suelto(m, 1); }
+    }
+    if (pila) { // [x, y, radio, giro de la lengüeta]
+      const [px, py, r, gi] = pila, perfil = [[0, 1.75], [r - 1.5, 1.75], [r - 1.25, 1.6], [r - 0.75, 1.6], [r - 0.3, 1.45], [r, 1.05], [r, 0]].map((p) => new THREE.Vector2(...p)), b = pon(new THREE.LatheGeometry(perfil, 56), Std(0xb9b5ac, { metalness: 0.7, roughness: 0.34, side: THREE.DoubleSide }), px, py, f); b.rotation.x = Math.PI / 2;
+      const L = new THREE.Group(); L.position.set(px, py, f); L.rotation.z = gi; grp.add(L); const le = slab(THREE, (() => { const s = rr(new THREE.Shape(), -2.2, -1.35, r + 2.6, 1.35, 0.5); return s; })(), 1.72, 1.98, 0.08, Std(0xc4bba9, { metalness: 0.65, roughness: 0.36 }), 2); le.userData.dentro = 1; L.add(le);
+      const so = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), plata); so.scale.set(1.5, 1.2, 0.7); so.position.set(r + 2, 0, 1.7); so.userData.dentro = 1; L.add(so); for (const d of [-0.5, 0.5]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), Std(0x8f887a, { metalness: 0.6 })); o.scale.z = 0.3; o.position.set(d * 1.6, 0, 2); o.userData.dentro = 1; L.add(o); }
+      const m = pon(new THREE.PlaneGeometry(r * 1.5, r * 1.5), tinta(THREE, unaVez('pila-txt', () => { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = 'rgba(52,46,40,.85)'; x.textAlign = 'center'; x.font = '700 34px "Alejandria Manrope", sans-serif'; x.fillText('CR1616', 128, 62); x.fillText('3V', 128, 222); const q = new THREE.CanvasTexture(c); q.colorSpace = THREE.SRGBColorSpace; return q; })), px, py, f + 1.79); suelto(m, 1);
+    }
+  }
+  // El velo del plástico de detrás: lo que se ve por los bordes, donde no hay placa. Uno mira hacia delante y otro hacia atrás.
+  function velos(THREE, grp, forma, col, zPlaca, op) {
+    for (const s of [1, -1]) { const g = new THREE.ShapeGeometry(forma, 10), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(op.vivo ? 0.5 : 0.3), transparent: true, opacity: op.vivo ? 0.9 : 0.8, roughness: 0.5, depthWrite: false, side: s > 0 ? THREE.FrontSide : THREE.BackSide })); m.position.z = zPlaca - s * 0.75; grp.add(suelto(m, 0)); }
+  }
+  // La purpurina de Pokémon Cristal, repartida por dentro del plástico.
+  function motas(THREE, grp, x0, y0, x1, y1, z, L) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), tinta(THREE, unaVez('motas', () => { const K = 18, cv = document.createElement('canvas'); cv.width = (x1 - x0) * K; cv.height = (y1 - y0) * K; const x = cv.getContext('2d'); for (let i = 0; i < 7600; i++) { const r = 1.2 + Math.random() * 2.6; x.fillStyle = `rgba(${225 + Math.random() * 30},${240 + Math.random() * 15},255,${0.3 + Math.random() ** 2 * 0.7})`; x.fillRect(Math.random() * cv.width, Math.random() * cv.height, r, r); } x.clearRect((L[0] - x0) * K, (y1 - L[3]) * K, (L[2] - L[0]) * K, (L[3] - L[1]) * K); const q = new THREE.CanvasTexture(cv); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; return q; }))); m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); m.material.polygonOffset = false; grp.add(suelto(m, 3));
+  }
+  // El plástico: casi invisible de frente, se cierra en los cantos y brilla donde le da la luz.
+  function cristal(mat) {
+    mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float rasa = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 1.6); vec3 brilla = totalSpecular; diffuseColor.a = clamp(diffuseColor.a + rasa * 0.55 + dot(brilla, vec3(0.3, 0.6, 0.1)) * 0.6, 0.0, 0.96);\n#include <opaque_fragment>'); };
+    mat.customProgramCacheKey = () => 'cristal-gbc'; return mat;
+  }
+  // Los de Game Boy Color, sin muesca. Con «ovalo», el de Kirby: el hueco del dedo es un óvalo con anillos y la pegatina va más abajo.
+  const transGbc = (ovalo) => ({
+    w: 57, h: 64.4, d: 8, col: '#a3a4ab', name: 'Cartucho', fija: 1,
+    label: ovalo ? [-21.5, -28.4, 20.5, 7.9] : [-21.3, -26.7, 21.1, 10.4],
     build(THREE, grp, mat, col, lab, op = {}) {
-      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, k = BIS;
-      const cont = (q) => { const s = new THREE.Shape(), X = hw - q, y0 = -hh + q, y1 = hh - q, g = 0.42 + q * 0.6, xi = X - 0.6, D = [23.8, 22, 20.2, 18.4, 16.6];
-        s.moveTo(-X + 1, y0); s.lineTo(X - 1, y0); s.quadraticCurveTo(X, y0, X, y0 + 1); for (const y of [...D].reverse()) { s.lineTo(X, y - g); s.lineTo(xi, y - g); s.lineTo(xi, y + g); s.lineTo(X, y + g); }
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, k = BIS; cristal(mat);
+      const cont = (q, st = 0) => { const s = new THREE.Shape(), X = hw - q, y0 = -hh + q, y1 = hh - q, g = 0.42 + q * 0.6, xi = X - 0.6, D = [23.8, 22, 20.2, 18.4, 16.6], xb = X - st;
+        s.moveTo(-xb + 1, y0); s.lineTo(xb - 1, y0); s.quadraticCurveTo(xb, y0, xb, y0 + 1); if (st) { s.lineTo(xb, -21.5 + q); s.lineTo(X, -21.5 + q); } for (const y of [...D].reverse()) { s.lineTo(X, y - g); s.lineTo(xi, y - g); s.lineTo(xi, y + g); s.lineTo(X, y + g); }
         s.lineTo(X, y1 - 2.6); s.quadraticCurveTo(X, y1, X - 2.6, y1); s.quadraticCurveTo(0, y1 + q * 0.6, -X + 2.6, y1); s.quadraticCurveTo(-X, y1, -X, y1 - 2.6);
-        for (const y of D) { s.lineTo(-X, y + g); s.lineTo(-xi, y + g); s.lineTo(-xi, y - g); s.lineTo(-X, y - g); } s.lineTo(-X, y0 + 1); s.quadraticCurveTo(-X, y0, -X + 1, y0); s.closePath(); return s; };
-      // Hueco del dedo: lados curvados hacia dentro.
-      const X = 21.7, yt = 27.9, yb = 13.2, P = [], S = []; const lado = (a, b, n, c = 0) => { for (let i = 0; i < n; i++) { const f = i / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; P.push([x - Math.sign(x) * c * Math.sin(Math.PI * f), y]); } };
-      lado([-X, yb], [X, yb], 40); lado([X, yb], [X, yt], 14, 0.9); lado([X, yt], [-X, yt], 40); lado([-X, yt], [-X, yb], 14, 0.9); const cy = (yt + yb) / 2, a = X - 6.5; for (const p of P) S.push([Math.max(-a, Math.min(a, p[0])), cy]);
-      const gr = (q) => trazo(new THREE.Path(), P.map(([x, y]) => [x + Math.sign(x) * q * Math.min(1, Math.abs(x) / 15), y + (y > cy ? q : -q)]));
-      grp.add(slab(THREE, cont(0.9), -F, -0.02, 0.9, mat, 5));
-      const base = cont(0.9); base.holes.push(gr(0.3)); grp.add(slab(THREE, base, 0, F - 0.5, 0.9, mat, 5));
-      const marco = rr(new THREE.Shape(), -hw + 2.1, -hh + 1.9, hw - 2.1, hh - 1.9, [2, 2, 0.8, 0.8]); marco.holes.push(gr(k), holeRR(THREE, L[0] - 1 - k, L[1] - 0.6 - k, L[2] + 0.8 + k, L[3] + 0.6 + k, 1.2)); grp.add(slab(THREE, marco, F - 1.2, F, k, mat, 4));
-      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F - 0.5 + 0.03, 1.1, 1, 0, 1);
-      const nom = unaVez('gbc', () => relieve(THREE, X * 2, yt - yb, (x, W) => { palabra(x, 'GAME BOY', 3.6, 3.9, 21, 3, { f: MANROPE, incl: 0.2 }); palabra(x, 'COLOR', 26.2, 3.9, 13, 3); x.fillRect(6.5, 11.3, W - 13, 0.3); x.fillRect(5, 13, W - 10, 0.3); }));
-      cuenco(THREE, grp, mat, P, S, F - 0.16, (x, y, q) => (0.7 + 0.6 * (y - yb) / (yt - yb)) * (1 - q ** 6), nom);
+        for (const y of D) { s.lineTo(-X, y + g); s.lineTo(-xi, y + g); s.lineTo(-xi, y - g); s.lineTo(-X, y - g); } if (st) { s.lineTo(-X, -21.5 + q); s.lineTo(-xb, -21.5 + q); } s.lineTo(-xb, y0 + 1); s.quadraticCurveTo(-xb, y0, -xb + 1, y0); s.closePath(); return s; };
+      let P = [], S = [], cy, yt, yb, gr; const X = 21.7;
+      if (ovalo) { cy = 20.6; yt = cy + 7.9; yb = cy - 7.9; const a = 22.4; for (let i = 0; i < 96; i++) { const t = (i / 96) * Math.PI * 2 - Math.PI / 2; P.push([Math.cos(t) * a, cy + Math.sin(t) * 7.9]); S.push([Math.cos(t) * (a - 7.9), cy]); } gr = (q) => trazo(new THREE.Path(), P.map(([x, y]) => [x * (1 + q / a), cy + (y - cy) * (1 + q / 7.9)])); }
+      else { yt = 28.1; yb = 13.6; const lado = (a, b, n, c = 0) => { for (let i = 0; i < n; i++) { const f = i / n, x = a[0] + (b[0] - a[0]) * f, y = a[1] + (b[1] - a[1]) * f; P.push([x - Math.sign(x) * c * Math.sin(Math.PI * f), y]); } };
+        lado([-X, yb], [X, yb], 40); lado([X, yb], [X, yt], 14, 0.9); lado([X, yt], [-X, yt], 40); lado([-X, yt], [-X, yb], 14, 0.9); cy = (yt + yb) / 2; const a = X - 6.5; for (const p of P) S.push([Math.max(-a, Math.min(a, p[0])), cy]); gr = (q) => trazo(new THREE.Path(), P.map(([x, y]) => [x + Math.sign(x) * q * Math.min(1, Math.abs(x) / 15), y + (y > cy ? q : -q)])); }
+      const zp = -1.5; velos(THREE, grp, rr(new THREE.Shape(), -hw + 0.9, -hh + 0.9, hw - 0.9, hh - 0.9, 2), col, zp, op); if (op.brillo) motas(THREE, grp, -hw + 1, -hh + 1, hw - 1, hh - 1, F + 0.05, L);
+      grp.add(slab(THREE, cont(0.9), -F, -0.02, 0.9, mat, 5)); const base = cont(0.9, 0.5); base.holes.push(gr(0.3)); grp.add(slab(THREE, base, 0, F - 0.5, 0.9, mat, 5));
+      const marco = rr(new THREE.Shape(), -hw + 2.1, -hh + 1.9, hw - 2.1, hh - 1.9, [2, 2, 0.8, 0.8]); marco.holes.push(gr(k), holeRR(THREE, L[0] - 0.6 - k, L[1] - 0.6 - k, L[2] + 0.6 + k, L[3] + 0.6 + k, 1.4)); grp.add(slab(THREE, marco, F - 1.2, F, k, mat, 4));
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F - 0.5 + 0.03, 1.5, 1, 0, 2);
+      const hu = cuenco(THREE, grp, mat, P, S, F - 0.16, (x, y, q) => (0.7 + 0.6 * (y - yb) / (yt - yb)) * (1 - q ** 6) + (ovalo && q > 0.66 ? 0.1 * Math.sin((q - 0.66) * 74) : 0), null); hu.material.onBeforeCompile = mat.onBeforeCompile; hu.material.customProgramCacheKey = mat.customProgramCacheKey;
+      const W = ovalo ? 44.8 : X * 2, H = yt - yb, re = new THREE.Mesh(hu.geometry, tinta(THREE, unaVez(ovalo ? 'gbc-re-o' : 'gbc-re', () => moldeado(THREE, W, H, (x) => {
+        if (ovalo) { palabra(x, 'Nintendo', 7, 6.5, 12.4, 2.3, { f: MANROPE, gordo: 0.6 }); palabra(x, 'GAME BOY', 21, 5.9, 16, 2.9, { f: MANROPE, incl: 0.2 }); x.lineWidth = 0.16; for (const q of [0.97, 0.91, 0.85]) { x.beginPath(); x.ellipse(W / 2, H / 2, (W / 2) * q, (H / 2) * q, 0, 0, 7); x.stroke(); } } else { logoGbc(x, 3.5, 4.1, 36.4); x.lineWidth = 0.3; for (const [y, a] of [[10.9, 8.4], [12.5, 6.8]]) { x.beginPath(); x.moveTo(a, y); x.quadraticCurveTo(W / 2, y + 0.5, W - a, y); x.stroke(); } } }, { ppm: 30, cuerpo: 0.16, luz: 0.85, sombra: 0.8 })))); re.position.z = 0.03; grp.add(suelto(re, 4));
+      // Lo que se adivina dentro del molde: la pared que sujeta la placa, el escalón, el marco de la pegatina y la flecha.
+      grabado(THREE, grp, [-hw, -hh, hw, hh], F + 0.03, ovalo ? 'gbc-molde-o' : 'gbc-molde', (x) => { x.lineWidth = 0.22; const caja = (a, b, c, e, r) => { x.beginPath(); x.roundRect(a, -e, c - a, e - b, r); x.stroke(); };
+        caja(-25.4, -30.6, 25.4, 29.6, 1.2); caja(-26.6, -31.4, 26.6, 30.6, 1.6); caja(L[0] - 1.1, L[1] - 1.1, L[2] + 1.1, L[3] + 1.1, 1.8); x.lineWidth = 0.3; for (const s of [-1, 1]) for (const y of [0.5, 12, -12]) { x.beginPath(); x.moveTo(s * 25.4, y); x.lineTo(s * 26.6, y); x.stroke(); } for (const a of [-7, 7]) { x.beginPath(); x.moveTo(a, -29.6); x.lineTo(a, -31); x.stroke(); } x.beginPath(); x.moveTo(-27.4, 21.6); x.lineTo(-25.4, 21.6); x.moveTo(27.4, 21.6); x.lineTo(25.4, 21.6); x.stroke();
+        if (!ovalo) { x.lineWidth = 0.26; x.lineJoin = 'round'; x.beginPath(); x.moveTo(-3, 28.5); x.lineTo(3, 28.5); x.lineTo(0, 31.3); x.closePath(); x.stroke(); } }, 1, { ppm: 22, luz: 0.5, sombra: 0.5 });
       const at = rr(new THREE.Shape(), -21.5, -22, 21.5, 14, 1.2); at.holes.push(holeRR(THREE, -20.6, -21.1, 20.6, 13.1, 0.8)); grp.add(slab(THREE, at, -F - 0.22, -F + 0.2, 0.12, mat, 2));
-      screw(THREE, grp, col, 0, 7.5, -F, 1.9, -1); conector(THREE, grp, 21.5, -hh, -F + 1.6, F - 2.4);
-      if (op.trans) placa(THREE, grp, { x: 23, y0: -hh + 1, y1: 28.5, z: -1.6, pila: op.pila === false ? null : [12.5, 15.5, 7.6] });
+      grabado(THREE, grp, [-20, -19, 20, 3], -F - 0.03, 'gbc-detras', (x) => { x.textAlign = 'center'; x.font = MANROPE.replace('10px', '2px'); ['MODEL NO. CGB-002', 'PAT. PEND.', 'MADE IN JAPAN'].forEach((t, i) => x.fillText(t, 0, 5.5 + i * 3.6)); }, -1, { cuerpo: 0.35 });
+      screw(THREE, grp, '#8d8f95', 0, 7.5, -F, 1.9, -1); conector(THREE, grp, 21.5, -hh, -F + 1.6, F - 2.4);
+      placaColor(THREE, grp, { caja: [-24.3, -29.6, 24.4, 28], corte: -21.8, z: zp, clave: ovalo ? 'gbk' : 'gbc', chips: ovalo ? [[-4, 20.5, 8.5, 9, 10, 'MBC7'], [12, 20.5, 5, 6, 4, ''], [-15.5, 21, 3.4, 4, 4, '']] : [[-11.9, 20.9, 4.6, 5, 4, 'MM1134'], [-11.2, 11, 7.4, 8, 12, 'LH52256'], [-17.6, 14.6, 1.8, 1.2, 0, ''], [-18, 20, 1.2, 1.9, 0, '']], pila: ovalo ? null : [8.1, 16.7, 7.1, 0],
+        serig: { pads: [[-23.3, 26.2, 2, 2.2], [-3.8, 18, 3.6, 2.6], [-23.2, 15.4, 1.8, 2], [21.4, 27, 2.2, 1.4], [-23.3, -19, 1.6, 1.6], [21.8, -19, 1.6, 1.6], [-1.4, 21.4, 1.1, 1.1]], t: [['U4', -13.4, 25.6, 1.3], ['MM1134A', -9, 25.6, 1.3], ['Batt', 0.3, 25.6, 1.3], ['CR1616', 5.8, 25.6, 1.3], ['DMG', 16.6, 25.6, 1.2], ['©2000 Nintendo', 14, 23.6, 0.9], ['C4', -20.4, 17, 1.1], ['16M/32M/64M MROM', -22.3, -16, 1.25, -Math.PI / 2], ['U1', -22.3, 6, 1.25, -Math.PI / 2], ['AGB-E01-20', 22.3, -4, 1.25, -Math.PI / 2], ['U2  256K SRAM', 22.3, 9, 1.25, -Math.PI / 2]] } });
     },
-  };
+  });
+  M.gbc = transGbc(false); M.gbk = transGbc(true);
 
   // Game Boy Advance: labio de arriba más ancho que el cuerpo, arco del dedo con el nombre, pegatina apaisada y flecha.
   // «alto» = los mm que sube de más el labio en los cartuchos con motor o sensor (Drill Dozer, WarioWare Twisted, Boktai…).
@@ -365,8 +441,8 @@
   function piel(THREE, grp, mat, z, o, side = 1) {
     const nx = o.X.length, ny = o.Y.length, pos = [], nor = [], uv = [], co = [], idx = [], E = 0.06;
     const alt = (x, y) => o.canto(x, y, Math.min(x - o.izq(y), o.der(y) - x, o.arr(x) - y, y - o.aba(x))) + o.hondo(x, y);
-    for (const y0 of o.Y) for (const x0 of o.X) {
-      const x = Math.max(o.izq(y0), Math.min(o.der(y0), x0)), y = Math.max(o.aba(x), Math.min(o.arr(x), y0)), p = o.hondo(x, y), h = alt(x, y);
+    for (const y0 of o.Y) for (const x1 of o.X) {
+      const x0 = o.tuerce ? o.tuerce(x1, y0) : x1, x = Math.max(o.izq(y0), Math.min(o.der(y0), x0)), y = Math.max(o.aba(x), Math.min(o.arr(x), y0)), p = o.hondo(x, y), h = alt(x, y);
       const gx = (alt(x + E, y) - alt(x - E, y)) / (2 * E), gy = (alt(x, y + E) - alt(x, y - E)) / (2 * E), l = Math.hypot(gx, gy, 1), v = 1 - 0.5 * suave(p / 3.2);
       pos.push(x, y, side * (z - h)); nor.push(gx / l, gy / l, side / l); uv.push(x, y); co.push(v, v, v);
     }
@@ -377,13 +453,15 @@
   }
   // Paredes: la tira que une las dos pieles por el contorno (lista de puntos). «za» y «zb» = hasta dónde llega detrás y delante
   // en cada punto, para que un hueco abierto por el borde se vea abierto también por el canto.
-  function paredes(THREE, grp, mat, P, za, zb) {
-    const pos = [], uv = [];
-    P.forEach((p, i) => { const q = P[(i + 1) % P.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.2)); for (let j = 0; j < n; j++) {
+  function paredes(THREE, grp, mat, P, za, zb, suaves) {
+    const pos = [], uv = [], nor = [], N = suaves && P.map((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, (p[0] - q[0]) / l]; });
+    const junto = (i, j) => { const a = N[i], b = N[(j + P.length) % P.length]; if (a[0] * b[0] + a[1] * b[1] < 0.8) return a; const x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y); return [x / l, y / l]; };
+    P.forEach((p, i) => { const na = N && junto(i, i - 1), nb = N && junto(i, i + 1); const q = P[(i + 1) % P.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 1.2)); for (let j = 0; j < n; j++) {
       const f = j / n, g = (j + 1) / n, ax = p[0] + (q[0] - p[0]) * f, ay = p[1] + (q[1] - p[1]) * f, bx = p[0] + (q[0] - p[0]) * g, by = p[1] + (q[1] - p[1]) * g, e = 1e-3, m = (u, v) => [u - Math.sign(u) * e, v - Math.sign(v) * e];
       const a0 = za(...m(ax, ay)), a1 = zb(...m(ax, ay)), b0 = za(...m(bx, by)), b1 = zb(...m(bx, by)); pos.push(ax, ay, a0, bx, by, b0, bx, by, b1, ax, ay, a0, bx, by, b1, ax, ay, a1); uv.push(ax + ay, a0, bx + by, b0, bx + by, b1, ax + ay, a0, bx + by, b1, ax + ay, a1);
+      if (N) { const me = (t) => [na[0] + (nb[0] - na[0]) * t, na[1] + (nb[1] - na[1]) * t, 0], A = me(f), B = me(g); nor.push(...A, ...B, ...B, ...A, ...B, ...A); }
     } });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (N) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); else g.computeVertexNormals();
     const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; grp.add(m);
   }
   // Cabeza del tornillo de seguridad, al fondo de su agujero.
@@ -524,6 +602,164 @@
     },
   };
 
+  // El de Game Boy Color que vibra: más alto, con la pila AAA y su tapa en medio y la pegatina arriba.
+  const VIBRA = /^(10pinbowling|missilecommand|perfectdark|topgearpocket|zebcofishing|vigilante8|polarissnocross|tonkaraceway|ready2rumbleboxing|starwarsepisodeiracer|testdriveoffroad3|tnnoutdoorsfishingchamp|nascarchallenge|holeinonegolf|3dultrapinballthrillride|disneysthelittlemermaidiipinballfrenzy|hollywoodpinball)/;
+  M.gbv = {
+    w: 57, h: 84, d: 8, col: '#9a9ca6', name: 'Cartucho', fija: 1, label: [-25.6, 19.6, 25.6, 40.2],
+    build(THREE, grp, mat, col, lab, op = {}) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, c = (x0, y0, x1, y1, r) => rr(new THREE.Shape(), x0, y0, x1, y1, r), zp = -1.3; cristal(mat);
+      const for2 = c(-hw + 1, -hh + 1, hw - 1, hh - 1, 1.6); velos(THREE, grp, for2, col, zp, op);
+      grp.add(slab(THREE, c(-hw + 0.8, -hh + 0.8, hw - 0.8, hh - 0.8, 1.6), -F, -0.02, 0.8, mat, 4)); const fr = c(-hw + 0.8, -hh + 0.8, hw - 0.8, 16, 1); fr.holes.push(holeRR(THREE, -24.4, -hh + 1.4, 24.4, -hh + 8.8, 0.5)); grp.add(slab(THREE, fr, 0, F, 0.8, mat, 4));
+      grp.add(slab(THREE, c(-hw + 0.8, 18.2, hw - 0.8, hh - 0.8, 1.6), 0, F + 1, 0.8, mat, 4)); addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F + 1.04, 1.6, 1, 0, 2);
+      // El hueco de la pila: medio tubo que asoma por delante y por detrás. En los de color es negro y no deja ver la pila.
+      const negro = op.vivo ? plastic(THREE, '#17181d') : mat, tubo = new THREE.Shape(), R = 7.4; tubo.moveTo(-F - 1.5, 17.6); tubo.lineTo(F + 1.5, 17.6); tubo.quadraticCurveTo(F + 4.6, 17, F + 4.6, 17.6 - R); tubo.quadraticCurveTo(F + 4.6, -0.6, F, -1.4); tubo.lineTo(-F, -1.4); tubo.quadraticCurveTo(-F - 4, -0.6, -F - 4, 17.6 - R); tubo.quadraticCurveTo(-F - 4, 17, -F - 1.5, 17.6); tubo.closePath();
+      const g = new THREE.ExtrudeGeometry(tubo, { depth: 57, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.5, bevelSegments: 3, curveSegments: 20 }); g.translate(0, 0, -28.5); g.rotateY(Math.PI / 2); g.scale(1, 1, -1); { const P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i += 3) for (const q of [P, N]) { const a = [q.getX(i + 1), q.getY(i + 1), q.getZ(i + 1)]; q.setXYZ(i + 1, q.getX(i + 2), q.getY(i + 2), q.getZ(i + 2)); q.setXYZ(i + 2, ...a); } } const t = new THREE.Mesh(g, negro); t.castShadow = t.receiveShadow = true; grp.add(t);
+      grp.add(slab(THREE, c(-7.4, 12.4, 7.4, 17, 1.2), F + 3.6, F + 5.4, 0.5, negro, 3));
+      grabado(THREE, grp, [-7, 12.6, 7, 16.8], F + 5.45, 'gbv-open', (x) => palabra(x, 'OPEN', -3.8, -15.7, 7.6, 2), 1, { cuerpo: 0.25, luz: 1 });
+      grabado(THREE, grp, [-20, 0, 20, 12], F + 5.15, 'gbv-tapa', (x) => { x.lineWidth = 0.3; x.beginPath(); x.moveTo(-15.5, 0); x.lineTo(-15.5, -11.4); x.moveTo(15.5, 0); x.lineTo(15.5, -11.4); x.stroke(); x.beginPath(); x.moveTo(-2.6, -10.4); x.lineTo(2.6, -10.4); x.lineTo(0, -7.6); x.closePath(); x.stroke(); }, 1, { luz: 0.9 });
+      if (!op.vivo) { // la pila AAA
+        const rot = unaVez('pila-aaa', () => { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const x = cv.getContext('2d'); x.fillStyle = '#111216'; x.fillRect(0, 0, 1024, 512); x.fillStyle = '#23923f'; x.fillRect(150, 0, 360, 512); x.fillStyle = '#c3322c'; x.fillRect(820, 0, 70, 512); x.fillStyle = '#e8eaec'; for (const y of [110, 366]) { x.font = '800 104px "Relicario Boot", sans-serif'; x.fillText('AAA', 180, y + 30); x.font = '700 54px "Alejandria Manrope", sans-serif'; x.fillText('Alkaline', 545, y - 14); x.fillText('LR03  1.5V', 545, y + 48); } const q = new THREE.CanvasTexture(cv); q.colorSpace = THREE.SRGBColorSpace; q.anisotropy = 8; q.wrapS = q.wrapT = THREE.RepeatWrapping; q.center.set(0.5, 0.5); q.rotation = -Math.PI / 2; return q; });
+        const de = (ge, m, x) => { const o = new THREE.Mesh(ge, m); o.position.set(x, 8.4, 1.4); o.rotation.z = Math.PI / 2; o.rotation.x = Math.PI / 2; o.userData.dentro = 1; grp.add(o); }, me = new THREE.MeshStandardMaterial({ color: 0xc9ccd0, metalness: 0.9, roughness: 0.3 }); de(new THREE.CylinderGeometry(5.2, 5.2, 40, 40, 1, true), new THREE.MeshStandardMaterial({ map: rot, roughness: 0.35, metalness: 0.2 }), 0); de(new THREE.CylinderGeometry(5.1, 5.1, 1.4, 32), me, -20.5); de(new THREE.CylinderGeometry(5.1, 5.1, 1.4, 32), me, 20.5); de(new THREE.CylinderGeometry(1.9, 1.9, 2, 24), me, 22); de(new THREE.BoxGeometry(9, 1, 7), me, -23.6); de(new THREE.BoxGeometry(9, 1, 7), me, 24);
+      }
+      for (const x of [-22, 22]) { const a = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.3, 10, 36), mat); a.position.set(x, -26.2, F + 0.05); grp.add(a); cabeza(THREE, grp, x, -26.2, F - 0.1, 1, 2.1); }
+      grabado(THREE, grp, [-14, -14.5, 18, -5], F + 0.03, 'gbv-gb', (x) => palabra(x, 'GAME BOY', -12.4, 7.4, 27, 4.6, { f: MANROPE, incl: 0.2 }), 1, { cuerpo: 0.2, luz: 1, sombra: 0.75 });
+      grabado(THREE, grp, [-11, -33, 11, -26], F + 0.03, 'gbv-n', (x) => { x.lineWidth = 0.35; x.beginPath(); x.roundRect(-9.4, 27.4, 18.8, 4.4, 2.2); x.stroke(); palabra(x, 'Nintendo', -7.4, 28.4, 14.8, 2.4, { f: MANROPE, gordo: 0.5 }); }, 1, { cuerpo: 0.25, luz: 1, sombra: 0.7 });
+      grabado(THREE, grp, [-hw, -hh, hw, -2], F + 0.02, 'gbv-molde', (x) => { x.lineWidth = 0.22; x.beginPath(); x.roundRect(-26, 3, 52, 30, 0.8); x.stroke(); x.beginPath(); x.moveTo(-15.5, 2); x.lineTo(-15.5, 5); x.lineTo(15.5, 5); x.lineTo(15.5, 2); x.stroke(); }, 1, { ppm: 22, luz: 0.5, sombra: 0.5 });
+      conector(THREE, grp, 21.5, -hh, -F + 1.6, F - 2.4);
+      placaColor(THREE, grp, { caja: [-24.6, -hh + 1.2, 24.6, -2.4], corte: -33.2, z: zp, clave: 'gbv', tono: ['#3d5b5c', '#4a6b6a', '#456463', '#2c4344'], chips: [[1.4, -13.2, 9.4, 17.4, 14, 'MROM|CGB'], [19.6, -13.6, 5.4, 15, 14, 'SRAM'], [-16, -26.4, 1.4, 2.2, 0, '']], pila: [-14.6, -11.8, 6.9, -1.15],
+        serig: { pads: [[-23.8, -19.4, 2.4, 2.4], [-4, -26.4, 1.4, 1], [6, -26.4, 1.4, 1]], t: [['64K SRAM', -4.6, -25.2, 1.3], ['U2', 10, -24.4, 1.2], ['CR1616', -23.6, -4.4, 1.2], ['U1', -5, -3.8, 1.2]] } });
+      return [58, h, d + 9];
+    },
+  };
+
+  // ---------- Mega Drive (6.0.0) ----------
+  // El de Europa y América, el japonés con sus asas, el de Electronic Arts con la pestaña amarilla, el de Accolade, los de
+  // Codemasters (con y sin los dos puertos del J-Cart), Sonic & Knuckles y Virtua Racing. Medidos en fotos de frente.
+  // «o»: izq/der(y) y arr/aba(x) = contorno · R = redondeo de los lados · X e Y = líneas que hay que marcar · hondo y detras = huecos.
+  function cuerpoMd(THREE, grp, mat, o) {
+    const { w, h, F } = o, hw = w / 2, hh = h / 2, der = o.der || (() => hw), izq = o.izq || ((y) => -der(y)), arr = o.arr || (() => hh), aba = o.aba || (() => -hh), R = o.R || 3;
+    const base = { X: lineas(-hw, hw, 1.1, [-hw, hw, -hw + 1, hw - 1, -hw + 2, hw - 2, ...(o.X || [])]), Y: lineas(-hh, hh, 0.9, [-hh, hh, hh - 1.2, -hh + 1.2, ...(o.Y || [])]), izq, der, arr, aba, tuerce: o.tuerce,
+      canto: (x, y) => Math.max(canto(Math.min(der(y) - x, x - izq(y)), R), canto(arr(x) - y, o.filo ? o.filo(x) : 1.6), canto(y - aba(x), 1.4)) };
+    const P = [], xs = lineas(-hw, hw, 1.2, [-hw + 0.5, -hw + 1.4, hw - 1.4, hw - 0.5]), ys = lineas(-hh, hh, 1.2, o.Y || []);
+    for (const x of xs) if (x >= izq(-hh) && x <= der(-hh)) P.push([x, aba(x)]); for (const y of ys) if (y > aba(der(y)) && y < arr(der(y))) P.push([der(y), y]);
+    for (const x of [...xs].reverse()) if (x >= izq(hh) && x <= der(hh)) P.push([x, arr(x)]); for (const y of [...ys].reverse()) if (y > aba(izq(y)) && y < arr(izq(y))) P.push([izq(y), y]);
+    const zb = piel(THREE, grp, mat, F, { ...base, hondo: o.hondo }), za = piel(THREE, grp, mat, F, { ...base, hondo: o.detras || (() => 0) }, -1); paredes(THREE, grp, mat, P, za, zb); return { za, zb };
+  }
+  // Pegatina con otra forma: la misma lámina, recortada por «sh».
+  function pegaForma(THREE, grp, lab, L, z, sh) {
+    const n = grp.children.length; addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], z, 1, 1, 0, 2); const m = grp.children[n]; if (!m) return;
+    m.geometry.dispose(); const g = (m.geometry = new THREE.ShapeGeometry(sh, 16)), p = g.attributes.position; for (let i = 0; i < p.count; i++) g.attributes.uv.setXY(i, (p.getX(i) - L[0]) / (L[2] - L[0]), (p.getY(i) - L[1]) / (L[3] - L[1]));
+  }
+  // La pegatina dobla por el canto de arriba, y ahí va el nombre del juego.
+  function cantoMd(THREE, grp, lab, x0, x1, y, F, titulo) {
+    const w = x1 - x0, h = 5.6, K = 16, cv = document.createElement('canvas'); cv.width = Math.round(w * K); cv.height = Math.round(h * K); const x = cv.getContext('2d'); let c = [16, 16, 18];
+    if (lab && lab.img) try { const m = document.createElement('canvas'); m.width = 32; m.height = 1; const q = m.getContext('2d'), [a, b, d, e] = lab.crop || [0, 0, 1, 1], im = lab.img; q.drawImage(im, a * im.naturalWidth, b * im.naturalHeight, (d - a) * im.naturalWidth, Math.max(1, (e - b) * im.naturalHeight * 0.03), 0, 0, 32, 1); const v = q.getImageData(0, 0, 32, 1).data; c = [0, 1, 2].map((k) => { const l = []; for (let i = 0; i < 32; i++) l.push(v[i * 4 + k]); return l.sort((s, t) => s - t)[16]; }); } catch (e) { /* negro */ }
+    x.fillStyle = `rgb(${c.join(',')})`; x.fillRect(0, 0, cv.width, cv.height); const t = String(titulo || '').replace(/ - /g, ': ').replace(/\s*[([].*$/, '').toUpperCase(); let fs = h * K * 0.5; x.font = MANROPE.replace('10px', fs + 'px'); const tw = x.measureText(t).width, tope = cv.width * 0.92; if (tw > tope) { fs *= tope / tw; x.font = MANROPE.replace('10px', fs + 'px'); }
+    x.fillStyle = 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2] > 140 ? '#141416' : '#f2f2f2'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, cv.width / 2, cv.height * 0.54);
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ map: tx, color: 0xd2d2d2, roughness: 0.5, clearcoat: 0.15 })); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y + 0.04, F - h / 2 - 0.25); m.receiveShadow = true; grp.add(m);
+  }
+  const chapaMd = (THREE, grp, mat, P, z) => { const s = new THREE.Shape(); P.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); const o = mat.clone(); o.color.multiplyScalar(0.35); grp.add(slab(THREE, s, z - 0.3, z + 0.5, 0.35, o, 2)); };
+  const SEGA = (x, X, Y, w, h) => palabra(x, 'SEGA', X, Y, w, h, { gordo: 0.6 });
+  // Detrás, el de Sega: el asa larga hundida, el nombre en relieve, los dos tornillos y los avisos.
+  const ASA = (y) => [-41, y, 41, y + 8.4], detrasMd = (TO, asa, A) => (x, y) => { const q = asa ? cajaR(x, y, asa, 4) : 9; return hueco(q, 2.2, 2.6) + hueco(Math.min(...TO.map(([a, b]) => Math.hypot(x - a, y - b))) - 3, 2.6, 0.5) + (A ? hueco(cajaR(x, y, [A[0] - 0.4, A[1] - 0.4, A[2] + 0.4, A[3] + 0.4], 1.6), 0.4) : 0); };
+  function finMd(THREE, grp, mat, F, hh, TO, A, ys, jp) {
+    for (const [x, y] of TO) cabeza(THREE, grp, x, y, -F + 2, -1, 2.3);
+    if (ys != null) letras(THREE, grp, mat, -8, ys, 8, ys + 4.6, -F - 0.02, 'md-sega', (x) => SEGA(x, 1, 0.7, 14, 3.1), -1, 1);
+    if (A && jp) avisos(THREE, grp, 'md-avisos-jp', A, -F + 0.36, '#121214', '#e9e9ec', (x, w, h) => { x.fillStyle = '#e4e4e2'; x.fillRect(0, h - 6, w, 6); x.fillStyle = '#16161a'; renglones(x, ['PATENTS: U.S. Nos. 4,442,486/4,454,594/4,462,076; Europe No. 80244;', 'Canada No. 1,183,276; Hong Kong No. 88-4302; Japan No. 82-205605'], 4, h - 3.6, 1.5, 2); x.fillStyle = '#e9e9ec'; x.font = '700 4.4px sans-serif'; ['お', '願', 'い'].forEach((t, i) => x.fillText(t, 3, 6.4 + i * 5)); x.font = '600 2px sans-serif'; ['カートリッジは精密機械です。次のことに注意してください。', '●高温や低温、水などで濡れる場所に置かないでください。', '●強い衝撃を与える、分解する、端子に触れるなどはしないでください。'].forEach((t, i) => x.fillText(t, 10, 6.4 + i * 3.6)); });
+    else if (A) avisos(THREE, grp, 'md-avisos', A, -F + 0.36, '#b9bbc0', '#1a1b1f', (x, w) => { x.textAlign = 'center'; renglones(x, ['CAUTION'], w / 2, 2.9, 1.7, 2); x.textAlign = 'left'; renglones(x, ['• Avoid exposing cartridge to extreme', '   temperature.', '• Be careful not to immerse cartridge', '   in water.', '• For protection, when cartridge is not in', '   use, place cartridge inside protective case.'], 1.6, 5.4, 1.15, 1.85); });
+    conector(THREE, grp, 34, -hh, -F + 5, F - 5);
+  }
+  M.md = {
+    w: 108, h: 70, d: 17.6, col: '#151517', name: 'Cartucho', label: [-39.3, -28.3, 39.7, 34.6], tono: [[0.3, 0.935, 0.7, 0.97]],
+    build(THREE, grp, mat, col, lab, op = {}) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, TO = [[-35, 1], [35, 1]], A = [-15.5, -3.5, 15.5, 12.5];
+      cuerpoMd(THREE, grp, mat, { w, h, F, R: 5.5, X: [L[0] - 0.7, L[2] + 0.7, -35, 35, A[0], A[2]], Y: [L[1] - 0.7, A[1], A[3], 1, ...ASA(20).filter((_, i) => i % 2)], filo: (x) => (x > L[0] - 0.6 && x < L[2] + 0.6 ? 0.35 : 1.6),
+        der: (y) => hw - 0.5 * suave((y - 10) / 30), aba: (x) => { const a = Math.abs(x) - (hw - 8); return -hh + (a > 0 ? 9 * (1 - Math.sqrt(Math.max(0, 1 - (a / 8) ** 2))) : 0); },
+        hondo: (x, y) => hueco(cajaR(x, y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, 90], 2.4), 0.55), detras: detrasMd(TO, ASA(20), A) });
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], hh - 0.1, F - 0.55 + 0.06, [0.2, 0.2, 2, 2], 1, 0, 2); cantoMd(THREE, grp, lab, L[0], L[2], hh, F - 0.5, op.titulo); finMd(THREE, grp, mat, F, hh, TO, A, 14.6);
+    },
+  };
+  M.mdjp = {
+    w: 111.5, h: 70.7, d: 17.6, col: '#17181a', name: 'Cartucho', label: [-42.1, -26.4, 41.5, 33.6], tono: [[0.3, 0.93, 0.7, 0.97]],
+    build(THREE, grp, mat, col, lab, op = {}) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, B = 48.6, a0 = -27.9, a1 = 33.8, n0 = -7.8, n1 = -3.1, TO = [[-44, -30], [44, -30]], A = [-37, -17.5, 37, 8];
+      const asa = (y) => { if (y < a0 || y > a1) return B; const q = Math.min(y - a0, a1 - y); return q >= 6 ? hw : hw - 6 + Math.sqrt(Math.max(0, 36 - (6 - q) ** 2)); }, lado = (x, y) => (Math.abs(x) > B ? 2.2 * suave((Math.abs(x) - B) / 0.5) + (Math.abs(x) > 52.3 && y > -16 && y < 20.7 ? 0.5 * (0.5 + 0.5 * Math.cos((y * 2 * Math.PI) / 2.1)) * suave((Math.abs(x) - 52.3) / 0.4) : 0) : 0);
+      cuerpoMd(THREE, grp, mat, { w, h, F, R: 2.2, X: [-B, B, L[0] - 0.7, L[2] + 0.7, -52.3, 52.3, A[0], A[2]], Y: [a0, a1, n0, n1, L[1] - 0.7, L[3] + 0.7, A[1], A[3], a0 + 2, a1 - 2], der: asa, izq: (y) => (y > n0 && y < n1 ? -B : -asa(y)), aba: (x) => (Math.abs(x) > B - 1.4 ? -hh + 1.4 * suave((Math.abs(x) - B + 1.4) / 1.4) : -hh), filo: () => 1,
+        hondo: (x, y) => lado(x, y) + hueco(cajaR(x, y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, 90], 3.8), 0.6), detras: (x, y) => lado(x, y) + detrasMd(TO, ASA(20.5), A)(x, y) });
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], hh - 0.9, F - 0.6 + 0.06, [0.3, 0.3, 3.4, 3.4], 1, 0, 2); cantoMd(THREE, grp, lab, L[0], L[2], hh, F - 0.6, op.titulo); finMd(THREE, grp, mat, F, hh, TO, A, 12.4, true);
+    },
+  };
+  M.mdea = {
+    w: 108, h: 100, d: 18, col: '#151517', name: 'Cartucho', label: [-31.1, -32.6, 45.3, 49.6], tono: [[0.3, 0.9, 0.7, 0.97]],
+    build(THREE, grp, mat, col, lab, op = {}) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, t0 = 12.6, t1 = 42, TO = [[-44, 2], [44, 2]], A = [-28, -14, 28, 20];
+      cuerpoMd(THREE, grp, mat, { w, h, F, R: 3.4, X: [L[0] - 0.7, L[2] + 0.7, -33.6, -47.4, A[0], A[2], -44, 44], Y: [t0, t1, L[1] - 0.7, A[1], A[3], 2], izq: (y) => (y > t0 && y < t1 ? -hw + 2.2 : -hw), filo: (x) => (x > L[0] - 0.6 && x < L[2] + 0.6 ? 0.35 : 1.6), aba: (x) => -hh + (Math.abs(x) > hw - 2 ? 2 * (1 - Math.sqrt(Math.max(0, 1 - ((Math.abs(x) - hw + 2) / 2) ** 2))) : 0),
+        hondo: (x, y) => hueco(cajaR(x, y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, 120], 1), 0.55) + bisel(x + hw, 6.5, 2) + hueco(cajaR(x, y, [-90, t0, -33.6, t1], 2), 2.6, 0.5), detras: detrasMd(TO, null, A) });
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], hh - 0.1, F - 0.55 + 0.06, [0.2, 0.2, 4, 4], 1, 0, 2); cantoMd(THREE, grp, lab, L[0], L[2], hh, F - 0.5, op.titulo);
+      // La pestaña amarilla, que atraviesa el cartucho, con el logo en relieve.
+      const am = plastic(THREE, '#dca800'); am.envMapIntensity = 0.4; const sh = rr(new THREE.Shape(), -hw + 0.8, t0 + 0.9, -34.6, t1 - 0.9, [0.6, 2, 2, 0.6]); grp.add(slab(THREE, sh, -F + 0.9, F - 1.5, 0.8, am)); const re = rr(new THREE.Shape(), -45.6, 17.6, -38, 37, 0.8); re.holes.push(holeRR(THREE, -45, 18.2, -38.6, 36.4, 0.5)); grp.add(slab(THREE, re, F - 1.7, F - 1.3, 0.15, am, 2));
+      const ea = new THREE.Group(); letras(THREE, ea, am, -8, -2.5, 8, 2.5, 0, 'md-ea', (x) => palabra(x, 'EA', 1, 1, 14, 3, { gordo: 0.6 })); ea.rotation.z = -Math.PI / 2; ea.position.set(-41.8, 27.3, F - 1.46); grp.add(ea); finMd(THREE, grp, mat, F, hh, TO, A, null);
+    },
+  };
+  M.mdac = {
+    w: 108, h: 98.3, d: 18, col: '#161719', name: 'Cartucho', label: [-39.7, -26.4, 40.3, 48.8], tono: [[0.3, 0.86, 0.7, 0.96]],
+    build(THREE, grp, mat, col, lab, op = {}) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, TO = [[-35, 8], [35, 8]], A = [-15.5, -6, 15.5, 10], G = [23.4, 26.5, 29.6, 32.7, 35.8];
+      cuerpoMd(THREE, grp, mat, { w, h, F, R: 2.6, X: [L[0] - 0.7, L[2] + 0.7, -44.5, 44.5, -49.5, 49.5, A[0], A[2]], Y: [L[1] - 0.7, ...G, A[1], A[3], 27, 35.4], filo: (x) => (x > L[0] - 0.6 && x < L[2] + 0.6 ? 0.35 : 1.6), arr: (x) => hh - 6 * Math.max(0, (Math.abs(x) - 45.5) / 8.5), aba: (x) => -hh + Math.max(0, Math.abs(x) - hw + 3) * 0.9,
+        hondo: (x, y) => { const a = Math.abs(x); return hueco(cajaR(x, y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, 120], 3), 0.55) + 1.3 * suave((a - 44.5) / 1.6) + (a > 49.5 ? 1.3 * Math.max(...G.map((c) => hueco(Math.abs(y - c) - 0.95, 1, 0.5))) * suave((a - 49.5) / 0.6) : 0); }, detras: detrasMd(TO, ASA(27), A) });
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], hh - 0.1, F - 0.55 + 0.06, [0.2, 0.2, 2.6, 2.6], 1, 0, 2); cantoMd(THREE, grp, lab, L[0], L[2], hh, F - 0.5, op.titulo); finMd(THREE, grp, mat, F, hh, TO, A, null);
+    },
+  };
+  // Codemasters: redondeado por arriba. Con «jcart», los dos puertos de mando de encima.
+  const codemas = (jcart) => ({
+    w: 108, h: 83, d: 18, col: '#1f2022', name: 'Cartucho', label: jcart ? [-34, -31.1, 34.9, 5] : [-34.4, -31, 34.9, 37], tono: [[0.3, 0.9, 0.7, 0.97]],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, r = (y) => hw - 19.6 * Math.max(0, (y + 4.5) / 46) ** 1.75, B = [-9.6, -18, -26.4], TO = [[-38, -2], [38, -2]], A = [-15.5, -12, 15.5, 4];
+      // La pegatina se estrecha hacia arriba siguiendo los lados.
+      const me = (y) => (jcart ? 0 : 11 * Math.max(0, (y + 20) / 57) ** 1.9), fl = (x, y) => (jcart ? cajaR(x, y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, L[3] + 0.7], 2.6) : cajaR(x > 0 ? x + me(y) : x - me(y), y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, L[3] + 0.7], 2.6));
+      const jx = (y) => Math.min(L[2] + 0.7, r(y) - 14); // el panel de los puertos se estrecha con los lados
+      const PU = [-16.5, 16.8], pu = (x, y) => Math.min(...PU.map((c) => cajaR(x - c, y, [-9.2 + (17.2 - y) * -0.12, 12.2, 9.2 - (17.2 - y) * -0.12, 22.2], 2)));
+      cuerpoMd(THREE, grp, mat, { w, h, F, R: 4, tuerce: (x, y) => { const a = Math.abs(x), q = L[2] + 0.7, e = jcart ? jx(y) : q - me(y); return Math.sign(x) * (a <= q ? (a * e) / q : e + ((a - q) / (hw - q)) * (r(y) - e)); }, X: [L[0] - 0.7, L[2] + 0.7, -44, 44, -38, 38, A[0], A[2], ...(jcart ? [...PU.flatMap((c) => [c - 9.2, c + 9.2]), -34, 34, -34.7, 34.7] : [])], Y: [L[1] - 0.7, L[3] + 0.7, ...B.flatMap((b) => [b - 2, b + 2]), A[1], A[3], ...(jcart ? [12.2, 22.2, 8, 27] : [])], der: r,
+        hondo: (x, y) => { const a = Math.abs(x), g = Math.min(...B.map((b) => cajaR(a, y, [41.5, b - 2, 52.4, b + 2], 2))); return bisel(r(y) - a, 11, 1.6) + hueco(fl(x, y), 0.55) + hueco(g, 1.5, 0.6) + (jcart ? hueco(cajaR((a * (L[2] + 0.7)) / jx(y), y, [-90, 8, 34, 27], 2.4), 1.5, 0.7) + hueco(pu(x, y), 5, 0.5) : 0); }, detras: detrasMd(TO, null, A) });
+      if (jcart) {
+        addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F - 0.55 + 0.06, 2, 1, 0, 2); const la = new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 1, roughness: 0.3 });
+        for (const c of PU) for (let i = 0; i < 9; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 4, 10), la), a = i < 5; p.rotation.x = Math.PI / 2; p.position.set(c + (a ? (i - 2) * 2.77 : (i - 6.5) * 2.77), 17.2 + (a ? 1.5 : -1.5), F - 4.6); grp.add(p); }
+        letras(THREE, grp, mat, -22, 29, 22, 38.5, F + 0.03, 'md-jcart', (x) => palabra(x, 'J-Cart', 1.5, 1.5, 41, 6.6), 1, 1); letras(THREE, grp, mat, -28, 22.8, 28, 26.4, F - 1.5 + 0.03, 'md-ports', (x) => { palabra(x, 'CONTROL 3', 2.6, 0.8, 18, 1.9, { f: MANROPE }); palabra(x, 'CONTROL 4', 35.6, 0.8, 18, 1.9, { f: MANROPE }); }, 1, 1);
+      } else { const s = new THREE.Shape(), n = 24; s.moveTo(L[0] + 2, L[1]); s.lineTo(L[2] - 2, L[1]); s.quadraticCurveTo(L[2], L[1], L[2], L[1] + 2); for (let i = 0; i <= n; i++) { const y = L[1] + 2 + ((L[3] - L[1] - 4) * i) / n; s.lineTo(L[2] - me(y), y); } s.quadraticCurveTo(L[2] - me(L[3]), L[3], L[2] - me(L[3]) - 2, L[3]); s.lineTo(L[0] + me(L[3]) + 2, L[3]); s.quadraticCurveTo(L[0] + me(L[3]), L[3], L[0] + me(L[3] - 2), L[3] - 2); for (let i = n; i >= 0; i--) { const y = L[1] + 2 + ((L[3] - L[1] - 4) * i) / n; s.lineTo(L[0] + me(y), y); } s.quadraticCurveTo(L[0], L[1], L[0] + 2, L[1]); pegaForma(THREE, grp, lab, L, F - 0.55 + 0.06, s); }
+      finMd(THREE, grp, mat, F, hh, TO, A, null);
+    },
+  });
+  M.mdco = codemas(false); M.mdjc = codemas(true);
+  // Sonic & Knuckles: la parte de arriba, más gruesa, con la tapa donde entraba otro cartucho.
+  M.mdsk = {
+    w: 108, h: 74.8, d: 25, col: '#131315', name: 'Cartucho', label: [-51, 7.1, 51, 17.9], tono: [[0.3, 0.9, 0.7, 0.97]],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, B = 47.5, s = 5.1, TO = [[-38, -8], [38, -8]], baja = (y) => 3.7 * suave((s + 0.3 - y) / 0.6);
+      cuerpoMd(THREE, grp, mat, { w, h, F, R: 3, X: [-B, B, L[0], L[2], -26, 26], Y: [s, 18.4, 19, -8.5, -14.4, -23], der: (y) => (y < s ? B : hw - 1.4 * Math.max(0, (y - 20) / 18) ** 2), izq: (y) => (y < s ? (y < -8.5 && y > -14.4 ? -B + 2.7 : -B) : -hw + 1.4 * Math.max(0, (y - 20) / 18) ** 2), arr: (x) => hh - (Math.abs(x) > hw - 6 ? 6 - Math.sqrt(Math.max(0, 36 - (Math.abs(x) - hw + 6) ** 2)) : 0), aba: (x) => { const a = Math.abs(x) - (B - 6); return -hh + (a > 0 ? 3 * (1 - Math.sqrt(Math.max(0, 1 - (Math.min(a, 6) / 6) ** 2))) : 0); }, filo: () => 5,
+        hondo: (x, y) => baja(y) + junta(y - 18.7, 0.5, 1) + hueco(cajaR(x, y, [L[0] - 0.5, L[1] - 0.5, L[2] + 0.5, L[3] + 0.5], 5.4), 0.5) + hueco(Math.max(Math.abs(x) - 29 + (y - 29) * 0.9, 29 - y, y - 90), -0.7, 3.4), detras: (x, y) => baja(y) + junta(y - 18.7, 0.5, 1) + detrasMd(TO, null, null)(x, y) });
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F - 0.5 + 0.06, 5, 1, 0, 2); chapaMd(THREE, grp, mat, [[-26, s - 0.6], [-20.5, -19], [-17, -22], [17, -22], [20.5, -19], [26, s - 0.6]], F - 3.7); grabado(THREE, grp, [-20, 22, 20, 36], F + 0.76, 'mdsk-flecha', (x) => { x.beginPath(); x.moveTo(-3, -24.6); x.lineTo(3, -24.6); x.lineTo(0, -27.6); x.closePath(); x.fill(); for (let i = 0; i < 13; i++) for (const y of [30.4, 32.6]) { x.beginPath(); x.arc(-9.6 + i * 1.6, -y, 0.28, 0, 7); x.fill(); } }, 1, { cuerpo: 0.14, luz: 0.5, sombra: 0.9 }); for (const [x, y] of TO) cabeza(THREE, grp, x, y, -F + 5.6, -1, 2.3); letras(THREE, grp, mat, -8, -12, 8, -7.4, -F + 3.68, 'md-sega', (x) => SEGA(x, 1, 0.7, 14, 3.1), -1, 1); conector(THREE, grp, 34, -hh, -F + 8, F - 8);
+    },
+  };
+  // Virtua Racing: el del chip SVP, alto y con el asa arriba.
+  M.mdvr = {
+    w: 108, h: 111, d: 22, col: '#1b1c1f', name: 'Cartucho', label: [-43, -2.4, 42.7, 38.7], tono: [[0.3, 0.7, 0.7, 0.82]],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, TO = [[-44, -20], [44, -20]], A = [-15.5, -12, 15.5, 4], cur = (x) => 2.6 * (x / 43) ** 2;
+      cuerpoMd(THREE, grp, mat, { w, h, F, R: 5, X: [L[0] - 0.7, L[2] + 0.7, -34, 34, A[0], A[2]], Y: [L[1] - 0.7, L[3] + 0.7, 40.8, 46.9, A[1], A[3], -2], arr: (x) => { const a = Math.abs(x); return hh - 0.0011 * a * a - (a > hw - 8 ? 8 - Math.sqrt(Math.max(0, 64 - (a - hw + 8) ** 2)) : 0); }, aba: (x) => { const a = Math.abs(x) - hw + 4; return -hh + (a > 0 ? 4 - Math.sqrt(Math.max(0, 16 - a * a)) : 0); }, filo: () => 3.4,
+        hondo: (x, y) => 1.4 * suave((-3 - y + cur(x)) / 3) + hueco(cajaR(x, y - cur(x) * suave((14 - y) / 16), [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, L[3] + 0.7], 6.4), 0.6) + hueco(cajaR(x, y, [-26, 41.6, 26, 46.9], 2.6), 1.8, 1) + (y < -5 ? junta(Math.abs(x) - 34, 0.45, 0.7) : 0), detras: detrasMd(TO, ASA(30), A) });
+      const s = new THREE.Shape(), n = 30, r = 6; s.moveTo(L[0] + r, L[3]); s.quadraticCurveTo(L[0], L[3], L[0], L[3] - r); s.lineTo(L[0], L[1] + 2.6 + r); s.quadraticCurveTo(L[0], L[1] + 2.6, L[0] + r, L[1] + cur(L[0] + r)); for (let i = 0; i <= n; i++) { const x = L[0] + r + ((L[2] - L[0] - 2 * r) * i) / n; s.lineTo(x, L[1] + cur(x)); } s.quadraticCurveTo(L[2], L[1] + 2.6, L[2], L[1] + 2.6 + r); s.lineTo(L[2], L[3] - r); s.quadraticCurveTo(L[2], L[3], L[2] - r, L[3]); s.closePath(); pegaForma(THREE, grp, lab, L, F - 0.6 + 0.06, s); chapaMd(THREE, grp, mat, [[-5, -39.6], [5, -39.6], [0, -43.9]], F - 1.4); grabado(THREE, grp, [-7, -46, 7, -37], F - 0.85, 'mdvr-flecha', (x) => { x.lineWidth = 0.35; x.beginPath(); x.moveTo(-5, 39.6); x.lineTo(5, 39.6); x.lineTo(0, 43.9); x.closePath(); x.stroke(); }, 1, { luz: 0.35, sombra: 0.9 });
+      finMd(THREE, grp, mat, F, hh, TO, A, 8);
+    },
+  };
+  // Cuál es: por el juego, por la forma de la foto o, si no hay, por la compañía y la edición de la portada.
+  const amarilla = (v) => { const c = v.mediana([[0.02, 0.14, 0.1, 0.3]]).c; return !!c && c[0] - c[2] > 60; };
+  function edicionMd(v, label, ed, titulo, marca) {
+    const t = clave(titulo), a = v ? v.asp : 0, e = /electronic arts|ea sports|\bea\b/i.test(marca || ''), ac = /accolade|ballistic/i.test(marca || ''), co = /code ?masters/i.test(marca || ''), J = /^(micromachines(2|96|military|turbotournament)|petesampras|supersk?idmarks)/.test(t);
+    if (/^virtuaracing/.test(t) && (!a || a < 1.02)) return 'mdvr'; if (/sonic.*knuckles/.test(t) && (!a || (a > 1.38 && a < 1.48))) return 'mdsk';
+    if (a) return a > 1.02 && a < 1.2 ? (amarilla(v) ? 'mdea' : 'mdac') : a > 1.24 && a < 1.36 ? (J ? 'mdjc' : 'mdco') : a > 1.562 ? 'mdjp' : 'md';
+    if (co && ed !== 'jp') return J ? 'mdjc' : 'mdco'; if (e) return 'mdea'; if (ac) return 'mdac'; return ed === 'jp' ? 'mdjp' : 'md';
+  }
+
   // Tarjetas de DS y 3DS: la pegatina con la esquina cortada, el reborde de abajo, la esquina de abajo a la izquierda muy
   // redonda y, detrás, el peine de los contactos con su placa verde. La de 3DS lleva la pestaña arriba a la derecha.
   const card = (tab) => ({
@@ -576,26 +812,71 @@
     },
   };
 
-  // Neo Geo AES (5.23.0): el más grande. El centro sube por arriba y ahí va la pegatina, hundida y abierta por el borde; abajo,
-  // seis rayas partidas en cuatro tramos.
+  // Neo Geo AES (rehecho mirando fotos de uno de verdad): dos conchas con la junta alrededor y una acanaladura que baja por los lados;
+  // la pegatina dobla por el canto de arriba; seis rayas abajo que dan la vuelta a las esquinas; detrás, las rejillas; y las dos placas.
+  // La etiqueta: de frente, la foto; lo que dobla hacia arriba no sale en ninguna foto y se sigue con sus mismos colores.
+  function etiquetaDoblada(THREE, grp, src, [x0, y0, x1], hh, z, R, atras) {
+    if (!src || !src.img) return;
+    const yt = hh, lh = yt - y0, top = z - R - atras, cv = labelCanvas(src, x1 - x0, lh), k = cv.height / lh, ex = Math.round(top * k), c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height + ex;
+    const x = c.getContext('2d'), fr = Math.round(1.6 * k); x.save(); x.filter = `blur(${Math.round(k * 1.1)}px)`; x.translate(0, ex + fr * 0.5); x.scale(1, -1); x.drawImage(cv, 0, fr * 0.5, cv.width, fr, -6, 0, cv.width + 12, ex + fr); x.restore(); x.drawImage(cv, 0, ex);
+    const g0 = x.createLinearGradient(0, ex - fr, 0, ex + fr); g0.addColorStop(0, 'rgba(0,0,0,0)'); g0.addColorStop(0.5, 'rgba(0,0,0,.22)'); g0.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g0; x.fillRect(0, ex - fr, c.width, fr * 2);
+    if (!src.whole && sinLogo(cv)) { // en las de verdad el «NEO GEO» blanco cae justo en lo que dobla hacia arriba
+      const an = cv.width * 0.232, al = ex - k * 0.6; x.fillStyle = '#0b0b0c'; x.fillRect(0, 0, an, al); x.fillStyle = '#d6d6d6'; const f = '700 40px Georgia, "Times New Roman", serif', X = an * 0.2, w = an * 0.66, h = al * 0.36;
+      palabra(x, 'NEO', X, al * 0.1, w, h, { f }); palabra(x, 'GEO', X, al * 0.56, w, h, { f }); x.fillRect(X, al * 0.5, w, Math.max(1, k * 0.15));
+    }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const H = lh + top, L = [], r = 3, pos = [], nor = [], uv = [], idx = []; // L: [y, z, ny, nz, v, cuánto se mete por la esquina redonda]
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI / 2; L.push([y0 + r * (1 - Math.cos(a)), z, 0, 1, (r * (1 - Math.cos(a))) / H, r * (1 - Math.sin(a))]); }
+    for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI / 2, y = yt - R + Math.sin(a) * R; L.push([y, z - R + Math.cos(a) * R, Math.sin(a), Math.cos(a), (y - y0) / H, 0]); }
+    L.push([yt, atras, 1, 0, 1, 0]);
+    L.forEach(([y, zz, ny, nz, v, m], i) => { for (const X of [x0 + m, x1 - m]) { pos.push(X, y, zz); nor.push(0, ny, nz); uv.push((X - x0) / (x1 - x0), v); } if (i) { const q = i * 2; idx.push(q - 2, q - 1, q, q, q - 1, q + 1); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({ map: tex, color: 0xd2d2d2, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.3 })); m.receiveShadow = true; grp.add(m);
+  }
+  // ¿Es la pegatina occidental (columna negra a la izquierda) y en la foto no se ve el «NEO GEO»?
+  function sinLogo(cv) {
+    try {
+      const w = Math.round(cv.width * 0.2), h = Math.round(cv.height * 0.26), d = cv.getContext('2d').getImageData(Math.round(cv.width * 0.02), Math.round(cv.height * 0.03), w, h).data; let os = 0, bl = 0, n = 0, ra = 0, m = 0;
+      for (let i = 0; i < d.length; i += 28) { const a = Math.max(d[i], d[i + 1], d[i + 2]), b = Math.min(d[i], d[i + 1], d[i + 2]); n++; if (a < 75) os++; else if (b > 120 && a - b < 45) bl++; if (i < w * h * 0.6) { m++; if (a >= 75 && a - b > 45) ra++; } }
+      return os / n > 0.5 && bl / n < 0.03 && ra / m > 0.08; // las dos rayas de color llegan hasta arriba; en la japonesa no hay
+    } catch (e) { return false; }
+  }
   M.neogeo = {
     w: 190.5, h: 146, d: 31.75, col: '#19191b', name: 'Cartucho',
     label: [-43.8, 8.9, 44, 72.6], tono: [[0.08, 0.5, 0.92, 0.77]],
     build(THREE, grp, mat, col, lab) {
-      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, R = 2.6, RA = [0, 1, 2, 3, 4, 5].map((i) => -46.6 - i * 4), G = [-66, 0, 66];
-      const esq = (a, r) => (a > hw - r ? r - Math.sqrt(Math.max(0, r * r - (a - hw + r) ** 2)) : 0), arr = (x) => { const a = Math.abs(x); return hh - 5.2 * suave((a - 47) / 17) - 0.9 * suave((a - 64) / 26) - esq(a, 5); }, aba = (x) => -hh + esq(Math.abs(x), 5);
-      const P = []; for (const x of lineas(-hw, hw, 2, [-hw + 0.5, -hw + 1.4, -hw + 3, hw - 3, hw - 1.4, hw - 0.5])) P.push([x, aba(x)]); for (const x of lineas(-hw, hw, 1.4, [-hw + 0.5, -hw + 1.4, -hw + 3, hw - 3, hw - 1.4, hw - 0.5]).reverse()) P.push([x, arr(x)]);
-      const base = { X: lineas(-hw, hw, 1.1, [-hw, hw, -hw + 1, hw - 1, -hw + 2, hw - 2, L[0] - 0.7, L[2] + 0.7, ...G.flatMap((g) => [g - 1.5, g + 1.5])]), Y: lineas(-hh, hh, 0.9, [-hh, hh, hh - 1.2, hh - 7, L[1] - 0.7, ...RA.flatMap((y) => [y - 0.9, y + 0.9]), -hh + 1.2]), izq: () => -hw, der: () => hw, arr, aba,
-        canto: (x, y) => Math.max(canto(hw - Math.abs(x), R), canto(arr(x) - y, 1.9, R), canto(y - aba(x), 1.6, R)) };
-      const rayas = (x, y) => { if (y > -44) return 0; const g = Math.min(...G.map((q) => Math.abs(x - q))), s = suave((g - 1.3) / 0.5) * suave((hw - 1.2 - Math.abs(x)) / 0.8); return s * Math.max(...RA.map((q) => hueco(Math.abs(y - q) - 1, 1.1, 0.5))); };
-      const zb = piel(THREE, grp, mat, F, { ...base, hondo: (x, y) => rayas(x, y) + hueco(cajaR(x, y, [L[0] - 0.8, L[1] - 0.8, L[2] + 0.8, 120], 4), 0.8, 0.4) });
-      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F - 0.8 + 0.06, [0.6, 0.6, 3.6, 3.6], 1, 0, 1);
-      // Detrás: las mismas rayas, los cuatro tornillos y el recuadro de los avisos.
-      const TO = [[-84, 52], [84, 52], [-84, -36], [84, -36]], A = [-38, 2, 38, 44];
-      const za = piel(THREE, grp, mat, F, { ...base, X: lineas(-hw, hw, 1.1, [-hw, hw, -hw + 1, hw - 1, -hw + 2, hw - 2, -84, 84, A[0], A[2], ...G.flatMap((g) => [g - 1.5, g + 1.5])]), hondo: (x, y) => rayas(x, y) + hueco(Math.min(...TO.map(([a, b]) => Math.hypot(x - a, y - b))) - 3, 3, 0.5) + hueco(cajaR(x, y, [A[0] - 0.5, A[1] - 0.5, A[2] + 0.5, A[3] + 0.5], 1.6), 0.5) }, -1);
-      paredes(THREE, grp, mat, P, za, zb); for (const [x, y] of TO) cabeza(THREE, grp, x, y, -F + 2.4, -1, 2.3);
-      avisos(THREE, grp, 'neogeo-avisos', A, -F + 0.44, '#1b1b1e', '#d9d9de', (x) => { renglones(x, ['CAUTION'], 4, 6, 2.6, 2); renglones(x, ['• TURN THE POWER OFF BEFORE INSERTING', '   OR REMOVING THE CARTRIDGE.', '• DO NOT TOUCH THE TERMINALS OR', '   LET THEM GET WET.', '• DO NOT TAKE THE CARTRIDGE APART.', '• KEEP IT AWAY FROM EXTREME HEAT', '   AND COLD.'], 4, 11.4, 2.2, 4); });
-      conector(THREE, grp, 78, -hh, -F + 6, F - 6);
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, R = 2.6, RT = 4.6, HU = 0.5, RA = [0, 1, 2, 3, 4, 5].map((i) => -46.6 - i * 4), G = [-66, 0, 66], BO = 74, BZ = F - 4.2, CAN = 3.3;
+      const esq = (a, r) => (a > hw - r ? r - Math.sqrt(Math.max(0, r * r - (a - hw + r) ** 2)) : 0), alto = (x) => { const a = Math.abs(x); return hh - 5.2 * suave((a - 47) / 17) - 0.9 * suave((a - 64) / 26) - esq(a, 4); }, aba = (x) => -hh + esq(Math.abs(x), 3);
+      const enEt = (x) => x > L[0] - 0.7 && x < L[2] + 0.7, arrF = (x) => alto(x) - (enEt(x) ? HU : 0), raya = (y) => (y > -44 ? 0 : Math.max(...RA.map((q) => hueco(Math.abs(y - q) - 1, 1.1, 0.5)))), der = (y) => hw - raya(y), izq = (y) => -der(y);
+      const bordes = [hw - 4, hw - 3, hw - 2, hw - 1.3, hw - 0.7, hw - 0.3].flatMap((v) => [v, -v]), YR = lineas(-hh + 3, alto(hw - 4) - 4, 3, [], [[-69, -44, 0.35]]);
+      // Contorno, metido «q» mm: abajo, lado derecho, arriba y lado izquierdo.
+      const cont = (arr, q, conRaya, boca) => {
+        const P = [], e = (x) => x * (1 - q / hw), ab = lineas(-hw, hw, 3, [...bordes, -BO, BO]), la = YR;
+        for (const x of ab) { if (boca && Math.abs(x) < BO + 0.1) { if (Math.abs(x) > BO - 0.1) { const y = -hh + 27; P.push(x < 0 ? [x, aba(x) + q] : [x, y], x < 0 ? [x, y] : [x, aba(x) + q]); } } else P.push([e(x), aba(x) + q]); }
+        for (const y of la) P.push([(conRaya ? der(y) : hw) - q, y]);
+        for (const x of lineas(-hw, hw, 1.4, [...bordes, L[0] - 0.7, L[2] + 0.7]).reverse()) P.push([e(x), arr(x) - q]);
+        for (const y of [...la].reverse()) P.push([-(conRaya ? der(y) : hw) + q, y]); return P;
+      };
+      const X = lineas(-hw, hw, 1.2, [-hw, hw, ...bordes, L[0] - 0.7, L[2] + 0.7, ...G.flatMap((g) => [g - 1.5, g + 1.5])]), Y = lineas(-hh, hh, 1, [-hh, hh, hh - 1, hh - 2, hh - 3, hh - 5.2, hh - 6.2, hh - 7.4, hh - 8.6, L[1] - 0.7, ...RA.flatMap((y) => [y - 0.9, y + 0.9]), -hh + 1.2]);
+      const base = (arr) => ({ X, Y, izq, der, arr, aba, canto: (x, y) => Math.max(canto(hw - Math.abs(x), R), canto(arr(x) - y, RT), canto(y - aba(x), 1.4)) });
+      const rayas = (x, y) => (y > -44 ? 0 : suave((Math.min(...G.map((q) => Math.abs(x - q))) - 1.3) / 0.5) * raya(y));
+      const zf = piel(THREE, grp, mat, F, { ...base(arrF), hondo: (x, y) => rayas(x, y) + hueco(cajaR(x, y, [L[0] - 0.7, L[1] - 0.7, L[2] + 0.7, 120], 3.6), HU, 0.3) });
+      etiquetaDoblada(THREE, grp, lab, L, hh - HU + 0.05, F - HU + 0.05, RT, -0.2);
+      // Detrás: las mismas rayas y, en las esquinas de arriba, seis rejillas que se alargan hacia abajo.
+      const RE = [19, 19, 20, 24, 31, 44].map((l, i) => [hh - 15 - i * 6.6, hw - 5.5 - l, hw - 5.5]), reja = (x, y) => Math.min(...RE.map(([q, a, b]) => { const u = Math.abs(x), m = Math.max(a + 1.5, Math.min(b - 1.5, u)); return Math.hypot(u - m, y - q); })) - 1.5;
+      const zd = piel(THREE, grp, mat, F, { ...base(alto), X: lineas(-hw, hw, 1.2, [-hw, hw, ...bordes, ...G.flatMap((g) => [g - 1.5, g + 1.5]), ...RE.flatMap(([, a]) => [a, -a])]), Y: lineas(-hh, hh, 1, [...Y.filter((y) => y < -43 || y > hh - 9), ...RE.flatMap(([q]) => [q - 1.4, q - 0.9, q + 0.9, q + 1.4])]), hondo: (x, y) => rayas(x, y) + (y > 10 ? hueco(reja(x, y), 2.6, 0.4) : 0) }, -1);
+      // Los cantos: la junta es una raja fina que se abre en acanaladura desde los hombros hasta encima de las rayas.
+      const abre = (x, y) => { const s = Math.min(Math.abs(x) - 60, y + 41); return s <= 0 ? 0.14 : s < CAN ? Math.max(0.14, Math.sqrt(CAN * CAN - (CAN - s) ** 2)) : CAN; }, boca = (x, y) => y < -hh + 1 && Math.abs(x) < BO;
+      paredes(THREE, grp, mat, cont(arrF, 0, true), (x, y) => (boca(x, y) ? BZ : abre(x, y)), zf, true); paredes(THREE, grp, mat, cont(alto, 0, true), zd, (x, y) => (boca(x, y) ? -BZ : -abre(x, y)), true);
+      // Por dentro de la raja: el fondo de la acanaladura y el nervio de en medio.
+      const nucleo = (q, z, m) => { const s = new THREE.Shape(); cont((X) => alto(X) - (Math.abs(X) < 46 ? 1.2 : 0), q, false, true).forEach((p, i) => (i ? s.lineTo(...p) : s.moveTo(...p))); s.closePath(); const g = new THREE.ExtrudeGeometry(s, { depth: z * 2, bevelEnabled: false }); g.translate(0, 0, -z); const o = new THREE.Mesh(g, m); o.receiveShadow = true; grp.add(o); };
+      const hondo = mat.clone(); hondo.color.multiplyScalar(0.45); nucleo(1.7, CAN + 1.4, hondo); nucleo(0.45, 1.5, mat);
+      const tope = new THREE.Mesh(new THREE.BoxGeometry(L[2] - L[0] + 1.4, 2, 0.3), mat); tope.position.set(0, hh - 1.02, -0.36); grp.add(tope);
+      // La boca: dos placas con sus contactos.
+      const dentro = new THREE.Mesh(new THREE.BoxGeometry(BO * 2, 27, BZ * 2), new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 0.9, side: THREE.BackSide })); dentro.position.set(0, -hh + 13.5 + 0.3, 0); grp.add(dentro);
+      const crema = new THREE.MeshStandardMaterial({ color: 0xcfc7a6, roughness: 0.6 }), oro = new THREE.MeshStandardMaterial({ color: 0xd9ad4c, metalness: 1, roughness: 0.3 }), N = 60, M4 = new THREE.Matrix4(), pin = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, 9, 0.12), oro, N * 4); let n = 0;
+      for (const [z, a] of [[4.6, 66], [-3.6, 69]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(a * 2, 22, 1.6), crema); b.position.set(0, -hh + 14.5, z); b.receiveShadow = true; grp.add(b); for (const s of [-1, 1]) for (let i = 0; i < N; i++) pin.setMatrixAt(n++, M4.makeTranslation(-a + 3 + ((a * 2 - 6) * i) / (N - 1), -hh + 8.4, z + s * 0.83)); }
+      grp.add(pin);
     },
   };
 
@@ -605,8 +886,8 @@
   const P = '(pokemon|pocket monsters?)\\b.*';
   const ESPECIALES = {
     gb: [[P + '(red|rojo|roja|rouge|rote|rossa)\\b', { col: '#d8260f' }], [P + '(blue|azul|bleue|blaue|blu)\\b', { col: '#2650b4' }], [P + '(yellow|amarill[ao]|jaune|gelbe|gialla|pikachu)\\b', { col: '#f0bd12' }], [P + '(green|verde|midori)\\b', { col: '#1e9a3a' }],
-      [P + '(gold|oro|or|goldene|kin)\\b', { col: '#b8962e', brillo: 1 }], [P + '(silver|plata|argent|silberne|argento|gin)\\b', { col: '#b4b8bf', brillo: 1 }], [P + '(crystal|cristal|kristall|cristallo)\\b', { col: '#6fa6b4', brillo: 1, gbc: 1 }],
-      ['donkey kong land( (2|ii|3|iii))?\\b', { col: '#f0b41c' }], ['kirby.*tilt|korokoro kirby', { col: '#e58fb0', gbc: 1 }]],
+      [P + '(gold|oro|or|goldene|kin)\\b', { col: '#b8962e', brillo: 1 }], [P + '(silver|plata|argent|silberne|argento|gin)\\b', { col: '#b4b8bf', brillo: 1 }], [P + '(crystal|cristal|kristall|cristallo)\\b', { col: '#5690a2', brillo: 1, gbc: 1 }],
+      ['donkey kong land( (2|ii|3|iii))?\\b', { col: '#f0b41c' }], ['kirby.*tilt|korokoro kirby', { col: '#b94a63', gbc: 1, ovalo: 1 }]],
     gba: [[P + '(ruby|rubi|rubis|rubin|rubino)\\b', { col: '#d3141c', trans: 1 }], [P + '(sapphire|zafiro|saphir|zaffiro)\\b', { col: '#1c4fd0', trans: 1 }], [P + '(emerald|esmeralda|emeraude|smaragd|smeraldo)\\b', { col: '#10a548', trans: 1 }],
       [P + '(fire ?red|rojo ?fuego|rouge ?feu|feuerrote?|rosso ?fuoco)\\b', { col: '#e8522a' }], [P + '(leaf ?green|verde ?hoja|vert ?feuille|blattgrune?|verde ?foglia)\\b', { col: '#35b04a' }],
       ['drill dozer|screw breaker', { col: '#7d4f3d', alto: 11.1, rayas: 1 }], ['wario ?ware.*twisted|mawaru made in wario', { col: '#54565c', alto: 19, trans: 1 }], ['boktai|bokura no taiyou', { col: '#b9c4bd', alto: 9.7, trans: 1 }], ['yoshi.*(topsy|universal gravitation)|yoshi no banyuuinryoku', { col: '#2f8f4a', alto: 9.2 }],
@@ -621,7 +902,7 @@
   const especial = (tabla, titulo) => { const t = String(titulo || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), e = (ESPECIALES[tabla] || []).find(([r]) => new RegExp('(^|[^a-z])(' + r + ')', 'i').test(t)); return e ? e[1] : {}; };
   // Juegos solo para Game Boy Color (cartucho transparente, sin muesca), para cuando no hay foto que lo diga.
   const SOLO_GBC = new Set(
-    '007theworldisnotenough 10pinbowling 1942 3dpocketpool actionmansearchforbasex airforcedelta akiradx aliceinwonderland aliensthanatosencounter allstarbaseball2000 allstarbaseball2001 aloneinthedarkthenewnightmare austinpowerswhymakemillions austinpowersyeahbabyyeah battletanx benjaminblumcheneinverrucktertagimzoo bibiblocksbergimbannderhexenkugel blastermasterenemybelow bobetbobettelesdompteursdutemps bobthebuilderfixitfun bombermanmaxainversion bombermanselection bugsbunnyincrazycastle4 bulb capcomvssnkmillenniumfight2001 chaorentegongdui checkmate commanderkeen cosmocommand croc croc2 cruisnexotica crystalis cuthbertanthology dancedancerevolutiongb dancedancerevolutiongb3 dancedancerevolutiongbdisneymix denshadego2 diemausverruckteolympiade dieoriginalmoorhuhnjagd disneys102dalmatianspuppiestotherescue disneysaladdin donkeykongcountry doraemonnostudyboygakushuukanjigame dragonballzlegendarysuperwarriors dragonyhm earthwormjimmenace2thegalaxy finalfantasyxfantasywar fushiginodungeonfurainoshirengb2sabakunomajou gameboywars3 ganbaregoemonhoshizorashidynamitesarawaru gedoujianshensoulfalchion grandiaparalleltrippers gremlinsunleashed halloweenracer hamsterclubawasetechuu hamsterparadise3 himesquest hiryunokenretsudengb hunterxhunterkindannohihou janoschdasgroepanamaspiel jetdego jleagueexcitestagegb kaptnblaubardieverruckteschatzsuche kengriffeyjrsslugfest kerokerocowboy kikanshathomassodortounonakamatachi kingofring kinnikubanzukegb3shinseikisurvivalretsuden kirbytiltntumble knightsofthezodiacthephoenixreturns krtljayunddiespielzeugdiebe lemmingsohnomorelemmings lesvisiteurs littlemagic mcdonaldsmonogatarihonobonotenchouikuseigame medarot3kabutoversion medarot3kuwagataversion metalgearsolid metamode mickeysracingadventure micromachines1and2twinturbo missilecommand missionimpossible mobilegolf mobiletrainer monsterrancherexplorer moorhuhn2diejagdgehtweiter mortalkombat4 motocrossmaniacs2 nintamarantarouninjutsugakuenninyuugakushiyounodan nisemonpuzzledamon ohasutadancedancerevolutiongb ottifantenkommandostortebeker oudoroboujingangelversion outrungb pachinkocrmouretsugenjint perfectchoroq pocketcolorbilliards pocketprowrestlingperfectwrestler pocketpuyopuyon popnmusicgb popnmusicgbanimationmelody popnmusicgbdisneytunes projects11 puchicarat pumucklsabenteuerbeidenpiraten pumucklsabenteuerimgeisterschloss rayman rayman2 repugnantbounty residentevil residentevilgaiden roadrash roadsters98 roboponsunversion rpgtsukurugb samuraikid scrabble shantae shinmegamitenseidevilchildrenshironosho shinmegamitenseitradingcardcardsummoner snowboardchampion sonicadventure7 soreikeanpanman5tsunotounoousama spaceinvasionkaratejoe streethero superchinesefighterex supermariobrosdeluxe superrobotpinball swing taxi2 techdeckskateboarding testdrive2001 theadventuresofthesmurfs theemperorsnewgroove theflintstonesburgertimeinbedrock thegrinch thejunglebookmowgliswildadventure thelegendofzeldaoracleofages thelegendofzeldaoracleofseasons thesimpsonsnightofthelivingtreehouseofhorror tomandjerry tombraidercurseofthesword tonyhawksproskater uefa2000 ultimatepaintball warlocked wendydertraumvonarizona wendyeverywitchway wwfbetrayal xenawarriorprincess xmenmutantacademy xmenmutantwars xmenwolverinesrage xtremesports yixingvstiexuezhanshi yogibeargreatballoonblast yugiohdarkduelstories yugiohduelmonsters4battleofgreatduelistjounouchideck yugiohduelmonsters4battleofgreatduelistkaibadeck zidanefootballgeneration zoboomafooplaytimeinzobooland zookhero2 zookheroz'.split(' '));
+    '007theworldisnotenough 10pinbowling 1942 3dpocketpool actionmansearchforbasex airforcedelta akiradx alfredsadventure aliceinwonderland aliensthanatosencounter allstarbaseball2000 allstarbaseball2001 aloneinthedarkthenewnightmare austinpowerswhymakemillions austinpowersyeahbabyyeah battletanx benjaminblumcheneinverrucktertagimzoo bibiblocksbergimbannderhexenkugel blastermasterenemybelow bobetbobettelesdompteursdutemps bobthebuilderfixitfun bombermanmaxainversion bombermanselection bugsbunnyincrazycastle4 bulb cannonfodder capcomvssnkmillenniumfight2001 chaorentegongdui checkmate commanderkeen cosmocommand croc croc2 cruisnexotica crystalis cuthbertanthology cybertiger dancedancerevolutiongb dancedancerevolutiongb3 dancedancerevolutiongbdisneymix dangodash denshadego2 diemausverruckteolympiade dieoriginalmoorhuhnjagd disneys102dalmatianspuppiestotherescue disneysaladdin donkeykongcountry doraemonnostudyboygakushuukanjigame dragonballzlegendarysuperwarriors dragonwarrioriii dragonyhm earthwormjimmenace2thegalaxy finalfantasyxfantasywar fushiginodungeonfurainoshirengb2sabakunomajou gameboywars3 ganbaregoemonhoshizorashidynamitesarawaru gedoujianshensoulfalchion grandiaparalleltrippers grandtheftauto grandtheftauto2 gremlinsunleashed halloweenracer hamsterclubawasetechuu hamsterparadise3 harrypotterandthechamberofsecrets harrypotterandthephilosophersstone harrypotterandthesorcerersstone himesquest hiryunokenretsudengb hunterxhunterkindannohihou janoschdasgroepanamaspiel jetdego jleagueexcitestagegb kaptnblaubardieverruckteschatzsuche kengriffeyjrsslugfest kerokerocowboy kikanshathomassodortounonakamatachi kingofring kinnikubanzukegb3shinseikisurvivalretsuden kirbytiltntumble knightsofthezodiacthephoenixreturns krtljayunddiespielzeugdiebe lemmingsohnomorelemmings lesvisiteurs littlemagic lufiathelegendreturns mariogolf mariotennis mcdonaldsmonogatarihonobonotenchouikuseigame medarot3kabutoversion medarot3kuwagataversion metalgearsolid metalwalker metamode mickeysracingadventure micromachines1and2twinturbo missilecommand missionimpossible mobilegolf mobiletrainer monsterrancherexplorer moorhuhn2diejagdgehtweiter mortalkombat4 motocrossmaniacs2 mrnutz nintamarantarouninjutsugakuenninyuugakushiyounodan nisemonpuzzledamon ohasutadancedancerevolutiongb ottifantenkommandostortebeker oudoroboujingangelversion outrungb pachinkocrmouretsugenjint perfectchoroq perfectdark pocketcolorbilliards pocketprowrestlingperfectwrestler pocketpuyopuyon pokemoncardgb2grdansanjou pokemoncrystalversion pokemonpuzzlechallenge popnmusicgb popnmusicgbanimationmelody popnmusicgbdisneytunes projects11 puchicarat pumucklsabenteuerbeidenpiraten pumucklsabenteuerimgeisterschloss queenfighters2000 rayman rayman2 repugnantbounty residentevil residentevilgaiden roadrash roadsters98 roboponsunversion rpgtsukurugb samuraikid scrabble shantae shinmegamitenseidevilchildrenshironosho shinmegamitenseitradingcardcardsummoner snowboardchampion sonicadventure7 soreikeanpanman5tsunotounoousama spaceinvasionkaratejoe streethero superchinesefighterex supermariobrosdeluxe superrobotpinball swing taxi2 techdeckskateboarding testdrive2001 theadventuresofthesmurfs theemperorsnewgroove theflintstonesburgertimeinbedrock thegrinch thejunglebookmowgliswildadventure thelegendofzeldaoracleofages thelegendofzeldaoracleofseasons thesimpsonsnightofthelivingtreehouseofhorror tomandjerry tombraider tombraidercurseofthesword tonyhawksproskater uefa2000 ultimatepaintball warioland3 warlocked wendydertraumvonarizona wendyeverywitchway wormsarmageddon wwfbetrayal xenawarriorprincess xmenmutantacademy xmenmutantwars xmenwolverinesrage xtremesports xtremewheels yixingvstiexuezhanshi yogibeargreatballoonblast yugiohdarkduelstories yugiohduelmonsters4battleofgreatduelistjounouchideck yugiohduelmonsters4battleofgreatduelistkaibadeck zidanefootballgeneration zoboomafooplaytimeinzobooland zookhero2 zookheroz'.split(' '));
   const clave = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]|[(\[].*$/g, '').replace(/[^a-z0-9]/g, '');
 
   // Mira la foto de un cartucho portátil: dónde está dentro de la imagen, el color del plástico y si tiene la muesca.
@@ -642,30 +923,34 @@
   // «titulo» y «consola» solo hacen falta en los cartuchos de Game Boy, Game Boy Color y Advance.
   function portatil(THREE, kind, { photo, label, cover, titulo, consola }) {
     const es = especial(kind, titulo), v = photo && mira(photo), cerca = (a, b, t) => Math.abs(a / b - 1) < t;
-    let modelo = kind, alto = es.alto || 0, col = es.col, lab = null;
+    const vibra = kind === 'gb' && (v ? v.asp < 0.79 : label ? asp(label) > 1.9 : consola === 'gbc' && VIBRA.test(clave(titulo)));
+    let vivo = !!es.col, modelo = kind, alto = es.alto || 0, col = es.col, lab = null;
     if (kind === 'gb' && (consola === 'gbc' || es.gbc)) {
       let sin = es.gbc || SOLO_GBC.has(clave(titulo));
       if (v && !sin) { const q = v.mediana([[0.925, 0.02, 0.96, 0.042]]), l = v.mediana([[0.7, 0.02, 0.86, 0.042]]); sin = q.lleno > 0.4 && !!l.c && q.c.reduce((a, n, i) => a + Math.abs(n - l.c[i]), 0) < 100; }
-      if (sin) modelo = 'gbc'; else if (!col) col = '#3f4144';
+      if (vibra) modelo = 'gbv'; else if (es.ovalo) modelo = 'gbk'; else if (sin) modelo = 'gbc'; else if (!col) col = '#3f4144';
     }
     if (kind === 'gba' && v && v.asp > 1 && v.asp < 1.5) alto = M.gba.w / v.asp - M.gba.h;
-    const m = M[modelo], L = m.pega ? m.pega(alto) : m.label, trans = !!es.trans || modelo === 'gbc', h = m.h + alto, vale = v && cerca(v.asp, m.w / h, 0.08);
-    if (v && !(es.col && (es.trans || es.brillo || es.gbc))) { const c = v.mediana(kind === 'gba' ? [[0.055, 1 - 18 / h, 0.11, 1 - 3 / h], [0.89, 1 - 18 / h, 0.945, 1 - 3 / h], [0.1, 0.02, 0.9, 0.06]] : [[0.05, 0.3, 0.1, 0.95], [0.9, 0.3, 0.95, 0.95], [0.1, 0.02, 0.8, 0.05]]).c; if (c && vale) col = `rgb(${c.join(',')})`; }
+    const m = M[modelo], L = m.pega ? m.pega(alto) : m.label, clara = /^gb[ckv]$/.test(modelo), trans = !!es.trans || clara, h = m.h + alto, vale = v && cerca(v.asp, m.w / h, 0.08);
+    if (v && !(es.col && (es.trans || es.brillo || es.gbc))) { const c = v.mediana(modelo === 'gbv' ? [[0.015, 0.6, 0.05, 0.95], [0.95, 0.6, 0.985, 0.95]] : kind === 'gba' ? [[0.055, 1 - 18 / h, 0.11, 1 - 3 / h], [0.89, 1 - 18 / h, 0.945, 1 - 3 / h], [0.1, 0.02, 0.9, 0.06]] : [[0.05, 0.3, 0.1, 0.95], [0.9, 0.3, 0.95, 0.95], [0.1, 0.02, 0.8, 0.05]]).c; if (c && vale) col = `rgb(${c.join(',')})`; }
     col = col || m.col;
+    // El transparente es gris humo: de la foto solo se coge el tono, que lo que se ve es sobre todo la placa de dentro.
+    if (clara && !es.col && col !== m.col) { const a = new THREE.Color(col), b = { h: 0, s: 0, l: 0 }; a.getHSL(b); vivo = b.s > (modelo === 'gbv' ? 0.35 : 0.5) && (b.h < 0.2 || b.h > 0.5); if (vivo) { const q = { h: 0, s: 0, l: 0 }; a.getHSL(q, THREE.SRGBColorSpace); a.setHSL(q.h, Math.max(0.75, q.s), Math.min(0.5, Math.max(0.42, q.l)), THREE.SRGBColorSpace); } col = '#' + (vivo ? a : new THREE.Color(m.col).lerp(a, 0.3)).getHexString(); }
     if (label) lab = { img: label };
     else if (vale) { const [a, b, c, d] = v.box, X = (mm) => a + ((mm + m.w / 2) / m.w) * (c - a), Y = (mm) => d - ((mm + m.h / 2) / h) * (d - b); lab = { img: photo, crop: [X(L[0] + 0.25), Y(L[3] - 0.25), X(L[2] - 0.25), Y(L[1] + 0.25)] }; }
     else if (photo) { const z = [(L[0] + m.w / 2) / m.w, (m.h / 2 - L[3]) / m.h, (L[2] + m.w / 2) / m.w, (m.h / 2 - L[1]) / m.h], f = findLabel(photo, z); lab = { img: photo, crop: f ? f.rect : z }; }
     else if (cover) lab = { img: cover, whole: true };
-    const grp = new THREE.Group(), mat = plastic(THREE, shade(THREE, col, trans ? 0.72 : 0.52 + 0.34 * Math.min(1, claro(THREE, col) / 0.3)), trans ? { transparent: true, opacity: 0.66, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25 } : {});
-    if (es.brillo) { mat.map = unaVez('brillantina', () => brillantina(THREE)); mat.metalness = 0.12; }
-    const size = m.build(THREE, grp, mat, col, lab, { trans, alto, rayas: es.rayas, sinNombre: consola && !/^gb[ac]?$/.test(consola) }) || [m.w, m.h, m.d];
-    if (trans) transparente(THREE, grp, col);
+    const grp = new THREE.Group(), mat = plastic(THREE, shade(THREE, col, trans ? (clara ? (vivo ? 0.42 : 0.6) : 0.72) : 0.52 + 0.34 * Math.min(1, claro(THREE, col) / 0.3)), trans ? { transparent: true, opacity: clara ? (vivo ? 0.5 : modelo === 'gbv' ? 0.24 : 0.16) : 0.66, roughness: clara ? 0.16 : 0.3, clearcoat: clara ? 1 : 0.6, clearcoatRoughness: clara ? 0.12 : 0.25 } : {});
+    if (es.brillo && !clara) { mat.map = unaVez('brillantina', () => brillantina(THREE)); mat.metalness = 0.12; }
+    const size = m.build(THREE, grp, mat, col, lab, { trans, alto, vivo, brillo: es.brillo, rayas: es.rayas, sinNombre: consola && !/^gb[ac]?$/.test(consola) }) || [m.w, m.h, m.d];
+    if (trans) transparente(THREE, grp, col, clara ? (vivo ? 0.12 : 0.55) : 0.25);
     grp.userData = { size, name: m.name, alto };
     return grp;
   }
   // Qué cartucho es el de cada edición: por la forma de la foto, por la de la pegatina o, si no hay, por la edición de la portada.
   const asp = (im) => im.naturalWidth / im.naturalHeight;
-  function edicion(kind, v, label, ed) {
+  function edicion(kind, v, label, ed, titulo, marca) {
+    if (kind === 'md') return edicionMd(v, label, ed, titulo, marca);
     if (kind === 'nes') return (v ? v.asp > 0.95 : label ? asp(label) > 1.25 : ed === 'jp') ? 'fc' : 'nes';
     if (kind === 'sfc') return (v ? v.asp > 1.5 && v.asp < 1.75 : label ? asp(label) > 1.7 && asp(label) < 2.5 : ed === 'us') ? 'snesus' : 'sfc';
     return kind;
@@ -684,8 +969,8 @@
   }
   function build(THREE, kind, op = {}) {
     if (kind === 'gb' || kind === 'gba') return portatil(THREE, kind, op);
-    const { photo, label, cover, titulo, ed } = op, v = photo && mira(photo);
-    kind = edicion(kind, v, label, ed);
+    const { photo, label, cover, titulo, ed, marca } = op, v = photo && mira(photo);
+    kind = edicion(kind, v, label, ed, titulo, marca);
     const m = M[kind];
     if (!m) return null;
     // Los cartuchos altos de Famicom, con la altura que tengan en la foto.
@@ -701,8 +986,8 @@
     if (kind === 'fc' && vale && !label) { const [a, b, c, d] = v.box, r = lab.crop, X = (f) => ((f - a) / (c - a) - 0.5) * w, Y = (f) => (0.5 - (f - b) / (d - b)) * h; lab.sitio = [Math.max(-47, X(r[0])), Math.max(-h / 2 + 4, Y(r[3])), Math.min(47, X(r[2])), Math.min(h / 2 - 4, Y(r[1]))]; }
     const grp = new THREE.Group(), tono = shade(THREE, col, 0.42 + 0.26 * Math.min(1, claro(THREE, col) / 0.5)), gris = claro(THREE, tono);
     for (const q of ['r', 'g', 'b']) tono[q] = Math.max(0, gris + (tono[q] - gris) * 1.2); // la luz de la escena aclara y apaga el color: así queda como en la foto
-    const mat = plastic(THREE, tono);
-    const size = m.build(THREE, grp, mat, col, lab, { alto }) || [w, h, m.d];
+    const negro = /^md/.test(kind); if (negro) tono.multiplyScalar(0.5); const mat = plastic(THREE, tono); if (negro) mat.envMapIntensity = 0.6; // los de Mega Drive son negros de verdad
+    const size = m.build(THREE, grp, mat, col, lab, { alto, titulo }) || [w, h, m.d];
     grp.userData = { size, name: m.name };
     return grp;
   }

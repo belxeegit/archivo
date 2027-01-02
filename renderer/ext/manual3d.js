@@ -90,7 +90,7 @@
     s.k = ya ? (s.dir > 0 ? 1 : 0) : lim(s.k + (dt * s.dir) / 1.15, 0, 1); if (s.fase === 'sale' && s.k >= 1) { s.fase = 'lee'; B.hints(); }
     const c = s.de.malla || s.de.caja, k1 = suave(s.k / 0.34), k2 = suave((s.k - 0.24) / 0.76); c.updateWorldMatrix(true, false);
     if (s.de.malla) s.v.set(-5 * k1, 0, 24 * k1); else if (s.de.land) s.v.set(s.de.W * 0.95 * k1, 0, 0); else s.v.set(0, s.de.H * 0.95 * k1, 0);
-    c.matrixWorld.decompose(s.A, s.qa, s.Z); s.A.copy(s.v.applyMatrix4(c.matrixWorld)); if (s.rollo) s.qa.multiply(s.qz.setFromEuler(s.e.set(0, 0, s.rollo)));
+    c.matrixWorld.decompose(s.A, s.qa, s.Z); s.A.copy(s.v.applyMatrix4(c.matrixWorld)); const esc = (s.de.malla ? c.parent.getWorldScale(s.Z) : s.Z).x; if (s.rollo) s.qa.multiply(s.qz.setFromEuler(s.e.set(0, 0, s.rollo)));
     if (s.f.gu && s.de.land) s.f.gu.position.z -= 110 * suave(s.k / 0.3); // el cartucho se echa atrás: el manual sale por delante
     // Dónde se lee: que quepa abierto entre el borde de arriba y las ayudas de abajo.
     const H = s.pantalla.clientHeight || 720, bajo = (94 + 2 * lim(0.009 * window.innerWidth, 12, 28)) / H, alto = 1 - bajo - 0.035, tan = Math.tan((cam.fov * Math.PI) / 360), vis = Math.max(ALTO / alto, (2 * pw) / (0.93 * cam.aspect));
@@ -100,7 +100,7 @@
     const lupa = lerp(1, max, s.z), cabe = Math.min(1, (900 * tan) / vis), dist = (cabe * vis) / lupa / 2 / tan, cy = ((bajo - 0.035) / 2) * (vis / lupa) * cabe; // muy ancho: más pequeño, no más lejos, que se metería en la caja
     s.v.set(-(s.px + s.libro.off) * s.z * cabe, cy - s.py * s.z * cabe, -dist).applyQuaternion(cam.quaternion).add(cam.position);
     s.qz.setFromEuler(s.e.set(lerp(-0.1, -0.03, s.z) + s.gy * (1 - s.z), s.gx * (1 - s.z), 0)).premultiply(cam.quaternion);
-    s.raiz.position.copy(s.A).lerp(s.v, k2); s.raiz.quaternion.copy(s.qa).slerp(s.qz, k2); s.raiz.scale.setScalar(lerp(s.real / ALTO, cabe, k2));
+    s.raiz.position.copy(s.A).lerp(s.v, k2); s.raiz.quaternion.copy(s.qa).slerp(s.qz, k2); s.raiz.scale.setScalar(lerp((s.real / ALTO) * esc, cabe, k2)); // «esc»: las cajas más altas que la balda se ven a escala, y el manual también
     const br = lerp(0.72, 1, k2); for (const x of s.libro.materiales()) x.color.setScalar(br);
     // La sombra que apaga lo de detrás.
     const dv = 1200; s.velo.material.opacity = 0.7 * k2; s.velo.quaternion.copy(cam.quaternion); s.velo.position.set(0, 0, -dv).applyQuaternion(cam.quaternion).add(cam.position); s.velo.scale.set(2.4 * dv * tan * cam.aspect, 2.4 * dv * tan, 1);

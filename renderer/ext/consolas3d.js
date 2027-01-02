@@ -26,6 +26,9 @@
     switch: { esc: 58.3, c: [9.615, -0.302, 0.107], gira: [0, 0.166, 0], mano: 1, led: 0x57ff4a },
     dc: { esc: 71, c: [0, 0.002, -0.12], led: 0xff8a1a, disco: 1 },
     neogeo: { esc: 1, c: [0, 0, 0], led: 0xff2a1a },
+    md: { esc: 10, c: [0, 0.012, 0.064], led: 0xff2a1a },
+    gbc: { esc: 66.75, c: [0, 0, 0], mano: 1, led: 0xff2a1a },
+    xbox: { esc: 47.86, c: [0, -1.22, 3.73], led: 0x6dff3a, disco: 1 },
   };
   const base = () => new URL('consolas3d/', document.baseURI).href;
   let T, Loader;
@@ -215,6 +218,29 @@
       pon(caja(150, 3, 9, { color: 0x1d1e22, roughness: 0.7 }, false), 0.4, 10, -28.8); piloto(new T.BoxGeometry(2.4, 2.4, 0.6), 38, 17.5, 118.7);
       C.asiento = V3(0.4, 12, -28.8); C.apoya = true; C.toca = 0.6; C.alto = 59; C.pon = (o) => { at.rotation.x = o.puerta * 1.56; de.rotation.x = -o.puerta * 1.56; pow.position.x = o.on * 6; };
     },
+    // Mega Drive: la trampilla gris de la ranura cede hacia abajo; el interruptor corre a ON y se enciende la luz roja de la tira blanca.
+    md(C, { separa, pon, piloto }) {
+      const t = separa([0], V3(30, 49.6, -49.6), [-29.5, 48.6, -49.6], [88, 50.6, -30.4]);
+      const q = separa([0], V3(0, 0, 0), [-78.6, 40, 44.4], [-59.6, 70, 56.2]); pon(caja(26.4, 9, 11.8, { color: 0x0a0a0b, roughness: 0.8, side: T.BackSide }, false), -72.2, 46.2, 50.3);
+      pon(caja(121, 36, 21.4, { color: 0x0a0a0c, roughness: 0.9, side: T.BackSide }, false), 29.3, 31.5, -40); pon(caja(100, 3, 8, { color: 0x1d1e22, roughness: 0.7 }, false), 29.3, 15, -40);
+      piloto(new T.SphereGeometry(2.1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), 28.4, 56.2, 56.4);
+      C.asiento = V3(29.3, 37, -40); C.apoya = true; C.toca = 0.84; C.alto = 62; C.pon = (o) => { t.rotation.x = o.puerta * 1.5; q.position.x = -o.on * 6.4; };
+    },
+    // Game Boy Color: el cartucho entra por detrás y por arriba. La pantalla del modelo es un cristal con el logo: la imagen va en una lámina.
+    gbc(C, { mm, lamina, piloto }) {
+      const pan = lamina(mm(0, 0.52, 0.1722), 46.7, 42, 0, 47.6, 42.9); C.pantallas = [pantalla(pan, 'lcd')]; cerca(pan); piloto(new T.CircleGeometry(1.1, 24), -29, 41, 11.62);
+      C.asiento = V3(0, 31, -6); C.entra = V3(0, 80, 0); C.giro = giro(0, Math.PI); C.poseMete = giro(-0.18, Math.PI); C.poseJuega = giro(-0.12, 0); C.radio = 80;
+    },
+    // Xbox: la bandeja va en la franja del logo, hasta la raya del centro. El botón grande la abre y el pequeño la enciende; la luz verde rodea al grande.
+    xbox(C, { pz, separa, grupo, piloto, pon, delante }) {
+      const cx = -64.6, a = -129.4, b = -0.4, hz = delante(cx - 50, 87.6, pz), hb = delante(14, 37, { a: pz[0], b: pz[1] }), plata = { metalness: 0.85, roughness: 0.34 }; for (const i of [2, 3, 5]) { const k = (pz[i].material = pz[i].material.clone()); k.color.set(i === 2 ? 0x9a9da3 : 0xc3c6cb); Object.assign(k, plata); }
+      pz[0].material.roughness = pz[1].material.roughness = 0.62; pz[0].material.color.set(0x0b0b0c); pz[1].material.color.set(0x0b0b0c);
+      pz[4].visible = false; const R0 = 47.9, h = 2.6, r = (R0 * R0 + h * h) / (2 * h), an = Math.asin(R0 / r); pon(malla(new T.SphereGeometry(r, 64, 12, 0, Math.PI * 2, 0, an), { color: 0x268c15, roughness: 0.3, emissive: 0x1d6a10, emissiveIntensity: 0.12 }, false), 0, 107.8 + h - r, 0.1);
+      const g = separa([0, 1, 3], V3(0, 0, 0), [a, 80.6, 114], [b, 94.8, 200]), hu = caja(b - a, 14, 150, { color: 0x050506, roughness: 0.9, side: T.BackSide }, false); pon(hu, cx, 87.7, hz - 80);
+      const ban = bandeja(122, 134, 0x121214); ban.position.set(cx, 83, hz - 76); g.add(ban); piloto(new T.RingGeometry(10.4, 12.6, 48), 0, 37, hb + 0.6);
+      const bot = grupo(V3(0, 0, 119.4), 2); bot.scale.z = 0.3; bot.position.z = hb;
+      C.asiento = V3(cx, 84.8, hz - 76); C.abre1 = 'bandeja'; C.saca = 130; C.alto = 112;
+    },
     gb(C, { pz, grupo }) {
       pz[4].material = C.luz; C.pantallas = [pantalla(pz[14], 'lcd', null, [0.0395, 0.0356, 0.9629, 0.9539])]; C.asiento = V3(-1, 42.5, -13); C.entra = V3(0, 80, 0); C.giro = giro(0, Math.PI);
       C.poseMete = giro(-0.18, Math.PI); C.poseJuega = giro(-0.12, 0); C.radio = 80;
@@ -254,6 +280,6 @@
     const eje = malla(new T.CylinderGeometry(6.8, 7.4, 3, 40), o); eje.position.y = 1.5; G.add(eje); return G;
   }
   // [modelo, autor]: salen en Ajustes → Créditos; los enlaces están en consolas3d/CREDITOS.md.
-  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'Smoggybeard'], ['PlayStation de la tienda', 'ecjhr0awipso'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'MacDrawz'], ['PlayStation 3 Slim', 'Vasily'], ['Dreamcast', 'Zerescas'], ['Neo Geo AES (Printables)', 'Tim Piatek'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'Cianon'], ['Game Boy Advance SP', 'synthetic worlds'], ['Game Boy', 'lokeig'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
-  window.RelicarioConsolas = { creditos, modelo: (p) => !!DEF[p], hay: (p) => !!DEF[p === 'gbc' ? 'gb' : p === 'n3ds' ? '3ds' : p], esMano: (p) => !!(DEF[p] && DEF[p].mano), usa(THREE) { T = THREE; }, carga, pantalla };
+  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'Smoggybeard'], ['PlayStation de la tienda', 'ecjhr0awipso'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'MacDrawz'], ['PlayStation 3 Slim', 'Vasily'], ['Dreamcast', 'Zerescas'], ['Neo Geo AES (Printables)', 'Tim Piatek'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'Cianon'], ['Game Boy Advance SP', 'synthetic worlds'], ['Game Boy', 'lokeig'], ['Game Boy Color', 'willsilvaart'], ['Mega Drive', 'synthetic worlds'], ['Xbox', 'rubikreef'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
+  window.RelicarioConsolas = { creditos, modelo: (p) => !!DEF[p], hay: (p) => !!DEF[p === 'n3ds' ? '3ds' : p === 'megadrive' ? 'md' : p], esMano: (p) => !!(DEF[p] && DEF[p].mano), usa(THREE) { T = THREE; }, carga, pantalla };
 })();

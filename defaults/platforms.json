@@ -322,5 +322,39 @@
         "title": "Anuncios de Neo Geo de otros países (búsqueda en YouTube)"
       }
     ]
+  },
+  "gbc": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Game-Boy-Color-FL.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Nintendo-Game-Boy-Color-FL.jpg?width=1280"
+    ],
+    "photoCredit": "Game Boy Color · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Game+Boy+Color+espa%C3%B1ol",
+        "title": "Anuncios de Game Boy Color en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Game+Boy+Color+TV+commercial",
+        "title": "Anuncios de Game Boy Color de otros países (búsqueda en YouTube)"
+      }
+    ]
+  },
+  "xbox": {
+    "photoUrls": [
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Xbox-Console-Set.png?width=1280",
+      "https://commons.wikimedia.org/wiki/Special:FilePath/Xbox-Console-Set.png"
+    ],
+    "photoCredit": "Xbox · Evan-Amos, Wikimedia Commons, dominio público",
+    "trailers": [
+      {
+        "url": "https://www.youtube.com/results?search_query=anuncio+Xbox+2001+espa%C3%B1ol",
+        "title": "Anuncios de Xbox en España (búsqueda en YouTube)"
+      },
+      {
+        "url": "https://www.youtube.com/results?search_query=Xbox+2001+TV+commercial",
+        "title": "Anuncios de Xbox de otros países (búsqueda en YouTube)"
+      }
+    ]
   }
 }
