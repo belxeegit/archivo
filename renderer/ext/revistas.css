@@ -28,6 +28,11 @@
 .rv-bad { position: absolute; inset: auto 0 0 0; background: rgba(120, 20, 20, .85); font-size: calc(.7 * var(--vw)); padding: calc(.3 * var(--vw)); text-align: center; z-index: 2; }
 .rv-issue.focused { transform: scale(var(--bs-anim-focus-scale, 1.12)); opacity: 1; box-shadow: none; z-index: 2; }
 .rv-issue.focused .rv-cover { box-shadow: 0 0 0 var(--bs-layout-focus-ring, 3px) var(--bs-color-focus, #fff), 0 18px 40px rgba(0, 0, 0, .6); }
+/* Las guías se llaman por su título, que es largo: cabe en dos líneas. */
+.rv-guias .rv-covers, .rv-cont .rv-covers { padding-top: calc(1.5 * var(--vw)); margin-top: calc(-1.5 * var(--vw)); padding-bottom: calc(2.4 * var(--vw)); margin-bottom: calc(-2.4 * var(--vw)); }
+.rv-guias, .rv-cont { margin-bottom: calc(3.2 * var(--vw)); }
+.rv-issue.guia { transform-origin: 50% 25%; }
+.rv-issue.guia b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; }
 .rv-cont .rv-issue { width: calc(8.5 * var(--vw)); }
 .rv-empty { max-width: calc(60 * var(--vw)); margin: auto 0; font-size: calc(1.05 * var(--vw)); line-height: 1.55; }
 .rv-empty pre { background: rgba(0, 0, 0, .45); padding: .8em 1.1em; border-radius: 8px; font-size: .9em; white-space: pre-wrap; }

@@ -1072,12 +1072,13 @@
       if (el.dataset.kind === 'local') { openPdfDoc(d.url, d.title).catch(() => toast('No se ha podido abrir el PDF')); return; }
       if (el.classList.contains('busy')) return;
       el.classList.add('busy'); toast('Bajando «' + d.title + '». Puedes seguir usando la app.');
-      const o = await api.papelOpen(d.id);
+      const o = await api.papelOpen(d.id, { title: d.title, year: d.year, kind: el.dataset.kind, game: g.title, platform: g.platform });
       el.classList.remove('busy');
       if (!o.ok) { toast(o.error); if (/navegador/.test(o.error)) api.openExternal(d.page); return; }
+      if (window.RelicarioRevistas) window.RelicarioRevistas.reload(); // ya sale en «Revistas y guías»
       // Solo se abre si sigues en la pestaña Papel de ese juego; si no, se avisa.
       if (game === g && tab === 'papel' && current() === 'detail') openPdfDoc(o.url, d.title).catch(() => toast('No se ha podido abrir el PDF'));
-      else toast('«' + d.title + '» ya está bajado: lo tienes en Papel');
+      else toast('«' + d.title + '» ya está: lo tienes en Papel y en «Revistas y guías»');
     }));
     if (!focused || !document.contains(focused)) focus(box.querySelector('[data-nav]'), true);
   }

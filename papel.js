@@ -140,11 +140,60 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
     return { ...res, local };
   }
 
-  // Bajar el PDF de un documento de Internet Archive. Devuelve la ruta local.
-  async function openIa(id, progress) {
+  // ---------- Lo bajado, para «Revistas y guías» (revistas.js) ----------
+  // descargas/indice.json: identificador → {title, year, kind: 'guide' | 'mag', game, platform}. El archivo solo lleva el identificador.
+  const downDir = () => path.join(dataDir(), 'papel', 'descargas'), indexFile = () => path.join(downDir(), 'indice.json');
+  const readIndex = () => { try { return JSON.parse(fs.readFileSync(indexFile(), 'utf8')) || {}; } catch (e) { return {}; } };
+  function note(items) {
+    try {
+      fs.mkdirSync(downDir(), { recursive: true });
+      fs.writeFileSync(indexFile() + '.tmp', JSON.stringify({ ...readIndex(), ...items })); fs.renameSync(indexFile() + '.tmp', indexFile());
+    } catch (e) { log('Papel: índice:', e.message); }
+  }
+  const one = (x) => String((Array.isArray(x) ? x[0] : x) || '');
+  const GUIDE = /\b(guias?|guides?|strategy|walkthroughs?|solucion(es)?|trucos|secretos|hints?|tips)\b/, MAG = /\b(revistas?|magazines?)\b/;
+  const TITLES = [...new Set(['nes', 'ps1', 'x360', 'dc'].flatMap(MAGAZINES))].map((name) => [name, ' ' + norm(name) + ' ']);
+  const magazineOf = (title) => (TITLES.find(([, n]) => (' ' + norm(title) + ' ').includes(n)) || [''])[0];
+  const kindOf = (title, more = '') => (GUIDE.test(norm(title)) ? 'guide' : magazineOf(title) || MAG.test(norm(title)) ? 'mag' : GUIDE.test(norm(more)) ? 'guide' : MAG.test(norm(more)) ? 'mag' : 'guide');
+  // Todo lo que hay: lo bajado de la pestaña y los PDF que metes tú en la carpeta «papel» (o en la de Ajustes).
+  function shelf() {
+    const ix = readIndex(), out = new Map();
+    const add = (file, down) => {
+      const stem = path.basename(file).replace(/\.pdf$/i, ''), m = (down && ix[stem]) || {}, title = m.title || stem.replace(/[_-]+/g, ' ').trim(), kind = m.kind || kindOf(title);
+      out.set(file, { file, key: (down ? 'papel:' : 'papel-tuyo:') + stem, title, kind, year: +m.year || 0, game: m.game || '', platform: m.platform || '', magazine: kind === 'mag' ? magazineOf(title) : '' });
+    };
+    const walk = (dir, depth) => {
+      let list = []; try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+      for (const d of list) {
+        if (d.name.startsWith('.')) continue; const f = path.join(dir, d.name);
+        if (d.isDirectory()) { if (depth < 3 && f !== downDir()) walk(f, depth + 1); } else if (/\.pdf$/i.test(d.name) && !out.has(f)) add(f, false);
+      }
+    };
+    try { for (const n of fs.readdirSync(downDir())) if (/\.pdf$/i.test(n)) add(path.join(downDir(), n), true); } catch (e) { /* aún no se ha bajado nada */ }
+    for (const d of [path.join(dataDir(), 'papel'), ...folders()]) if (d) walk(d, 0);
+    return [...out.values()];
+  }
+  // Lo que se bajó antes de haber índice: se pregunta su título una vez. Devuelve si ha averiguado alguno.
+  let naming = null;
+  const nameOld = () => (naming = naming || (async () => {
+    const ix = readIndex(), got = {}; let names = []; try { names = fs.readdirSync(downDir()); } catch (e) { return false; }
+    for (const id of names.filter((n) => /\.pdf$/i.test(n)).map((n) => n.slice(0, -4)).filter((n) => !ix[n])) {
+      try {
+        const m = (await getJSON(IA + '/metadata/' + encodeURIComponent(id))).metadata; if (!m || !m.title) { got[id] = {}; continue; }
+        const title = one(m.title);
+        got[id] = { title, year: one(m.year || m.date).slice(0, 4), kind: kindOf(title, [].concat(m.subject || [], m.collection || []).join(' ')) };
+      } catch (e) { break; } // sin internet: otro día
+    }
+    if (Object.keys(got).length) note(got);
+    return Object.keys(got).some((k) => got[k].title);
+  })().finally(() => { naming = null; }));
+
+  // Bajar el PDF de un documento de Internet Archive. Devuelve la ruta local. «about»: lo que ya se sabe de él, para el índice.
+  async function openIa(id, progress, about = {}) {
     id = String(id).replace(/[^\w.-]/g, '');
-    const file = path.join(dataDir(), 'papel', 'descargas', id + '.pdf');
-    if (fs.existsSync(file)) return file;
+    const file = path.join(downDir(), id + '.pdf');
+    const done = (f) => { if (about.title) note({ [id]: { title: String(about.title), year: String(about.year || ''), kind: about.kind === 'mag' ? 'mag' : 'guide', game: String(about.game || ''), platform: String(about.platform || '') } }); return f; };
+    if (fs.existsSync(file)) return done(file);
     const meta = await getJSON(IA + '/metadata/' + encodeURIComponent(id));
     const pdfs = (meta.files || []).filter((f) => /\.pdf$/i.test(f.name));
     if (!pdfs.length) throw new Error('Este documento no tiene PDF; ábrelo en el navegador');
@@ -154,7 +203,7 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
     let pick = pdfs[0];
     if (+pick.size > 150e6) pick = pdfs.slice().sort((a, b) => (+a.size || 9e12) - (+b.size || 9e12))[0];
     const url = IA + '/download/' + encodeURIComponent(id) + '/' + pick.name.split('/').map(encodeURIComponent).join('/');
-    return download(url, file, progress, (meta.metadata && meta.metadata.title) || id);
+    return done(await download(url, file, progress, (meta.metadata && meta.metadata.title) || id));
   }
 
   // ---------- ScreenScraper: manuales ----------
@@ -324,7 +373,7 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
     return { user: u.id || '', today: +u.requeststoday || 0, max: +u.maxrequestsperday || 0, threads: +u.maxthreads || 0 };
   }
 
-  return { test, find, openIa, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal, boxDir };
+  return { test, find, openIa, shelf, nameOld, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal, boxDir };
 }
 
 module.exports = { createPapel, SS_SYSTEMS };

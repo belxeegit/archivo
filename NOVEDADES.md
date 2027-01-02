@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.26.0
+
+- **Revistas y guías**: lo que te bajas de la pestaña «Papel» de un juego se queda también en el kiosko, con su portada. Las guías tienen su propia fila y las revistas van con las de su mismo nombre.
+  Se leen como el resto: pasando las hojas, con zoom, y en «Seguir leyendo» por donde las dejaste. Lo que ya te habías bajado antes sale igual, y los PDF que tengas en la carpeta «papel», también.
+
 ## 5.25.0
 
 - **Elige qué juegos salen en tu balda y en tu librería**: en Tu setup, selecciona la balda o la librería con tus juegos y pulsa A. Salen todas tus carátulas, por consolas; marcas las que quieras y se colocan solas. También puedes pedir una mezcla al azar. Para mover el mueble, ahora es con X.

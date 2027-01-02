@@ -1,6 +1,7 @@
 // relicario 1.1 — Revistas de la época: tarjeta de Explorar con el kiosko (portadas por revista) y un lector para
 // hojearlas con el mando. Las revistas no vienen con la app: son tus escaneos (PDF, CBZ o carpetas de imágenes)
 // en Relicario-datos/revistas/<Revista>/ (ver revistas.js). Lo leído se guarda en usuario/revistas.json.
+// También salen aquí las guías y revistas que te bajas de la pestaña «Papel» de las fichas (papel.js): las guías, en su propia fila.
 // Lector: ◀ ▶ o LT RT pasan página · LB RB otro número · A zoom (x2, x3) y con zoom las flechas o el stick mueven ·
 // X una o dos páginas · B quita el zoom o vuelve. Animación del paso de página: Editor de tema > Animaciones.
 // 3.14.0: con dos páginas, la revista es un librito 3D (librito.js) salvo que ahí se elija otra animación.
@@ -13,15 +14,22 @@
   const IA_LINKS = [['Hobby Consolas', 'hobby consolas'], ['Nintendo Acción', 'nintendo accion'], ['Superjuegos', 'superjuegos'],
     ['Micromanía', 'micromania'], ['Revista Oficial PlayStation', 'revista oficial playstation'], ['Todas en español', 'revista videojuegos español']];
 
-  let data = { series: [], count: 0, dir: '' }, loaded = null;
+  const VACIO = { series: [], guides: [], count: 0, dir: '' };
+  let data = VACIO, loaded = null;
   let read = {}; // clave → {page, count, at}
   Promise.resolve(B.store.get('revistas')).then((d) => { if (d && typeof d === 'object') read = d; }).catch(() => {});
-  const load = () => (loaded = api.revistasList().then((r) => { data = r && r.ok ? r : { series: [], count: 0, dir: '' }; return data; }).catch(() => data));
+  const hechas = new Map(); // portadas dibujadas ahora: si la lista se vuelve a pedir mientras, no se pierden
+  const load = () => (loaded = api.revistasList().then((r) => { data = r && r.ok ? r : VACIO; for (const i of allIssues()) if (!i.cover) i.cover = hechas.get(i.id) || ''; return data; }).catch(() => data));
   load();
-  const keyOf = (it) => it.series + '|' + it.title;
-  const label = (it) => (it.num != null ? `Nº ${it.num}` : it.title);
+  const keyOf = (it) => it.key || it.series + '|' + it.title;
+  const label = (it) => it.tag || (it.num != null ? `Nº ${it.num}` : it.title);
   const when = (it, long) => (it.year ? `${it.month ? (long ? MES_L : MES)[it.month - 1] + ' ' : ''}${it.year}` : '');
-  const allIssues = () => data.series.flatMap((s) => s.issues);
+  const allIssues = () => [...data.series.flatMap((s) => s.issues), ...data.guides];
+  const total = () => data.count + data.guides.length;
+  const cuantos = (n, uno, varios) => `${n.toLocaleString('es')} ${n === 1 ? uno : varios}`;
+  const resumen = () => [data.count && cuantos(data.count, 'número', 'números'), data.guides.length && cuantos(data.guides.length, 'guía', 'guías')].filter(Boolean).join(' · ');
+  const consola = (it) => { const p = it.platform && ((B.library && B.library.platforms) || []).find((x) => x.id === it.platform); return p ? p.short || p.name : ''; };
+  const pieGuia = (it) => [consola(it), it.year].filter(Boolean).join(' · ') || (it.game !== it.title && it.game) || ' ';
   const byId = (id) => allIssues().find((i) => i.id === id);
 
   // ---------- pdf.js (el mismo que usan los manuales) ----------
@@ -89,7 +97,8 @@
           if (!r || !r.ok) throw new Error((r && r.error) || 'no se pudo leer');
           jpg = await reduce(new Blob([r.data], { type: r.mime }));
         }
-        it.cover = (await api.revistaCover(it.id, jpg)) || jpg;
+        it.cover = (await api.revistaCover(it.id, jpg)) || jpg; hechas.set(it.id, it.cover);
+        const ahora = byId(it.id); if (ahora) ahora.cover = it.cover;
         document.querySelectorAll(`[data-rv="${it.id}"] img`).forEach((x) => { x.src = it.cover; x.closest('.rv-cover').classList.remove('loading'); });
       } catch (e) { console.warn('Revistas: portada', it.title, e); }
       coverBusy.delete(it.id);
@@ -106,18 +115,18 @@
   let root = null, lastFocus = null;
   function issueHtml(it, cont) {
     const r = read[keyOf(it)], p = r && r.count ? Math.min(1, (r.page + 1) / r.count) : 0;
-    return `<button type="button" class="rv-issue${it.kind === 'rar' ? ' rar' : ''}" data-nav data-rv="${esc(it.id)}">
+    return `<button type="button" class="rv-issue${it.kind === 'rar' ? ' rar' : ''}${it.guide ? ' guia' : ''}" data-nav data-rv="${esc(it.id)}">
       <div class="rv-cover${it.cover ? '' : ' loading'}"><img src="${esc(it.cover || '')}" alt="" loading="lazy">${it.kind === 'rar' ? '<span class="rv-bad">RAR: pásalo a CBZ</span>' : ''}
         ${p ? `<i class="rv-prog" style="--p:${p.toFixed(3)}"></i>` : ''}</div>
-      <b>${esc(cont ? it.series : label(it))}</b><small>${esc(cont ? label(it) + (r ? ` · pág. ${r.page + 1}` : '') : when(it) || ' ')}</small></button>`;
+      <b>${esc(cont && !it.guide ? it.series : label(it))}</b><small>${esc(cont ? (it.guide ? 'Guía' : label(it)) + (r ? ` · pág. ${r.page + 1}` : '') : it.guide ? pieGuia(it) : when(it) || ' ')}</small></button>`;
   }
   function paint() {
     const el = root; if (!el) return;
     el.classList.add('rv-screen');
-    if (!data.count) {
+    if (!total()) {
       el.innerHTML = `<div class="rv-empty">
-        <div class="hero-kicker">Revistas de la época</div><h1 class="hero-title">Tu kiosko está vacío</h1>
-        <p>Aquí salen las revistas de videojuegos que tengas escaneadas (Hobby Consolas, Nintendo Acción, Superjuegos…) para hojearlas con el mando.</p>
+        <div class="hero-kicker">Revistas y guías</div><h1 class="hero-title">Tu kiosko está vacío</h1>
+        <p>Aquí salen las revistas de videojuegos que tengas escaneadas (Hobby Consolas, Nintendo Acción, Superjuegos…) para hojearlas con el mando, y las guías y revistas que te bajes de la pestaña <b>Papel</b> de cada juego.</p>
         <p>Pon cada revista en su carpeta dentro de <b>Relicario-datos\\revistas</b>. Valen <b>PDF</b>, <b>CBZ</b> y carpetas con las páginas en imágenes:</p>
         <pre>revistas\\Hobby Consolas\\Hobby Consolas 025 (1993-10).pdf
 revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
@@ -127,11 +136,12 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
       const cont = Object.entries(read).filter(([, r]) => r && r.count && r.page > 0 && r.page + 1 < r.count)
         .sort((a, b) => b[1].at - a[1].at).map(([k]) => allIssues().find((i) => keyOf(i) === k)).filter(Boolean).slice(0, 12);
       el.innerHTML = `<div class="rv">
-        <header class="rv-head"><div><div class="hero-kicker">Revistas de la época · ${data.count.toLocaleString('es')} ${data.count === 1 ? 'número' : 'números'} · ${data.series.length} ${data.series.length === 1 ? 'revista' : 'revistas'}</div>
+        <header class="rv-head"><div><div class="hero-kicker">Revistas y guías · ${resumen()}${data.series.length ? ' · ' + cuantos(data.series.length, 'revista', 'revistas') : ''}</div>
           <h1 class="hero-title">El kiosko</h1></div>
           <div class="rv-tools"><button type="button" class="museo-chip" data-nav data-act="dir">Abrir carpeta</button><button type="button" class="museo-chip" data-nav data-act="help">¿Dónde las encuentro?</button></div></header>
         <div class="rv-rows">
         ${cont.length ? `<section class="rv-row rv-cont"><h2>Seguir leyendo</h2><div class="rv-covers">${cont.map((it) => issueHtml(it, true)).join('')}</div></section>` : ''}
+        ${data.guides.length ? `<section class="rv-row rv-guias"><h2>Guías <small>${cuantos(data.guides.length, 'guía', 'guías')}</small></h2><div class="rv-covers">${data.guides.map((it) => issueHtml(it)).join('')}</div></section>` : ''}
         ${data.series.map((s) => `<section class="rv-row"><h2>${esc(s.name)} <small>${s.issues.length} ${s.issues.length === 1 ? 'número' : 'números'}${s.from ? ` · ${s.from}${s.to !== s.from ? '–' + s.to : ''}` : ''}</small></h2>
           <div class="rv-covers">${s.issues.map((it) => issueHtml(it)).join('')}</div></section>`).join('')}
         </div></div>`;
@@ -161,35 +171,39 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   }
   async function act(a) {
     if (a === 'dir') { B.play('accept'); api.revistasOpenDir(); B.toast('Pon tus revistas ahí y pulsa «Volver a mirar»'); }
-    if (a === 'reload') { B.play('accept'); await load(); paint(); focusBack(); B.toast(data.count ? `${data.count} números encontrados` : 'Todavía no hay revistas en la carpeta'); }
+    if (a === 'reload') { B.play('accept'); await load(); paint(); focusBack(); B.toast(total() ? `Hay ${resumen()}` : 'Todavía no hay revistas en la carpeta'); }
     if (a === 'help') { B.play('accept'); B.openScreen('revistas-ayuda'); }
     if (a && a.startsWith('ia:')) B.openExternal('https://archive.org/search?query=' + encodeURIComponent(a.slice(3)) + '&sin=TXT');
   }
 
+  const firma = () => allIssues().map((i) => i.id + i.title).join('|'); // para saber si ha cambiado algo
   B.registerScreen('revistas', {
     // Al entrar pinta onShow; aquí solo si ya estaba abierta (si no, se hacía dos veces).
-    render: (el) => { root = el; if (B.screen === 'revistas') { paint(); setTimeout(focusBack); } const n = data.count; load().then(() => { if (root === el && B.screen === 'revistas' && data.count !== n) { paint(); focusBack(); } }); },
+    render: (el) => { root = el; if (B.screen === 'revistas') { paint(); setTimeout(focusBack); } const n = firma();
+      const repinta = () => { if (root === el && B.screen === 'revistas' && firma() !== n) { paint(); focusBack(); } };
+      load().then(() => { repinta(); return api.papelNames && api.papelNames(); }).then((si) => si && load().then(repinta)).catch(() => {}); },
     // (el foco, después del que pone la app al entrar, que cae en el primer botón)
     onShow: () => { if (root && B.screen === 'revistas') { paint(); setTimeout(() => { if (B.screen === 'revistas') focusBack(); }); } },
-    get crumb() { return ['Explorar', 'Revistas']; },
-    hints: () => (data.count ? [['A', 'Leer'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']]),
+    get crumb() { return ['Explorar', 'Revistas y guías']; },
+    hints: () => (total() ? [['A', 'Leer'], ['B', 'Volver']] : [['A', 'Elegir'], ['B', 'Volver']]),
   });
 
   // ---------- ¿Dónde las encuentro? ----------
   B.registerScreen('revistas-ayuda', {
     render: (el) => {
       el.classList.add('rv-screen');
-      el.innerHTML = `<div class="rv-empty rv-help"><div class="hero-kicker">Revistas de la época</div><h1 class="hero-title">¿Dónde las encuentro?</h1>
+      el.innerHTML = `<div class="rv-empty rv-help"><div class="hero-kicker">Revistas y guías</div><h1 class="hero-title">¿Dónde las encuentro?</h1>
         <p>relicario no trae revistas: son escaneos con derechos de autor, así que cada uno pone los suyos. Muchos aficionados han escaneado las revistas españolas de los 90 y están en <b>Internet Archive</b> (archive.org).</p>
         <ol><li>Abre una búsqueda de abajo (se abre en el navegador).</li><li>Entra en un número y, a la derecha, en <b>Opciones de descarga</b>, baja el <b>PDF</b> o el <b>CBZ</b> (si solo hay CBR, pásalo a CBZ).</li>
         <li>Guárdalo en <b>Relicario-datos\\revistas\\&lt;nombre de la revista&gt;\\</b>. Si el nombre del archivo lleva el número y el año (por ejemplo «Hobby Consolas 025 (1993-10)»), se ordenan solas.</li></ol>
         <div class="rv-tools">${IA_LINKS.map(([n, q]) => `<button type="button" class="btn ext-link" data-nav data-act="ia:${esc(q)}">${esc(n)} ↗</button>`).join('')}</div>
+        <p><b>Las guías</b> son más fáciles: entra en la ficha de un juego, pestaña <b>Papel</b>, y elige una. Se baja sola y se queda aquí guardada.</p>
         <p class="rv-small">Para revistas en inglés (Nintendo Power, EGM…) también está Retromags.org.</p>
         <div class="rv-tools"><button type="button" class="btn" data-nav data-act="dir">Abrir la carpeta de revistas</button></div></div>`;
       el.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => act(b.dataset.act)));
       setTimeout(() => B.focus(el.querySelector('[data-nav]')));
     },
-    get crumb() { return ['Explorar', 'Revistas', 'Dónde encontrarlas']; },
+    get crumb() { return ['Explorar', 'Revistas y guías', 'Dónde encontrarlas']; },
     hints: [['A', 'Abrir'], ['B', 'Volver']],
   });
 
@@ -220,7 +234,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     B.play('accept');
     closeIssue();
     const s = data.series.find((x) => x.name === it.series);
-    R.it = it; R.list = s ? s.issues.filter((x) => x.kind !== 'rar') : [it];
+    R.it = it; R.list = it.guide ? data.guides : s ? s.issues.filter((x) => x.kind !== 'rar') : [it];
     R.zoom = 1; R.x = R.y = 0; R.count = 0;
     const r = await api.revistaPages(it.id);
     if (!r || !r.ok) { B.toast((r && r.error) || 'No se ha podido abrir'); return; }
@@ -285,7 +299,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   }
   function otherIssue(d) {
     const i = R.list.indexOf(R.it), n = R.list[i + d];
-    if (!n) { B.toast(d > 0 ? 'No hay un número siguiente' : 'No hay un número anterior'); return; }
+    if (!n) { B.toast(R.it.guide ? 'No hay más guías' : d > 0 ? 'No hay un número siguiente' : 'No hay un número anterior'); return; }
     openIssue(n, true).then(() => B.toast(`${n.series} · ${label(n)}`));
   }
   function applyZoom() {
@@ -412,7 +426,7 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
     },
     get crumb() { return R.it ? ['Revistas', R.it.series, label(R.it)] : ['Revistas']; },
     hints: () => (R.zoom > 1 ? [['✥', 'Mover'], ['A', 'Más zoom'], ['B', 'Quitar zoom']]
-      : [['◀ ▶', 'Pasar página'], ['LB RB', 'Otro número'], ['A', 'Zoom'], ['X', R.spread ? 'Una página' : 'Dos páginas'], ['B', 'Volver']]),
+      : [['◀ ▶', 'Pasar página'], ['LB RB', R.it && R.it.guide ? 'Otra guía' : 'Otro número'], ['A', 'Zoom'], ['X', R.spread ? 'Una página' : 'Dos páginas'], ['B', 'Volver']]),
     onAction(a) {
       const PAN = 90;
       if (R.zoom > 1) {
@@ -434,10 +448,10 @@ revistas\\Nintendo Acción\\Nintendo Acción 012.cbz</pre>
   });
 
   // 2.1.0: portadas de tus revistas (las que ya están dibujadas), para el panel de Revistas de los apartados (ext/paneles.js)
-  window.RelicarioRevistas = { _test: { R, get K() { return K; }, get G() { return G; }, pasoLibro, openIssue, allIssues }, covers: (n) => allIssues().filter((i) => i.cover).slice(-n).map((i) => i.cover) };
+  window.RelicarioRevistas = { reload: load, _test: { R, get K() { return K; }, get G() { return G; }, pasoLibro, openIssue, allIssues }, covers: (n) => allIssues().filter((i) => i.cover).slice(-n).map((i) => i.cover) };
 
   // ---------- Tarjeta de Explorar ----------
-  B.registerExplore({ id: 'revistas', icon: '▥', name: 'Revistas de la época', color: '#7a5a2e', open: () => B.openScreen('revistas'),
-    meta: () => (data.count ? `${data.count.toLocaleString('es')} ${data.count === 1 ? 'número' : 'números'}` : 'Tus revistas escaneadas'),
-    text: () => 'Hobby Consolas, Nintendo Acción, Superjuegos… Tus revistas en PDF o CBZ, para hojearlas con el mando.' });
+  B.registerExplore({ id: 'revistas', icon: '▥', name: 'Revistas y guías', color: '#7a5a2e', open: () => B.openScreen('revistas'),
+    meta: () => resumen() || 'Tus revistas y guías',
+    text: () => 'Hobby Consolas, Nintendo Acción, Superjuegos… Tus revistas en PDF o CBZ y las guías que te bajas, para hojearlas con el mando.' });
 })();
