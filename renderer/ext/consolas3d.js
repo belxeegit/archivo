@@ -1,6 +1,6 @@
 // relicario 3.6.0 — Las consolas en 3D: cada una con sus piezas que se mueven, por dónde entra el juego y su piloto.
 // Las usa «Meter en la consola» (meter-consola.js). Los modelos están en renderer/consolas3d (autores y licencias en CREDITOS.md);
-// la Dreamcast y la tele plana están hechas aquí a mano.
+// la tele plana está hecha a mano. 5.22.0: Dreamcast, Wii y PS3 Slim nuevas, y la NES con sus letras nítidas.
 //
 // Medidas en milímetros. La consola apoya en y = 0 y mira hacia +z. Cada una da:
 //   R        el grupo entero               tipo     'tele' (de mesa) o 'mano' (portátil, con su propia pantalla)
@@ -15,8 +15,8 @@
     gc: { esc: 2.8, c: [0.24, -10.77, 0.46], led: 0xff8a1a, disco: 1 },
     nes: { esc: 18.77, c: [0.066, 0.011, -0.25], led: 0xff2a1a },
     ps2: { esc: 0.718, c: [-188.2, 182.4, -281.8], gira: [0, Math.PI / 2, 0], led: 0x35ff6a, disco: 1 },
-    wii: { esc: 92, c: [0.509, -0.145, 0.018], led: 0x39b8ff, disco: 1 },
-    ps3: { esc: 22.66, c: [4.72, 0.031, -11.8], led: 0x35ff6a, disco: 1, plana: 1 },
+    wii: { esc: 1000, c: [0.004, 0, 0], gira: [0, -Math.PI / 2, 0], led: 0x39b8ff, disco: 1 },
+    ps3: { esc: 751, c: [-0.001, -0.0409, -0.0089], gira: [0, Math.PI, 0], led: 0x35ff6a, disco: 1, plana: 1 },
     ps4: { esc: 6.47, c: [7.36, 0.065, 9.8], led: 0x4f8dff, disco: 1, plana: 1 },
     x360: { esc: 1, c: [-41.4, 154, -129], gira: [0, 0, Math.PI / 2], led: 0x7dff3a, disco: 1, plana: 1 },
     gb: { esc: 1000, c: [0, 0, 0], mano: 1, led: 0xff2a1a },
@@ -24,7 +24,7 @@
     nds: { esc: 1.19, c: [0.8, 10.5, 7.1], mano: 1, led: 0x57ff4a },
     '3ds': { esc: 561, c: [0, 0, 0.069], mano: 1, led: 0x4f8dff },
     switch: { esc: 58.3, c: [9.615, -0.302, 0.107], gira: [0, 0.166, 0], mano: 1, led: 0x57ff4a },
-    dc: { led: 0xff8a1a, disco: 1 },
+    dc: { esc: 71, c: [0, 0.002, -0.12], led: 0xff8a1a, disco: 1 },
   };
   const base = () => new URL('consolas3d/', document.baseURI).href;
   let T, Loader;
@@ -105,42 +105,10 @@
   // La lámina va pegada a la pantalla pintada: que gane siempre ella.
   const cerca = (pan) => { Object.assign(pan.material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); };
 
-  // ---------- Dreamcast (a mano) ----------
-  function dreamcast() {
-    const R = new T.Group(), blanco = { color: 0xd9d8d2, roughness: 0.48 }, gris = { color: 0x9b9c9e, roughness: 0.5 };
-    const planta = (w, d, r) => { const s = new T.Shape(), a = w / 2, b = d / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.absarc(a - r, -b + r, r, -Math.PI / 2, 0); s.lineTo(a, b - r); s.absarc(a - r, b - r, r, 0, Math.PI / 2); s.lineTo(-a + r, b); s.absarc(-a + r, b - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -b + r); s.absarc(-a + r, -b + r, r, Math.PI, Math.PI * 1.5); return s; };
-    const capa = (w, d, r, h, y, o, bis = 3, agu) => { const s = planta(w - bis * 2, d - bis * 2, r); if (agu) { const q = new T.Path(); q.absarc(agu[0], -agu[1], agu[2], 0, Math.PI * 2, true); s.holes.push(q); } const g = new T.ExtrudeGeometry(s, { depth: h - bis * 2, bevelEnabled: true, bevelThickness: bis, bevelSize: bis, bevelSegments: 5, curveSegments: 40 }); g.rotateX(-Math.PI / 2); g.translate(0, y + bis, 0); const m = malla(g, o); R.add(m); return m; };
-    const zc = -12, r = 71; // centro y radio de la tapa
-    capa(182, 188, 16, 30, 0, blanco, 6); capa(188, 194, 18, 2.4, 29.5, { color: 0x8d8c88, roughness: 0.7 }, 0.6); capa(190, 196, 18, 31, 31.5, blanco, 5, [0, zc, r - 3]);
-    const y = 62.5, h = hueco(r - 4, 13, 0x8e8f92); h.position.set(0, y - 2.5, zc); R.add(h);
-    const aro = malla(new T.TorusGeometry(r + 0.4, 0.9, 10, 120), { color: 0x7d7c78, roughness: 0.7 }, false); aro.rotation.x = Math.PI / 2; aro.position.set(0, y, zc); R.add(aro);
-    // Tapa abombada con la espiral y el nombre.
-    const eje = new T.Group(); eje.position.set(0, y, zc - r + 2); R.add(eje);
-    const perfil = [[0, 5.4], [18, 5.3], [36, 4.8], [52, 3.8], [63, 2.5], [68.5, 1.2], [r - 0.6, -0.4], [r - 0.6, -2], [0, -2]].map(([a, b]) => new T.Vector2(a, b)), tapa = malla(new T.LatheGeometry(perfil, 120), blanco); tapa.position.z = r - 2; eje.add(tapa);
-    const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'); x.translate(256, 256); x.strokeStyle = '#e0651a'; x.lineCap = 'round';
-    for (let i = 0; i < 320; i++) { const k = i / 320, a0 = -0.6 + k * Math.PI * 5.2, rr = 6 + k * 118; x.lineWidth = 7 + k * 26 * Math.sin(Math.min(1, (1 - k) * 3.2) * Math.PI / 2); x.beginPath(); x.arc(0, 0, rr, a0, a0 + 0.06); x.stroke(); }
-    x.fillStyle = '#6d6e72'; x.font = '600 46px "Helvetica Neue", Arial, sans-serif'; x.textAlign = 'center'; x.fillText('Dreamcast', 0, 196);
-    const tx = new T.CanvasTexture(cv); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 8;
-    const sello = new T.Mesh(new T.CircleGeometry(33, 64), new T.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -4 })); sello.rotation.x = -Math.PI / 2; sello.position.set(0, 5.5, r + 8); eje.add(sello);
-    // Pico triangular con la luz naranja, y los dos botones.
-    const tri = new T.Shape(); tri.moveTo(-15, 0); tri.lineTo(15, 0); tri.lineTo(0, 17); tri.closePath(); const lm = matLed(DEF.dc.led); lm.color.set(0xc9a98a);
-    const luz = new T.Mesh(new T.ExtrudeGeometry(tri, { depth: 1.6, bevelEnabled: true, bevelSize: 0.8, bevelThickness: 0.6, bevelSegments: 3 }), lm); luz.rotation.x = -Math.PI / 2; luz.position.set(0, 61.8, 84); R.add(luz);
-    const bot = (bx, o) => { const g = new T.Group(); const a = malla(new T.TorusGeometry(10.4, 0.7, 8, 64), { color: 0x7d7c78, roughness: 0.7 }, false); a.rotation.x = Math.PI / 2; a.position.set(bx, y, 74); R.add(a); const b = malla(new T.CylinderGeometry(9.2, 9.8, 5, 48), o); b.position.set(bx, 0, 74); g.add(b); g.position.y = y + 0.6; R.add(g); return g; };
-    const pow = bot(-72, blanco), abre = bot(72, gris);
-    // Frontal: cuatro tomas de mando y la rejilla.
-    for (let i = 0; i < 4; i++) { const px = -51 + i * 34, m = caja(25, 13, 3, { color: 0x77787b, roughness: 0.6 }, false), n = caja(20.5, 8.5, 1.2, { color: 0x15161a, roughness: 0.8 }, false), l = caja(14, 2.6, 2, { color: 0x3a3b40, roughness: 0.6 }, false); m.position.set(px, 17, 93.4); n.position.set(px, 17, 94.6); l.position.set(px, 16.5, 94.7); R.add(m, n, l); }
-    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const m = caja(1.4, 2.4, 46, { color: 0x55565a, roughness: 0.8 }, false); m.position.set(s * 94.6, 40 + i * 2.1 - 6, -30); m.scale.y = 0.4; R.add(m); }
-    R.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
-    const C = { n: 'dc', R, tipo: 'tele', disco: true, luz: lm, asiento: V3(0, y - 7, zc), entra: V3(0, 120, 0), giro: giro(-Math.PI / 2, 0), escala: 1, alto: y, tapa: true };
-    C.pon = (o) => { eje.rotation.x = -o.tapa * 1.15; abre.position.y = y + 0.6 - o.pulsa * 2.2; pow.position.y = y + 0.6 - o.on * 1.4; };
-    return C;
-  }
-
-  // ---------- Las demás ----------
+  // ---------- Cada consola ----------
   async function carga(THREE, GLTFLoader, n) {
     T = THREE; Loader = GLTFLoader; const D = DEF[n]; if (!D) return null;
     const nada = { mete: 0, hunde: 0, puerta: 0, bandeja: 0, on: 0, pulsa: 0, tapa: 0, abre: 0 };
-    if (n === 'dc') { const C = dreamcast(); C.cero = () => C.pon(nada); C.cero(); return C; }
     const sc = await glb(n), R = new T.Group(), M = new T.Group(), O = new T.Group(); O.add(sc); M.add(O); R.add(M);
     if (D.gira) M.rotation.set(...D.gira); M.scale.setScalar(D.esc); O.position.set(-D.c[0], -D.c[1], -D.c[2]); R.updateMatrixWorld(true);
     const pz = {}; sc.traverse((o) => { const q = /^m(\d+)(x\d+)?$/.exec(o.name); if (q) { const l = o.isMesh ? [o] : o.children.filter((x) => x.isMesh); l.forEach((x, i) => { pz[+q[1] + i] = x; }); } if (o.isMesh) o.castShadow = o.receiveShadow = true; });
@@ -218,18 +186,27 @@
       const an = new T.Mesh(new T.RingGeometry(13.6, 16, 40, 1, Math.PI / 2 + 0.12, Math.PI / 2 - 0.24), C.luz); an.position.set(76, 43, delante(76 - 11, 43 + 11, pz) + 0.4); R.add(an); C.ledObj = an;
       C.asiento = V3(cx, 56.2, hz - 70); C.abre1 = 'bandeja'; C.saca = 130; C.alto = 83;
     },
-    ps3(C, { pz, pon, piloto, delante }) {
-      for (const i in pz) { const k = pz[i].material = pz[i].material.clone(); k.color.set(0x0c0d10); k.roughness = 0.3; k.metalness = 0.1; }
-      const cx = -66, y = 59, z = delante(-20, y, pz); pon(caja(123, 3.4, 1, { color: 0x000000, roughness: 1 }, false), cx, y, z - 0.1); pon(caja(125, 0.5, 1.4, { color: 0x34363c, metalness: 0.6, roughness: 0.3 }, false), cx, y - 2, z);
-      piloto(new T.BoxGeometry(5, 1.1, 0.6), 20, 57, delante(20, 57, pz) + 0.2); C.asiento = V3(cx, y, z - 62); C.entra = V3(0, 0, 150); C.traga = true; C.alto = 82;
+    // PS3 Slim: el disco entra por su ranura, encima del escalón de los botones.
+    ps3(C, { pz, mm, pon, piloto }) {
+      for (const i of [0, 1]) { const k = pz[i].material; k.color.set(0x0a0a0c); k.metalness = 0; }
+      const p = mm(-0.0955, 0.0175, -0.1713), f = mm(0, 0, -0.1663).z; pon(caja(124, 1.9, 0.6, { color: 0x000000, roughness: 1 }, false), p.x, p.y, f + 0.3);
+      const l = mm(-0.1655, 0.0119, -0.1925); piloto(new T.BoxGeometry(3.6, 0.5, 1), l.x, l.y, l.z); C.asiento = V3(p.x, p.y, p.z - 62); C.entra = V3(0, 0, 150); C.traga = true; C.alto = 67;
     },
     ps4(C, { pz, pon, delante }) {
       const cx = -66, y = 22.4, z = delante(cx, y, pz); pon(caja(122.5, 2.8, 1, { color: 0x000000, roughness: 1 }, false), cx, y, z - 0.1); pon(caja(124, 0.4, 1.2, { color: 0x2c2e34, roughness: 0.4 }, false), cx, y - 1.7, z);
       pz[1].material = C.luz; C.asiento = V3(cx, y, z - 62); C.entra = V3(0, 0, 165); C.traga = true; C.alto = 44;
     },
-    wii(C, { pz, mm }) {
-      pz[3].material = C.luz; const p = mm(0.5745, 1.16, 1.0); pz[0].material.color.set(0xe9eaec); pz[0].material.roughness = 0.32;
-      C.asiento = V3(p.x, p.y, p.z - 62); C.entra = V3(0, 0, 150); C.giro = giro(0, Math.PI / 2); C.traga = true; C.alto = 196;
+    // Wii: está echada hacia atrás en su peana, así que el disco entra con esa misma caída. La ranura del modelo es blanca: se oscurece, con la luz azul a los lados.
+    wii(C, { mm, grupo, R }) {
+      const p = mm(0.0946, 0.117, -0.0125), cae = 0.08, g = grupo(p); g.rotation.x = -Math.atan(cae);
+      const l = new T.Mesh(new T.BoxGeometry(3.9, 127.4, 0.6), C.luz), n = caja(2.1, 125.6, 0.6, { color: 0x050506, roughness: 0.9 }, false); l.position.z = -2.4; n.position.z = -2; g.add(l, n); C.ledObj = l;
+      C.asiento = V3(p.x, p.y - 62 * cae, p.z - 62); C.entra = V3(0, 150 * cae, 150); C.giro = giro(0, Math.PI / 2); C.traga = true; C.alto = 196;
+    },
+    // Dreamcast: la tapa con su bisagra, los dos botones y el triángulo que se enciende. El lector está algo inclinado hacia delante, y el disco con él.
+    dc(C, { pz, mm, grupo }) {
+      const tapa = grupo(mm(0, 1.0265, -1.3664), 12, 13), pow = grupo(V3(0, 0, 0), 1), abre = grupo(V3(0, 0, 0), 2);
+      C.luz.color.set(0xc9a98a); pz[9].material = C.luz; C.asiento = mm(0, 0.9, -0.1518); C.giro = giro(-Math.PI / 2 + 0.0518, 0); C.entra.y = 120; C.alto = 79; C.tapa = true;
+      C.pon = (o) => { tapa.rotation.x = -o.tapa * 1.1; abre.position.y = -o.pulsa * 2.2; pow.position.y = -o.on * 1.4; };
     },
     gb(C, { pz, grupo }) {
       pz[4].material = C.luz; C.pantallas = [pantalla(pz[14], 'lcd', null, [0.0395, 0.0356, 0.9629, 0.9539])]; C.asiento = V3(-1, 42.5, -13); C.entra = V3(0, 80, 0); C.giro = giro(0, Math.PI);
@@ -270,6 +247,6 @@
     const eje = malla(new T.CylinderGeometry(6.8, 7.4, 3, 40), o); eje.position.y = 1.5; G.add(eje); return G;
   }
   // [modelo, autor]: salen en Ajustes → Créditos; los enlaces están en consolas3d/CREDITOS.md.
-  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'Smoggybeard'], ['PlayStation de la tienda', 'ecjhr0awipso'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'kristenlee'], ['PlayStation 3', 'SAN71AG0_LC'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'Cianon'], ['Game Boy Advance SP', 'synthetic worlds'], ['Game Boy', 'lokeig'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
+  const creditos = [['Super Nintendo', 'quick_loop'], ['Nintendo 64', 'Ethanboor'], ['PlayStation', 'Smoggybeard'], ['PlayStation de la tienda', 'ecjhr0awipso'], ['GameCube', 'Siul'], ['NES', 'mjgriffis01'], ['PlayStation 2', 'temp0.crazy'], ['Wii', 'MacDrawz'], ['PlayStation 3 Slim', 'Vasily'], ['Dreamcast', 'Zerescas'], ['PlayStation 4', 'impactra'], ['Xbox 360', 'Rob Bryant, Jr'], ['Nintendo Switch', 'gabrieljuan0322'], ['New Nintendo 3DS', 'Blueblaze97'], ['Nintendo DS Lite', 'Cianon'], ['Game Boy Advance SP', 'synthetic worlds'], ['Game Boy', 'lokeig'], ['Tele de tubo', 'Timothy Ahene'], ['Tocadiscos Philips', 'AleixoAlonso'], ['Altavoces Jamo S803', 'gorzi90']];
   window.RelicarioConsolas = { creditos, modelo: (p) => !!DEF[p], hay: (p) => !!DEF[p === 'gbc' ? 'gb' : p === 'n3ds' ? '3ds' : p], esMano: (p) => !!(DEF[p] && DEF[p].mano), usa(THREE) { T = THREE; }, carga, pantalla };
 })();
