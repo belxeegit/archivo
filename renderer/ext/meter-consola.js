@@ -263,7 +263,7 @@
   // ---------- 3.16.0: en tu cuarto, sin decorar ----------
   // Se ve el cuarto entero y se elige qué hacer: jugar (la estantería sube por delante), poner música en el tocadiscos o decorar.
   // Con el ratón, un clic en la tele o la consola, en el tocadiscos o en cualquier cosa hace lo mismo. B sale de la pantalla.
-  let directo = false, caja2 = null, hacer = 0; const HACER = [['jugar', 'Jugar'], ['recreativa', 'Recreativa'], ['musica', 'Poner música'], ['decorar', 'Decorar'], ['mirar', 'Moverme']], sale1 = (i) => HACER[i][0] !== 'recreativa' || !!(H.setup && H.setup.X.recreativa()); // la recreativa, solo si has puesto una
+  let directo = false, caja2 = null, hacer = 0; const HACER = [['jugar', 'Jugar'], ['recreativa', 'Recreativa'], ['musica', 'Poner música'], ['album', 'Álbum de cartas'], ['decorar', 'Decorar'], ['mirar', 'Moverme']], PUESTO = { recreativa: 'recreativa', album: 'hayAlbum' }, sale1 = (i) => !PUESTO[HACER[i][0]] || !!(H.setup && H.setup.X[PUESTO[HACER[i][0]]]()); // la recreativa y el álbum, solo si los has puesto
   const abreCuarto = () => (S.directo ? estar() : abreDeco()), estando = () => !!(S && S.fase === 'estar');
   function estar() { S.fase = 'estar'; elegir(); menu(); B.hints(); }
   function menu() {
@@ -279,6 +279,7 @@
     if (q === 'jugar') return aEstanteria(); if (q === 'mirar') { B.play('accept'); quedarse(false, raton ? 'raton' : ''); return; } const s = S, host = s.V.r.domElement.closest('.e3-screen'); B.play('accept');
     if (q === 'recreativa') return ponteDelante(c || H.setup.X.recreativa());
     if (q === 'musica') { s.fase = 'deco'; s.suelta = false; menu(); ST().musica(host, () => { if (S === s) estar(); }, aEstanteria, c, raton); B.hints(); return; }
+    if (q === 'album') { s.fase = 'deco'; s.suelta = false; menu(); ST().album(host, () => { if (S === s) estar(); }, aEstanteria, c); B.hints(); return; }
     abreDeco(); menu(); if (c) { H.setup.X.disp = 'raton'; H.setup.X.sel = c; H.setup.X.va('escena'); }
   }
   // ---------- 4.17.0: jugar en la recreativa pequeña de tu cuarto ----------
@@ -314,7 +315,7 @@
   function dejaMaquina() { const s = S; B.play('back'); H.setup.X.delante(null); s.maq = null; estar(); cartel(); }
   // Qué hay debajo del ratón: { q: qué se hace, c: la cosa }.
   let rayo = null; function debajo(x, y) {
-    const V = S.V, q = V.r.domElement.getBoundingClientRect(), c = H.setup.X.encima(x, y); if (c) return { q: c.def.usa ? 'musica' : c.def.maquina && c.M.imagen ? 'recreativa' : 'decorar', c };
+    const V = S.V, q = V.r.domElement.getBoundingClientRect(), c = H.setup.X.encima(x, y); if (c) return { q: c.def.hojea ? 'album' : c.def.usa ? 'musica' : c.def.maquina && c.M.imagen ? 'recreativa' : 'decorar', c };
     if (!rayo) rayo = new T.Raycaster(); rayo.setFromCamera(new T.Vector2(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2), H.cam);
     return rayo.intersectObjects([S.C.R, teleDe(S.C).R], true).length ? { q: 'jugar' } : null;
   }
@@ -390,7 +391,7 @@
   // Al rato sin tocar nada se quitan las ayudas y queda solo el cuarto.
   let toque = 0; function tocado() { toque = performance.now(); if (S && S.V) S.V.r.domElement.closest('.e3-screen').classList.remove('e3-solo'); }
   let rayoT = null; function enTele(x, y) { const q = S.V.r.domElement.getBoundingClientRect(); if (!rayoT) rayoT = new T.Raycaster(); rayoT.setFromCamera(new T.Vector2(((x - q.left) / q.width) * 2 - 1, 1 - ((y - q.top) / q.height) * 2), H.cam); const t = teleDe(S.C), h = rayoT.intersectObjects([t.R, S.C.R], true)[0]; let o = h && h.object; while (o && o !== t.R) o = o.parent; return !!o; }
-  function clicLibre(x, y) { tocado(); const c = S.solo && H.setup && H.setup.X.encima(x, y); if (c && (c.def.usa || (c.def.maquina && c.M.imagen))) { S.fase = 'estar'; haz(c.def.usa ? 'musica' : 'recreativa', c, true); } else if (enTele(x, y) && tv.hay()) { B.play('move'); tv.otro(); } return true; }
+  function clicLibre(x, y) { tocado(); const c = S.solo && H.setup && H.setup.X.encima(x, y); if (c && (c.def.usa || c.def.hojea || (c.def.maquina && c.M.imagen))) { S.fase = 'estar'; haz(c.def.hojea ? 'album' : c.def.usa ? 'musica' : 'recreativa', c, true); } else if (enTele(x, y) && tv.hay()) { B.play('move'); tv.otro(); } return true; }
   const puedeGirar = () => !!(S && !S.v && (S.fase === 'libre' || S.fase === 'estar' || S.fase === 'quieta'));
   function arrastra(dx, dy, b) { if (!puedeGirar()) return; if (!libre()) quedarse(false, 'raton'); S.arr = true; tocado(); S.V.r.domElement.style.cursor = 'grabbing'; L.arrastra(dx, dy, !!(b & 6), S.V.r.domElement.clientHeight || 720); }
   function rueda(d) { if (!puedeGirar()) return; if (!libre()) quedarse(false, 'raton'); tocado(); L.rueda(d, S.mx || 0, -(S.my || 0), H.cam); }
@@ -444,7 +445,7 @@
   // Enciende en blanco, o apaga, la luz de la tele mientras dura f.
   const foco = (ref) => (si, f) => { const b = H.brillo, i = b.intensity, { r, g, b: a } = b.color; b.intensity = si ? ref : 0; b.color.setRGB(1, 1, 1); try { f(); } finally { b.intensity = i; b.color.setRGB(r, g, a); } };
   // Mirar alrededor con el stick derecho o el ratón (no mientras llevas algo).
-  function mira2(dt) { const st = window.Input && Input.rightStick ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4), m = H.setup && ST().abierto && H.setup.X.modo !== 'bandeja' ? 0 : 1; S.ox += ((st.x || (S.mx || 0) * m) - S.ox) * kk; S.oy += (-(st.y || (S.my || 0) * m) - S.oy) * kk; }
+  function mira2(dt) { const st = window.Input && Input.rightStick && !(H.setup && H.setup.X.album.activo) ? Input.rightStick() : { x: 0, y: 0 }, kk = 1 - Math.exp(-dt * 4), m = H.setup && ST().abierto && H.setup.X.modo !== 'bandeja' ? 0 : 1; S.ox += ((st.x || (S.mx || 0) * m) - S.ox) * kk; S.oy += (-(st.y || (S.my || 0) * m) - S.oy) * kk; }
   // 3.13.0: con un tocadiscos en tu cuarto, lo que suena sigue sonando al entrar a verlo; al meter un juego se calla, como siempre.
   const luces = () => { if (S && S.solo && (S.directo || (H.setup && H.setup.X.tieneDisco()))) return; if (window.Music) Music.duck(true); };
 
@@ -602,7 +603,8 @@
   }
   // Un fotograma. Devuelve true si se ha encargado de dibujar (la estantería no pinta nada).
   let baja = 0, nS = 0;
-  function paso(dt, reloj, estanteria) {
+  function paso(dt, reloj, estanteria) { const si = paso1(dt, reloj, estanteria), l = si && S && H && H.setup && H.setup.X.album; if (l && l.activo && S.k >= 0.45) l.pinta(dt); return si; } // el álbum de cartas, por delante de lo que haya
+  function paso1(dt, reloj, estanteria) {
     if (!S || S.fase === 'espera' || S.fase === 'vuelve') return false; if (!A) nuevos(); if (S.solo) return soloCuarto(dt, reloj, estanteria); cada(dt); const { V, C, f } = S, r = V.r, K = C.K;
     if (S.juego) { combo(); ambiente(dt); } else if (S.fase === 'jugando' && ++baja % 30) return true; // con el emulador delante, casi parado
     const antes = S.t; if (S.v) {

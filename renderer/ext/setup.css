@@ -71,3 +71,14 @@
 .su-m-c.son img, .su-m-c.son em { border-radius: 50%; }
 .su-m-c.son b::before { content: '♪ '; }
 .reduce-motion .su, .reduce-motion .su * { transition: none; }
+
+/* El álbum de cartas en la mano: el nombre de la elegida, abajo, y su rareza, arriba. */
+.su-al-tit, .su-al-rz { position: absolute; left: var(--pad); right: var(--pad); text-align: center; color: #fff; opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; text-shadow: 0 1px 10px #000; }
+.su[data-album] .su-al-tit, .su[data-album] .su-al-rz { opacity: 1; visibility: visible; transition: opacity .5s .5s; }
+.su-al-tit { bottom: calc(66px + var(--hints-lift)); display: flex; justify-content: center; align-items: baseline; gap: .8em; white-space: nowrap; }
+.su-al-tit b { font-size: 1.2em; overflow: hidden; text-overflow: ellipsis; }
+.su-al-tit span { color: rgba(255, 255, 255, .72); overflow: hidden; text-overflow: ellipsis; }
+.su-al-tit em { font-style: normal; color: #f2c45a; }
+.su-al-rz { top: calc(1.5 * var(--vw)); font-size: .95em; color: rgba(255, 255, 255, .85); font-variant-numeric: tabular-nums; }
+.su-al-rz i { font-style: normal; letter-spacing: .1em; margin-right: .4em; }
+.su[data-modo="album"] .su-estante { opacity: 0; pointer-events: none; }

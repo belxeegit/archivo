@@ -13,6 +13,7 @@ import { ASIENTOS } from './asientos.js';
 import { ventana, VENTANAS, ALTURA, otraTela, otroMarco, telaDe } from './ventana.js';
 import { recreativa } from './recreativa.js';
 import { gato, GATOS, MODELO } from './gato.js';
+import { tapado, SELLOS } from './album.js';
 import { norma, mide, escala, enPared, dice } from './tamanos.js';
 export { norma, dice };
 const memo = {}, una = (k, f) => memo[k] || (memo[k] = f().catch((e) => { delete memo[k]; throw e; }));
@@ -135,13 +136,23 @@ async function flexo(n, esc, gira, col, f, malla) {
 }
 
 // ---------- Tus juegos y tus modelos ----------
+// Cómo se pone un juego. El número se guarda, así que los nuevos van al final: 3 de lomo, 4 y 5 apoyado en lo que tenga a su izquierda o a su derecha.
+export const DE_LOMO = 3, APOYADO = 4, TUMBADA = 1; const POSES = ['De pie', 'Tumbada', 'Solo el cartucho', 'De lomo', 'Apoyada a la izquierda', 'Apoyada a la derecha'], LADEA = 0.2;
+const sigPose = (cart) => (v) => ({ 0: 3, 3: 4, 4: 5, 5: 1, 1: cart ? 2 : 0, 2: 0 })[v] ?? 0;
 const suelta = (o) => o.traverse((x) => { if (x.geometry && !x.geometry.userData.comun) x.geometry.dispose(); for (const m of [].concat(x.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } });
 async function juego(g, v) {
   const VJ = window.Visor3D, G = new T.Group(), p = g.platform;
   if (v === 2) { const s = await VJ.makeCart(T, g, { cover: window.Boxshelf.portada(g) }); const [w, h, d] = s.userData.size; s.traverse((o) => { o.castShadow = o.receiveShadow = true; }); s.position.y = h / 2; G.add(s); return { o: G, w, h, d, tira: () => suelta(G) }; }
-  const c = await window.RelicarioEstanteria.caras(g); if (!c) return null; const pl = !!VJ.boxMeasures(p).plastic, m = (o) => std({ roughness: pl ? 0.32 : 0.62, ...o }), tx = c.im.map((im) => { const t = new T.Texture(im); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; });
+  const c = await window.RelicarioEstanteria.caras(g); if (!c) return null; // de lomo o tumbado, la portada y la contraportada casi no se ven: más pequeñas, que una balda entera pesa
+  if (v === TUMBADA || v >= DE_LOMO) for (const i of [0, 1]) { const im = c.im[i], k = v === TUMBADA ? 0.6 : 0.4; if (im && im.height > 500) { c.im[i] = await createImageBitmap(im, { resizeWidth: Math.round(im.width * k), resizeHeight: Math.round(im.height * k), resizeQuality: 'high' }); im.close(); } }
+  const pl = !!VJ.boxMeasures(p).plastic, m = (o) => std({ roughness: pl ? 0.32 : 0.62, ...o }), tx = c.im.map((im) => { const t = new T.Texture(im); t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; return t; });
   const RC = window.RelicarioCajas, [fr, ba, lo] = tx.map((map) => m({ map })), [de, iz, ar, ab] = c.col.map((x) => m({ color: new T.Color(x) })), s = RC && RC.has(p) ? RC.cerrada(T, p, RC.materiales(T, p, tx)) : RC && !pl ? RC.carton(T, c, RC.cartonMats(T, c, tx)) : pon(new T.BoxGeometry(c.W, c.H, c.depth), c.land ? [de, iz, lo, ab, fr, ba] : [de, lo, ar, ab, fr, ba]); G.add(s);
-  const tira = () => { suelta(G); c.im.forEach((x) => x.close()); }; if (v === 1) { s.rotation.x = -Math.PI / 2; s.position.y = c.depth / 2; return { o: G, w: c.W, h: c.depth, d: c.H, tira }; } s.position.y = c.H / 2; return { o: G, w: c.W, h: c.H, d: c.depth, tira };
+  const tira = () => { suelta(G); c.im.forEach((x) => x.close()); }; if (v === 1) { s.rotation.x = -Math.PI / 2; s.position.y = c.depth / 2; return { o: G, w: c.W, h: c.depth, d: c.H, lomo: c.land ? Math.PI : Math.PI / 2, tira }; } /* lomo: lo que hay que girarla para verlo de frente */
+  if (v >= DE_LOMO) { // el lomo mira hacia ti; las apaisadas lo llevan arriba y se ponen de lado, como en la estantería
+    const P = new T.Group(), h = c.land ? c.W : c.H, f = c.land ? c.H : c.W, g = c.depth, a = v === DE_LOMO ? 0 : v === APOYADO ? LADEA : -LADEA, co = Math.cos(a), se = Math.sin(Math.abs(a)); if (c.land) { s.rotation.z = -Math.PI / 2; P.rotation.y = -Math.PI / 2; } else P.rotation.y = Math.PI / 2; P.add(s); G.remove(s); const I = new T.Group(); I.add(P); I.rotation.z = a; I.position.y = (h * co + g * se) / 2; G.add(I);
+    return { o: G, w: g * co + h * se, h: h * co + g * se, d: f, tira };
+  }
+  s.position.y = c.H / 2; return { o: G, w: c.W, h: c.H, d: c.depth, tira };
 }
 // Modelo de la Vitrina, a su tamaño (4.2.0): lo que mide está en tamanos.js. v: 0 con peana, 1 sin ella. vieja: los que se pusieron antes,
 // que siguen con los 23 cm de siempre hasta que se les da a «Tamaño real».
@@ -182,7 +193,7 @@ export async function leeRecreativas() { const a = window.boxshelf; recreativas 
 export function catalogo(B) {
   const S = window.RelicarioSobres, W = window.RelicarioVitrina, J = window.RelicarioTusJuegos, VJ = window.Visor3D, plats = (B.library.platforms || []), orden = new Map(plats.map((p, i) => [p.id, i])), nom = new Map(plats.map((p) => [p.id, p.name])), defs = new Map(), porId = new Map((B.library.games || []).map((g) => [String(g.id), g])); let porNombre = null;
   const alta = (d) => { defs.set(d.k, d); return d; }, titulo = (g) => String(g.title || '').replace(/ - /g, ': ');
-  const defJuego = (g) => defs.get('j:' + g.id) || alta({ k: 'j:' + g.id, cat: 'juegos', t: titulo(g), s: nom.get(g.platform) || g.platform, p: g.platform, g, get img() { return B.portada(g); }, a: (() => { const f = VJ.boxMeasures(g.platform).fixed; return f ? f[0] / f[1] : 0.72; })(), va: VJ.isDisc(g.platform) ? ['De pie', 'Tumbada'] : ['De pie', 'Tumbada', 'Solo el cartucho'], haz: (v) => juego(g, v) });
+  const defJuego = (g) => defs.get('j:' + g.id) || alta({ k: 'j:' + g.id, cat: 'juegos', t: titulo(g), s: nom.get(g.platform) || g.platform, p: g.platform, g, get img() { return B.portada(g); }, a: (() => { const f = VJ.boxMeasures(g.platform).fixed; return f ? f[0] / f[1] : 0.72; })(), va: POSES, otra: sigPose(!VJ.isDisc(g.platform)), haz: (v) => juego(g, v) });
   const L = { juegos: [], posters: [], cartas: [], figuras: [], consolas: [], luces: [], baldas: [] };
   const abc = new Intl.Collator('es', { sensitivity: 'base' }), mios = [...((J && J.games) || [])].filter((g) => plats.some((p) => p.id === g.platform)); L.juegos = mios.sort((a, b) => (orden.get(a.platform) - orden.get(b.platform)) || abc.compare(a.title, b.title)).map(defJuego);
   for (const c of (S && S.mias && S.mias()) || []) { const b = { t: c.title, s: c.game, url: c.url, img: c.url }; L.posters.push(alta({ ...b, k: 'p:' + c.key, cat: 'posters', a: 5 / 7, pared: 1, va: MARCOS, haz: (v) => poster(c, v) })); L.cartas.push(alta({ ...b, k: 'c:' + c.key, cat: 'cartas', a: 5 / 7, haz: () => carta(c) })); }
@@ -192,6 +203,7 @@ export function catalogo(B) {
     if (enPared(t)) { const p = alta({ ...b, k: 'w:' + m.name, pared: 1, va: t.k !== 'a' ? ['En la pared', 'Del otro lado'] : t.cm <= 128 ? ['En la pared', 'En la pared, de pie'] : ['En la pared'], haz: (v) => colgado(m.name, t, v) }); d.sigue = p; p.sigue = d; if (t.cm >= 45) d.ini = () => [p, 0]; } // la espada y el escudo, de primeras, a la pared
   }
   for (const n in NOMBRE) if (window.RelicarioConsolas.hay(n)) L.consolas.push(alta({ k: 'x-' + n, cat: 'consolas', t: NOMBRE[n], s: 'Consola', haz: () => consola(n) }));
+  if (S && S.album) { const d = alta({ k: 'album', cat: 'cartas', t: 'Álbum de cartas', s: 'Un archivador de cuero con todas: cógelo y pasa sus hojas', hojea: 'Coger el álbum', va: SELLOS.map((q) => 'Letras: ' + q[1].toLowerCase()), img: url('mini/album.webp'), a: 1, haz: (v) => tapado(v) }); L.cartas.unshift(d); } // de cuero negro, para todas
   if (window.MusicaPantalla) L.luces.push(alta({ k: 'tocadiscos', cat: 'luces', t: 'Tocadiscos', s: 'Pon tu música', usa: 'Poner música', va: COLORES, haz: (v) => tocadiscos(glb, v) })); // 3.13.0
   L.luces.push(alta({ k: 'altavoces', cat: 'luces', t: 'Altavoces', s: 'Negros, con madera', va: ['Uno', 'La pareja'], haz: (v) => altavoces(v) })); // 3.13.1
   for (const d of [{ k: 'lava', t: 'Lámpara de lava', s: 'Se mueve y da luz', va: LAVAS, haz: async (v) => lava(v) },
@@ -206,6 +218,8 @@ export function catalogo(B) {
   L.baldas.unshift(alta({ k: 'ventana', cat: 'baldas', t: 'Ventana', s: 'Se ve la calle a la hora que es; en la repisa caben cosas', pared: 1, lado: ALTURA, unica: 1, va: VENTANAS, otra: otraTela, otro: otroMarco, dice: telaDe, img: url('mini/ventana.webp'), a: 1, haz: (v, C4) => ventana(v, C4) }));
   L.baldas.unshift(alta({ k: 'vitrina', cat: 'baldas', t: 'Vitrina de cristal', s: 'De pie, 42 × 37 × 155 cm: caben cosas en cinco alturas', suelo: 1, va: VITRINAS, img: url('vitrina.webp'), a: 0.32, haz: async (v) => vitrina(v) })); // 4.3.0
   for (const m of [...ASIENTOS, ...MUEBLES]) { const d = alta({ ...m, cat: 'baldas', img: url(`mini/${m.k}.webp`), a: 1 }); if (m.v0) d.ini = () => [d, m.v0]; L.baldas.push(d); } // 4.15.0
+  // Con tus juegos ya puestos: son una balda y una librería de las de arriba, que al soltarlas se llenan (balda-llena.js).
+  if (L.juegos.length) for (const [k, t, s, m, v] of [['libreria', 'Librería con tus juegos', 'De pie, 80 × 28 × 202 cm: sale con tus juegos de lomo, apoyados y en pilas', 'm-libreria', 7], ['balda', 'Balda con tus juegos', 'En la pared, 110 × 26 cm: sale con tus juegos de lomo, apoyados y en pila, y el álbum', 'm-gruesa', 7]]) { const d = defs.get(m); L.baldas.unshift(alta({ k: 'llena-' + k, cat: 'baldas', t, s, llena: k, pared: d.pared, suelo: d.suelo, pegado: d.pegado, img: url(`mini/llena-${k}.webp`), a: 1, ini: () => [d, v], haz: d.haz })); }
   // De lo guardado a la cosa: el juego, por su número y, si el catálogo ha cambiado, por consola y nombre.
   const de = (q) => {
     if (!q.k.startsWith('j:')) return defs.get(q.k) || null; const g = porId.get(q.k.slice(2)); if (g && (!q.n || norma(g.title) === q.n)) return defJuego(g);

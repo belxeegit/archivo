@@ -41,8 +41,11 @@
   function abre(host, fin, ir, sinBandeja) { if (!Y) return; irA = ir; if (!Y.escucha) Y.escucha = new WeakSet(); if (!Y.escucha.has(host)) { Y.escucha.add(host); Y.X.escucha(host); } else host.append(Y.X.ui); abierto = true; alSalir = fin; for (const k in tec) delete tec[k]; Y.X.disp = 'mando'; Y.X.entra(!hay(), sinBandeja); if (!hay()) guarda({ v: 1, c: { ...Y.C4.est }, l: [] }); }
   // 3.16.0: a poner música desde el cuarto. Con un tocadiscos puesto (c, o el primero que haya) se abre; si no hay, sale uno en la mano para colocarlo.
   function musica(host, fin, ir, c, raton) { const X = Y.X; c = c || X.disco(); abre(host, fin, ir, !!c); if (c) return X.abreDisco(c, true); B.toast('Coloca el tocadiscos donde quieras'); X.coge('tocadiscos', raton); }
+  // A hojear el álbum de cartas que haya puesto.
+  function album(host, fin, ir, c) { const X = Y.X; c = c || X.hayAlbum(); abre(host, fin, ir, true); return c ? X.abreAlbum(c, true) : null; }
   function accion(a) {
     const X = Y.X; if (a === 'left' || a === 'right' || a === 'up' || a === 'down') { if (X.modo === 'mano') { X.disp = 'mando'; return true; } X.disp = 'mando'; }
+    if (a === 'music' && X.modo === 'album' && !X.album.usaY()) return false; // pasar de canción, como en cualquier pantalla
     if (ACC[a]) { X.accion(ACC[a]); if (abierto) B.hints(); } return true;
   }
   function corta() { if (!abierto) return; Y.X.corta(); abierto = false; alSalir = null; }
@@ -75,5 +78,5 @@
   B.registerExplore({ id: 'setup', icon: '▣', name: 'Tu setup', color: '#4a3a2c', open: entra, hide: () => ui().setup === false || !E3() || !(window.RelicarioMeter && RelicarioMeter.puedeDecorar()) || !B.library.games.some(conConsola),
     meta: () => 'Juega, pon música y decóralo', text: () => 'Tu rincón: mete tus juegos en la consola, pon un disco en el tocadiscos y decóralo a tu gusto.',
     art: () => `<div class="su-panel" style="background-image:url('${localStorage.getItem(FOTO) || 'setup/arte/ej-2.webp'}')"></div>` });
-  window.RelicarioSetup = { activo, hay, monta, viste, refresca, abre, musica, retrato: (u) => localStorage.setItem(FOTO, u), HORAS, momentos, guardaFoto, fotoGrande, accion, corta, hints: () => Y.X.pistas(), get abierto() { return abierto; }, paso: (dt, t) => Y.X.paso(dt, t, abierto ? lee() : null), get Y() { return Y; }, enciende() { B.config.ui.setup = true; } };
+  window.RelicarioSetup = { activo, hay, monta, viste, refresca, abre, musica, album, retrato: (u) => localStorage.setItem(FOTO, u), HORAS, momentos, guardaFoto, fotoGrande, accion, corta, hints: () => Y.X.pistas(), get abierto() { return abierto; }, paso: (dt, t) => Y.X.paso(dt, t, abierto ? lee() : null), get Y() { return Y; }, enciende() { B.config.ui.setup = true; } };
 })();
