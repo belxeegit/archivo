@@ -7,6 +7,7 @@ y las pantallas que falten, libretro-thumbnails. Las imágenes no se guardan: so
     curl -L https://gamesdb.launchbox-app.com/Metadata.zip -o Metadata.zip
     curl -L "https://raw.githubusercontent.com/libretro/FBNeo/master/dats/FinalBurn%20Neo%20(ClrMame%20Pro%20XML,%20Neogeo%20only).dat" -o fbneo.dat
     git clone --depth 1 --filter=blob:none --no-checkout https://github.com/libretro-thumbnails/SNK_-_Neo_Geo.git thumbs
+    pip install defusedxml
     python3 generar.py Metadata.zip fbneo.dat thumbs
 
 El número de cada juego es el nombre de su ROM («neogeo-mslug»), así que no cambia al rehacerlo.
@@ -22,8 +23,9 @@ import sys
 import unicodedata
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
 import zipfile
+
+from defusedxml import ElementTree as ET  # las listas vienen de fuera
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LB = 'https://images.launchbox-app.com/'

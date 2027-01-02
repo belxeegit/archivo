@@ -27,8 +27,8 @@ index, changed = [], []
 for p in a.platforms:
     d = json.load(open(os.path.join(a.src, f"{p}.json")))
     for pl in d["platforms"]:
-        pl["iconUrl"] = purl.get((p, "icon"), "")
-        pl["iconMonoUrl"] = purl.get((p, "icon_mono"), "")
+        pl["iconUrl"] = purl.get((p, "icon")) or pl.get("iconUrl", "")
+        pl["iconMonoUrl"] = purl.get((p, "icon_mono")) or pl.get("iconMonoUrl", "")
         pl["logoUrl"] = purl.get((p, "logo"), "")
         pl["photoUrl"] = pl.get("photoUrl") or purl.get((p, "photo"), "")
         if pl["photoUrl"]:

@@ -181,7 +181,7 @@ let romsNeo = null;
 function neo(file, core) {
   if (!/final ?burn|fbneo|mame/i.test(core || '')) return {};
   if (!romsNeo) { romsNeo = new Map(); for (const [k, [t, ...o]] of Object.entries(readJSON(path.join(__dirname, 'defaults', 'neogeo-roms.json'), {}))) for (const n of [k, ...o]) romsNeo.set(n, t); }
-  const t = romsNeo.get(file.toLowerCase()); return t ? { platform: 'neogeo', title: t } : {};
+  const t = romsNeo.get(file.toLowerCase().replace(/\.(zip|7z)$/, '')); return t ? { platform: 'neogeo', title: t } : {};
 }
 function retroarchRoots(cfg) {
   const c = [cfg.retroarchPath];
