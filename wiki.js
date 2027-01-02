@@ -24,7 +24,7 @@ const slug = (s) => norm(s).replace(/\s+/g, '-');
 const PLATFORM_QID = {
   nes: 'Q172742', snes: 'Q183259', n64: 'Q184839', gc: 'Q182172', wii: 'Q8079', switch: 'Q19610114', gb: 'Q186437',
   gbc: 'Q203992', gba: 'Q188642', nds: 'Q170323', '3ds': 'Q203597', sms: 'Q209868', md: 'Q10676', saturn: 'Q200912',
-  dc: 'Q184198', ps1: 'Q10677', ps2: 'Q10680', ps3: 'Q10683', ps4: 'Q5014725', psp: 'Q170325', xbox: 'Q132020', x360: 'Q48263',
+  dc: 'Q184198', ps1: 'Q10677', ps2: 'Q10680', ps3: 'Q10683', ps4: 'Q5014725', psp: 'Q170325', xbox: 'Q132020', x360: 'Q48263', neogeo: 'Q64428080',
 };
 const VIDEO_GAME = new Set(['Q7889', 'Q21125433', 'Q4393107', 'Q865493']); // videojuego, …, remake, compilación
 const PEOPLE = { P57: 'director', P162: 'producer', P287: 'designer', P58: 'writer', P86: 'composer' };

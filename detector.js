@@ -176,6 +176,13 @@ const CORE_PLATFORM = [
   [/gearsystem|smsplus/i, 'sms'],
 ];
 const corePlatform = (core) => (CORE_PLATFORM.find(([re]) => re.test(core)) || [null, ''])[1];
+// 5.23.0: FinalBurn Neo y MAME apuntan el nombre corto de la ROM (mslug): si es de Neo Geo, se sabe qué juego es.
+let romsNeo = null;
+function neo(file, core) {
+  if (!/final ?burn|fbneo|mame/i.test(core || '')) return {};
+  if (!romsNeo) { romsNeo = new Map(); for (const [k, [t, ...o]] of Object.entries(readJSON(path.join(__dirname, 'defaults', 'neogeo-roms.json'), {}))) for (const n of [k, ...o]) romsNeo.set(n, t); }
+  const t = romsNeo.get(file.toLowerCase()); return t ? { platform: 'neogeo', title: t } : {};
+}
 function retroarchRoots(cfg) {
   const c = [cfg.retroarchPath];
   if (isWin) c.push(process.env.APPDATA && path.join(process.env.APPDATA, 'RetroArch'), 'C:\\RetroArch-Win64', 'C:\\RetroArch', 'C:\\Program Files\\RetroArch');
@@ -201,7 +208,7 @@ function scanRetroArch(cfg) {
           const j = readJSON(full, null);
           if (!j) continue;
           const minutes = hmsToMin(j.runtime), last = Date.parse(String(j.last_played || '').replace(' ', 'T'));
-          if (minutes > 0) games.push({ file: e.name.replace(/\.lrtl$/i, ''), core: core || '', platform: corePlatform(core || ''), minutes, last: isNaN(last) ? 0 : last });
+          if (minutes > 0) games.push({ file: e.name.replace(/\.lrtl$/i, ''), core: core || '', platform: corePlatform(core || ''), ...neo(e.name.replace(/\.lrtl$/i, ''), core), minutes, last: isNaN(last) ? 0 : last });
         }
       }
     };
@@ -279,7 +286,7 @@ async function doPoll(ctx) {
   // RetroArch: su propio registro, con el tiempo total.
   const ra = scanRetroArch(cfg);
   for (const g of ra.games) {
-    const s = upsert(`retroarch:${g.core}:${g.file.toLowerCase()}`, { source: 'retroarch', emulator: `RetroArch · ${g.core}`, platform: g.platform, title: g.file }, 0, g.minutes);
+    const s = upsert(`retroarch:${g.core}:${g.file.toLowerCase()}`, { source: 'retroarch', emulator: `RetroArch · ${g.core}`, platform: g.platform, title: g.title || g.file }, 0, g.minutes);
     const d = g.last ? dayOf(g.last) : today;
     if (!s.first) s.first = d;
     if (!s.last || d > s.last) s.last = d;

@@ -55,3 +55,14 @@ body:has(.screen.active.e3-solo) #hints { opacity: 0; }
 .e3-tele.on { opacity: 1; }
 .e3-tele span { display: block; font-size: .85em; opacity: .85; }
 .reduce-motion .e3-tele, .reduce-motion #hints { transition: none; }
+/* 5.23.0: eligiendo juego en la recreativa, detrás de la máquina (setup-maquina.js): la portada y, en cuanto carga, solo el vídeo. */
+.e3-fondo { position: absolute; inset: 0; overflow: hidden; background: #050608; }
+.e3-fondo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 6, 9, .3), rgba(5, 6, 9, .05) 35%, rgba(5, 6, 9, .72)); }
+.e3-f, .e3-fb, .e3-f video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.e3-f { opacity: 0; transition: opacity .7s; }
+.e3-f.on { opacity: 1; }
+.e3-fb { inset: -6%; width: auto; height: auto; background: center / cover; filter: blur(calc(1.6 * var(--vw))) brightness(.55) saturate(1.15); }
+.e3-fp { position: absolute; left: calc(8 * var(--vw)); top: 47%; transform: translateY(-50%); max-width: calc(25 * var(--vw)); max-height: 66%; border-radius: 4px; box-shadow: 0 1.2em 3.4em rgba(0, 0, 0, .6); }
+.e3-f video { object-fit: cover; opacity: 0; filter: brightness(.9) saturate(1.15); transition: opacity 1.2s; }
+.e3-f.video video { opacity: 1; }
+.e3-canvas { position: relative; }

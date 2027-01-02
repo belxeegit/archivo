@@ -32,7 +32,7 @@ const KHI = ['KHInsider (MP3/FLAC)', 'downloads.khinsider.com'];
 const RIP_SITES = {
   snes: [['SNESmusic.org (SPC)', 'snesmusic.org'], KHI], nes: [['Zophar (NSF)', 'zophar.net'], KHI], gb: [['Zophar (GBS)', 'zophar.net'], KHI],
   gbc: [['Zophar (GBS)', 'zophar.net'], KHI], md: [['VGMRips (VGM)', 'vgmrips.net'], KHI],
-  n64: [KHI], ps1: [KHI], ps2: [KHI], gba: [KHI], nds: [KHI], gc: [KHI], wii: [KHI], dc: [KHI], '3ds': [KHI],
+  n64: [KHI], ps1: [KHI], ps2: [KHI], gba: [KHI], nds: [KHI], gc: [KHI], wii: [KHI], dc: [KHI], '3ds': [KHI], neogeo: [['VGMRips (VGM)', 'vgmrips.net'], KHI],
 };
 
 function createOst({ net, dataDir, version = '', log = () => {} }) {

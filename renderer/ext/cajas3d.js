@@ -31,6 +31,9 @@
     '3ds': { ...DVD, W: 137, H: 125, D: 13, R: 1.8, color: '#eeeff1', luz: 0.12, esquina: 4, esquinaL: 2.6, rajaL: 0.7, muesca: [34, 0.5], raja: 0.4, papel: [119.4, 2.6, 0], lomo: '#f3f3f4', ranura: [33, 35, 34, -8] },
     switch: { ...DVD, W: 105, H: 170, D: 11, R: 1.8, color: '#aeb2b8', luz: 0.05, esquina: 5, esquinaL: 3.4, rajaL: 0.7, muesca: [40, 0.5], raja: 0.4, papel: [161, 3.4, 0], lomo: '#d62a1f', ranura: [21, 31, 24, 38] },
   });
+  // Neo Geo AES (5.23.0): el estuche negro de cierre a presión, con el cartucho de pie dentro. «estira»: las portadas que hay son de ediciones
+  // algo distintas de ancho, y recortadas perdían las letras de los lados. cierre: las piezas del lado que se abre.
+  FORMAS.neogeo = { ...DVD, W: 182, H: 249, D: 44, R: 3, canto: 1.4, color: '#17171a', esquina: 6, esquinaL: 2.4, muesca: [30, 0.5], raja: 0, surco: 2.2, papel: [244, 10.4, 0], lomo: '#101013', ranura: [146, 190.5, 1, 0], estira: 0.25, cierre: 8, tumbado: true };
   FORMAS.n3ds = FORMAS['3ds']; FORMAS.psx = FORMAS.ps1;
   const E = 1.3; // grueso del plástico
   const hechas = new Map();
@@ -105,6 +108,11 @@
     for (const s of [-1, 1]) ex(a, s < 0 ? -b : b * 0.42, a + 2.4, s < 0 ? -b * 0.42 : b, 2.6);
     return l;
   }
+  // Lado que se abre del estuche de Neo Geo: dos asas largas y la pestaña de en medio, por las dos caras y por el canto.
+  function cierre(T, F) {
+    const z = F.D / 2, w = F.cierre, x = F.W / 2 - w / 2 - 1.2, h = F.H * 0.37, l = []; for (const s of [-1, 1]) { l.push(bloque(T, w, h, -z - 0.7, z + 0.7, 2.2, 0.6).translate(x, s * F.H * 0.265, 0)); l.push(bloque(T, w - 3.6, h - 5, -z - 1.3, z + 1.3, 1.4, 0.6).translate(x, s * F.H * 0.265, 0)); }
+    l.push(bloque(T, w - 1, F.H * 0.1, -z - 0.5, z + 0.5, 1.2, 0.4).translate(x, 0, 0)); return l;
+  }
   function forma(T, p, ancha = false) {
     const k = p + (ancha ? '+' : ''); let G = hechas.get(k); if (G) return G; const F = FORMAS[p]; if (!F) return null; if (F.tipo === 'cd') { hechas.set(k, (G = formaCd(T, F, ancha))); return G; }
     const { W, H, D, R } = F, z = D / 2, g = 0.45, comun = (x) => { x.userData.comun = true; return x; }, P = contorno(F, -W / 2, false);
@@ -112,7 +120,7 @@
     const os = (p) => 1 - 0.5 * p[5], raja = [(p) => [0, F.raja + g * p[5], 1, 0], (p) => [0, F.raja + g * p[5], 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, 0]];
     // El filete que rodea la cara por dentro del canto: un surco muy fino.
     const surco = (z, s) => [[2, 0, 1], [1.82, 0.26, F.surco || 0.6], [1.62, 0.26, F.surco || 0.6], [1.45, 0, 1]].map(([m, k, l], i) => (p) => [Math.max(m, p[4]), z - s * k, i ? (i - 1.5) * 0.9 : 0, s, l]);
-    const cuerpo = comun(levanta(T, P, [...surco(z, 1), ...delante(z), ...raja, ...detras(-z), ...surco(-z, -1).reverse()])), lomo = comun(papelLomo(T, F));
+    const cu = levanta(T, P, [...surco(z, 1), ...delante(z), ...raja, ...detras(-z), ...surco(-z, -1).reverse()]), cuerpo = comun(F.cierre ? junta(T, [cu, ...cierre(T, F)]) : cu), lomo = comun(papelLomo(T, F));
     // Portada y trasera van del lomo hasta el margen del lado que se abre.
     const [ph, mg] = F.papel, pw = W - R - mg, cara = comun(new T.PlaneGeometry(pw, ph)), cx = R - W / 2 + pw / 2;
     G = { F, cuerpo, lomo, cara, pw, ph, cx, cy: F.papel[2] };
@@ -181,7 +189,7 @@
 
   // ---------- Montaje ----------
   // La foto llena el papel; si no tiene sus proporciones, se recorta por el centro en vez de estirarse.
-  function encaja(t, w, h) { const im = t.image; if (!im || !im.width) return; const k = (im.width / im.height) / (w / h); if (k > 1.06) { t.repeat.x = 1 / k; t.offset.x = (1 - 1 / k) / 2; } else if (k < 0.94) { t.repeat.y = k; t.offset.y = (1 - k) / 2; } }
+  function encaja(t, w, h, estira = 0) { const im = t.image; if (!im || !im.width) return; const k = (im.width / im.height) / (w / h); if (Math.abs(k - 1) < estira) return; if (k > 1.06) { t.repeat.x = 1 / k; t.offset.x = (1 - 1 / k) / 2; } else if (k < 0.94) { t.repeat.y = k; t.offset.y = (1 - k) / 2; } }
   const pieza = (T, g, m, en, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; en.add(o); return o; };
   // El tono de cine de las escenas apaga los colores fuertes (el amarillo sale crema): la portada los sube antes para que salgan
   // como en la foto. Sin cortar en cero: ese resto es justo lo que el tono le quita.
@@ -256,6 +264,7 @@
     },
     carton(T, c, mats) { const o = new T.Mesh(prisma(T, c.W, c.H, c.depth, c.land ? 'x' : 'y'), mats); o.castShadow = o.receiveShadow = true; return o; },
     has: (p) => !!FORMAS[p],
+    tumbado: (p) => !!(FORMAS[p] && FORMAS[p].tumbado), // dentro de la caja el cartucho va girado (Neo Geo)
     // Para visor3d.js: [ancho, alto, grueso].
     mide: (p) => { const F = FORMAS[p]; return F && [F.W, F.H, F.D]; },
     color: (p) => FORMAS[p].color,
@@ -267,7 +276,7 @@
     balda: (T, p) => { const G = forma(T, p); return G && G.balda; },
     // m = { fr, ba, lo }: portada, trasera y lomo, ya como materiales.
     materiales(T, p, tex) {
-      const im = tex[0].image, G = forma(T, p, FORMAS[p].tipo === 'cd' && !!im && im.width / im.height > 1.08), m = (map) => new T.MeshStandardMaterial({ map, roughness: 0.2 }); encaja(tex[0], G.pw, G.ph); encaja(tex[1], G.dorso ? G.F.W - 4 : G.pw, G.ph);
+      const im = tex[0].image, G = forma(T, p, FORMAS[p].tipo === 'cd' && !!im && im.width / im.height > 1.08), m = (map) => new T.MeshStandardMaterial({ map, roughness: 0.2 }); encaja(tex[0], G.pw, G.ph, G.F.estira); encaja(tex[1], G.dorso ? G.F.W - 4 : G.pw, G.ph, G.F.estira);
       return { G, fr: viva(m(tex[0])), ba: viva(m(tex[1])), lo: m(tex[2]), pl: plastico(T, G.F), ...(G.vidrio ? { cr: vidrio(T) } : {}) };
     },
     cerrada(T, p, m) {

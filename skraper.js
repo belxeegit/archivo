@@ -30,7 +30,7 @@ const ALIAS = { sfc: 'snes', superfamicom: 'snes', supernintendo: 'snes', snes: 
   nes: 'nes', famicom: 'nes', fc: 'nes', megadrive: 'md', genesis: 'md', md: 'md', psx: 'ps1', ps1: 'ps1', playstation: 'ps1',
   gb: 'gb', gameboy: 'gb', gbc: 'gbc', gba: 'gba', gameboyadvance: 'gba', ps2: 'ps2', playstation2: 'ps2', gamecube: 'gc', gc: 'gc', ngc: 'gc',
   dreamcast: 'dc', dc: 'dc', wii: 'wii', nds: 'nds', ds: 'nds', '3ds': '3ds', n3ds: '3ds', ps3: 'ps3', playstation3: 'ps3',
-  xbox360: 'x360', x360: 'x360', ps4: 'ps4', switch: 'switch' };
+  xbox360: 'x360', x360: 'x360', ps4: 'ps4', switch: 'switch', neogeo: 'neogeo', neogeoaes: 'neogeo', aes: 'neogeo' };
 
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const decode = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')

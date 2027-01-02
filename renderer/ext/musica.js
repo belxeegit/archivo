@@ -345,7 +345,7 @@
       : `<i style="--h:${hue(a.title)}">${esc((a.title || '?').slice(0, 1))}</i>`}${a.platform ? `<b class="mu-tag">${esc(short(a.platform))}</b>` : ''}</span>`;
   };
   const hue = (t) => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-  const short = (id) => ({ snes: 'SNES', n64: 'N64', nes: 'NES', ps1: 'PS1', psx: 'PS1', ps2: 'PS2', gc: 'GC', gb: 'GB', gbc: 'GBC', gba: 'GBA', dc: 'DC', nds: 'DS', ds: 'DS', wii: 'Wii', switch: 'Switch', '3ds': '3DS', psp: 'PSP' }[id] || platName(id));
+  const short = (id) => ({ snes: 'SNES', n64: 'N64', nes: 'NES', ps1: 'PS1', psx: 'PS1', ps2: 'PS2', gc: 'GC', gb: 'GB', gbc: 'GBC', gba: 'GBA', dc: 'DC', nds: 'DS', ds: 'DS', wii: 'Wii', switch: 'Switch', '3ds': '3DS', psp: 'PSP', neogeo: 'NEO·GEO' }[id] || platName(id));
   const greet = () => { const h = new Date().getHours(); return (h < 6 ? 'Buenas noches' : h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches') + (profName ? ', ' + profName : ''); };
 
   function albumCard(a, i, kind = 'al') {

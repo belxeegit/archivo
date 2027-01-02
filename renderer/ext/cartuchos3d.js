@@ -576,6 +576,29 @@
     },
   };
 
+  // Neo Geo AES (5.23.0): el más grande. El centro sube por arriba y ahí va la pegatina, hundida y abierta por el borde; abajo,
+  // seis rayas partidas en cuatro tramos.
+  M.neogeo = {
+    w: 190.5, h: 146, d: 31.75, col: '#19191b', name: 'Cartucho',
+    label: [-43.8, 8.9, 44, 72.6], tono: [[0.08, 0.5, 0.92, 0.77]],
+    build(THREE, grp, mat, col, lab) {
+      const { w, h, d } = this, hw = w / 2, hh = h / 2, F = d / 2, L = this.label, R = 2.6, RA = [0, 1, 2, 3, 4, 5].map((i) => -46.6 - i * 4), G = [-66, 0, 66];
+      const esq = (a, r) => (a > hw - r ? r - Math.sqrt(Math.max(0, r * r - (a - hw + r) ** 2)) : 0), arr = (x) => { const a = Math.abs(x); return hh - 5.2 * suave((a - 47) / 17) - 0.9 * suave((a - 64) / 26) - esq(a, 5); }, aba = (x) => -hh + esq(Math.abs(x), 5);
+      const P = []; for (const x of lineas(-hw, hw, 2, [-hw + 0.5, -hw + 1.4, -hw + 3, hw - 3, hw - 1.4, hw - 0.5])) P.push([x, aba(x)]); for (const x of lineas(-hw, hw, 1.4, [-hw + 0.5, -hw + 1.4, -hw + 3, hw - 3, hw - 1.4, hw - 0.5]).reverse()) P.push([x, arr(x)]);
+      const base = { X: lineas(-hw, hw, 1.1, [-hw, hw, -hw + 1, hw - 1, -hw + 2, hw - 2, L[0] - 0.7, L[2] + 0.7, ...G.flatMap((g) => [g - 1.5, g + 1.5])]), Y: lineas(-hh, hh, 0.9, [-hh, hh, hh - 1.2, hh - 7, L[1] - 0.7, ...RA.flatMap((y) => [y - 0.9, y + 0.9]), -hh + 1.2]), izq: () => -hw, der: () => hw, arr, aba,
+        canto: (x, y) => Math.max(canto(hw - Math.abs(x), R), canto(arr(x) - y, 1.9, R), canto(y - aba(x), 1.6, R)) };
+      const rayas = (x, y) => { if (y > -44) return 0; const g = Math.min(...G.map((q) => Math.abs(x - q))), s = suave((g - 1.3) / 0.5) * suave((hw - 1.2 - Math.abs(x)) / 0.8); return s * Math.max(...RA.map((q) => hueco(Math.abs(y - q) - 1, 1.1, 0.5))); };
+      const zb = piel(THREE, grp, mat, F, { ...base, hondo: (x, y) => rayas(x, y) + hueco(cajaR(x, y, [L[0] - 0.8, L[1] - 0.8, L[2] + 0.8, 120], 4), 0.8, 0.4) });
+      addLabel(THREE, grp, lab, L[0], L[1], L[2], L[3], F - 0.8 + 0.06, [0.6, 0.6, 3.6, 3.6], 1, 0, 1);
+      // Detrás: las mismas rayas, los cuatro tornillos y el recuadro de los avisos.
+      const TO = [[-84, 52], [84, 52], [-84, -36], [84, -36]], A = [-38, 2, 38, 44];
+      const za = piel(THREE, grp, mat, F, { ...base, X: lineas(-hw, hw, 1.1, [-hw, hw, -hw + 1, hw - 1, -hw + 2, hw - 2, -84, 84, A[0], A[2], ...G.flatMap((g) => [g - 1.5, g + 1.5])]), hondo: (x, y) => rayas(x, y) + hueco(Math.min(...TO.map(([a, b]) => Math.hypot(x - a, y - b))) - 3, 3, 0.5) + hueco(cajaR(x, y, [A[0] - 0.5, A[1] - 0.5, A[2] + 0.5, A[3] + 0.5], 1.6), 0.5) }, -1);
+      paredes(THREE, grp, mat, P, za, zb); for (const [x, y] of TO) cabeza(THREE, grp, x, y, -F + 2.4, -1, 2.3);
+      avisos(THREE, grp, 'neogeo-avisos', A, -F + 0.44, '#1b1b1e', '#d9d9de', (x) => { renglones(x, ['CAUTION'], 4, 6, 2.6, 2); renglones(x, ['• TURN THE POWER OFF BEFORE INSERTING', '   OR REMOVING THE CARTRIDGE.', '• DO NOT TOUCH THE TERMINALS OR', '   LET THEM GET WET.', '• DO NOT TAKE THE CARTRIDGE APART.', '• KEEP IT AWAY FROM EXTREME HEAT', '   AND COLD.'], 4, 11.4, 2.2, 4); });
+      conector(THREE, grp, 78, -hh, -F + 6, F - 6);
+    },
+  };
+
   // ---------- Color de cada juego ----------
   // Lo normal es medir el plástico en la foto del cartucho. Esto es para los que se conocen: los transparentes y con
   // brillantina (que la foto sola no aclara), los más altos, y el color de todos ellos cuando aún no tienes su foto.
@@ -668,7 +691,7 @@
     // Los cartuchos altos de Famicom, con la altura que tengan en la foto.
     const alto = kind === 'fc' && v && v.asp < 1.4 ? m.w / v.asp - m.h : 0, { w } = m, h = m.h + alto, L = m.label;
     // Con la foto de frente, la pegatina y el plástico están siempre en su sitio; si no cuadra, se buscan.
-    const vale = v && Math.abs(v.asp / (w / h) - 1) < 0.06, zone = [(L[0] + w / 2) / w, (m.h / 2 - L[3]) / h, (L[2] + w / 2) / w, (m.h / 2 - L[1]) / h];
+    const vale = v && Math.abs(v.asp / (w / h) - 1) < (kind === 'neogeo' ? 0.08 : 0.06), zone = [(L[0] + w / 2) / w, (m.h / 2 - L[3]) / h, (L[2] + w / 2) / w, (m.h / 2 - L[1]) / h];
     let col = m.col, lab = null, found = null;
     if (vale && m.tono) { const c = v.mediana(m.tono).c; if (c) col = `rgb(${c.join(',')})`; } else if (photo && kind !== 'sw') { found = findLabel(photo, zone); if (found && found.body) col = found.body; } else if (!photo) col = colorDe(kind, titulo) || col;
     if (label) lab = { img: label };

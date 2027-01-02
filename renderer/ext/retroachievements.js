@@ -12,7 +12,7 @@
   const nf = (n) => Number(n || 0).toLocaleString('es', { useGrouping: 'always' });
   const fmtDate = (d) => { const x = new Date(String(d).replace(' ', 'T')); return isNaN(x) ? '' : x.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const NAMES = { nes: 'NES', snes: 'Super Nintendo', n64: 'Nintendo 64', gb: 'Game Boy', gbc: 'Game Boy Color', gba: 'Game Boy Advance', nds: 'Nintendo DS',
-    gc: 'GameCube', wii: 'Wii', ps1: 'PlayStation', ps2: 'PlayStation 2', psp: 'PSP', dc: 'Dreamcast', md: 'Mega Drive', sms: 'Master System', gg: 'Game Gear', saturn: 'Saturn', pce: 'PC Engine' };
+    gc: 'GameCube', wii: 'Wii', ps1: 'PlayStation', ps2: 'PlayStation 2', psp: 'PSP', dc: 'Dreamcast', md: 'Mega Drive', sms: 'Master System', gg: 'Game Gear', saturn: 'Saturn', pce: 'PC Engine', neogeo: 'Neo Geo' };
   const platName = (id) => ((B.library.platforms || []).find((p) => p.id === id) || {}).name || NAMES[id] || id;
 
   // ---------- Qué juego de RA es cada ficha ----------
@@ -35,8 +35,9 @@
     for (const [p, list] of Object.entries(index)) {
       if (!Array.isArray(list)) continue;
       const m = new Map();
-      for (const [id, title, n, pts, icon] of list) {
+      for (const [id, title, n, pts, icon, rom] of list) {
         if (!n) continue;
+        if (rom) { m.set(rom, { id, title, n, pts, icon }); continue; } // 5.23.0: Neo Geo, por el nombre corto de la ROM
         for (const part of String(title).split(/\s+\|\s+/)) for (const k of keysOf(part)) if (!m.has(k)) m.set(k, { id, title, n, pts, icon });
       }
       byKey.set(p, m);
@@ -48,9 +49,11 @@
     if (!m) return null;
     const rid = romMatch.get(g.id);
     if (rid) { for (const x of m.values()) if (x.id === rid) return x; }
-    for (const t of [g.title, ...(g.versions || []).map((v) => v.name)]) for (const k of keysOf(t)) { const x = m.get(k); if (x) return x; }
+    for (const t of [...(g.platform === 'neogeo' ? [] : [g.title]), ...(g.versions || []).map((v) => v.name)]) for (const k of keysOf(t)) { const x = m.get(k); if (x) return x; }
     return null;
   }
+  // 5.23.0: en la recreativa, los logros de un juego de Neo Geo son los de su ficha.
+  const raDe = (g) => (g.ficha && raOf((B.library.games || []).find((x) => x.id === g.ficha))) || raOf(g);
   const gameArg = (g) => {
     const vs = g.versions || [];
     const pref = (B.game === g && curVersion && vs.includes(curVersion) && curVersion) || (B.elegida && B.elegida(g)) || vs.find((v) => v.preferred) || vs[0] || {};
@@ -125,7 +128,7 @@
     B.play('accept');
     const r = await R('launch', gameArg(g), modo);
     if (!r || !r.ok) { B.toast((r && (r.error || WHY[r.why])) || 'No se pudo abrir el juego'); return false; }
-    const ra = raOf(g);
+    const ra = raDe(g);
     playing = { g, before: ra && progress.get(ra.id) ? progress.get(ra.id).got : null };
     if (window.Music) Music.duck(true);
     if (window.Ambient) Ambient.duck(true);
@@ -141,7 +144,7 @@
     document.querySelectorAll('video[data-ra-paused]').forEach((v) => { delete v.dataset.raPaused; v.play().catch(() => {}); });
     if (res && res.error) { B.toast('El emulador no se pudo abrir: ' + res.error); return; }
     if (!p) return;
-    const ra = raOf(p.g);
+    const ra = raDe(p.g);
     if (!ra) return;
     const d = await R('game', ra.id, true);
     if (!d || d.error) return;

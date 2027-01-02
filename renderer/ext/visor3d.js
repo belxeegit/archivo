@@ -34,15 +34,15 @@
     md: { w: 69, h: 110, d: 19, r: [5, 5, 3, 3], lbl: [0.1, 0.12, 0.9, 0.6], col: '#161616' },
   };
   const CART_OF = { n64: 'n64', snes: 'sfc', sfc: 'sfc', nes: 'nes', famicom: 'fc', gb: 'gb', gbc: 'gb', gba: 'gba', md: 'md', megadrive: 'md',
-    nds: 'ds', '3ds': 'ds', n3ds: 'ds', switch: 'sw', sms: 'md', gg: 'gb', ngp: 'gb', ws: 'gb', pce: 'gb', vb: 'gb' };
+    nds: 'ds', '3ds': 'ds', n3ds: 'ds', switch: 'sw', sms: 'md', gg: 'gb', ngp: 'gb', ws: 'gb', pce: 'gb', vb: 'gb', neogeo: 'neogeo' };
   const CART_NAME = { ds: 'Tarjeta', sw: 'Tarjeta' };
   // Cajas: lado largo (mm) y grueso respecto al lado largo (el mismo reparto que la caja 3D de la ficha).
   const BOX_MM = { nes: 178, famicom: 150, snes: 178, sfc: 178, n64: 190, md: 280, megadrive: 280, gb: 125, gbc: 125, gba: 125,
-    ps1: 142, psx: 142, saturn: 280, dc: 190, ps2: 190, gc: 190, wii: 190, ps3: 170, ps4: 170, x360: 190, xbox: 190, nds: 137, '3ds': 137, switch: 170 };
+    ps1: 142, psx: 142, saturn: 280, dc: 190, ps2: 190, gc: 190, wii: 190, ps3: 170, ps4: 170, x360: 190, xbox: 190, nds: 137, '3ds': 137, switch: 170, neogeo: 249 };
   const BOX_DEPTH = { nes: 0.138, famicom: 0.147, snes: 0.169, sfc: 0.169, n64: 0.179, md: 0.13, megadrive: 0.13, gb: 0.184, gbc: 0.184, gba: 0.184,
-    ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075, nds: 0.11, '3ds': 0.11, switch: 0.065 };
+    ps1: 0.08, psx: 0.08, saturn: 0.09, dc: 0.1, ps2: 0.075, gc: 0.075, wii: 0.075, ps3: 0.08, ps4: 0.08, x360: 0.075, nds: 0.11, '3ds': 0.11, switch: 0.065, neogeo: 0.177 };
   const PLASTIC = { ps2: '#141416', gc: '#141416', ps3: '#1c3d7a', ps4: '#1f4fa8', x360: '#2f8f3a', xbox: '#2f8f3a', wii: '#e1e3e5', switch: '#d62a1f',
-    nds: '#e9e9ea', '3ds': '#e9e9ea', dc: '#141416', ps1: '#141416', psx: '#141416', saturn: '#141416', md: '#141416', megadrive: '#141416' }; // 2.10.1: cantos de DS en blanco (antes #202022)
+    nds: '#e9e9ea', '3ds': '#e9e9ea', dc: '#141416', ps1: '#141416', psx: '#141416', saturn: '#141416', md: '#141416', megadrive: '#141416', neogeo: '#141416' }; // 2.10.1: cantos de DS en blanco (antes #202022)
 
   // ---------- Imágenes → texturas ----------
   const loadImg = (src) => new Promise((res) => {
