@@ -204,6 +204,7 @@
   let thumbPick = -1;
   B.registerExplore({
     id: 'relax', icon: '◐', name: 'Relax', color: '#1d4a52',
+    hide: () => true, // 5.24.1 (Juanjo): fuera del menú de momento. Para que vuelva, basta con quitar esta línea.
     open: () => B.openScreen('relax'),
     meta: () => (list.length ? `${list.length} ${list.length === 1 ? 'paisaje' : 'paisajes'} con su propio sonido` : 'Tus vídeos de paisajes, a pantalla completa'),
     text: () => 'Tus vídeos de paisajes a pantalla completa, con su propia ambientación: la música de fondo se para mientras estás aquí.',
