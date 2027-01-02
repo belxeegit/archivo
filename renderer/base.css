@@ -1014,7 +1014,7 @@ body.box-shine .b3-spine::after { width: 140%; animation-delay: 1.85s; }
 .museo-logo-big { position: relative; max-width: 70%; max-height: 40%; object-fit: contain; filter: brightness(0) invert(1); opacity: .85; }
 .museo-info { position: relative; width: 44%; padding-top: 1vh; }
 .screen .museo-title { font-size: calc(4.2 * var(--vw)); margin: .1em 0 .3em; }
-.museo-text { font-size: 1.02em; line-height: 1.6; opacity: .9; margin: 0 0 1.6em; }
+.museo-text { font-size: 1.02em; line-height: 1.6; opacity: .9; margin: 0 0 1.6em; text-align: justify; hyphens: auto; }
 .museo-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(1 * var(--vw)); margin-bottom: 1.8em; }
 .museo-facts > div { background: rgba(14, 17, 28, .55); border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: .8em 1em; }
 .museo-facts b { display: block; font-family: var(--bs-font-title, inherit); font-size: calc(1.7 * var(--vw)); line-height: 1.1; }

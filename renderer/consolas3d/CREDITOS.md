@@ -10,8 +10,9 @@ Modelos de Sketchfab con licencia [CC BY 4.0](https://creativecommons.org/licens
 | gc.glb | GameCube | Siul | https://sketchfab.com/3d-models/ff244730d22e4581a3f505201e63925e |
 | nes.glb | NES | mjgriffis01 | https://sketchfab.com/3d-models/a0ea940052974d1eaf109c88565c03e3 |
 | ps2.glb | PlayStation 2 | temp0.crazy | https://sketchfab.com/3d-models/99d0c0c7f024430ca1c6179a07d85ffa |
-| wii.glb | Wii | kristenlee | https://sketchfab.com/3d-models/258447f719e84a2ca8b245d3d823c9ec |
-| ps3.glb | PlayStation 3 | SAN71AG0_LC | https://sketchfab.com/3d-models/16c8c981ab544f39a415122f2d3524fd |
+| wii.glb | Nintendo Wii (sin los mandos) | MacDrawz | https://sketchfab.com/3d-models/nintendo-wii-7214f7b100874ef3aad664feb0d5c4e4 |
+| dc.glb | Sega Dreamcast | Zerescas | https://sketchfab.com/3d-models/sega-dreamcast-f82d99e4739e42f4abfc37cb97918cfc |
+| ps3.glb | PS3 Slim | Vasily | https://sketchfab.com/3d-models/ps3-slim-2341abe39eb74249b6e5869d0f740f84 |
 | ps4.glb | PlayStation 4 | impactra | https://sketchfab.com/3d-models/35f5868ea45749b7a6ec865c617742a2 |
 | x360.glb | Xbox 360 | Rob Bryant, Jr | https://sketchfab.com/3d-models/f65ac4721fd34dd8a8b63adfa712f5b8 |
 | switch.glb | Nintendo Switch | gabrieljuan0322 | https://sketchfab.com/3d-models/b94e6a6a8c564fee81c2d794da6c5712 |
@@ -23,7 +24,7 @@ Modelos de Sketchfab con licencia [CC BY 4.0](https://creativecommons.org/licens
 
 ps1.glb tiene licencia [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): solo para uso no comercial, y esta versión adaptada (texturas más ligeras, tapa y botones separados) se comparte con esa misma licencia.
 
-La Dreamcast, la tele plana y el mueble están modelados para relicario (renderer/ext/consolas3d.js y meter-consola.js).
+La tele plana y el mueble están modelados para relicario (renderer/ext/consolas3d.js y meter-consola.js).
 
 Madera de la mesa: «walnut_veneer_02» de [Poly Haven](https://polyhaven.com/a/walnut_veneer_02), CC0.
 
