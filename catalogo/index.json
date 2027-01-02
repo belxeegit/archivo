@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2027-01-02T05:02:45+00:00",
+ "updated": "2027-01-02T12:52:34+00:00",
  "catalogs": [
   {
    "id": "snes",
@@ -183,6 +183,45 @@
    "rawBytes": 3596577,
    "sha256": "0f035423cc94c8c57424362ee72499801088e17747703cccc1ba4dc8a7e9876f",
    "file": "x360.json.gz"
+  },
+  {
+   "id": "gbc",
+   "name": "Game Boy Color",
+   "maker": "Nintendo",
+   "year": 1998,
+   "games": 1758,
+   "covers": 1114,
+   "updated": "2027-01-02T12:52:34+00:00",
+   "bytes": 269797,
+   "rawBytes": 5395062,
+   "sha256": "3164b55aae48ad5c26e73b2ce5d039956a3598ef17a4555adc34343b93704196",
+   "file": "gbc.json.gz"
+  },
+  {
+   "id": "md",
+   "name": "Mega Drive",
+   "maker": "Sega",
+   "year": 1988,
+   "games": 1634,
+   "covers": 1357,
+   "updated": "2027-01-02T12:52:34+00:00",
+   "bytes": 310562,
+   "rawBytes": 5968015,
+   "sha256": "5d1df37d369f305a9bf51073bdb0821edc967bd432ad7a707907940d6a335321",
+   "file": "md.json.gz"
+  },
+  {
+   "id": "xbox",
+   "name": "Xbox",
+   "maker": "Microsoft",
+   "year": 2001,
+   "games": 1385,
+   "covers": 1068,
+   "updated": "2027-01-02T12:52:34+00:00",
+   "bytes": 159613,
+   "rawBytes": 3008168,
+   "sha256": "1f7005bc423b80831f578612a87a1eb4039e0d243a7fb54a2fcdaaa5a0fff08a",
+   "file": "xbox.json.gz"
   },
   {
    "id": "neogeo",
