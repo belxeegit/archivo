@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.26.1
+
+- **Borrar guías**: en «Revistas y guías», ponte encima de una guía o de una revista bajada de «Papel» y pulsa X dos veces. Va a la papelera.
+- **Las guías pasan página como los manuales** también al abrirlas desde la pestaña «Papel» de un juego, y recuerdan por dónde ibas.
+
 ## 5.26.0
 
 - **Revistas y guías**: lo que te bajas de la pestaña «Papel» de un juego se queda también en el kiosko, con su portada. Las guías tienen su propia fila y las revistas van con las de su mismo nombre.

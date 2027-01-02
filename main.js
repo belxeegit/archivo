@@ -1060,6 +1060,7 @@ ipcMain.handle('papel-open', async (e, id, about) => {
 });
 // 1.1: Revistas de la época (revistas.js). Las pone el usuario en Relicario-datos/revistas/.
 const revistas = require('./revistas').createRevistas({ dataDir, fileUrl, papel: papel.shelf, log: logLine });
+ipcMain.handle('papel-remove', async (_e, id) => { try { await papel.remove(revistas.fileOf(String(id)), (f) => shell.trashItem(f)); return { ok: true }; } catch (e) { logLine('Papel: borrar:', e.message); return { ok: false, error: e.message }; } });
 ipcMain.handle('papel-names', () => papel.nameOld().catch(() => false)); // títulos de lo que se bajó antes de haber índice
 ipcMain.handle('revistas-list', async () => { try { return { ok: true, ...(await revistas.list()) }; } catch (e) { logLine('Revistas:', e.message); return { ok: false, error: e.message, series: [] }; } });
 ipcMain.handle('revista-pages', (_e, id) => { try { return { ok: true, pages: revistas.pages(String(id)), sizes: revistas.sizes(String(id)) }; } catch (e) { return { ok: false, error: e.message }; } });

@@ -144,10 +144,11 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
   // descargas/indice.json: identificador → {title, year, kind: 'guide' | 'mag', game, platform}. El archivo solo lleva el identificador.
   const downDir = () => path.join(dataDir(), 'papel', 'descargas'), indexFile = () => path.join(downDir(), 'indice.json');
   const readIndex = () => { try { return JSON.parse(fs.readFileSync(indexFile(), 'utf8')) || {}; } catch (e) { return {}; } };
-  function note(items) {
+  const note = (items) => save({ ...readIndex(), ...items });
+  function save(ix) {
     try {
       fs.mkdirSync(downDir(), { recursive: true });
-      fs.writeFileSync(indexFile() + '.tmp', JSON.stringify({ ...readIndex(), ...items })); fs.renameSync(indexFile() + '.tmp', indexFile());
+      fs.writeFileSync(indexFile() + '.tmp', JSON.stringify(ix)); fs.renameSync(indexFile() + '.tmp', indexFile());
     } catch (e) { log('Papel: índice:', e.message); }
   }
   const one = (x) => String((Array.isArray(x) ? x[0] : x) || '');
@@ -172,6 +173,12 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
     try { for (const n of fs.readdirSync(downDir())) if (/\.pdf$/i.test(n)) add(path.join(downDir(), n), true); } catch (e) { /* aún no se ha bajado nada */ }
     for (const d of [path.join(dataDir(), 'papel'), ...folders()]) if (d) walk(d, 0);
     return [...out.values()];
+  }
+  // Borrar una guía o revista: a la papelera. Lo bajado, si el disco no tiene papelera, se borra sin más (se puede volver a bajar).
+  async function remove(file, trash) {
+    const it = shelf().find((x) => x.file === file); if (!it) throw new Error('Ese archivo no es de «Papel»');
+    try { await trash(file); } catch (e) { if (path.dirname(file) !== downDir()) throw e; fs.unlinkSync(file); }
+    const ix = readIndex(), id = path.basename(file, '.pdf'); if (path.dirname(file) === downDir() && ix[id]) { delete ix[id]; save(ix); }
   }
   // Lo que se bajó antes de haber índice: se pregunta su título una vez. Devuelve si ha averiguado alguno.
   let naming = null;
@@ -373,7 +380,7 @@ function createPapel({ net, dataDir, creds, folders = () => [], isGreen = () => 
     return { user: u.id || '', today: +u.requeststoday || 0, max: +u.maxrequestsperday || 0, threads: +u.maxthreads || 0 };
   }
 
-  return { test, find, openIa, shelf, nameOld, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal, boxDir };
+  return { test, find, openIa, shelf, remove, nameOld, manual, manualFile, hasManual, localFiles, links, norm, boxArt, boxLocal, boxDir };
 }
 
 module.exports = { createPapel, SS_SYSTEMS };

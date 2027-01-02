@@ -951,7 +951,13 @@
   let pdfjs = null;
   const pdfDocs = new Map();
   const PDF_WASM = new URL('./vendor/pdfjs-wasm/', location.href).href; // 3.14.0: para los escaneos en JPEG 2000 y JBIG2, que salían en blanco
-  // Abrir un PDF entero en el visor (guías, revistas, tus PDF).
+  // Una guía o revista de «Papel»: se abre como un librito, igual que en «Revistas y guías». Si no se puede, en el visor.
+  async function openPapel(url, title, sigue) {
+    const R = window.RelicarioRevistas; let ok = false;
+    try { ok = !!R && await R.openUrl(url, sigue); } catch (e) { console.warn('Papel:', e); }
+    if (!ok && sigue()) await openPdfDoc(url, title);
+  }
+  // Abrir un PDF entero en el visor.
   async function openPdfDoc(url, title) {
     if (!pdfjs) { pdfjs = await import('./vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs'; }
     if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url, wasmUrl: PDF_WASM }).promise);
@@ -1069,16 +1075,16 @@
       const d = lists[el.dataset.kind][+el.dataset.i];
       Theme.play('accept');
       if (el.dataset.kind === 'site' || el.dataset.kind === 'maglink') { api.openExternal(d.url); return; }
-      if (el.dataset.kind === 'local') { openPdfDoc(d.url, d.title).catch(() => toast('No se ha podido abrir el PDF')); return; }
+      const aqui = () => game === g && tab === 'papel' && current() === 'detail';
+      if (el.dataset.kind === 'local') { openPapel(d.url, d.title, aqui).catch(() => toast('No se ha podido abrir el PDF')); return; }
       if (el.classList.contains('busy')) return;
       el.classList.add('busy'); toast('Bajando «' + d.title + '». Puedes seguir usando la app.');
       const o = await api.papelOpen(d.id, { title: d.title, year: d.year, kind: el.dataset.kind, game: g.title, platform: g.platform });
       el.classList.remove('busy');
       if (!o.ok) { toast(o.error); if (/navegador/.test(o.error)) api.openExternal(d.page); return; }
-      if (window.RelicarioRevistas) window.RelicarioRevistas.reload(); // ya sale en «Revistas y guías»
       // Solo se abre si sigues en la pestaña Papel de ese juego; si no, se avisa.
-      if (game === g && tab === 'papel' && current() === 'detail') openPdfDoc(o.url, d.title).catch(() => toast('No se ha podido abrir el PDF'));
-      else toast('«' + d.title + '» ya está: lo tienes en Papel y en «Revistas y guías»');
+      if (aqui()) openPapel(o.url, d.title, aqui).catch(() => toast('No se ha podido abrir el PDF'));
+      else { if (window.RelicarioRevistas) window.RelicarioRevistas.reload(); toast('«' + d.title + '» ya está: lo tienes en Papel y en «Revistas y guías»'); }
     }));
     if (!focused || !document.contains(focused)) focus(box.querySelector('[data-nav]'), true);
   }
