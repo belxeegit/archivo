@@ -1,6 +1,7 @@
 // relicario 4.4.0 — Lámparas y plantas como las de IKEA, a su tamaño: globo de cristal, rosquilla, columna de papel, lámpara de brazo y
 // quinqué; monstera en su cesto, ficus, lengua de tigre y poto. Unas están hechas a mano y otras son modelos (consolas3d/CREDITOS.md).
 import * as T from '../vendor/three/three.module.min.js';
+import { alAire } from './brisa.js';
 
 // clon(modelo), apoya(o, escala, giro), std(material) y pon(forma, material, x, y, z) vienen de cosas.js.
 export function ikea({ clon, apoya, std, pon }) {
@@ -44,12 +45,13 @@ export function ikea({ clon, apoya, std, pon }) {
   }
 
   // ---------- Plantas ----------
+  const AIRE = { monstera: [0.13, 0.012], ficus: [0.16, 0.012], sansevieria: [0.012, 0.012], poto: [0.15, 0.012] }; // cuánto las mueve la brisa: hoja y planta entera
   const hojas = (s, nombre, f) => s.traverse((o) => { if (o.isMesh && o.material.name === nombre) { o.material = o.material.clone(); Object.assign(o.material, { transparent: false, alphaTest: 0.5, depthWrite: true, side: T.DoubleSide }); if (f) f(o.material); } });
   async function monstera() {
     const G = new T.Group(), [a, b] = await Promise.all([clon('cesto'), clon('monstera')]), k = apoya(a, 1), e = 320 / k.w, p = apoya(b, 116); k.o.scale.setScalar(e); hojas(b, 'green', (m) => { m.color.set(0x86a873); m.roughness = 0.55; }); p.o.position.y = 150; const t = pon(new T.CylinderGeometry(118, 118, 8, 40), std({ color: 0x2a1d14, roughness: 1 }), 0, 188, 0);
-    G.add(k.o, p.o, t); return { o: G, w: 520, h: 150 + p.h, d: 540, tira: () => t.geometry.dispose() };
+    G.add(k.o, p.o, t); return alAire({ o: G, w: 520, h: 150 + p.h, d: 540, tira: () => t.geometry.dispose() }, ...AIRE.monstera);
   }
-  async function planta(n, esc, cabe = 1, hoja) { const s = await clon(n); if (hoja) hojas(s, hoja); const q = apoya(s, esc); q.w *= cabe; q.d *= cabe; return q; } // cabe: las hojas de fuera pueden pasar por encima de lo de al lado
+  async function planta(n, esc, cabe = 1, hoja) { const s = await clon(n); if (hoja) hojas(s, hoja); const q = apoya(s, esc); q.w *= cabe; q.d *= cabe; return alAire(q, ...AIRE[n]); } // cabe: las hojas de fuera pueden pasar por encima de lo de al lado
 
   const S = 'Como las de IKEA', L = [
     { k: 'globo', t: 'Globo de cristal', s: `${S} · 25 cm, da luz`, haz: async () => globo() },

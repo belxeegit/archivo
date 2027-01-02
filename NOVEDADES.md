@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 5.24.0
+
+- **Tu álbum de cartas, en Tu setup**: un archivador de cuero negro con «relicario» en la portada y en el lomo. Ponlo en un mueble desde la bandeja, en «Cartas», y cógelo con A: se abre, pasas las hojas y sacas cualquier carta de su funda para verla de cerca por los dos lados.
+  Van ordenadas por rareza, con una pestaña de color para cada una, y las que te faltan dejan su hueco con el número. Las que te salgan en los sobres te esperan dentro: pulsa Y y se meten solas en su sitio. Con X cambias las letras: plata, oro o negro.
+- **Baldas y librerías ya llenas con tus juegos**: «Balda con tus juegos» y «Librería con tus juegos», en «Baldas y muebles». Salen montadas, con juegos de lomo, apoyados y en pila; luego mueves, cambias o quitas lo que quieras.
+- **Más formas de poner cada juego**: al cogerlo, con X pasa a estar de lomo, apoyado a un lado o al otro, o tumbado. Los tumbados se apilan, los de lomo se arriman solos al de al lado y el siguiente que cojas sale puesto igual.
+- **Las plantas de Tu setup se mueven con la brisa**, a la vez que las cortinas. Se pueden dejar quietas en Ajustes → «Plantas de tu setup».
+
 ## 5.23.0
 
 - **Neo Geo, una consola más**: 160 juegos con su portada, contraportada, lomo, cartucho y capturas, y su entrada en el Museo. Si ya tienes las demás consolas, se baja sola.

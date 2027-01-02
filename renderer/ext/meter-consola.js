@@ -439,7 +439,7 @@
     const b = H.brillo, ref = S.C.tipo === 'mano' && b.intensity <= 5000 ? 5000 : 60000, con = H.viva && b.intensity > 0;
     if (!fina.igual(H.cam, [con ? [ref, ...b.position.toArray().map(Math.round)] : 0, w, h, S.C.n, teleDe(S.C).id, Y.C4.cambios, Y.X.modo, Y.X.sel ? Y.X.sel.id : '', S.fase === 'libre', con ? 1 : tv ? [tv.k, tv.n, ...tv.col.map(Math.round)] : ''].join()) || !l || mucho) { quietos = 0; if (V.hd) { V.hd = false; V.talla(); } return false; }
     if (Y.X.rehaz) { Y.X.rehaz = false; fina.repite(); } if (++quietos < 16) return false; if (con) { const k = b.intensity / ref; fina.tinte(b.color.r * k, b.color.g * k, b.color.b * k); }
-    if (!fina.lista) { if (con && !V.hd && quietos % 2) return false; /* mientras se hacen, un fotograma sí y otro no: el vídeo no se para */ V.r.shadowMap.needsUpdate = true; if (!fina.dibuja(H.sc, H.cam, w, h, con && foco(ref)) && !V.hd) return true; } if (!V.hd) { V.hd = true; V.talla(); } fina.pinta();
+    if (!fina.lista) { if (con && !V.hd && quietos % 2) return false; /* mientras se hacen, un fotograma sí y otro no: el vídeo no se para */ V.r.shadowMap.needsUpdate = true; const sigue = Y.X.reposa(), ya = fina.dibuja(H.sc, H.cam, w, h, con && foco(ref)); sigue(); if (!ya && !V.hd) return true; } if (!V.hd) { V.hd = true; V.talla(); } fina.pinta();
     const r = V.r; r.setScissorTest(l.length > 0); for (const [x, y, a, b] of l) { r.setScissor(x / n, y / n, a / n, b / n); r.clear(); r.render(H.sc, H.cam); } r.setScissorTest(false); motas(r); return true;
   }
   // Enciende en blanco, o apaga, la luz de la tele mientras dura f.

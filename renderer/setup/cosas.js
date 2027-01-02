@@ -7,6 +7,7 @@ import { tabla, crudo } from './cuarto.js';
 import { tocadiscos, COLORES } from './tocadiscos.js';
 import { vitrina, VITRINAS } from './vitrina.js';
 import { ikea } from './ikea.js';
+import { alAire } from './brisa.js';
 import { velas } from './velas.js';
 import { MUEBLES } from './muebles.js';
 import { ASIENTOS } from './asientos.js';
@@ -210,7 +211,7 @@ export function catalogo(B) {
     { k: 'flexo', t: 'Flexo naranja', s: 'Da luz', haz: () => flexo('flexo', 620, -Math.PI / 2, 0xffb066, 190000) },
     { k: 'tubo', t: 'Lámpara de tubería', s: 'Da luz', haz: () => flexo('tubo', 1000, 0, 0xffa04a, 170000, 'bulb') },
     ...IK.lamparas, ...VE,
-    { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => apoya(await clon('aloe'), 1000) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => apoya(await clon('planta'), 480) }, ...IK.plantas,
+    { k: 'aloe', t: 'Aloe', s: 'Planta', haz: async () => alAire(apoya(await clon('aloe'), 1000), 0.02, 0.003) }, { k: 'planta', t: 'Planta de hoja grande', s: 'Planta', haz: async () => alAire(apoya(await clon('planta'), 480), 0.13, 0.012) }, ...IK.plantas,
     { k: 'radio', t: 'Radiocasete', s: 'Para el mueble', haz: async () => apoya(await clon('radio'), 760) }, { k: 'walkman', t: 'Walkman', s: 'Con su cinta', haz: async () => apoya(await clon('walkman'), 1000) }, { k: 'recreativa', t: 'Recreativa pequeña', s: 'De sobremesa, 59 cm de alto', img: url('mini/recreativa.webp'), a: 1, maquina: ' ', haz: () => recreativa() }, ...recreativas.map((q) => ({ k: 'recreativa:' + norma(q.name), t: q.name, s: 'Recreativa pequeña, con tus imágenes', img: q.marquesina || q.lateral || q.izquierdo || q.derecho || url('mini/recreativa.webp'), a: 1, maquina: q.name, haz: () => recreativa(q) })), { k: 'gato', t: 'Gato dormido', s: 'Respira y a veces acomoda la cabeza', va: GATOS, img: url('mini/gato.webp'), a: 1, haz: async (v) => gato(await clon(MODELO[v] || MODELO[0]), () => document.documentElement.classList.contains('reduce-motion'), v) }, { k: 'pato', t: 'Patito de goma', s: 'Porque sí', haz: async () => apoya(await clon('pato'), 400) }]) L.luces.push(alta({ ...d, cat: 'luces' }));
   { const a = defs.get('rosquilla'), b = alta({ ...IK.pared, cat: 'luces' }); a.sigue = b; b.sigue = a; }
   for (const [k, t] of [['corazon', 'Neón de corazón'], ['mando', 'Neón de mando'], ['play', 'Neón «PLAY»']]) L.luces.push(alta({ k: 'neon-' + k, cat: 'luces', t, s: 'Va en la pared y da luz', pared: 1, va: NEONES, haz: async (v) => neon(k, v) })); // 4.1.0
