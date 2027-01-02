@@ -5,6 +5,7 @@
 - **Borrar guías**: en «Revistas y guías», ponte encima de una guía o de una revista bajada de «Papel» y pulsa X dos veces. Va a la papelera.
 - **El manual de la ficha, con sus hojas**: al ampliarlo desde la pestaña «Manual» o desde la galería de manuales, se abre como un librito, igual que el que sacas de la caja.
 - **Las guías pasan página como los manuales** también al abrirlas desde la pestaña «Papel» de un juego, y recuerdan por dónde ibas.
+- **Las cajas de Neo Geo, a su sitio**: en la estantería de Tus juegos ya no suben por detrás del título ni de la fila de consolas. Las demás cajas siguen igual.
 
 ## 5.26.0
 
