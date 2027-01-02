@@ -294,7 +294,7 @@
     s.fase = 'maquina'; H.setup.X.delante(c); menu(); cartel(); B.hints();
   }
   function cartel() { // qué juego está puesto, debajo de la máquina
-    const host = S && S.fase === 'maquina' && S.V.r.domElement.closest('.e3-screen'); const RM = window.RelicarioMaquina; if (RM) { if (!tras && host) tras = RM.crea(T); if (tras) tras.pon(host, host ? RM.ficha(S.maq.l[S.maq.i]) : null, S && S.maq && S.maq.c); } if (!host) { if (caja3) caja3.classList.remove('on'); return; }
+    const host = S && S.fase === 'maquina' && S.V.r.domElement.closest('.e3-screen'); const RM = window.RelicarioMaquina; if (RM) { if (!tras && host) tras = RM.crea(T); if (tras) { if (host) tras.pon(S.maq.c, RM.ficha(S.maq.l[S.maq.i])); else if (S && S.maq) tras.pausa(); else tras.deja(); } } if (!host) { if (caja3) caja3.classList.remove('on'); return; }
     if (!caja3 || caja3.parentNode !== host) {
       if (caja3) caja3.remove(); caja3 = document.createElement('div'); caja3.className = 'e3-emu e3-maq';
       for (const [k, t] of [['left', '‹'], ['accept', ''], ['right', '›']]) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = t; b.onclick = () => { b.blur(); accion(k); }; caja3.append(b); }
@@ -404,7 +404,7 @@
     if (s.fase === 'deco' && X) { if (X.modo === 'disco') s.suelta = false; else if (X.modo !== 'mano' && !RelicarioLibre.teclado && Math.abs(m.gx) + Math.abs(m.gy) > 0.2) suelto(); }
     const va = s.fase === 'libre' || (s.fase === 'deco' && s.suelta); s.l0 = quieto() ? +va : lim((s.l0 || 0) + (va ? dt : -dt) / (va ? s.tl : 0.8), 0, 1); s.lk = suave(0, 1, s.l0);
     if (s.lk) { if (va && s.l0 === 1 && !s.hecho) { s.hecho = true; L.cajas(cajas(s.C)); } const mv = va && (s.fase === 'libre' ? m : { ...NADA, gx: m.gx, gy: m.gy }); L.paso(dt, mv); if (s.fase === 'libre') { if (m.x || m.y || m.gx || m.gy || m.z) tocado(); if (performance.now() - toque > 6000) s.V.r.domElement.closest('.e3-screen').classList.add('e3-solo'); } }
-    tv.quiere(s.v || s.juego || (tras && tras.hay) ? 'nada' : s.fase === 'estar' || s.fase === 'maquina' || s.fase === 'libre' || s.fase === 'deco' ? 'azar' : s.fase === 'quieta' ? 'propio' : 'nada', s.g, s.C.tipo === 'mano'); tv.cada(dt); if (X) X.calla = s.juego || s.v || s.fase === 'maquina' || s.fase === 'jugando' ? 0 : tv.oye() ? 0.45 : 1; rotula();
+    tv.quiere(s.v || s.juego ? 'nada' : s.fase === 'estar' || s.fase === 'maquina' || s.fase === 'libre' || s.fase === 'deco' ? 'azar' : s.fase === 'quieta' ? 'propio' : 'nada', s.g, s.C.tipo === 'mano'); tv.cada(dt); if (X) X.calla = s.juego || s.v || s.fase === 'maquina' || s.fase === 'jugando' ? 0 : tv.oye() ? 0.45 : 1; rotula();
   }
   // Qué juego es el de la tele: su nombre, un momento, arriba.
   function rotula() {
@@ -425,7 +425,7 @@
     if (k < 0.45) { estanteria(dt, reloj); r.setClearColor(0x000000, 0); r.clear(); r.shadowMap.needsUpdate = true; r.render(V.sc, V.cam); H.vm.opacity = ss(0, 0.4, k); r.render(H.velo, H.vc); return true; }
     if (H.cam.aspect !== V.cam.aspect) H.cam.aspect = V.cam.aspect; pose(0, reloj); r.setClearColor(0x050608, 1); if (parado() && enHD(V)) return true;
     if (S.album && S.album.length && H.setup) album(r);
-    if (tras) tras.cada(dt, quieto()); if (!tras || !tras.lleno) { r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); motas(r); } if (tras) tras.pinta(r, H.sc, H.cam, H.vc); if (S.foto) { S.foto = false; retrato(r); if (H.setup) S.album = preparaAlbum(); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
+    if (tras) tras.cada(dt, quieto()); r.clear(); r.shadowMap.needsUpdate = !(S.juego && S.juego.tx); r.render(H.sc, H.cam); motas(r); if (S.foto) { S.foto = false; retrato(r); if (H.setup) S.album = preparaAlbum(); } const en = ss(0.5, 1, k); if (en < 1) { H.vm.opacity = 1 - en; r.render(H.velo, H.vc); } return true;
   }
   // 3.16.2: con el cuarto quieto se dibuja una vez en alta definición y se deja puesto; en cuanto se mueve algo, a dibujarlo como siempre.
   const motas = (r) => { if (H.setup && !S.juego && !S.foto) H.setup.X.motas.pinta(r, H.cam); }; // 5.11.0: el polvo, siempre encima
