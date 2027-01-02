@@ -81,6 +81,8 @@ Tus propios PDF de guías y revistas: mételos en `Relicario-datos/papel/` (o el
 Carpeta de guías y revistas). Salen en Papel si el nombre del archivo lleva el título del juego, por ejemplo
 `Chrono Trigger - guía Hobby Consolas.pdf`.
 
+Todo eso sale además en Leer y escuchar → **Revistas y guías**: las guías en su fila y las revistas con las de su mismo nombre.
+
 ## Manuales desde ScreenScraper
 
 Si un juego no tiene manual y has puesto tus claves de desarrollador de ScreenScraper (Ajustes → Cuentas), la pestaña Manual

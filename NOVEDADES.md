@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.26.0
+
+- **Revistas y guías**: lo que te bajas de la pestaña «Papel» de un juego se queda también en el kiosko, con su portada. Las guías tienen su propia fila y las revistas van con las de su mismo nombre.
+  Se leen como el resto: pasando las hojas, con zoom, y en «Seguir leyendo» por donde las dejaste. Lo que ya te habías bajado antes sale igual, y los PDF que tengas en la carpeta «papel», también.
+
 ## 5.24.0
 
 - **Tu álbum de cartas, en Tu setup**: un archivador de cuero negro con «relicario» en la portada y en el lomo. Ponlo en un mueble desde la bandeja, en «Cartas», y cógelo con A: se abre, pasas las hojas y sacas cualquier carta de su funda para verla de cerca por los dos lados.

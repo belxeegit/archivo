@@ -1054,12 +1054,13 @@ ipcMain.handle('papel-find', async (_e, g) => {
   try { const r = await papel.find(papelGame(g)); return { ok: true, ...r, local: r.local.map((f) => ({ ...f, url: fileUrl('', f.file) })) }; }
   catch (err) { return { ok: false, error: err.message }; }
 });
-ipcMain.handle('papel-open', async (e, id) => {
-  try { const f = await papel.openIa(id, (t) => { if (!e.sender.isDestroyed()) e.sender.send('papel-progress', t); }); return { ok: true, url: fileUrl('', f) }; }
+ipcMain.handle('papel-open', async (e, id, about) => {
+  try { const f = await papel.openIa(id, (t) => { if (!e.sender.isDestroyed()) e.sender.send('papel-progress', t); }, about || {}); return { ok: true, url: fileUrl('', f) }; }
   catch (err) { logLine('Papel:', err.message); return { ok: false, error: err.message }; }
 });
 // 1.1: Revistas de la época (revistas.js). Las pone el usuario en Relicario-datos/revistas/.
-const revistas = require('./revistas').createRevistas({ dataDir, fileUrl, log: logLine });
+const revistas = require('./revistas').createRevistas({ dataDir, fileUrl, papel: papel.shelf, log: logLine });
+ipcMain.handle('papel-names', () => papel.nameOld().catch(() => false)); // títulos de lo que se bajó antes de haber índice
 ipcMain.handle('revistas-list', async () => { try { return { ok: true, ...(await revistas.list()) }; } catch (e) { logLine('Revistas:', e.message); return { ok: false, error: e.message, series: [] }; } });
 ipcMain.handle('revista-pages', (_e, id) => { try { return { ok: true, pages: revistas.pages(String(id)), sizes: revistas.sizes(String(id)) }; } catch (e) { return { ok: false, error: e.message }; } });
 ipcMain.handle('revista-page', (_e, id, i) => { try { return { ok: true, ...revistas.page(String(id), +i || 0) }; } catch (e) { return { ok: false, error: e.message }; } });

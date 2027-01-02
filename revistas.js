@@ -8,6 +8,7 @@
 // · CBZ (y los .cbr que en realidad son zip): se leen sin descomprimirlos a disco (lector de zip mínimo, abajo).
 // · Portadas: la primera página. De los PDF la dibuja la interfaz y la guarda aquí (cache/revistas/<clave>.jpg);
 //   si hay una imagen con el mismo nombre al lado (Hobby Consolas 001.jpg), manda esa.
+// · También lo que se baja de la pestaña «Papel» de las fichas (papel.js): las revistas, con las demás; las guías, en su fila.
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
@@ -124,7 +125,7 @@ function zipHead(fd, entry) {
 const isZip = (file) => { try { const fd = fs.openSync(file, 'r'); const b = Buffer.alloc(4); fs.readSync(fd, b, 0, 4, 0); fs.closeSync(fd); return b.readUInt32LE(0) === 0x04034b50; } catch (e) { return false; } };
 const mimeOf = (n) => ({ png: 'image/png', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp', avif: 'image/avif' })[(n.match(/\.(\w+)$/) || [])[1]?.toLowerCase()] || 'image/jpeg';
 
-function createRevistas({ dataDir, fileUrl, folders = () => [], log = () => {} }) {
+function createRevistas({ dataDir, fileUrl, folders = () => [], papel = () => [], log = () => {} }) {
   const root = () => path.join(dataDir(), 'revistas');
   const coverDir = () => path.join(dataDir(), 'cache', 'revistas');
   const keyOf = (file, st) => crypto.createHash('sha1').update('r1|' + file + '|' + st.size + '|' + st.mtimeMs).digest('hex').slice(0, 20);
@@ -197,6 +198,21 @@ function createRevistas({ dataDir, fileUrl, folders = () => [], log = () => {} }
     const out = [];
     const dirs = [root(), ...folders().filter((d) => d && fs.existsSync(d))];
     for (const d of [...new Set(dirs)]) await scanDir(d, '', out, 0, covers);
+    // Lo de «Papel». Si su revista ya está en el kiosko (o es de las conocidas), va con ella.
+    const guides = [], rows = new Map(out.map((i) => [i.series.toLowerCase(), i.series])), files = new Set([...known].filter(([id]) => fresh[id]).map(([, k]) => k.file));
+    for (const p of papel()) {
+      if (files.has(p.file)) continue; let st; try { st = await fsp.stat(p.file); } catch (e) { continue; }
+      const guide = p.kind === 'guide', own = seriesOf(p.title), series = guide ? 'Guías' : rows.get((p.magazine || own).toLowerCase()) || rows.get(own.toLowerCase()) || p.magazine || 'Otras revistas';
+      const it = await issue(p.file, series, st, new Map(), covers), n = parseName(p.title, series);
+      Object.assign(it, { title: p.title, key: p.key, num: guide || series === 'Otras revistas' ? null : n.num, year: p.year || n.year, month: guide ? null : n.month, game: p.game, platform: p.platform, guide });
+      // «Club Nintendo Año 07 Nº 01 (México)»: el número se repite cada año y en cada país, así que se llama por lo que pone detrás del nombre.
+      if (!guide && it.num != null && /\b(a[ñn]o|vol(umen?)?)\b\.?\s*\d/i.test(p.title)) {
+        const resto = p.title.toLowerCase().startsWith(series.toLowerCase()) ? p.title.slice(series.length).replace(/^[\s\-–·:,]+/, '') : '';
+        Object.assign(it, { num: null, tag: resto || p.title });
+      }
+      (guide ? guides : out).push(it);
+    }
+    guides.sort((a, b) => collator.compare(a.game || a.title, b.game || b.title) || collator.compare(a.title, b.title));
     seen = fresh;
     if (dirty) { try { await fsp.mkdir(coverDir(), { recursive: true }); await fsp.writeFile(seenFile(), JSON.stringify(seen)); } catch (e) { /* sin disco: se mira otra vez */ } }
     const bySeries = new Map();
@@ -206,7 +222,7 @@ function createRevistas({ dataDir, fileUrl, folders = () => [], log = () => {} }
       const ys = issues.map((i) => i.year).filter(Boolean);
       return { name, issues, from: ys.length ? Math.min(...ys) : null, to: ys.length ? Math.max(...ys) : null };
     }).sort((a, b) => collator.compare(a.name, b.name));
-    return { dir: root(), series, count: out.length };
+    return { dir: root(), series, guides, count: out.length };
   }
 
   // Páginas de un CBZ o de una carpeta: {pages: n} y luego cada página por separado.
