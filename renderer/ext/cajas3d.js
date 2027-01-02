@@ -32,8 +32,9 @@
     switch: { ...DVD, W: 105, H: 170, D: 11, R: 1.8, color: '#aeb2b8', luz: 0.05, esquina: 5, esquinaL: 3.4, rajaL: 0.7, muesca: [40, 0.5], raja: 0.4, papel: [161, 3.4, 0], lomo: '#d62a1f', ranura: [21, 31, 24, 38] },
   });
   // Neo Geo AES (5.23.0): el estuche negro de cierre a presión, con el cartucho de pie dentro. «estira»: las portadas que hay son de ediciones
-  // algo distintas de ancho, y recortadas perdían las letras de los lados. cierre: las piezas del lado que se abre.
-  FORMAS.neogeo = { ...DVD, W: 182, H: 249, D: 44, R: 3, canto: 1.4, color: '#17171a', esquina: 6, esquinaL: 2.4, muesca: [30, 0.5], raja: 0, surco: 2.2, papel: [244, 10.4, 0], lomo: '#101013', ranura: [146, 190.5, 1, 0], estira: 0.25, cierre: 8, tumbado: true };
+  // algo distintas de ancho, y recortadas perdían las letras de los lados. cierre: ancho de la tira negra del lado que se abre.
+  // canal: el hundido de arriba y abajo (de dónde a dónde, hondura y cuánto asoman los labios).
+  FORMAS.neogeo = { ...DVD, W: 182, H: 249, D: 44, R: 3, canto: 1.4, color: '#17171a', esquina: 8, esquinaL: 2.4, muesca: [51, 2.4, 1.2], raja: 0, surco: 1, canal: [7, 17, 2, 3], papel: [243, 23, 0], lomo: '#101013', ranura: [146, 190.5, 2, -1], estira: 0.25, cierre: 16.5, tumbado: true };
   // Mega Drive: estuche negro de esquinas vivas, con la percha de colgarlo en la tienda arriba.
   FORMAS.md = { ...DVD, W: 132, H: 182, D: 26, R: 1, canto: 0.8, esquina: 1.8, esquinaL: 1.4, muesca: [34, 0.5], raja: 0, papel: [178.2, 2.8, 0], lomo: '#101013', color: '#17171a', ranura: [111.5, 71, 0, 0], percha: [46, 12.5], estira: 0.12 };
   FORMAS.megadrive = FORMAS.genesis = FORMAS.md; FORMAS.n3ds = FORMAS['3ds']; FORMAS.psx = FORMAS.ps1;
@@ -49,12 +50,14 @@
     arco(izq + q, -h + q, q, Math.PI, 5, [rl, c], [lom, 1]);
     // Bisagra: un corte fino arriba y abajo, donde el lomo se dobla.
     const bx = izq + Math.max(3.4, q + 0.6), bis = suelta ? [] : [[bx, 0], [bx + 0.1, 0.8], [bx + 0.7, 0.8], [bx + 0.8, 0]];
-    for (const [x, p] of bis) recta(x, -h + p, 0, -1);
+    const ca = F.canal ? [[izq + F.canal[0], 0], [izq + F.canal[0] + 0.1, 1], [d - F.canal[1] - 0.1, 1], [d - F.canal[1], 0]] : [], pon = (x, s, k) => P.push([x, s * h, 0, s, c, 1, k]);
+    for (const [x, p] of bis) recta(x, -h + p, 0, -1); for (const [x, k] of ca) pon(x, -1, k);
     arco(d - r, -h + r, r, -Math.PI / 2, 8, [c, c], [1, 1]);
     // Muesca para el dedo, en medio del lado que se abre.
-    for (let i = 0; i <= 14; i++) { const t = i / 14, y = (t - 0.5) * ml, fl = Math.min(0.22, 7 / ml), k = Math.min(1, Math.min(t, 1 - t) / fl), s = k * k * (3 - 2 * k), pe = k < 1 ? (6 * k * (1 - k) * mh) / (fl * ml) * (t < 0.5 ? 1 : -1) : 0, m = Math.hypot(1, pe); P.push([d - mh * s, y, 1 / m, pe / m, c, 1]); }
+    const pm = F.muesca[2], tm = Array.from({ length: 15 }, (_, i) => (!pm ? i / 14 : i < 7 ? (i / 6) * (pm / ml) : i > 7 ? 1 - ((14 - i) / 6) * (pm / ml) : 0.5));
+    for (const t of tm) { const y = (t - 0.5) * ml, fl = pm ? pm / ml : Math.min(0.22, 7 / ml), k = Math.min(1, Math.min(t, 1 - t) / fl), s = k * k * (3 - 2 * k), pe = k < 1 ? (6 * k * (1 - k) * mh) / (fl * ml) * (t < 0.5 ? 1 : -1) : 0, m = Math.hypot(1, pe); P.push([d - mh * s, y, 1 / m, pe / m, c, 1]); }
     arco(d - r, h - r, r, 0, 8, [c, c], [1, 1]);
-    for (const [x, p] of [...bis].reverse()) recta(x, h - p, 0, 1);
+    for (const [x, k] of [...ca].reverse()) pon(x, 1, k); for (const [x, p] of [...bis].reverse()) recta(x, h - p, 0, 1);
     arco(izq + q, h - q, q, Math.PI / 2, 5, [c, rl], [1, lom]);
     return P;
   }
@@ -70,10 +73,13 @@
   const ARCO = [0, 1, 2, 3, 4].map((i) => (i / 4) * Math.PI / 2);
   const delante = (z) => ARCO.map((a) => (p) => [p[4] * (1 - Math.sin(a)), z - p[4] * (1 - Math.cos(a)), Math.sin(a), Math.cos(a)]);
   const detras = (z) => [...ARCO].reverse().map((a) => (p) => [p[4] * (1 - Math.sin(a)), z + p[4] * (1 - Math.cos(a)), Math.sin(a), -Math.cos(a)]);
+  // El hundido de arriba y abajo: las capas que bajan desde el labio hasta el fondo del canal (solo en las cajas que lo tienen).
+  const canal = (F, z, s, n = 1) => (F.canal ? [(p) => [0, z - s * F.canal[3], 1, 0], (p) => [0, z - s * F.canal[3], p[6] ? 0 : 1, p[6] ? -s * n : 0, p[6] ? 0.7 : 1], (p) => [(p[6] || 0) * F.canal[2], z - s * F.canal[3], p[6] ? 0 : 1, p[6] ? -s * n : 0, p[6] ? 0.5 : 1], (p) => [(p[6] || 0) * F.canal[2], z - s * F.canal[3], 1, 0, p[6] ? 0.7 : 1]] : []);
+  const baja = (F, f) => (F.canal ? (p) => { const c = f(p); c[0] += (p[6] || 0) * F.canal[2]; return c; } : f);
   // Media caja hueca (el fondo; la tapa es la misma dada la vuelta): de la boca, en z1, al dorso, en z0.
   function cuenco(T, F, z0, z1) {
     const b = 0.35, i = F.canto + E, P = contorno(F, -F.W / 2 + F.R * 0.6, true);
-    return levanta(T, P, [() => [i, z0 + E, 0, 1, 0.8], () => [i, z0 + E, -1, 0, 0.8], () => [i, z1 - b, -1, 0], () => [i - b, z1, 0, 1], () => [b, z1, 0, 1], () => [0, z1 - b, 1, 0], ...detras(z0)]);
+    return levanta(T, P, [() => [i, z0 + E, 0, 1, 0.8], () => [i, z0 + E, -1, 0, 0.8], () => [i, z1 - b, -1, 0], () => [i - b, z1, 0, 1], baja(F, () => [b, z1, 0, 1]), baja(F, () => [0, z1 - b, 1, 0]), ...canal(F, z0, -1).reverse(), ...detras(z0)]);
   }
   // Junta varias piezas en una sola, para que la gráfica dibuje de una vez todo el plástico.
   function junta(T, piezas) {
@@ -110,10 +116,23 @@
     for (const s of [-1, 1]) ex(a, s < 0 ? -b : b * 0.42, a + 2.4, s < 0 ? -b * 0.42 : b, 2.6);
     return l;
   }
-  // Lado que se abre del estuche de Neo Geo: dos asas largas y la pestaña de en medio, por las dos caras y por el canto.
-  function cierre(T, F) {
-    const z = F.D / 2, w = F.cierre, x = F.W / 2 - w / 2 - 1.2, h = F.H * 0.37, l = []; for (const s of [-1, 1]) { l.push(bloque(T, w, h, -z - 0.7, z + 0.7, 2.2, 0.6).translate(x, s * F.H * 0.265, 0)); l.push(bloque(T, w - 3.6, h - 5, -z - 1.3, z + 1.3, 1.4, 0.6).translate(x, s * F.H * 0.265, 0)); }
-    l.push(bloque(T, w - 1, F.H * 0.1, -z - 0.5, z + 0.5, 1.2, 0.4).translate(x, 0, 0)); return l;
+  // Lado que se abre del estuche de Neo Geo, mirando uno de verdad: la soldadura en diagonal de la funda y dos asas con su panel de
+  // estrías en cada cara, y la pestaña de en medio. «cara»: 1 delante, -1 detrás; «fino»: con la soldadura (de lomo en la balda no se ve).
+  function cierre(T, F, cara, fino) {
+    const z = F.D / 2, x1 = F.W / 2 - 0.5, w = F.cierre - 4.2, cx = x1 - w / 2, l = [];
+    const pas = (q, x, y, a, b) => { const r = Math.min(a, b) / 2; q.moveTo(x - a / 2, y - b / 2 + r); q.absarc(x, y - b / 2 + r, r, Math.PI, Math.PI * 2, false); q.lineTo(x + a / 2, y + b / 2 - r); q.absarc(x, y + b / 2 - r, r, 0, Math.PI, false); q.closePath(); return q; };
+    const sube = (q, z0, alto, v) => { const g = new T.ExtrudeGeometry(q, { depth: alto - v, bevelEnabled: true, bevelThickness: v, bevelSize: v, bevelOffset: -v, bevelSegments: fino ? 2 : 1, curveSegments: fino ? 8 : 3 }); g.translate(0, 0, z0); l.push(g); };
+    for (const s of [-1, 1]) {
+      const y = s * 68, al = 83, q = new T.Shape(), a = w / 2, b = al / 2, r = 1.6; q.moveTo(cx - a + r, y - b); q.lineTo(cx + a - r, y - b); q.quadraticCurveTo(cx + a, y - b, cx + a, y - b + r); q.lineTo(cx + a, y + b - r); q.quadraticCurveTo(cx + a, y + b, cx + a - r, y + b); q.lineTo(cx - a + r, y + b); q.quadraticCurveTo(cx - a, y + b, cx - a, y + b - r); q.lineTo(cx - a, y - b + r); q.quadraticCurveTo(cx - a, y - b, cx - a + r, y - b);
+      q.holes.push(pas(new T.Path(), cx, y, 8.6, 76)); sube(q, z - 0.3, 1.5, 0.35);
+      const e = pas(new T.Shape(), cx, y, 7.2, 74.6); if (fino) for (const k of [-1, 0, 1]) e.holes.push(pas(new T.Path(), cx + k * 1.85, y, 0.75, 67)); sube(e, z - 0.3, 1.4, 0.35);
+    }
+    if (fino) { // la soldadura: dientes en diagonal, a dos aguas
+      const pos = [], nor = [], col = [], x0 = F.W / 2 - F.cierre - 5.2, an = 3.9, p = 2.1, H = F.papel[0] / 2 - 1, in_ = 1.5, n = Math.floor((H * 2 - in_) / p);
+      for (let i = 0; i < n; i++) { const y = -H + i * p, A = [x0, y + in_, 0], B = [x0 + an, y, 0], C = [x0 + an, y + p * 0.45, 0.55], D = [x0, y + in_ + p * 0.45, 0.55], E1 = [x0 + an, y + p * 0.9, 0], G = [x0, y + in_ + p * 0.9, 0]; for (const [v, ny, c] of [[[A, B, C, A, C, D], -0.55, 0.5], [[D, C, E1, D, E1, G], 0.55, 2.6]]) for (const k of v) { pos.push(k[0], k[1], k[2] + z + 0.05); nor.push(0, ny, 0.83); col.push(c, c, c); } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); l.push(g);
+    }
+    if (cara < 0) for (const g of l) g.rotateX(Math.PI); return l;
   }
   // Percha: la lengüeta de arriba, del fondo de la caja, con el agujero en forma de sombrero.
   function percha(T, F) {
@@ -121,6 +140,33 @@
     const q = new T.Path(), b = y + 2.2; q.moveTo(-14, b); q.lineTo(-14, b + 1.6); q.quadraticCurveTo(-14, b + 3, -12.6, b + 3); q.lineTo(-4.2, b + 3); q.quadraticCurveTo(-4.2, b + 7.2, 0, b + 7.2); q.quadraticCurveTo(4.2, b + 7.2, 4.2, b + 3); q.lineTo(12.6, b + 3); q.quadraticCurveTo(14, b + 3, 14, b + 1.6); q.lineTo(14, b); q.closePath(); s.holes.push(q);
     const g = new T.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -3.2); return g;
   }
+  // La pestaña va cogida a la tapa por delante y abraza el canto; lleva cuatro rayas y una flechita.
+  const pestana = (T, F) => { const z = F.D / 2, x = F.W / 2, b = (y, w, h, d = 0.9) => bloque(T, d, w, y - h / 2, y + h / 2, 0.3, 0.2).translate(x - 0.35, 0, 0); return [bloque(T, 2.6, 43, -z + 3.4, z - 3, 0.6, 0.5).translate(x - 1.9, 0, 0), ...[0, 1, 2, 3].map((i) => b(-z + 7 + i * 2, 36, 0.9)), b(z - 6.5, 36, 1.4), ...[13, 8, 3].map((w, i) => b(-z + 18 + i * 3, w, 0.7))]; };
+  // Por dentro, mirando una original de SNK: la cubeta honda del cartucho con el rebaje para los dedos, el reborde que la une al
+  // marco y las letras en relieve del fondo, que se leen de abajo arriba.
+  function cubeta(T, F, suelo) {
+    const { W, H } = F, E1 = F.canto + E, x0 = -W / 2 + 11.5, x1 = W / 2 - 7, y0 = -H / 2 + 11, y1 = H / 2 - 13, g = 1.5, top = 5, l = [], rec = (q, a, b, c, d) => { q.moveTo(a, b); q.lineTo(c, b); q.lineTo(c, d); q.lineTo(a, d); q.closePath(); return q; };
+    const ex = (q, z, d, v = 0.3) => { const o = new T.ExtrudeGeometry(q, { depth: d - v, bevelEnabled: true, bevelThickness: v, bevelSize: v, bevelOffset: -v, bevelSegments: 1, curveSegments: 10 }); o.translate(0, 0, z); l.push(o); };
+    const muro = (a, b, c, d, alto = top) => ex(rec(new T.Shape(), a, b, c, d), suelo, alto - suelo);
+    muro(x0, y0 - g, x1 + g, y0); muro(x0, y1, x1 + g, y1 + g); muro(x1, y0, x1 + g, y1);
+    const ys = [y0 - g, -78, -34, 34, 78, y1 + g]; for (let i = 0; i < 5; i++) muro(x0 - g - (i % 2 ? 1.6 : 0), ys[i], x0 - (i % 2 ? 1.6 : 0), ys[i + 1], i % 2 ? -3 : top);
+    const m = rec(new T.Shape(), -W / 2 + F.R, -H / 2 + E1 - 0.2, W / 2 - E1 + 0.2, H / 2 - E1 + 0.2); m.holes.push(rec(new T.Path(), x0 - 1, y0 - 1, x1 + 1, y1 + 1)); ex(m, -2.4, 1.2, 0.2);
+    for (const y of [-92, 92]) ex(rec(new T.Shape(), x0, y - 0.5, x0 + 32, y + 0.5), suelo, 1.6, 0.2); for (const y of [-92, -34, 34, 92]) ex(rec(new T.Shape(), x1 - 18, y - 0.5, x1, y + 0.5), suelo, 1.6, 0.2);
+    // Las letras: «u» a lo largo de la palabra (hacia arriba en la caja) y «v» su alto (hacia el lomo).
+    const ps = (L) => { const q = new T.Shape(); L.forEach(([u, v], i) => q[i ? 'lineTo' : 'moveTo'](W / 2 - 44.5 - v, -H / 2 + 32.5 + u)); q.closePath(); ex(q, suelo, 1.3, 0.35); const g = l[l.length - 1]; g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1.9), 3)); };
+    const c = [], arco = (u, v, r, de, a) => { for (let i = 0; i <= 10; i++) { const t = de + ((a - de) * i) / 10; c.push([u + Math.cos(t) * r, v + Math.sin(t) * r]); } }, P = Math.PI, r1 = 7.75, an = 6.75;
+    c.push([62, 38]); arco(16, 38 - r1, r1, P / 2, P * 1.5); arco(53, 22.5 - r1, r1, P / 2, -P / 2); c.push([0, 7]);
+    const iz = [], de = []; c.forEach((p, i) => { const q = c[Math.max(0, i - 1)], n = c[Math.min(c.length - 1, i + 1)], x = n[0] - q[0], y = n[1] - q[1], k = Math.hypot(x, y); iz.push([p[0] - (y / k) * an, p[1] + (x / k) * an]); de.push([p[0] + (y / k) * an, p[1] - (x / k) * an]); });
+    ps([...iz, ...de.reverse()]); ps([[64.5, 0], [64.5, 44.7], [79, 44.7], [107.5, 16], [107.5, 44.7], [122, 44.7], [122, 0], [108.5, 0], [79, 29.5], [79, 0]]); ps([[126, 0], [126, 44.7], [140.5, 44.7], [140.5, 0]]); ps([[143, 22.4], [165, 44.7], [184.5, 44.7], [162.5, 22.4], [184.5, 0], [165, 0]]);
+    return l;
+  }
+  // La tapa es más baja: un escalón alrededor del hueco del manual y el reborde.
+  function tapaNg(T, F) {
+    const { W, H, D } = F, zt = D / 2 - E, E1 = F.canto + E, rec = (q, a, b, c, d) => { q.moveTo(a, b); q.lineTo(c, b); q.lineTo(c, d); q.lineTo(a, d); q.closePath(); return q; }, l = [];
+    for (const [a, b, c, d, z, h] of [[9, 9, 8, 11, 9, zt - 9], [11, 11, 10, 13, 10.5, zt - 10.5]]) { const m = rec(new T.Shape(), -W / 2 + F.R, -H / 2 + E1 - 0.2, W / 2 - E1 + 0.2, H / 2 - E1 + 0.2); m.holes.push(rec(new T.Path(), -W / 2 + a, -H / 2 + b, W / 2 - c, H / 2 - d)); const o = new T.ExtrudeGeometry(m, { depth: h, bevelEnabled: false }); o.translate(0, 0, z); l.push(o); }
+    return l;
+  }
+  const nervios = (T, F) => [bloque(T, 1.6, F.H - 8, -0.5, 0.5, 0.3, 0.2).translate(-F.W / 2 + 1.7, 0, 0), ...[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => bloque(T, 1.6, 0.9, -F.D / 2 + 3, F.D / 2 - 3, 0.3, 0.2).translate(-F.W / 2 + 1.7, i * 29, 0))];
   function forma(T, p, ancha = false) {
     const k = p + (ancha ? '+' : ''); let G = hechas.get(k); if (G) return G; const F = FORMAS[p]; if (!F) return null; if (F.tipo === 'cd') { hechas.set(k, (G = formaCd(T, F, ancha))); return G; }
     const { W, H, D, R } = F, z = D / 2, g = 0.45, comun = (x) => { x.userData.comun = true; return x; }, P = contorno(F, -W / 2, false);
@@ -128,13 +174,13 @@
     const os = (p) => 1 - 0.5 * p[5], raja = [(p) => [0, F.raja + g * p[5], 1, 0], (p) => [0, F.raja + g * p[5], 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, -p[5], os(p)], (p) => [0.9 * p[5], F.raja, 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, p[5], os(p)], (p) => [0, F.raja - g * p[5], 1, 0]];
     // El filete que rodea la cara por dentro del canto: un surco muy fino.
     const surco = (z, s) => [[2, 0, 1], [1.82, 0.26, F.surco || 0.6], [1.62, 0.26, F.surco || 0.6], [1.45, 0, 1]].map(([m, k, l], i) => (p) => [Math.max(m, p[4]), z - s * k, i ? (i - 1.5) * 0.9 : 0, s, l]);
-    const cu = (F.percha ? (g) => junta(T, [g, percha(T, F)]) : (g) => g)(levanta(T, P, [...surco(z, 1), ...delante(z), ...raja, ...detras(-z), ...surco(-z, -1).reverse()])), cuerpo = comun(F.cierre ? junta(T, [cu, ...cierre(T, F)]) : cu), lomo = comun(papelLomo(T, F));
+    const cu = (F.percha ? (g) => junta(T, [g, percha(T, F)]) : (g) => g)(levanta(T, P, [...surco(z, 1), ...delante(z), ...canal(F, z, 1), ...raja.map((f) => baja(F, f)), ...canal(F, -z, -1).reverse(), ...detras(-z), ...surco(-z, -1).reverse()])), cuerpo = comun(F.cierre ? junta(T, [cu.clone(), ...cierre(T, F, 1, true), ...cierre(T, F, -1, true), ...pestana(T, F)]) : cu), lomo = comun(papelLomo(T, F));
     // Portada y trasera van del lomo hasta el margen del lado que se abre.
     const [ph, mg] = F.papel, pw = W - R - mg, cara = comun(new T.PlaneGeometry(pw, ph)), cx = R - W / 2 + pw / 2;
     G = { F, cuerpo, lomo, cara, pw, ph, cx, cy: F.papel[2] };
     // De lomo en la balda: lo mismo, de lado y apoyada, con el papel del lomo como segundo material.
-    const n = cuerpo.attributes.position.count, b = junta(T, [cuerpo.clone(), lomo.clone()]), uv = new Float32Array(b.attributes.position.count * 2); uv.set(lomo.attributes.uv.array, n * 2);
-    b.setAttribute('uv', new T.BufferAttribute(uv, 2)); b.addGroup(0, cuerpo.index.count, 0); b.addGroup(cuerpo.index.count, lomo.index.count, 1); b.rotateY(Math.PI / 2); b.translate(0, H / 2, -W / 2); G.balda = comun(b);
+    const ba = F.cierre ? junta(T, [cu, ...cierre(T, F, 1), ...cierre(T, F, -1), ...pestana(T, F)]) : cuerpo, n = ba.attributes.position.count, b = junta(T, [ba.clone(), lomo.clone()]), uv = new Float32Array(b.attributes.position.count * 2); uv.set(lomo.attributes.uv.array, n * 2);
+    b.setAttribute('uv', new T.BufferAttribute(uv, 2)); b.addGroup(0, ba.index.count, 0); b.addGroup(ba.index.count, lomo.index.count, 1); b.rotateY(Math.PI / 2); b.translate(0, H / 2, -W / 2); G.balda = comun(b);
     hechas.set(k, G); return G;
   }
   // ---------- Caja de CD ----------
@@ -183,15 +229,15 @@
   // Abierta: solo se calcula la primera vez que se abre una caja de esa consola.
   function abierta(T, G) {
     if (G.fondo) return G; const { F } = G, { W, H, D } = F, z = D / 2, comun = (x) => { x.userData.comun = true; return x; };
-    G.fondo = comun(junta(T, [cuenco(T, F, -z, F.raja), ...(F.ranura ? ranura(T, F, -z + E) : bandeja(T, F, -z + E)), ...(F.percha ? [percha(T, F)] : [])]));
+    G.fondo = comun(junta(T, [cuenco(T, F, -z, F.raja), ...(F.cierre ? cubeta(T, F, -z + E) : F.ranura ? ranura(T, F, -z + E) : bandeja(T, F, -z + E)), ...(F.cierre ? cierre(T, F, -1, true) : []), ...(F.percha ? [percha(T, F)] : [])]));
     // La tapa se hace boca arriba y se gira sobre el eje vertical… con el lado que se abre a la derecha, como el fondo.
     const t = cuenco(T, F, -z, -F.raja); t.scale(1, 1, -1); { const i = t.index.array; for (let k = 0; k < i.length; k += 3) { const a = i[k]; i[k] = i[k + 1]; i[k + 1] = a; } }
     // Pestañas que sujetan el manual, pegadas al lado que se abre.
     const pes = [-1, 1].map((s) => { const q = new T.Shape(), x = W / 2 - F.canto - E - 1.7, y = s * H * 0.27; q.moveTo(x, y - 13); q.lineTo(x, y + 13); q.bezierCurveTo(x - 9, y + 11, x - 9, y - 11, x, y - 13); const g = new T.ExtrudeGeometry(q, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.3, bevelSegments: 1, curveSegments: 14 }); g.translate(0, 0, z - E - 3.6); return g; });
-    G.tapa = comun(junta(T, [t, ...pes]));
+    G.tapa = comun(junta(T, [t, ...(F.cierre ? [...cierre(T, F, 1, true), ...tapaNg(T, F)] : pes)]));
     // El lomo suelto: una tira fina con los cantos doblados.
     const s = new T.Shape(), R = F.R, x = -W / 2, i = R - 1; s.moveTo(x + R, z); s.absarc(x + R, z - R, R, Math.PI / 2, Math.PI, false); s.absarc(x + R, -z + R, R, Math.PI, Math.PI * 1.5, false); s.lineTo(x + R, -z + 1); s.absarc(x + R, -z + R, i, Math.PI * 1.5, Math.PI, true); s.absarc(x + R, z - R, i, Math.PI, Math.PI / 2, true); s.closePath();
-    const al = Math.max(0.6, F.esquinaL - 1.6), l = new T.ExtrudeGeometry(s, { depth: H - 2 * al, bevelEnabled: false, curveSegments: 6 }); l.rotateX(Math.PI / 2); l.translate(0, H / 2 - al, 0); G.tira = comun(junta(T, [l]));
+    const al = Math.max(0.6, F.esquinaL - 1.6), l = new T.ExtrudeGeometry(s, { depth: H - 2 * al, bevelEnabled: false, curveSegments: 6 }); l.rotateX(Math.PI / 2); l.translate(0, H / 2 - al, 0); G.tira = comun(junta(T, F.cierre ? [l, ...nervios(T, F)] : [l])); if (F.cierre) G.pestana = comun(junta(T, pestana(T, F)));
     return G;
   }
 
@@ -264,6 +310,7 @@
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
   }
 
+  const F_ = (F, normal, ng) => (F.cierre ? ng : normal);
   window.RelicarioCajas = {
     // c: lo que devuelve boxFaces de visor3d.js · tex: [portada, trasera, lomo, solapa si la hay]. Barniz: brilla algo más que el papel.
     cartonMats(T, c, [fr, ba, lo, so]) {
@@ -308,8 +355,9 @@
       a.position.set(px, 0, -pz); o.add(a); pieza(T, G.tira, m.pl, a, -px, 0, pz); pieza(T, G.lomo, m.lo, a, -px, 0, pz);
       if (G.F.letras) { const r = relieve(T, G.F); ponLetras(T, r, b, -px, r.y, z + 0.06 - pz, true); }
       b.position.set(0, 0, 2 * pz); a.add(b); pieza(T, G.tapa, m.pl, b, -px, 0, -pz); pieza(T, G.cara, m.fr, b, G.cx - px, G.cy, z + 0.12 - pz);
-      const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), mw = W * 0.88, mh = Math.min(H * 0.93, G.ph), man = pieza(T, new T.BoxGeometry(mw, mh, 1.6), [papel, papel, papel, papel, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), papel], b, W / 2 - 4.6 - mw / 2 - px, G.cy, z - E - 1 - pz); man.rotation.y = Math.PI;
-      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; }, suelo: -z + E + (G.F.ranura ? 0.4 : 2), cx: G.F.ranura ? G.F.ranura[2] : 0, cy: G.F.ranura ? G.F.ranura[3] : 0, manual: { malla: man, w: mw, h: mh } };
+      let gira = null; if (G.pestana) { gira = new T.Group(); gira.position.set(W / 2 - 1 - px, 0, z - 3 - pz); b.add(gira); pieza(T, G.pestana, m.pl, gira, -W / 2 + 1, 0, -z + 3); } // la pestaña se abre hacia fuera
+      const papel = new T.MeshStandardMaterial({ color: 0xe8e6e0 }), mw = F_(G.F, W * 0.88, 150), mh = F_(G.F, Math.min(H * 0.93, G.ph), 212), man = pieza(T, new T.BoxGeometry(mw, mh, 1.6), [papel, papel, papel, papel, new T.MeshStandardMaterial({ map: m.fr.map, roughness: 0.5 }), papel], b, F_(G.F, W / 2 - 4.6 - mw / 2, 0.5) - px, F_(G.F, G.cy, -1), z - E - 1 - pz); man.rotation.y = Math.PI;
+      return { o, abre: (k) => { a.rotation.y = -k * 1.27; b.rotation.y = -k * 1.28; if (gira) gira.rotation.y = -Math.min(1, k * 2.5) * 1.45; }, suelo: -z + E + (G.F.ranura ? 0.4 : 2), cx: G.F.ranura ? G.F.ranura[2] : 0, cy: G.F.ranura ? G.F.ranura[3] : 0, manual: { malla: man, w: mw, h: mh } };
     },
   };
 })();
