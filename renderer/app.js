@@ -3962,7 +3962,7 @@
     if (ga && ga.first && menu.mode === 'rotulos') { n.classList.add('mg-first'); n.insertAdjacentHTML('afterbegin', `<span class="mg-label">${esc(ga.name)}</span>`); }
     if (!x) return;
     if (menu.mode === 'biblioteca' && x.id === 'biblioteca') { n.insertAdjacentHTML('beforeend', `<span class="bib-trio">${fotosConsolas(['snes', 'gba', 'gc'])}</span>`); setTimeout(() => ponFotos(n)); return; }
-    if (menu.mode === 'biblioteca' && x.id === 'setup') { n.classList.add('bib-foto'); n.insertAdjacentHTML('afterbegin', x.art()); return; }
+    if (menu.mode === 'biblioteca' && (x.id === 'setup' || x.id === 'tienda')) { n.classList.add('bib-foto'); n.insertAdjacentHTML('afterbegin', x.art()); return; }
     const ids = x.group ? x.group.items.map((y) => y.id) : [x.id];
     const srcs = x.group ? ids.slice(0, 3).map((id) => coversFor(id, 1)[0]).filter(Boolean) : coversFor(x.id, 3);
     if (srcs.length < 3) srcs.push(...pickCovers(x.id + '+', 3 - srcs.length));
@@ -4131,10 +4131,10 @@
   // ---------- 4.0.0: inicio en mosaico y Biblioteca ----------
   // Juanjo: las consolas, dentro de un apartado grande («Biblioteca»), al lado de Descubrir y los demás. Se elige en
   // Ajustes → Pantalla y tema → «Inicio» (config.ui.inicio):
-  //  · 'biblioteca' (de serie): la fila de siempre, con Biblioteca, Tus juegos, Tu setup y los apartados.
+  //  · 'biblioteca' (de serie): la fila de siempre, con Biblioteca, Tus juegos, Tu setup, La tienda y los apartados.
   //  · 'mosaico': lo mismo en paneles grandes. Se pinta dentro de la pantalla 'platforms' y la fila queda vacía.
   //  · 'consolas': como hasta la 3.17, la fila de consolas con lo que diga «Agrupar el menú».
-  // La raíz sigue siendo 'platforms'; las consolas y la tienda están en la pantalla 'biblioteca'.
+  // La raíz sigue siendo 'platforms'; las consolas están en la pantalla 'biblioteca'.
   // «function» y «var»: buildPlatformRail() y show() las usan más arriba en el archivo.
   // 'fila' es como se guardaba «como antes» en la primera prueba de la 4.0.0.
   function inicio() { const v = config.ui && config.ui.inicio; return v === 'fila' ? 'consolas' : INICIOS.some(([id]) => id === v) ? v : 'biblioteca'; }
@@ -4143,7 +4143,7 @@
   // Al rehacer las filas (un cambio de tema, la lista de ROMs…), el foco vuelve a donde estaba.
   function reenfoca() { if (current() === 'biblioteca') enfocaBiblioteca(); else if (current() === 'platforms') window.Boxshelf.mosaico.vuelve(); }
   function enMosaico() { return !!menu && menu.mode === 'mosaico'; }
-  function sitioInicio(id) { return !conBiblioteca() ? '' : id === 'tienda' ? 'Biblioteca' : id === 'setup' ? 'Inicio' : ''; }
+  function sitioInicio(id) { return !conBiblioteca() ? '' : id === 'setup' || id === 'tienda' ? 'Inicio' : ''; }
   const suelta = (id) => EXPLORE.find((x) => x.id === id && !(x.hide && x.hide()));
   const milesDe = (n) => n.toLocaleString('es');
   // Las fotos (y los logos de la Biblioteca) salen todas a la vez, ya sin fondo blanco y listas para pintarse. Si alguna
@@ -4161,13 +4161,12 @@
   const tarjetaBiblioteca = () => ({ id: 'biblioteca', icon: MG_ICON.biblioteca, name: 'Biblioteca', color: '#2b3a5e', kicker: 'Todas tus consolas', open: abreBiblioteca,
     meta: () => `${lib.platforms.length} ${lib.platforms.length === 1 ? 'consola' : 'consolas'} · ${milesDe(lib.games.length)} juegos`,
     text: () => `${lib.platforms.length === 1 ? 'La consola' : `Las ${lib.platforms.length} consolas`} del archivo, con sus ${milesDe(lib.games.length)} juegos.` });
-  function filaInicio(gs) { return [tarjetaBiblioteca(), ...pinnedExplore(), suelta('setup'), ...gs.map(tarjetaGrupo)].filter(Boolean); }
+  function filaInicio(gs) { return [tarjetaBiblioteca(), ...pinnedExplore(), suelta('setup'), suelta('tienda'), ...gs.map(tarjetaGrupo)].filter(Boolean); }
   // Consolas para las tarjetas: primero unas conocidas y, si faltan, las que haya.
   function fotosConsolas(ids) { const con = lib.platforms.filter((p) => p.photo), fav = ids.map((id) => con.find((p) => p.id === id)).filter(Boolean); return [...fav, ...con.filter((p) => !fav.includes(p))].slice(0, ids.length).map((p) => `<img data-photo="${esc(p.photo)}" alt="">`).join(''); }
   var moSel = 0;
   function mosaicoPaneles() {
-    const out = [tarjetaBiblioteca()];
-    if (suelta('setup')) out.push(suelta('setup'));
+    const out = [tarjetaBiblioteca(), suelta('setup'), suelta('tienda')].filter(Boolean);
     out.push(...pinnedExplore());
     out.push(...menu.groups.map(tarjetaGrupo));
     return out;
@@ -4184,8 +4183,9 @@
     host.classList.toggle('con-mosaico', on);
     if (!on) { if (el) el.remove(); return; }
     if (!el) { el = document.createElement('div'); el.id = 'mosaico'; host.appendChild(el); }
-    const X = mosaicoPaneles(), arriba = X[1] && X[1].id === 'setup' ? 2 : 1, abajo = X.length - arriba;
+    const X = mosaicoPaneles(), arriba = X.filter((x) => ['biblioteca', 'setup', 'tienda'].includes(x.id)).length, abajo = X.length - arriba;
     el.classList.toggle('mo-solo', arriba === 1);
+    el.classList.toggle('mo-tres', arriba === 3);
     el.style.setProperty('--abajo', abajo || 1);
     el.innerHTML = [X.slice(0, arriba), X.slice(arriba)].map((F, f) => `<div class="mo-fila">${F.map((x, i) => `<button type="button" class="mg-panel mo-${esc(x.id)}" data-nav data-mo="${f * arriba + i}">
       <div class="mg-art">${mosaicoArte(x)}</div><div class="mg-tx"><h2>${esc(x.name)}</h2><small>${esc(x.meta ? x.meta() : '')}</small></div></button>`).join('')}</div>`).join('');
@@ -4207,36 +4207,32 @@
     vuelve: () => { if (enMosaico()) focus(document.querySelector(`#mosaico [data-mo="${moSel}"]`), true); },
   };
 
-  // Todas las consolas a la vista y, en el hueco que quede en la última fila, la tienda.
+  // Todas las consolas a la vista. La tienda está en el inicio, al lado de Tu setup.
   var bibSel = 0;
-  function bibCartas() { return [...lib.platforms, suelta('tienda')].filter(Boolean); }
   function bibConsola() { return lib.platforms[bibSel]; }
   function abreBiblioteca() { window.Boxshelf.openScreen('biblioteca'); }
   function enfocaBiblioteca() { focus(screenEl('biblioteca').querySelector(`[data-bib="${bibSel}"]`), true); }
   function pintaBiblioteca(host) {
-    const P = bibCartas(), n = lib.platforms.length, cartas = P.length;
-    const cols = cartas <= 8 ? 4 : cartas <= 15 ? 5 : 6, sobra = n % cols ? cols - (n % cols) : cols;
-    bibSel = Math.max(0, Math.min(bibSel, cartas - 1));
+    const P = lib.platforms, n = P.length;
+    const cols = n <= 8 ? 4 : n <= 15 ? 5 : 6;
+    bibSel = Math.max(0, Math.min(bibSel, n - 1));
     host.classList.add('bib-screen');
     host.innerHTML = `<div class="bib-head"><div><div class="hero-kicker">${n} ${n === 1 ? 'consola' : 'consolas'} · ${milesDe(lib.games.length)} juegos</div><h1 class="mg-h1">Biblioteca</h1></div><p></p></div>
-      <div class="bib-grid" style="--cols:${cols};--rows:${Math.max(3, Math.ceil(cartas / cols))}">${P.map((p, i) => (p.open
-    ? `<button type="button" class="bib-c bib-t" data-nav data-bib="${i}" style="grid-column:span ${Math.min(2, sobra)}">${p.art()}<b>${esc(p.name)}</b></button>`
-    : `<button type="button" class="bib-c" data-nav data-bib="${i}" title="${esc(p.name)}" style="--platform-color:${esc(p.color)}">${p.photo ? `<img class="bib-f" data-photo="${esc(p.photo)}" alt="">` : ''}${p.logo ? `<img class="bib-l" src="${esc(p.logo)}" alt="">` : `<b>${esc(p.name)}</b>`}</button>`)).join('')}</div>`;
+      <div class="bib-grid" style="--cols:${cols};--rows:${Math.max(3, Math.ceil(n / cols))}">${P.map((p, i) => `<button type="button" class="bib-c" data-nav data-bib="${i}" title="${esc(p.name)}" style="--platform-color:${esc(p.color)}">${p.photo ? `<img class="bib-f" data-photo="${esc(p.photo)}" alt="">` : ''}${p.logo ? `<img class="bib-l" src="${esc(p.logo)}" alt="">` : `<b>${esc(p.name)}</b>`}</button>`).join('')}</div>`;
     ponFotos(host);
     host.querySelectorAll('[data-bib]').forEach((b) => {
       const i = +b.dataset.bib, p = P[i];
-      b.onclick = () => { if (p.open) return p.open(); platformIntro(p); openPlatform(p.id); };
+      b.onclick = () => { platformIntro(p); openPlatform(p.id); };
       b.addEventListener('bs-focus', () => {
         bibSel = i;
-        const k = p.open ? 0 : gamesOf(p.id).length;
-        host.querySelector('.bib-head p').innerHTML = `<b>${esc(p.name)}</b>${esc(p.open ? p.meta() : [p.maker, p.year, `${milesDe(k)} ${k === 1 ? 'juego' : 'juegos'}${escondidosDe(p.id)}`].filter(Boolean).join(' · '))}`;
-        if (p.open) rotateArt('x-' + p.id, lib.games, p.color);
-        else if (p.background) setBackground('p-' + p.id, p.background, p.color);
+        const k = gamesOf(p.id).length;
+        host.querySelector('.bib-head p').innerHTML = `<b>${esc(p.name)}</b>${esc([p.maker, p.year, `${milesDe(k)} ${k === 1 ? 'juego' : 'juegos'}${escondidosDe(p.id)}`].filter(Boolean).join(' · '))}`;
+        if (p.background) setBackground('p-' + p.id, p.background, p.color);
         else rotateArt('p-' + p.id, gamesOf(p.id), p.color);
         Theme.tint(null, p.color);
         stopBgTrailer();
         musicContext(1200);
-        if (!p.open) emit('platform-select', p);
+        emit('platform-select', p);
       });
     });
     lastFocus.biblioteca = bibSel; // show() enfoca esta al terminar

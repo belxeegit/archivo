@@ -5,6 +5,15 @@
 - **Revistas y guías**: lo que te bajas de la pestaña «Papel» de un juego se queda también en el kiosko, con su portada. Las guías tienen su propia fila y las revistas van con las de su mismo nombre.
   Se leen como el resto: pasando las hojas, con zoom, y en «Seguir leyendo» por donde las dejaste. Lo que ya te habías bajado antes sale igual, y los PDF que tengas en la carpeta «papel», también.
 
+## 5.25.0
+
+- **Elige qué juegos salen en tu balda y en tu librería**: en Tu setup, selecciona la balda o la librería con tus juegos y pulsa A. Salen todas tus carátulas, por consolas; marcas las que quieras y se colocan solas. También puedes pedir una mezcla al azar. Para mover el mueble, ahora es con X.
+- **Quitar un mueble con todo**: al quitar una balda o una librería con cosas encima, eliges si se va con todo o si te quedas lo que lleva. Y al quitar un juego, si hay más en el mismo mueble, puedes quitarlos todos de una vez.
+- **El álbum, con su propio joystick**: con el álbum en la mano, el joystick derecho gira solo el álbum y tu cuarto se queda quieto.
+- **La tienda, en el inicio**: sale de la Biblioteca y tiene su propia tarjeta al lado de Tu setup, tanto en fila como en mosaico.
+- **La Biblioteca, solo con tus consolas**: con 18 consolas quedan tres filas completas, con las tarjetas más altas.
+- **Relax, fuera del menú de momento**: tus vídeos siguen guardados en la carpeta «fondos».
+
 ## 5.24.0
 
 - **Tu álbum de cartas, en Tu setup**: un archivador de cuero negro con «relicario» en la portada y en el lomo. Ponlo en un mueble desde la bandeja, en «Cartas», y cógelo con A: se abre, pasas las hojas y sacas cualquier carta de su funda para verla de cerca por los dos lados.

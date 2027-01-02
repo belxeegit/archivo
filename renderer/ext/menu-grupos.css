@@ -140,8 +140,6 @@
 .bib-l { position: absolute; left: 9%; bottom: 9%; height: 19%; width: 82%; object-fit: contain; object-position: left bottom; filter: brightness(0) invert(1); }
 .bib-f { position: absolute; left: 12%; width: 76%; top: 8%; height: 57%; object-fit: contain; }
 .bib-c > b { position: absolute; left: 9%; right: 9%; bottom: 9%; z-index: 2; font-family: var(--bs-font-title); font-size: calc(1.15 * var(--vw)); }
-.bib-c.bib-t > b { left: calc(1.2 * var(--vw)); }
-.bib-t::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(5, 4, 8, .9)); }
 img[data-photo]:not([src]) { visibility: hidden; }
 img[data-photo], .bib-l { opacity: 0; transition: opacity .32s ease; } /* salen todas a la vez: ponFotos() en app.js */
 img[data-photo].ft-lista, .bib-l.ft-lista { opacity: 1; }
@@ -159,6 +157,7 @@ img[data-photo].ft-lista, .bib-l.ft-lista { opacity: 1; }
   grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr); gap: calc(1.3 * var(--vw)); }
 .mo-fila { display: grid; gap: calc(1.3 * var(--vw)); min-height: 0; grid-template-columns: repeat(var(--abajo), minmax(0, 1fr)); }
 .mo-fila:first-child { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+#mosaico.mo-tres .mo-fila:first-child { grid-template-columns: minmax(0, 6fr) minmax(0, 4fr) minmax(0, 4fr); }
 .mo-solo .mo-fila:first-child { grid-template-columns: minmax(0, 1fr); }
 #mosaico .mg-panel { backdrop-filter: none; background: rgba(12, 10, 18, .84); }
 #mosaico .mg-tx h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: calc(1.45 * var(--vw)); margin-bottom: calc(.25 * var(--vw)); }
@@ -166,9 +165,9 @@ img[data-photo].ft-lista, .bib-l.ft-lista { opacity: 1; }
 #mosaico .mo-fila:first-child .mg-tx { left: calc(1.6 * var(--vw)); right: calc(1.6 * var(--vw)); bottom: calc(1.3 * var(--vw)); }
 #mosaico .mo-biblioteca { background: linear-gradient(150deg, #26345a, #0c0f1a 75%); }
 #mosaico .mo-biblioteca h2 { font-size: calc(2.9 * var(--vw)); }
-#mosaico .mo-setup h2 { font-size: calc(2.1 * var(--vw)); }
+#mosaico :is(.mo-setup, .mo-tienda) h2 { font-size: calc(2.1 * var(--vw)); }
 #mosaico .mo-biblioteca::after { background: linear-gradient(180deg, transparent 62%, rgba(7, 6, 12, .85) 88%); }
-#mosaico .mo-setup::after { background: linear-gradient(180deg, transparent 50%, rgba(7, 6, 12, .92) 84%); }
+#mosaico :is(.mo-setup, .mo-tienda)::after { background: linear-gradient(180deg, transparent 50%, rgba(7, 6, 12, .92) 84%); }
 .mo-cons { position: absolute; left: 3%; right: 3%; top: 13%; height: 54%; display: flex; align-items: center; justify-content: center; }
 .mo-cons img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; margin: 0 -1.5%; filter: drop-shadow(0 calc(.8 * var(--vw)) calc(1 * var(--vw)) rgba(0, 0, 0, .6)); }
 #mosaico .mg-fanp { height: 50%; top: 5%; }

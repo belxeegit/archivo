@@ -400,7 +400,7 @@
   // Cada fotograma: la cámara suelta y lo que sale en la tele.
   const NADA = { x: 0, y: 0, gx: 0, gy: 0, z: 0 };
   function cada(dt) {
-    if (!S || !S.C) return; H.dt = dt; piezas(); const s = S, X = H.setup && H.setup.X, m = s.fase === 'libre' || s.fase === 'estar' || s.fase === 'quieta' || s.fase === 'deco' ? RelicarioLibre.pide() : NADA;
+    if (!S || !S.C) return; H.dt = dt; piezas(); const s = S, X = H.setup && H.setup.X, m = s.fase === 'libre' || s.fase === 'estar' || s.fase === 'quieta' || (s.fase === 'deco' && !(X && (X.modo === 'album' || X.modo === 'elige'))) ? RelicarioLibre.pide() : NADA; // con el álbum en la mano, los sticks son suyos
     if ((s.fase === 'estar' || s.fase === 'quieta') && !s.v && (Math.abs(m.gx) + Math.abs(m.gy) > 0.35)) quedarse(false, RelicarioLibre.teclado ? 'tecla' : '');
     if (s.fase === 'deco' && X) { if (X.modo === 'disco') s.suelta = false; else if (X.modo !== 'mano' && !RelicarioLibre.teclado && Math.abs(m.gx) + Math.abs(m.gy) > 0.2) suelto(); }
     const va = s.fase === 'libre' || (s.fase === 'deco' && s.suelta); s.l0 = quieto() ? +va : lim((s.l0 || 0) + (va ? dt : -dt) / (va ? s.tl : 0.8), 0, 1); s.lk = suave(0, 1, s.l0);
