@@ -1,7 +1,10 @@
 # Novedades de relicario
 
-## 5.21.1
+## 5.22.0
 
+- **Cuatro consolas con modelo nuevo**: Dreamcast, Wii, PlayStation 3 Slim y NES, en «Meter en la consola», en «Ver en 3D» del Museo y en Tu setup, con sus miniaturas de la bandeja.
+  La Dreamcast abre su tapa de verdad y enciende el triángulo; la Wii y la PS3 se tragan el disco por su ranura, y la NES tiene ya las letras nítidas.
+- **Las descripciones del Museo y de la Vitrina 3D**, con el texto justificado.
 - **El gato ya no se hunde en el sofá**: la manta del atigrado se ve entera y los dos gatos se amoldan al cojín, en los sofás y en las butacas.
 
 ## 5.21.0
