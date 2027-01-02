@@ -5,7 +5,7 @@
 //  · tuyo: cada opción con lo suyo (avatar, último logro, juego del año, lo último que jugaste…) sobre sus colores.
 //  · favoritos: ilustraciones de tus juegos favoritos.   · setup: tu cuarto, como lo dejaste.
 //  · cartas (5.9.0): las ilustraciones de las cartas que ya tienes (las que aún no te han tocado no se enseñan); si no hay, el arte del juego.
-// Cambia cada día. Mi perfil (profile.js) usa siempre las cartas.
+// Cambia cada día. Mi perfil (profile.js) usa las cartas y, con la distribución «Portada», una ilustración distinta cada vez que entras.
 (function () {
   const B = window.Boxshelf, D = window.Diary;
   if (!B || !D || !B.yoItems) return;
@@ -96,6 +96,39 @@
       tapa = tapa || a;
     }
     return tapa;
+  }
+  // 5.26.1 (Juanjo: «siempre me sale arte d earthbound»): la franja de la distribución «Portada» elegía una al día entre tus 8 primeros
+  // juegos, y si casi ninguno tenía ilustración salía siempre la misma. Ahora, otra en cada entrada, entre todo lo que has jugado: primero lo
+  // que aún no ha salido (se recuerda al cerrar) y, cuando ya han salido todas, las que hace más que no ves.
+  const VISTAS = 'rel-perfil-arte'; let siguiente = null;
+  const sinArte = new Set(); // juegos en los que ya se ha mirado y no hay nada que valga
+  const baraja = (l) => { const o = l.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const vistas = () => { try { const v = JSON.parse(localStorage.getItem(VISTAS) || '[]'); return Array.isArray(v) ? v.filter((x) => Array.isArray(x)) : []; } catch (e) { return []; } }; // [juego, imagen], la última al final
+  const apunta = (a) => { try { localStorage.setItem(VISTAS, JSON.stringify([...vistas().filter((x) => x[1] !== a.src), [a.id, a.src]].slice(-300))); } catch (e) { /* nada */ } };
+  async function otra() {
+    const S = window.RelicarioSobres, I = window.RelicarioIgdb, cartas = S && S.mias ? S.mias() : [], v = vistas();
+    const orden = new Map(v.map((x, i) => [x[0], i])), img = new Map(v.map((x, i) => [x[1], i]));
+    const js = jugados().filter((x) => !sinArte.has(x.id)), ya = js.filter((x) => orden.has(x.id)).sort((a, b) => orden.get(a.id) - orden.get(b.id)), mitad = Math.ceil(ya.length / 2);
+    const ancha = (im) => im.w >= 1100 && im.w > im.h * 1.25, alta = (im) => im.h >= 1000;
+    // De las imágenes de un juego, una que no haya salido; si han salido todas, la más antigua.
+    const una = async (srcs, vale) => {
+      const l = baraja([...new Set(srcs.filter(Boolean))]).sort((a, b) => (img.has(a) ? img.get(a) : -1) - (img.has(b) ? img.get(b) : -1));
+      for (const s of l) { const im = await mide(s); if (im && vale(im)) return im; }
+      return null;
+    };
+    let pedidos = 0; const t0 = Date.now();
+    for (const x of [...baraja(js.filter((y) => !orden.has(y.id))), ...baraja(ya.slice(0, mitad)), ...ya.slice(mitad)]) {
+      let im = null, mirado = true;
+      const suyas = x.g ? [x.g.background, ...(x.g.art || []).filter((a) => a.type === 'fanart' || a.type === 'artwork').map((a) => a.src)] : [], mias = cartasDe(x.title, cartas).map((c) => c.url);
+      im = await una([...suyas, ...mias], ancha);
+      if (!im && x.g && I) {
+        if (pedidos < 12 && Date.now() - t0 < 12000) { pedidos++; im = await una(await Promise.race([I.ilustraciones(x.g), new Promise((ok) => setTimeout(() => { mirado = false; ok([]); }, 6000))]), ancha); } else mirado = false;
+      }
+      im = im || await una(mias, alta);
+      if (im) return { ...im, id: x.id };
+      if (mirado) sinArte.add(x.id);
+    }
+    return null;
   }
   // «Lo tuyo»: qué es de cada opción. x: el juego, si es un juego.
   const notaDe = (e) => (e.rating ? `${(e.rating / 2).toLocaleString('es')} ★` : '');
@@ -248,12 +281,18 @@
       const l = deOpcion(label, v, js), t = loTuyo(label, v, l, js);
       return [...new Set([t && t.x, ...(label === 'Mi historia' ? nota(js) : l)].filter((x) => x && x.cover).map((x) => x.cover))];
     },
-    // portada: una apaisada de tus favoritos, para la franja de arriba.
+    // portada: la franja de arriba, con una ilustración distinta cada vez.
     async pinta(bg, portada) {
       const S = window.RelicarioSobres;
       if (S && S.ready) await S.ready().catch(() => {});
-      const js = nota(jugados()), fav = js.filter((x) => x.e.favorite);
-      const a = (portada && await ilustraDe(gira(fav.length ? fav : js.slice(0, 8), dia()), new Set()).catch(() => null)) || await arteDe(js, new Set(), personaje()).catch(() => null);
+      let a = null;
+      if (portada) {
+        const lista = siguiente; siguiente = null;
+        a = await (lista || otra()).catch(() => null);
+        if (a && a.id) apunta(a);
+        setTimeout(() => { siguiente = siguiente || otra(); siguiente.catch(() => {}); }, 1500); // la próxima, ya buscada: al entrar sale enseguida
+      }
+      a = a || await arteDe(nota(jugados()), new Set(), personaje()).catch(() => null);
       if (a) pon(bg, a);
     },
   };

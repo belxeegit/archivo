@@ -1,5 +1,13 @@
 # Novedades de relicario
 
+## 5.26.1
+
+- **Borrar guías**: en «Revistas y guías», ponte encima de una guía o de una revista bajada de «Papel» y pulsa X dos veces. Va a la papelera.
+- **El manual de la ficha, con sus hojas**: al ampliarlo desde la pestaña «Manual» o desde la galería de manuales, se abre como un librito, igual que el que sacas de la caja.
+- **Las guías pasan página como los manuales** también al abrirlas desde la pestaña «Papel» de un juego, y recuerdan por dónde ibas.
+- **Las cajas de Neo Geo, a su sitio**: en la estantería de Tus juegos ya no suben por detrás del título ni de la fila de consolas. Las demás cajas siguen igual.
+- **Mi perfil, con arte distinto cada vez**: en la distribución «Portada», la ilustración de arriba cambia en cada entrada y sale de todos los juegos que has jugado, no solo de los primeros.
+
 ## 5.26.0
 
 - **Revistas y guías**: lo que te bajas de la pestaña «Papel» de un juego se queda también en el kiosko, con su portada. Las guías tienen su propia fila y las revistas van con las de su mismo nombre.

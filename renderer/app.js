@@ -951,7 +951,18 @@
   let pdfjs = null;
   const pdfDocs = new Map();
   const PDF_WASM = new URL('./vendor/pdfjs-wasm/', location.href).href; // 3.14.0: para los escaneos en JPEG 2000 y JBIG2, que salían en blanco
-  // Abrir un PDF entero en el visor (guías, revistas, tus PDF).
+  // Una guía o revista de «Papel»: se abre como un librito, igual que en «Revistas y guías». Si no se puede, en el visor.
+  async function openPapel(url, title, sigue) {
+    const R = window.RelicarioRevistas; let ok = false;
+    try { ok = !!R && await R.openUrl(url, sigue); } catch (e) { console.warn('Papel:', e); }
+    if (!ok && sigue()) await openPdfDoc(url, title);
+  }
+  // El manual: con sus hojas, como el que sale de la caja. «lista» es lo que se ve en el visor si no se puede.
+  function openManual(g, lista, i, sigue) {
+    const R = window.RelicarioRevistas, visor = () => openViewer(lista(), i); if (!R || g.manualPages.length === 1) return visor();
+    R.openManual(g, i, sigue).catch((e) => { console.warn('Manual:', e); if (sigue()) visor(); });
+  }
+  // Abrir un PDF entero en el visor.
   async function openPdfDoc(url, title) {
     if (!pdfjs) { pdfjs = await import('./vendor/pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs'; }
     if (!pdfDocs.has(url)) pdfDocs.set(url, pdfjs.getDocument({ url, wasmUrl: PDF_WASM }).promise);
@@ -1069,16 +1080,16 @@
       const d = lists[el.dataset.kind][+el.dataset.i];
       Theme.play('accept');
       if (el.dataset.kind === 'site' || el.dataset.kind === 'maglink') { api.openExternal(d.url); return; }
-      if (el.dataset.kind === 'local') { openPdfDoc(d.url, d.title).catch(() => toast('No se ha podido abrir el PDF')); return; }
+      const aqui = () => game === g && tab === 'papel' && current() === 'detail';
+      if (el.dataset.kind === 'local') { openPapel(d.url, d.title, aqui).catch(() => toast('No se ha podido abrir el PDF')); return; }
       if (el.classList.contains('busy')) return;
       el.classList.add('busy'); toast('Bajando «' + d.title + '». Puedes seguir usando la app.');
       const o = await api.papelOpen(d.id, { title: d.title, year: d.year, kind: el.dataset.kind, game: g.title, platform: g.platform });
       el.classList.remove('busy');
       if (!o.ok) { toast(o.error); if (/navegador/.test(o.error)) api.openExternal(d.page); return; }
-      if (window.RelicarioRevistas) window.RelicarioRevistas.reload(); // ya sale en «Revistas y guías»
       // Solo se abre si sigues en la pestaña Papel de ese juego; si no, se avisa.
-      if (game === g && tab === 'papel' && current() === 'detail') openPdfDoc(o.url, d.title).catch(() => toast('No se ha podido abrir el PDF'));
-      else toast('«' + d.title + '» ya está: lo tienes en Papel y en «Revistas y guías»');
+      if (aqui()) openPapel(o.url, d.title, aqui).catch(() => toast('No se ha podido abrir el PDF'));
+      else { if (window.RelicarioRevistas) window.RelicarioRevistas.reload(); toast('«' + d.title + '» ya está: lo tienes en Papel y en «Revistas y guías»'); }
     }));
     if (!focused || !document.contains(focused)) focus(box.querySelector('[data-nav]'), true);
   }
@@ -1535,9 +1546,9 @@
         toast('Manual guardado');
       };
       const pg = body.querySelector('.manual-page');
-      if (pg) pg.onclick = () => openViewer(Array.from({ length: manualCount || 1 }, (_, i) => (
+      if (pg) pg.onclick = () => { const g = game; openManual(g, () => Array.from({ length: manualCount || 1 }, (_, i) => (
         game.manualPages.length ? { src: game.manualPages[i], caption: `Manual · página ${i + 1}` }
-          : { pdf: game.manualUrl, page: i + 1, caption: `Manual · página ${i + 1}` })), manualPage);
+          : { pdf: game.manualUrl, page: i + 1, caption: `Manual · página ${i + 1}` })), manualPage, () => game === g && tab === 'manual' && current() === 'detail'); };
       // Proporción de la página, para que Pestañas laterales la enseñe entera y sin franjas.
       const setRatio = (w, h) => { if (w && h && pg.isConnected) { manualRatio = +(w / h).toFixed(4); pg.style.setProperty('--page-r', manualRatio); } };
       const im = body.querySelector('.manual-page img');
@@ -3749,8 +3760,8 @@
     const g = galList()[gal.i]; if (!g) return;
     const n = gal.count || g.manualPages.length || 1;
     Theme.play('accept');
-    openViewer(Array.from({ length: n }, (_, i) => (g.manualPages.length ? { src: g.manualPages[i], caption: `${g.title} · página ${i + 1}` }
-      : { pdf: g.manualUrl, page: i + 1, caption: `${g.title} · página ${i + 1}` })), Math.min(n - 1, gal.page + k));
+    openManual(g, () => Array.from({ length: n }, (_, i) => (g.manualPages.length ? { src: g.manualPages[i], caption: `${g.title} · página ${i + 1}` }
+      : { pdf: g.manualUrl, page: i + 1, caption: `${g.title} · página ${i + 1}` })), Math.min(n - 1, gal.page + k), () => current() === 'galeria');
   }
   window.Boxshelf.registerScreen('galeria', {
     get crumb() { const p = gal.pid && platformById.get(gal.pid); return ['Explorar', 'Manuales', p && p.name]; },

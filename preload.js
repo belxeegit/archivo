@@ -99,6 +99,7 @@ contextBridge.exposeInMainWorld('boxshelf', {
   onRipsImported: (cb) => ipcRenderer.on('rips-imported', (_e, r) => cb(r)),
   papelFind: (g) => invoke('papel-find', g),
   papelOpen: (id, about) => invoke('papel-open', id, about),
+  papelRemove: (id) => invoke('papel-remove', id),
   papelNames: () => invoke('papel-names'),
   openExternal: (url) => invoke('open-external', url),
   revistasList: () => invoke('revistas-list'),

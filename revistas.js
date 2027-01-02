@@ -259,7 +259,8 @@ function createRevistas({ dataDir, fileUrl, folders = () => [], papel = () => []
     fs.writeFileSync(f, Buffer.from(m[1], 'base64'));
     return fileUrl('', f);
   }
-  return { list, pages, sizes, page, saveCover, root };
+  const fileOf = (id) => (known.get(id) || {}).file || '';
+  return { list, fileOf, pages, sizes, page, saveCover, root };
 }
 
 module.exports = { createRevistas, parseName, seriesOf };
