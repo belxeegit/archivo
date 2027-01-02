@@ -1,5 +1,10 @@
 # Novedades de relicario
 
+## 5.24.1
+
+- **La tienda, en el inicio**: sale de la Biblioteca y tiene su propia tarjeta al lado de Tu setup, tanto en fila como en mosaico.
+- **La Biblioteca, solo con tus consolas**: con 18 consolas quedan tres filas completas, con las tarjetas más altas.
+
 ## 5.24.0
 
 - **Tu álbum de cartas, en Tu setup**: un archivador de cuero negro con «relicario» en la portada y en el lomo. Ponlo en un mueble desde la bandeja, en «Cartas», y cógelo con A: se abre, pasas las hojas y sacas cualquier carta de su funda para verla de cerca por los dos lados.
