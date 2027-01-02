@@ -9,6 +9,7 @@
 - **Sus cajas, como las de verdad**: el estuche negro de Mega Drive con la percha de arriba, la verde de Xbox y las de cartón de Game Boy Color. En la estantería las abres y metes el juego en su consola: la trampilla de la Mega Drive se abre, la bandeja de la Xbox sale y el cartucho entra por detrás de la Game Boy Color.
 - **Neo Geo**: la caja y el cartucho, rehechos como los originales, por fuera y por dentro; la pegatina dobla por arriba con su NEO GEO, y el manual ya no da un salto al sacarlo de la caja.
 - **Neo Geo en Tu setup**: la consola ya tiene su miniatura en la bandeja.
+- **Las guías, siempre con hojas de verdad**: en «Revistas y guías» algunas podían seguir pasando página planas. Ahora todas se abren como un librito, aunque antes hubieras elegido otra animación, hubieras puesto «Una página» o una guía anterior hubiera fallado. Si prefieres otra, sigue estando en Editor de tema → «Revistas: paso de página».
 
 ## 5.26.1
 
