@@ -1,6 +1,6 @@
 {
  "version": 1,
- "updated": "2026-12-28T13:30:28+00:00",
+ "updated": "2027-01-02T05:02:45+00:00",
  "catalogs": [
   {
    "id": "snes",
@@ -47,11 +47,11 @@
    "maker": "Sony",
    "year": 1994,
    "games": 6303,
-   "covers": 5160,
-   "updated": "2026-12-28T13:30:28+00:00",
-   "bytes": 999287,
-   "rawBytes": 22003285,
-   "sha256": "560b29c87205c1da1f6ad1fab9b7b7ccaf54b0f5d3ed2ad4d6cfcc65b00c1768",
+   "covers": 5162,
+   "updated": "2027-01-02T05:02:45+00:00",
+   "bytes": 999387,
+   "rawBytes": 22005171,
+   "sha256": "652de711a94365c4126767a35972591a22e667f5b6f57ecf81703502ba069c51",
    "file": "ps1.json.gz"
   },
   {
@@ -113,10 +113,10 @@
    "year": 1998,
    "games": 957,
    "covers": 724,
-   "updated": "2026-12-28T13:30:28+00:00",
-   "bytes": 148999,
-   "rawBytes": 3213696,
-   "sha256": "6fb2736f9b1043848087c3b2104b73983ad205b9162b2eeb544744b0e50656b2",
+   "updated": "2027-01-02T05:02:45+00:00",
+   "bytes": 149043,
+   "rawBytes": 3214321,
+   "sha256": "72be6b53d0a58b9b108742d7a25cc4fb81893ec7ccf17f44a8bb3f6221509a8c",
    "file": "dc.json.gz"
   },
   {
@@ -165,10 +165,10 @@
    "year": 2006,
    "games": 2216,
    "covers": 2130,
-   "updated": "2026-12-28T13:30:28+00:00",
-   "bytes": 302567,
-   "rawBytes": 4861517,
-   "sha256": "8474471e68400936e07d5d1634294e3b2db8316f41c73d155d491920208ac080",
+   "updated": "2027-01-02T05:02:45+00:00",
+   "bytes": 302577,
+   "rawBytes": 4861982,
+   "sha256": "5763dde8bf6b01e04107fea4fedf66b28e6d8deca4de0ecac0e96098526329e3",
    "file": "ps3.json.gz"
   },
   {
@@ -183,6 +183,19 @@
    "rawBytes": 3596577,
    "sha256": "0f035423cc94c8c57424362ee72499801088e17747703cccc1ba4dc8a7e9876f",
    "file": "x360.json.gz"
+  },
+  {
+   "id": "neogeo",
+   "name": "Neo Geo",
+   "maker": "SNK",
+   "year": 1990,
+   "games": 160,
+   "covers": 159,
+   "updated": "2027-01-02T05:02:45+00:00",
+   "bytes": 92418,
+   "rawBytes": 1042657,
+   "sha256": "cfbb89b458b37841f0fd0209305b74f2cf932996b186e5376ff84d588f323fba",
+   "file": "neogeo.json.gz"
   }
  ]
 }
